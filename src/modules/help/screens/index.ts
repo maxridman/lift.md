@@ -50,6 +50,7 @@ import salesScreens from "./sales.json";
 import salesApprovalsScreens from "./sales-approvals.json";
 import salesContractsScreens from "./sales-contracts.json";
 import opportunityScreens from "./opportunity.json";
+import currencyScreens from "./currency.json";
 import suppliersScreens from "./suppliers.json";
 import tendersScreens from "./tenders.json";
 import tenderSettingsScreens from "./tender-settings.json";
@@ -112,6 +113,7 @@ export const HELP_SCREENS: Readonly<Record<string, HelpScreenFile>> = {
   "sales-approvals": salesApprovalsScreens as HelpScreenFile,
   "sales-contracts": salesContractsScreens as HelpScreenFile,
   opportunity: opportunityScreens as HelpScreenFile,
+  currency: currencyScreens as HelpScreenFile,
   suppliers: suppliersScreens as HelpScreenFile,
   tenders: tendersScreens as HelpScreenFile,
   "tender-settings": tenderSettingsScreens as HelpScreenFile,

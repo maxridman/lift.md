@@ -2,16 +2,21 @@ import { z } from "zod";
 
 import { normalizeIdno } from "@/platform/idno";
 
-import { baniSchema, lineWithinLimit, MAX_LINE_BANI, parseMoney } from "@/platform/money";
+import {
+  baniSchema,
+  lineWithinLimit,
+  MAX_LINE_BANI,
+  parseMoney,
+  parseRateE6,
+  toBani,
+} from "@/platform/money";
 
 import {
   CONDITIONS,
   CURRENCIES,
   ORIGINS,
-  parseRateE6,
   RATE_KINDS,
   SUPPLY_TYPES,
-  toBani,
   VAT_MODES,
 } from "./engine/landed-cost";
 import { REQUEST_STATUSES } from "./engine/receipt";
@@ -258,12 +263,12 @@ function checkQuote(quote: QuoteFields, ctx: z.RefinementCtx): void {
   const issue = (path: (string | number)[], message: string) =>
     ctx.addIssue({ code: "custom", path, message });
   if (!quote.supplierId === !quote.sellerName) issue(["sellerName"], "errors.quoteSeller");
-  if (quote.currency !== "MDL" && !quote.fxRate) issue(["fxRate"], "errors.required");
   if (quote.currency !== "MDL" && !quote.fxDate) issue(["fxDate"], "errors.required");
   if (quote.lines.every((l) => l.unitPrice === null)) {
     issue(["lines", 0, "unitPrice"], "errors.required");
   }
   const rate = quote.currency === "MDL" ? 1_000_000n : parseRateE6(quote.fxRate ?? "");
+  // Empty: the service takes the National Bank's rate and checks the amounts with it.
   if (rate === null) return;
   quote.lines.forEach((l, i) => {
     if (l.unitPrice !== null && !lineWithinLimit(l.quantity, toBani(l.unitPrice, rate))) {

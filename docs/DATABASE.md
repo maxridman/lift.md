@@ -1074,7 +1074,7 @@ Schema `procurement`, written only by `src/modules/procurement/db/`. Privileges 
 
 `0034` also adds the FK `servicing.spare_part_charge.procurement_request_id → procurement.purchase_request(id)` with a partial index; the worker sets it once from the request (`servicing.link-procurement`, M4 phase 6), and `project_event` gains types `procurement.requested` / `procurement.received` (data `{requestId, number[, complete]}`). Changes lock the request row `FOR UPDATE` first, then its lines; ordering takes `FOR SHARE` on the supplier so it can't be archived meanwhile.
 
-**Quotes and delivered cost (migration `0113_procurement_quotes`, [ADR-106](DECISIONS.md#adr-106)).** Money in the quote's currency ends in `_minor` (hundredths), in lei in `_bani`. No `v_public_*` view shows these tables: prices are read only behind `procurement.quote.read`.
+**Quotes and delivered cost (migration `0113_procurement_quotes`, [ADR-106](DECISIONS.md#adr-106)).** `quote.fx_typed` (`0115`) says whether the rate was typed or taken from the National Bank (ADR-107). Money in the quote's currency ends in `_minor` (hundredths), in lei in `_bani`. No `v_public_*` view shows these tables: prices are read only behind `procurement.quote.read`.
 
 | Table | Columns | Rules |
 |---|---|---|
@@ -1132,6 +1132,15 @@ Schema `help`, written only by `src/modules/help/db/`. `lift_app` gets SELECT, I
 | Table | Columns | Rules |
 |---|---|---|
 | `note` | `id`, `article_id` (the article id in code, `^[a-z][a-z0-9-]{1,59}$`), `body` (jsonb `{ro?, ru?, en?}`, at least one language, up to 4000 each in the schema), `image_file_id` (a `documents.file` id, owner module `help`, no cross-schema FK), `status` (`active`, `archived`), `author_id`, `version`, `created_at`, `updated_by/at` | never removed (archived instead); at most 20 active notes per article (service, under a per-article advisory lock); indexes `note_article_idx (article_id, status, created_at)` and `note_author_idx (author_id)`; `updated_by` has no index (users are never removed) |
+
+### Currency (exchange rates, migration `0115`, ADR-107)
+
+Schema `currency`; `lift_app` reads, inserts and updates, no DELETE; nothing for `lift_readonly`. `currency` is a code without a database check, the list is in `engine/currencies.ts` (EUR, USD, RON, CNY, GBP, TRY). Rates are lei for one unit, `numeric(14,6)`.
+
+| Table | Columns | Rules |
+|---|---|---|
+| `official_rate` | `day`, `currency` (PK), `rate` (> 0), `read_at` | the National Bank's; a day is kept as first read |
+| `bank_rate` | `day`, `currency` (PK), `buy`, `sell`, `updated_by` → `identity.user`, `updated_at` | our bank's for companies; `sell >= buy > 0`; typing a day again corrects it, the audit log keeps both |
 
 ### Assistant (the CRM assistant, migration `0112`, ADR-105)
 

@@ -271,6 +271,8 @@ export const quote = procurementSchema.table(
     /** Lei for one unit of the currency on `fxDate`. */
     fxRate: numeric("fx_rate", { precision: 14, scale: 6 }).notNull(),
     fxDate: date("fx_date", { mode: "string" }).notNull(),
+    /** False when the rate is the National Bank's (module `currency`), not typed by a person. */
+    fxTyped: boolean("fx_typed").notNull().default(true),
     link: text(),
     /** In hundredths of the quote's currency. */
     toBorderMinor: bigint("to_border_minor", { mode: "bigint" }),

@@ -319,6 +319,8 @@ const serverEnvSchema = z
         if (problem) ctx.addIssue({ code: "custom", message: problem });
       })
       .default("0 6 * * *"),
+    // Exchange rates (ADR-107): the worker reads www.bnm.md once a day (public, no key).
+    EXCHANGE_RATE_FEED: z.enum(["off", "bnm"]).default("bnm"),
     // Public tenders (ADR-095): `mtender` reads public.mtender.gov.md once a day;
     // `fake` serves recorded processes (local demos, e2e); `off` runs nothing.
     TENDER_FEED: z.enum(["off", "mtender", "fake"]).default("off"),

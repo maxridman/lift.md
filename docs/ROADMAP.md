@@ -568,11 +568,22 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [ ] 9. Standard gate green; code, security and database reviews recorded; verification loop and ECC audit saved.
 - [ ] 10. Live: Max asks five questions by text and voice on crm.lift.md and follows three guides. *(Max)*
 
+## Exchange rates (ADR-107)
+
+**Outcome:** everyone sees today's rate in every window and counts currency into lei without leaving the CRM.
+
+**Acceptance criteria:**
+- [x] 1. The top bar shows the rate on every page, on a desktop and on a phone. *(`currency-ui.test.tsx`, help pictures, 2026-12-26)*
+- [x] 2. The worker reads the National Bank's rates daily and fills missed days. *(`currency-rates.test.ts`; run against the real site 2026-12-26: 7 days added)*
+- [x] 3. Only `currency.manage` types the bank's rates; each change is audited. *(`currency-rates.test.ts`, 2026-12-26)*
+- [x] 4. The calculator uses the selling rate when we buy and the buying rate when we sell. *(`currency-ui.test.tsx`, 2026-12-26)*
+- [ ] 5. Max or the accountant confirms which of the bank's rates contracts follow.
+
 ## Parts price assistant (ADR-106)
 
 **Outcome:** on a purchase request the buyer compares suppliers' quotes by what each costs in our warehouse, finds offers on the web with links, and the CRM remembers what was paid.
 
-**Plan:** [parts-price-assistant.plan.md](../.claude/plans/parts-price-assistant.plan.md), confirmed by Max 2026-12-26. Steps: 1a quotes and delivered cost (built 2026-12-26), 1b safety parts and previous prices (built 2026-12-26) and National Bank rates (open), 2 web search, 3 request text, pasted answers and the savings report, 4 only if needed, 5 final gate.
+**Plan:** [parts-price-assistant.plan.md](../.claude/plans/parts-price-assistant.plan.md), confirmed by Max 2026-12-26. Steps: 1a quotes and delivered cost (built 2026-12-26), 1b safety parts and previous prices (built 2026-12-26), National Bank rates (built 2026-12-26 with ADR-107), 2 web search, 3 request text, pasted answers and the savings report, 4 only if needed, 5 final gate.
 
 **Acceptance criteria:**
 - [ ] 1. The delivered cost of 10 worked examples, checked by the accountant, matches to the ban. *(golden test)*

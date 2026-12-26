@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
+import type { OfficialRateView } from "@/modules/currency";
 import type { ActionResult } from "@/platform/action";
 import { formatAmount, formatPercentBp } from "@/platform/money";
 import {
@@ -42,6 +43,8 @@ export interface QuotesCardProps {
   previous?: readonly PreviousPrice[];
   paidBani: bigint | null;
   rates: readonly ImportRate[];
+  /** The National Bank's latest rates, for the quote form. */
+  exchangeRates?: readonly OfficialRateView[];
   suppliers: { value: string; label: string }[];
   can: { edit: boolean; recordPaid: boolean; settings: boolean };
   actions: {
@@ -75,6 +78,7 @@ type Open =
 export function QuotesCard(props: QuotesCardProps) {
   const { requestId, today, items, quotes, paidBani, rates, suppliers, can, actions } = props;
   const previous = props.previous ?? [];
+  const exchangeRates = props.exchangeRates ?? [];
   const t = useTranslations("procurement.quotes");
   const run = useActionRunner();
   const [state, setState] = useTableUrlState(tableDef);
@@ -271,6 +275,7 @@ export function QuotesCard(props: QuotesCardProps) {
           today={today}
           items={items}
           suppliers={suppliers}
+          rates={exchangeRates}
           quote={open.kind === "edit" ? open.quote : null}
           action={open.kind === "edit" ? actions.update : actions.create}
         />

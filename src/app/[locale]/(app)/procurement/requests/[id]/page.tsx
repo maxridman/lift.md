@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { currentRates } from "@/modules/currency";
 import {
   getQuotes,
   getRequest,
@@ -58,7 +59,7 @@ export default async function RequestPage({
   const manage = can(actor, "procurement.manage");
   const open = r.status !== "received" && r.status !== "cancelled";
   const seesPrices = can(actor, "procurement.quote.read");
-  const [origins, names, suppliers, buyers, mail, comparison, rates] = await Promise.all([
+  const [origins, names, suppliers, buyers, mail, comparison, rates, exchange] = await Promise.all([
     originLabels(actor, locale, [r]),
     procurementStaffNames(actor),
     manage && r.status === "new" ? listSuppliers(db, actor, { limit: 500 }) : [],
@@ -66,6 +67,7 @@ export default async function RequestPage({
     mailOrigins(db, actor, "purchase_request", [r.id]),
     seesPrices ? getQuotes(db, actor, { id: r.id }) : null,
     seesPrices ? listImportRates(db, actor) : [],
+    seesPrices && can(actor, "currency.read") ? currentRates(db, actor) : null,
   ]);
   const own = r.requestedBy === userOf(actor);
   const thread = mail.get(r.id);
@@ -84,6 +86,7 @@ export default async function RequestPage({
       previous={comparison.previous}
       paidBani={comparison.paidBani}
       rates={rates}
+      exchangeRates={exchange?.official}
       suppliers={supplierOptions}
       can={{
         edit: manage && r.status === "new",

@@ -17,6 +17,7 @@ import {
   periodLock,
   registerSourceFromEnv,
   tenderFeedFromEnv,
+  exchangeRateFeedFromEnv,
   scannerFromEnv,
   secretBoxFromEnv,
   smsGateway,
@@ -72,6 +73,7 @@ import {
   matchBankLinesHandler,
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
+import { EXCHANGE_RATES, officialRatesHandler } from "./handlers/currency";
 import { notifyNewsPublishersHandler } from "./handlers/news";
 import { answerQuestionHandler, assistantWorker, speakAnswerHandler } from "./handlers/assistant";
 import { notifySuggestionManagersHandler } from "./handlers/suggestions";
@@ -543,6 +545,26 @@ async function main(): Promise<void> {
     }
   } catch (error) {
     log.error({ err: error }, "company register sync schedule not set");
+  }
+
+  // The National Bank's rates (ADR-107): once a day, and at start for a missing day.
+  const rateFeed = exchangeRateFeedFromEnv(env);
+  if (rateFeed) {
+    const ratesLog = log.child({ queue: EXCHANGE_RATES });
+    const readRates = officialRatesHandler(db, { feed: rateFeed });
+    await boss.work(EXCHANGE_RATES, async ([job]) => {
+      if (job) ratesLog.info({ jobId: job.id, ...(await readRates()) }, "exchange rates read");
+    });
+  }
+  try {
+    if (rateFeed) {
+      await boss.schedule(EXCHANGE_RATES, "15 6 * * *", null, { tz: "Europe/Chisinau" });
+      await boss.send(EXCHANGE_RATES, {});
+    } else {
+      await boss.unschedule(EXCHANGE_RATES);
+    }
+  } catch (error) {
+    log.error({ err: error }, "exchange rates schedule not set");
   }
 
   // Public tenders (ADR-095): once a day (Max 2026-12-19), plus "Run Now".

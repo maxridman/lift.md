@@ -241,7 +241,7 @@ describeWithDb("procurement quotes", () => {
         (e: { code?: string; issues?: { message: string }[] }) => e.issues?.[0]?.message ?? e.code,
       );
     expect(await code({ sellerName: null })).toBe("errors.quoteSeller");
-    expect(await code({ fxRate: null })).toBe("errors.required");
+    expect(await code({ fxRate: null })).toBe("rate_unknown");
     expect(await code({ fxRate: "0" })).toBe("errors.fxRate");
     expect(await code({ fxDate: "2026-12-27" })).toBe("quote_date");
     expect(await code({ fxDate: "2025-01-01" })).toBe("quote_date");

@@ -48,6 +48,7 @@ import { receivablesShots } from "./shots/receivables";
 import { paymentsShots } from "./shots/payments";
 import { bankShots } from "./shots/bank";
 import { tasksShots } from "./shots/tasks";
+import { currencyShots } from "./shots/currency";
 import { clientsShots } from "./shots/clients";
 import { elevatorsShots } from "./shots/elevators";
 import { contractsShots } from "./shots/contracts";
@@ -124,6 +125,7 @@ export const SHOTS: readonly ShotDefinition[] = [
   ...paymentsShots,
   ...bankShots,
   ...tasksShots,
+  ...currencyShots,
   ...clientsShots,
   ...elevatorsShots,
   ...contractsShots,

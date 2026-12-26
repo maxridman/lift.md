@@ -11,6 +11,7 @@ import * as mail from "@/modules/mail";
 import * as notifications from "@/modules/notifications";
 import * as payroll from "@/modules/payroll";
 import * as printing from "@/modules/printing";
+import * as currency from "@/modules/currency";
 import * as procurement from "@/modules/procurement";
 import * as projects from "@/modules/projects";
 import * as register from "@/modules/register";
@@ -45,6 +46,7 @@ const MODULES = {
   notifications,
   payroll,
   printing,
+  currency,
   procurement,
   projects,
   register,
@@ -141,6 +143,7 @@ const NOT_SERVICES: Record<string, string> = {
   "roster.shownStatus": "pure",
   "roster.weekOf": "pure",
   "roster.weekStart": "pure",
+  "currency.isForeignCurrency": "pure engine",
   "procurement.canCancel": "pure engine",
   "procurement.fromMilli": "pure engine",
   "procurement.receive": "pure engine",

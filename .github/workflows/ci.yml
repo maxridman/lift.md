@@ -242,7 +242,7 @@ jobs:
       - run: pnpm build
         env: { ENABLE_UI_PREVIEW: "0" }
       - name: Start the worker
-        run: DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
+        run: EXCHANGE_RATE_FEED=off DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
       - run: pnpm test:e2e:auth
       - run: pnpm test:e2e:auth:mobile
       - if: failure()
@@ -327,7 +327,7 @@ jobs:
           ELEVENLABS_BASE_URL: http://localhost:4011
         run: |
           nohup pnpm exec tsx tests/e2e/support/ai-stand-in.ts > stand-in.log 2>&1 &
-          DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
+          EXCHANGE_RATE_FEED=off DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
       - run: pnpm test:guides
       - if: failure()
         run: cat worker.log || true

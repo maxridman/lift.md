@@ -11,6 +11,7 @@ export const GROUP_ORDER = [
   "servicing",
   "billing",
   "bank",
+  "currency",
   "admin",
   "projects",
   "procurement",

@@ -140,6 +140,9 @@ export const PERMISSION_CODES = [
   // Company notes under help articles (ADR-100 step 6): Global Admin and Admin.
   "help.notes.manage",
   // News (ADR-100 part B).
+  // Exchange rates (ADR-107): read by everyone, our bank's rates typed by accounting.
+  "currency.read",
+  "currency.manage",
   "news.read",
   "news.propose",
   "news.publish",

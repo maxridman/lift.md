@@ -17,6 +17,7 @@ const MODULE_SCHEMAS = new Set([
   "bank",
   "billing",
   "companydir",
+  "currency",
   "documents",
   "identity",
   "notifications",

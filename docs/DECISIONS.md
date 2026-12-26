@@ -1018,6 +1018,19 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **It never buys, pays or writes to a supplier by itself.**
 - **Rejected:** scraping Alibaba, 1688 or Made-in-China, by ourselves or through a paid service (their terms forbid it, and Max's own account could be blocked); a marketplace login stored in the CRM; a price without delivery and duty as the ranking; treating an unknown duty as zero.
 
+### ADR-107
+
+**Exchange rates: the National Bank's by machine, our bank's by hand, always in the top bar.** Accepted 2026-12-26. Max asked for it in his own words: the rate always at the top of the main bar, a calculator for buying and selling euros, dollars and so on, and contracts by FinComBank's rate for companies at branch no. 3.
+
+- **Own module `currency`**, not part of procurement: the top bar is for everyone, and quotes, contracts and payments may all need a rate.
+- **Two kinds of rate, never mixed.** The National Bank's official rate (`official_rate`) is read by the worker once a day from `www.bnm.md`, which publishes it as XML without a key. Our bank's buying and selling rates (`bank_rate`) are typed by accounting once a day.
+- **Why typed by hand.** FinComBank's site refuses every request from a program ("Request Rejected", also for a real browser under automation, checked 2026-12-26). We don't go around a block. If the bank gives an API or a file, an adapter fills the same table.
+- **What the top bar shows:** the bank's selling rate of euro and dollar when both are typed for today; until then the National Bank's, with the source named. An old rate is never shown as today's: it carries its day, and a tab left open overnight reloads the rates.
+- **Which rate a contract follows** (selling or buying) is Max's or the accountant's to confirm; until then the selling rate is in the bar and both are in the table. The CRM does not put a rate into contracts yet.
+- **Calculator:** "We buy" counts by the rate the bank sells at, "We sell" by the rate it buys at, or by the National Bank's. Counted in the browser with the same integer functions (`platform/money/exchange.ts`), nothing is stored.
+- **Quotes (ADR-106):** an empty rate takes the National Bank's rate of exactly the day chosen, and asks for one when that day isn't known; a typed rate stays. The quote keeps the rate it was saved with.
+- **Rejected:** a paid rates service; scraping the bank's site; one table for both kinds, which would let a rate for reference be taken for the contract's.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

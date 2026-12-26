@@ -1,7 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
+import type { OfficialRateView } from "@/modules/currency";
 import type { ActionResult } from "@/platform/action";
 import { formatAmount, formatPercentBp } from "@/platform/money";
 import { type FieldSpec, SchemaFormDrawer, sortByLabel } from "@/ui";
@@ -61,7 +62,8 @@ function defaultsOf(
     supply: quote.supply,
     vatMode: quote.vatMode,
     currency: quote.currency,
-    fxRate: trimZeros(quote.fxRate),
+    // Empty again for the bank's rate, so another currency or day takes its own.
+    fxRate: quote.fxTyped ? trimZeros(quote.fxRate) : "",
     fxDate: quote.fxDate,
     link: quote.link ?? "",
     toBorder: amount(quote.toBorderMinor),
@@ -94,6 +96,7 @@ export function QuoteForm({
   today,
   items,
   suppliers,
+  rates,
   quote,
   action,
 }: {
@@ -102,6 +105,8 @@ export function QuoteForm({
   today: string;
   items: readonly QuoteItem[];
   suppliers: { value: string; label: string }[];
+  /** The National Bank's latest rates. */
+  rates: readonly OfficialRateView[];
   quote: QuoteView | null;
   action: (values: unknown) => Promise<ActionResult<unknown>>;
 }) {
@@ -110,6 +115,24 @@ export function QuoteForm({
   const domestic = (v: Record<string, unknown>) => !imported(v);
   const foreign = (v: Record<string, unknown>) => v.currency !== "MDL";
   const unknown = t("emptyUnknown");
+  const format = useFormatter();
+  // One field, whose hint names the bank's rate of the chosen currency.
+  const rateFields = CURRENCIES.filter((c) => c !== "MDL").map((currency): FieldSpec => {
+    const bank = rates.find((r) => r.currency === currency);
+    return {
+      name: "fxRate",
+      label: t("fxRate"),
+      hint: bank
+        ? t("fxBankHint", {
+            currency,
+            rate: trimZeros(bank.rate),
+            day: format.dateTime(new Date(`${bank.day}T12:00:00Z`), { dateStyle: "short" }),
+          })
+        : t("fxHint"),
+      required: !bank,
+      when: (v) => v.currency === currency,
+    };
+  });
 
   const lineFields = (forImport: boolean): FieldSpec[] => [
     { name: "unitPrice", label: t("unitPrice"), hint: t("unitPriceHint") },
@@ -193,13 +216,7 @@ export function QuoteForm({
           required: true,
           options: sortByLabel(CURRENCIES.map((c) => ({ value: c, label: c }))),
         },
-        {
-          name: "fxRate",
-          label: t("fxRate"),
-          hint: t("fxHint"),
-          required: true,
-          when: foreign,
-        },
+        ...rateFields,
         {
           name: "fxDate",
           label: t("fxDate"),

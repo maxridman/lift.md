@@ -100,6 +100,7 @@ describeWithDb("custom roles", () => {
     expect(role).toMatchObject({ isBuiltin: false, locked: false, sessionClass: "field", names });
     expect(role.permissions.sort()).toEqual(
       [
+        "currency.read",
         "help.read",
         "identity.self.manage",
         "news.propose",
