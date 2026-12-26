@@ -1,15 +1,17 @@
 {
   "currency": {
     "title": "Cursuri Valutare",
-    "description": "Cursul oficial al Băncii Naționale și cursul FinComBank pentru persoane juridice.",
+    "description": "Cursul oficial al Băncii Naționale și cursul FinComBank.",
     "code": "Valuta",
     "official": "Banca Națională",
     "bankBuys": "Banca Cumpără",
     "bankSells": "Banca Vinde",
-    "bankName": "FinComBank, persoane juridice, sucursala nr. 3",
+    "bankName": "FinComBank, sucursala nr. 3",
     "shortBank": "FinComBank",
     "shortOfficial": "BNM",
-    "bankMissing": "neintrodus în ultima săptămână",
+    "bankMissing": "fără curs în ultima săptămână",
+    "bankRead": "CRM ia singur cursul de la casa sucursalei, prin AllRatesToday.",
+    "bankTyped": "Introdus manual: {codes}.",
     "todayIs": "Cursurile fără dată sunt din",
     "empty": "Încă nu sunt cursuri.",
     "today": "Ultimele Cursuri",
@@ -31,7 +33,7 @@
     "historyHint": "Pentru un contract semnat mai devreme.",
     "day": "Ziua",
     "setBank": "Introdu Cursul Băncii",
-    "setBankIntro": "Copiați cursul FinComBank pentru persoane juridice, sucursala nr. 3. O valută lăsată goală rămâne neschimbată.",
+    "setBankIntro": "Introduceți cursul FinComBank, sucursala nr. 3. Ce introduceți înlocuiește cursul luat de CRM pentru acea zi. O valută lăsată goală rămâne neschimbată.",
     "bankSaved": "Curs salvat."
   },
   "app": {

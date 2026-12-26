@@ -29,8 +29,9 @@ export const officialRate = currencySchema.table(
 );
 
 /**
- * Our bank's rates for companies (FinComBank, branch no. 3), typed by
- * accounting: the bank's site refuses programs. Contracts follow them.
+ * Our bank's rates (FinComBank, branch no. 3), which contracts follow: read
+ * by the worker through a service (ADR-110) or typed by accounting. What a
+ * person typed is never replaced by what was read.
  */
 export const bankRate = currencySchema.table(
   "bank_rate",
@@ -41,7 +42,8 @@ export const bankRate = currencySchema.table(
     buy: numeric({ precision: 14, scale: 6 }).notNull(),
     /** The bank sells the currency to us. */
     sell: numeric({ precision: 14, scale: 6 }).notNull(),
-    updatedBy: uuid("updated_by").notNull(),
+    /** Who typed it; empty when the worker read it. */
+    updatedBy: uuid("updated_by"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },
   (t) => [
@@ -49,3 +51,12 @@ export const bankRate = currencySchema.table(
     check("bank_rate_ck", sql`${t.buy} > 0 AND ${t.sell} >= ${t.buy}`),
   ],
 );
+
+/**
+ * Past days the service has answered for (ADR-110), also with no board of
+ * their own: each is asked once after it ends, and again only after a failure.
+ */
+export const bankDayRead = currencySchema.table("bank_day_read", {
+  day: date({ mode: "string" }).primaryKey(),
+  readAt: timestamp("read_at", { withTimezone: true }).notNull(),
+});

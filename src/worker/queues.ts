@@ -417,6 +417,15 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Our bank's rates (ADR-110): the next hour's run is the retry, so one failure is
+    // not repeated against the service's monthly number of requests.
+    name: "currency.bank-rates",
+    policy: "exclusive",
+    retryLimit: 0,
+    expireInSeconds: 1200,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // The daily read of MTender (ADR-095): one queued or running at a time; the
     // run itself keeps its cursor, so a retry continues where the last one stopped.
     name: "tenders.sync",

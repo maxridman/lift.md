@@ -7,6 +7,7 @@ import {
   currentRates,
   rateHistory,
   setBankRates,
+  syncBankRates,
   syncOfficialRates,
 } from "../../src/modules/currency";
 import { syncCatalog } from "../../src/modules/identity";
@@ -63,7 +64,9 @@ describeWithDb("exchange rates", () => {
     };
   });
   beforeEach(async () => {
-    await db.execute(sql`TRUNCATE currency.official_rate, currency.bank_rate`);
+    await db.execute(
+      sql`TRUNCATE currency.official_rate, currency.bank_rate, currency.bank_day_read`,
+    );
   });
   afterAll(async () => {
     await pool.end();
@@ -160,7 +163,13 @@ describeWithDb("exchange rates", () => {
     await setBankRates(db, buyer, { day: "2026-12-24", rates: rates("19,90", "20,15") }, deps);
     await setBankRates(db, buyer, { day: "2026-12-24", rates: rates("19,95", "20,20") }, deps);
     expect((await currentRates(db, buyer, deps)).bank).toEqual([
-      { currency: "EUR", buy: "19.950000", sell: "20.200000", day: "2026-12-24" },
+      {
+        currency: "EUR",
+        buy: "19.950000",
+        sell: "20.200000",
+        day: "2026-12-24",
+        source: "typed",
+      },
     ]);
     await syncOfficialRates(db, worker, { feed: bank(), ...deps });
     const history = await rateHistory(db, buyer, deps);
@@ -194,6 +203,153 @@ describeWithDb("exchange rates", () => {
     await expect(currentRates(db, { ...buyer, permissions: new Set() }, deps)).rejects.toThrow(
       Forbidden,
     );
+  });
+
+  describe("our bank's rates read by the worker (ADR-110)", () => {
+    const usd = (buy: string, sell: string) => [{ currency: "USD", buy, sell }];
+    /** Boards by day; `closed` days answer with the day before, `down` ones fail. */
+    const service = (
+      now: { day: string; rates: ReturnType<typeof usd> } | Error,
+      over: { closed?: string[]; down?: string[] } = {},
+    ) => {
+      const asked: string[] = [];
+      return {
+        asked,
+        latest: async () => {
+          if (now instanceof Error) throw now;
+          return now;
+        },
+        on: async (day: string) => {
+          asked.push(day);
+          if (over.down?.includes(day)) throw new Error("HTTP 503");
+          if (day < "2026-12-20") return null;
+          return { day: over.closed?.includes(day) ? "2026-12-24" : day, rates: usd("18", "18.5") };
+        },
+      };
+    };
+    const monday = { now: () => new Date("2026-12-28T09:00:00Z") };
+    const today = (buy = "18.62", sell = "18.86") => ({ day: "2026-12-26", rates: usd(buy, sell) });
+    const kept = async () =>
+      (
+        await db.execute<{ day: string; sell: string; typed: boolean }>(
+          sql`SELECT day::text, sell, updated_by IS NOT NULL AS typed FROM currency.bank_rate WHERE currency = 'USD' ORDER BY day`,
+        )
+      ).rows;
+    const reads = async () =>
+      Number(
+        (
+          await db.execute<{ n: string }>(
+            sql`SELECT count(*) AS n FROM audit.audit_log WHERE action = 'currency.bank_rate.read'`,
+          )
+        ).rows[0]!.n,
+      );
+
+    beforeEach(async () => {
+      await syncOfficialRates(db, worker, { feed: bank(), ...deps });
+    });
+
+    it("fills the month once, then only the days since the last run", async () => {
+      const first = service(today(), { closed: ["2026-12-25"] });
+      const result = await syncBankRates(db, worker, { feed: first, ...deps });
+      expect(first.asked).toHaveLength(29);
+      expect(result).toMatchObject({ doubtful: [], failed: [], todayFailed: null });
+      expect((await kept()).map((r) => r.day)).toEqual([
+        "2026-12-20",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-23",
+        "2026-12-24",
+        "2026-12-26",
+      ]);
+      // Each day is asked once more after it ended: its last board is the day's rate.
+      const later = service({ day: "2026-12-28", rates: usd("18.7", "18.9") });
+      await syncOfficialRates(db, worker, { feed: bank(), ...monday });
+      await syncBankRates(db, worker, { feed: later, ...monday });
+      expect(later.asked).toEqual(["2026-12-27", "2026-12-26"]);
+      expect((await kept()).find((r) => r.day === "2026-12-26")?.sell).toBe("18.500000");
+    });
+
+    it("asks again for a past day that failed, although later days were read", async () => {
+      const failing = service(today(), { down: ["2026-12-23"] });
+      const result = await syncBankRates(db, worker, { feed: failing, ...deps });
+      expect(result.failed).toEqual([{ day: "2026-12-23", reason: "HTTP 503" }]);
+      const again = service(today());
+      await syncBankRates(db, worker, { feed: again, ...deps });
+      expect(again.asked).toEqual(["2026-12-23"]);
+    });
+
+    it("keeps nothing, and asks again, while there is no official rate to compare with", async () => {
+      await db.execute(sql`TRUNCATE currency.official_rate`);
+      const result = await syncBankRates(db, worker, { feed: service(today()), ...deps });
+      expect(result.todayFailed).toMatch(/no official rate of USD/);
+      expect(result.failed).toHaveLength(3);
+      expect(await kept()).toEqual([]);
+    });
+
+    it("reports a service that has stopped reading the bank", async () => {
+      const feed = service({ day: "2026-12-21", rates: usd("18.1", "18.3") });
+      const result = await syncBankRates(db, worker, { feed, ...deps });
+      expect(result.todayFailed).toBe("the newest board is of 2026-12-21");
+    });
+
+    it("follows today's board through the day, with an audit row only for a change", async () => {
+      const run = (buy?: string, sell?: string) =>
+        syncBankRates(db, worker, { feed: service(today(buy, sell)), ...deps });
+      await run();
+      const before = await reads();
+      expect((await run()).saved).toEqual([]);
+      expect(await reads()).toBe(before);
+      expect((await run("18.7", "18.95")).saved).toEqual(["2026-12-26"]);
+      expect(await reads()).toBe(before + 1);
+      expect((await currentRates(db, buyer, deps)).bank).toEqual([
+        {
+          currency: "USD",
+          buy: "18.700000",
+          sell: "18.950000",
+          day: "2026-12-26",
+          source: "feed",
+        },
+      ]);
+    });
+
+    it("never replaces what a person typed, while a person replaces what was read", async () => {
+      await syncBankRates(db, worker, { feed: service(today()), ...deps });
+      const typed = {
+        day: "2026-12-26",
+        rates: [{ currency: "USD" as const, buy: "18,5", sell: "19" }],
+      };
+      await setBankRates(db, buyer, typed, deps);
+      await syncBankRates(db, worker, { feed: service(today("18.7", "18.9")), ...deps });
+      expect((await kept()).at(-1)).toEqual({
+        day: "2026-12-26",
+        sell: "19.000000",
+        typed: true,
+      });
+    });
+
+    it("leaves out a rate far from the National Bank's and says so", async () => {
+      const feed = service(today("1.862", "1.886"));
+      const result = await syncBankRates(db, worker, { feed, ...deps });
+      expect(result.todayFailed).toMatch(/USD/);
+      expect((await kept()).at(-1)?.day).toBe("2026-12-25");
+    });
+
+    it("doesn't take yesterday's board for today's", async () => {
+      const feed = service({ day: "2026-12-25", rates: usd("18.6", "18.8") });
+      expect((await syncBankRates(db, worker, { feed, ...deps })).todayFailed).toBeNull();
+      expect((await kept()).at(-1)?.day).toBe("2026-12-25");
+    });
+
+    it("reports a service that is down and stops asking after three days", async () => {
+      const down = ["2026-12-25", "2026-12-24", "2026-12-23"];
+      const feed = service(new Error("HTTP 401"), { down });
+      const result = await syncBankRates(db, worker, { feed, ...deps });
+      expect(result).toMatchObject({ saved: [], todayFailed: "HTTP 401" });
+      expect(feed.asked).toEqual(down);
+      await expect(
+        syncBankRates(db, { ...buyer, permissions: new Set() }, { feed, ...deps }),
+      ).rejects.toThrow(Forbidden);
+    });
   });
 
   it("asks for the rate when the bank's isn't known", async () => {

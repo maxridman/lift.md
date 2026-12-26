@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { roundDiv } from "@/platform/money";
 
+import { readCapped } from "../read-capped";
 import type { ExchangeRateFeed, OfficialRate } from "./types";
 
 export const BNM_RATES = "https://www.bnm.md/en/official_exchange_rates";
@@ -51,24 +52,6 @@ function perUnit(value: string, nominal: string): string {
   return `${digits.slice(0, -6)}.${digits.slice(-6)}`;
 }
 
-async function readCapped(response: Response): Promise<string> {
-  if (!response.body) return "";
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let bytes = 0;
-  let text = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return text + decoder.decode();
-    bytes += value.byteLength;
-    if (bytes > MAX_BYTES) {
-      await reader.cancel().catch(() => undefined);
-      throw new BnmError("response too large");
-    }
-    text += decoder.decode(value, { stream: true });
-  }
-}
-
 function parseList(xml: string, day: string): OfficialRate[] {
   let json: unknown;
   try {
@@ -104,7 +87,8 @@ export function createBnmRates(
         await response.body?.cancel().catch(() => undefined);
         throw new BnmError(`HTTP ${response.status}`);
       }
-      return parseList(await readCapped(response), theirDay);
+      const tooLarge = () => new BnmError("response too large");
+      return parseList(await readCapped(response, MAX_BYTES, tooLarge), theirDay);
     },
   };
 }

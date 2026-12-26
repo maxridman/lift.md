@@ -1136,14 +1136,15 @@ Schema `help`, written only by `src/modules/help/db/`. `lift_app` gets SELECT, I
 |---|---|---|
 | `note` | `id`, `article_id` (the article id in code, `^[a-z][a-z0-9-]{1,59}$`), `body` (jsonb `{ro?, ru?, en?}`, at least one language, up to 4000 each in the schema), `image_file_id` (a `documents.file` id, owner module `help`, no cross-schema FK), `status` (`active`, `archived`), `author_id`, `version`, `created_at`, `updated_by/at` | never removed (archived instead); at most 20 active notes per article (service, under a per-article advisory lock); indexes `note_article_idx (article_id, status, created_at)` and `note_author_idx (author_id)`; `updated_by` has no index (users are never removed) |
 
-### Currency (exchange rates, migration `0115`, ADR-107)
+### Currency (exchange rates, migrations `0115` and `0118`, ADR-107, ADR-110)
 
 Schema `currency`; `lift_app` reads, inserts and updates, no DELETE; nothing for `lift_readonly`. `currency` is a code without a database check, the list is in `engine/currencies.ts` (EUR, USD, RON, CNY, GBP, TRY). Rates are lei for one unit, `numeric(14,6)`.
 
 | Table | Columns | Rules |
 |---|---|---|
 | `official_rate` | `day`, `currency` (PK), `rate` (> 0), `read_at` | the National Bank's; a day is kept as first read |
-| `bank_rate` | `day`, `currency` (PK), `buy`, `sell`, `updated_by` → `identity.user`, `updated_at` | our bank's for companies; `sell >= buy > 0`; typing a day again corrects it, the audit log keeps both |
+| `bank_rate` | `day`, `currency` (PK), `buy`, `sell`, `updated_by` → `identity.user` (who typed it; empty when the worker read it, since `0118`), `updated_at` | our bank's, branch no. 3; `sell >= buy > 0`; a typed row is never replaced by the worker, typing replaces either; the audit log keeps every change |
+| `bank_day_read` (`0118`) | `day` (PK), `read_at` | past days the rate service has answered for, also without a board; such a day isn't asked again |
 
 ### Assistant (the CRM assistant, migration `0112`, ADR-105)
 

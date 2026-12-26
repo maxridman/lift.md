@@ -18,6 +18,7 @@ import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
 import { createBotApiGateway } from "@/integrations/telegram/bot-api";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createNominatimGeocoder } from "@/integrations/nominatim/nominatim";
+import { createBankRates } from "@/integrations/allratestoday/bank-rates";
 import { createBnmRates } from "@/integrations/bnm/bnm-rates";
 import { createFakeTenderFeed } from "@/integrations/mtender/fake";
 import { createMtenderFeed } from "@/integrations/mtender/mtender-feed";
@@ -62,7 +63,7 @@ import {
 import type { CrewPolicy, PrepaymentPolicy } from "@/modules/projects";
 import { hasCrew } from "@/modules/roster";
 import { signingMilestones, type SupplierDetails, type VatPolicy } from "@/modules/sales";
-import type { ExchangeRateFeed } from "@/modules/currency";
+import type { BankRateFeed, ExchangeRateFeed } from "@/modules/currency";
 import type { TenderFeed } from "@/modules/tenders";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -316,6 +317,12 @@ export function tenderFeedFromEnv(env: ServerEnv): TenderFeed | null {
 /** The National Bank's daily rates (ADR-107), or null when off; the adapter pins its own host. */
 export function exchangeRateFeedFromEnv(env: ServerEnv): ExchangeRateFeed | null {
   return env.EXCHANGE_RATE_FEED === "off" ? null : createBnmRates();
+}
+
+/** Our bank's rates (ADR-110), or null without a key or when rates are off: accounting types them. */
+export function bankRateFeedFromEnv(env: ServerEnv): BankRateFeed | null {
+  const apiKey = env.ALLRATESTODAY_API_KEY;
+  return apiKey && env.EXCHANGE_RATE_FEED !== "off" ? createBankRates({ apiKey }) : null;
 }
 
 /**

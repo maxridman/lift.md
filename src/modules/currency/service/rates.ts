@@ -6,6 +6,7 @@ import { Conflict } from "@/platform/problem";
 import type { z } from "zod";
 
 import {
+  type BankRateRow,
   insertOfficialRates,
   lockBankDay,
   selectBankRates,
@@ -48,6 +49,8 @@ export interface BankRateView {
   buy: string;
   sell: string;
   day: string;
+  /** Typed by a person, or read by the worker through a service (ADR-110). */
+  source: "typed" | "feed";
 }
 export interface CurrentRates {
   today: string;
@@ -68,11 +71,12 @@ const officialView = (r: { currency: ForeignCurrency; rate: string; day: string 
   rate: r.rate,
   day: r.day,
 });
-const bankView = (r: { currency: ForeignCurrency; buy: string; sell: string; day: string }) => ({
+const bankView = (r: BankRateRow & { currency: ForeignCurrency }): BankRateView => ({
   currency: r.currency,
   buy: r.buy,
   sell: r.sell,
   day: r.day,
+  source: r.updatedBy ? "typed" : "feed",
 });
 
 /** The latest rates of the last week, for the top bar and the calculator. */
@@ -216,7 +220,12 @@ export async function setBankRates(
       buy && sell ? [{ currency, buy, sell }] : [],
     );
     for (const r of typed) {
-      await upsertBankRate(tx, { ...r, day: data.day, updatedBy: by, updatedAt: at });
+      await upsertBankRate(tx, {
+        ...r,
+        day: data.day,
+        updatedBy: by,
+        updatedAt: at,
+      });
     }
     const pair = (r: { buy: string; sell: string }) => ({ buy: r.buy, sell: r.sell });
     await recordAudit(tx, ctx, {

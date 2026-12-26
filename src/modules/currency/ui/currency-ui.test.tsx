@@ -27,8 +27,8 @@ const rates = (over: Partial<CurrentRates> = {}): CurrentRates => ({
     { currency: "USD", rate: "18.801000", day: "2026-12-26" },
   ],
   bank: [
-    { currency: "EUR", buy: "19.900000", sell: "20.200000", day: "2026-12-26" },
-    { currency: "USD", buy: "18.600000", sell: "18.950000", day: "2026-12-26" },
+    { currency: "EUR", buy: "19.900000", sell: "20.200000", day: "2026-12-26", source: "feed" },
+    { currency: "USD", buy: "18.600000", sell: "18.950000", day: "2026-12-26", source: "feed" },
   ],
   ...over,
 });
@@ -71,6 +71,17 @@ describe("exchange rates (ADR-107)", () => {
     expect(
       within(screen.getByRole("row", { name: /^USD/ })).getAllByText("21.12.2026"),
     ).toHaveLength(2);
+  });
+
+  it("says which rates the CRM read and which a person typed", () => {
+    const [eur, usd] = rates().bank;
+    const { unmount } = renderWithIntl(<RatesTable rates={rates()} />);
+    expect(screen.getByText(/through AllRatesToday/)).toBeVisible();
+    expect(screen.queryByText(/Entered by hand/)).toBeNull();
+    unmount();
+    const mixed = rates({ bank: [eur!, { ...usd!, source: "typed" }] });
+    renderWithIntl(<RatesTable rates={mixed} />);
+    expect(screen.getByText(/through AllRatesToday.*Entered by hand: USD\./)).toBeVisible();
   });
 
   it("asks for new rates when a tab wakes up on another day", () => {

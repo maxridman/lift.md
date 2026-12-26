@@ -24,6 +24,7 @@ import { v20261226_2 } from "./2026-12-26-2";
 import { v20261226_3 } from "./2026-12-26-3";
 import { v20261226_4 } from "./2026-12-26-4";
 import { v20261226_5 } from "./2026-12-26-5";
+import { v20261226_6 } from "./2026-12-26-6";
 
 /**
  * Every CRM update's notes (ADR-100), oldest first: one news item per update,
@@ -57,4 +58,5 @@ export const RELEASES: readonly Release[] = [
   v20261226_3,
   v20261226_4,
   v20261226_5,
+  v20261226_6,
 ];

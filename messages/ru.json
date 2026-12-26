@@ -1,15 +1,17 @@
 {
   "currency": {
     "title": "Курсы Валют",
-    "description": "Официальный курс Национального банка и курс FinComBank для юрлиц.",
+    "description": "Официальный курс Национального банка и курс FinComBank.",
     "code": "Валюта",
     "official": "Нацбанк",
     "bankBuys": "Банк Покупает",
     "bankSells": "Банк Продаёт",
-    "bankName": "FinComBank, юрлица, филиал № 3",
+    "bankName": "FinComBank, филиал № 3",
     "shortBank": "FinComBank",
     "shortOfficial": "НБМ",
-    "bankMissing": "за неделю не вписан",
+    "bankMissing": "за неделю курса нет",
+    "bankRead": "CRM сама берёт курс кассы филиала через AllRatesToday.",
+    "bankTyped": "Вписано вручную: {codes}.",
     "todayIs": "Курсы без даты на",
     "empty": "Курсов пока нет.",
     "today": "Последние Курсы",
@@ -31,7 +33,7 @@
     "historyHint": "Для договора, подписанного раньше.",
     "day": "День",
     "setBank": "Вписать Курс Банка",
-    "setBankIntro": "Перепишите курс FinComBank для юрлиц, филиал № 3. Валюта с пустыми полями останется как есть.",
+    "setBankIntro": "Впишите курс FinComBank, филиал № 3. Вписанное заменит курс, который CRM взяла за этот день. Валюта с пустыми полями останется как есть.",
     "bankSaved": "Курс сохранён."
   },
   "app": {

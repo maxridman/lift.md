@@ -2,7 +2,7 @@ import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
-import { bankRate, officialRate } from "./schema";
+import { bankDayRead, bankRate, officialRate } from "./schema";
 
 /** Data access for exchange rates (ADR-107). */
 
@@ -51,6 +51,19 @@ export async function selectBankRates(
     .from(bankRate)
     .where(and(gte(bankRate.day, from), lte(bankRate.day, to)))
     .orderBy(desc(bankRate.day), bankRate.currency);
+}
+
+/** Past days the bank rate service has already answered for. */
+export async function selectBankDaysRead(db: DbExecutor, from: string): Promise<string[]> {
+  const rows = await db
+    .select({ day: bankDayRead.day })
+    .from(bankDayRead)
+    .where(gte(bankDayRead.day, from));
+  return rows.map((r) => r.day);
+}
+
+export async function insertBankDayRead(db: DbExecutor, day: string, readAt: Date): Promise<void> {
+  await db.insert(bankDayRead).values({ day, readAt }).onConflictDoNothing();
 }
 
 /** A day already kept stays as it was read. */

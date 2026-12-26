@@ -578,6 +578,7 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 3. Only `currency.manage` types the bank's rates; each change is audited. *(`currency-rates.test.ts`, 2026-12-26)*
 - [x] 4. The calculator uses the selling rate when we buy and the buying rate when we sell. *(`currency-ui.test.tsx`, 2026-12-26)*
 - [ ] 5. Max or the accountant confirms which of the bank's rates contracts follow.
+- [ ] 6. FinComBank's rate comes by itself every working day, and a typed one is never replaced. *(`currency-rates.test.ts`, `bank-rates.test.ts`, 2026-12-26; ticked after the first real reading on Railway)*
 
 ## Parts price assistant (ADR-106)
 

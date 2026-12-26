@@ -17,6 +17,7 @@ import {
   periodLock,
   registerSourceFromEnv,
   tenderFeedFromEnv,
+  bankRateFeedFromEnv,
   exchangeRateFeedFromEnv,
   scannerFromEnv,
   secretBoxFromEnv,
@@ -75,7 +76,13 @@ import {
   matchBankLinesHandler,
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
-import { EXCHANGE_RATES, officialRatesHandler } from "./handlers/currency";
+import {
+  BANK_RATES,
+  BANK_RATES_CRON,
+  bankRatesHandler,
+  EXCHANGE_RATES,
+  officialRatesHandler,
+} from "./handlers/currency";
 import { notifyNewsPublishersHandler } from "./handlers/news";
 import { answerQuestionHandler, assistantWorker, speakAnswerHandler } from "./handlers/assistant";
 import { partSearchHandler, partSearchWorker } from "./handlers/part-search";
@@ -582,6 +589,26 @@ async function main(): Promise<void> {
     }
   } catch (error) {
     log.error({ err: error }, "exchange rates schedule not set");
+  }
+
+  // Our bank's rates (ADR-110): every working hour, and at start; without a key accounting types them.
+  const bankFeed = bankRateFeedFromEnv(env);
+  if (bankFeed) {
+    const bankLog = log.child({ queue: BANK_RATES });
+    const readBank = bankRatesHandler(db, { feed: bankFeed });
+    await boss.work(BANK_RATES, async ([job]) => {
+      if (job) bankLog.info({ jobId: job.id, ...(await readBank()) }, "bank rates read");
+    });
+  }
+  try {
+    if (bankFeed) {
+      await boss.schedule(BANK_RATES, BANK_RATES_CRON, null, { tz: "Europe/Chisinau" });
+      await boss.send(BANK_RATES, {});
+    } else {
+      await boss.unschedule(BANK_RATES);
+    }
+  } catch (error) {
+    log.error({ err: error }, "bank rates schedule not set");
   }
 
   // Public tenders (ADR-095): once a day (Max 2026-12-19), plus "Run Now".

@@ -47,6 +47,7 @@ export function RatesTable({ rates }: { rates: CurrentRates }) {
   const official = new Map(rates.official.map((r) => [r.currency, r]));
   const bank = new Map(rates.bank.map((r) => [r.currency, r]));
   const shown = FOREIGN_CURRENCIES.filter((c) => official.has(c) || bank.has(c));
+  const typed = rates.bank.filter((r) => r.source === "typed").map((r) => r.currency);
   if (shown.length === 0) return <p className="text-body text-text-muted">{t("empty")}</p>;
   return (
     <div className="flex flex-col gap-2">
@@ -92,7 +93,9 @@ export function RatesTable({ rates }: { rates: CurrentRates }) {
       </table>
       <p className="text-secondary text-text-muted">
         {t("bankName")}
-        {rates.bank.length === 0 ? `: ${t("bankMissing")}` : null}
+        {rates.bank.length === 0 ? `: ${t("bankMissing")}` : ". "}
+        {rates.bank.some((r) => r.source === "feed") ? `${t("bankRead")} ` : null}
+        {typed.length > 0 ? t("bankTyped", { codes: typed.join(", ") }) : null}
       </p>
       <p className="text-secondary text-text-muted">
         {t("todayIs")} <DateText value={today} />

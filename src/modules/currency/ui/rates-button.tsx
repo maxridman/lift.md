@@ -17,7 +17,7 @@ const IN_BAR = ["EUR", "USD"] as const;
 /**
  * Today's rates in the top bar of every window (Max 2026-12-26): our bank's
  * selling rate, which contracts follow, or the National Bank's until
- * accounting has typed it. Opens the full table and the calculator.
+ * today's is read or typed. Opens the full table and the calculator.
  */
 export function RatesButton({ rates }: { rates: CurrentRates }) {
   const t = useTranslations("currency");
