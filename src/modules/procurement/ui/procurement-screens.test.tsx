@@ -247,6 +247,7 @@ describe("QuotesCard", () => {
     vatMode: "added",
     currency: "USD",
     fxRate: "17.000000",
+    fxTyped: true,
     fxDate: "2026-12-26",
     link: "https://shop.example/board",
     toBorderMinor: 6000n,

@@ -1,12 +1,13 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { actingUser, type ActorContext, authorize } from "@/platform/actor";
+import { officialRateOn } from "@/modules/currency";
+import { actingUser, type ActorContext, authorize, can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import type { JsonValue } from "@/platform/json";
-import { quantityMilli, roundDiv } from "@/platform/money";
+import { lineWithinLimit, parseRateE6, quantityMilli, roundDiv, toBani } from "@/platform/money";
 import { Conflict, NotFound } from "@/platform/problem";
 
 import {
@@ -43,7 +44,6 @@ import {
   type LandedCost,
   landedCost,
   type Origin,
-  parseRateE6,
   pickRate,
   type RateKind,
   rateOn,
@@ -130,6 +130,8 @@ export interface QuoteView {
   currency: Currency;
   fxRate: string;
   fxDate: string;
+  /** False: the National Bank's rate, taken because none was typed. */
+  fxTyped: boolean;
   link: string | null;
   toBorderMinor: bigint | null;
   insuranceMinor: bigint | null;
@@ -224,6 +226,7 @@ function viewOf(
     currency: quote.currency as Currency,
     fxRate: quote.fxRate,
     fxDate: quote.fxDate,
+    fxTyped: quote.fxTyped,
     link: quote.link,
     toBorderMinor: quote.toBorderMinor,
     insuranceMinor: quote.insuranceMinor,
@@ -377,8 +380,33 @@ type QuoteData = Omit<z.output<typeof createQuoteSchema>, "requestId">;
 
 const OLDEST_RATE_DAYS = 365;
 
+/** The rate as typed, or the National Bank's for that day when left empty. */
+async function exchangeRateOf(tx: Tx, ctx: ActorContext, data: QuoteData, day: string) {
+  if (data.currency === "MDL") return { fxRate: "1", fxDate: day, fxTyped: true };
+  if (data.fxRate) return { fxRate: data.fxRate, fxDate: day, fxTyped: true };
+  const bank = can(ctx, "currency.read")
+    ? await officialRateOn(tx, ctx, { currency: data.currency, day })
+    : null;
+  if (!bank) throw new Conflict("rate_unknown", [{ path: "fxRate", code: "rate_unknown" }]);
+  const e6 = parseRateE6(bank.rate)!;
+  data.lines.forEach((l, i) => {
+    if (l.unitPrice !== null && !lineWithinLimit(l.quantity, toBani(l.unitPrice, e6))) {
+      throw new Conflict("quote_too_large", [
+        { path: `lines.${i}.unitPrice`, code: "quote_too_large" },
+      ]);
+    }
+  });
+  return { fxRate: bank.rate, fxDate: bank.day, fxTyped: false };
+}
+
 /** The quote's columns, from the checked form. */
-async function quoteColumns(tx: Tx, data: QuoteData, at: Date, keepSupplier: string | null) {
+async function quoteColumns(
+  tx: Tx,
+  ctx: ActorContext,
+  data: QuoteData,
+  at: Date,
+  keepSupplier: string | null,
+) {
   const today = todayInChisinau(at);
   const oldest = todayInChisinau(new Date(at.getTime() - OLDEST_RATE_DAYS * 86_400_000));
   const fxDate = data.fxDate ?? today;
@@ -392,6 +420,7 @@ async function quoteColumns(tx: Tx, data: QuoteData, at: Date, keepSupplier: str
       throw new Conflict("supplier_archived", [{ path: "supplierId", code: "supplier_archived" }]);
     }
   }
+  const fx = await exchangeRateOf(tx, ctx, data, fxDate);
   const imported = data.supply === "import";
   return {
     supplierId: data.supplierId,
@@ -400,8 +429,7 @@ async function quoteColumns(tx: Tx, data: QuoteData, at: Date, keepSupplier: str
     // Import VAT is charged at the border, on top.
     vatMode: imported ? ("added" as const) : data.vatMode,
     currency: data.currency,
-    fxRate: data.currency === "MDL" ? "1" : data.fxRate!,
-    fxDate,
+    ...fx,
     link: data.link ?? null,
     toBorderMinor: imported ? data.toBorder : null,
     insuranceMinor: imported ? data.insurance : null,
@@ -466,6 +494,7 @@ function auditOf(
     currency: quote.currency,
     fxRate: quote.fxRate,
     fxDate: quote.fxDate,
+    fxTyped: quote.fxTyped,
     link: quote.link,
     toBorderMinor: text(quote.toBorderMinor),
     insuranceMinor: text(quote.insuranceMinor),
@@ -499,7 +528,7 @@ export async function createQuote(
   const id = newId();
   await db.transaction(async (tx) => {
     const request = await lockNewRequest(tx, data.requestId);
-    const columns = await quoteColumns(tx, data, at, null);
+    const columns = await quoteColumns(tx, ctx, data, at, null);
     const lines = await quoteLines(tx, request.id, id, data);
     await insertQuote(
       tx,
@@ -538,7 +567,7 @@ export async function updateQuote(
   await db.transaction(async (tx) => {
     const { quote } = await lockQuote(tx, data);
     if (quote.chosenAt) throw new Conflict("quote_is_chosen");
-    const columns = await quoteColumns(tx, data, at, quote.supplierId);
+    const columns = await quoteColumns(tx, ctx, data, at, quote.supplierId);
     const before = await selectQuoteLines(tx, [quote.id]);
     const lines = await quoteLines(tx, quote.requestId, quote.id, data);
     await updateQuoteRow(tx, quote.id, columns, by, at);

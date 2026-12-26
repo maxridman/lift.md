@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRightLeft,
   ArrowUpDown,
   MapPinned,
   Banknote,
@@ -57,6 +58,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AssistantDock } from "@/modules/assistant/ui/assistant-dock";
+import type { CurrentRates } from "@/modules/currency";
+import { RatesButton } from "@/modules/currency/ui/rates-button";
 import { forgetGuide, GuideProvider } from "@/modules/help/ui/guide-provider";
 import { HelpTabs, suggestHref } from "@/modules/help/ui/help-tabs";
 import { usePreferencesSync } from "@/modules/identity/ui/use-preferences-sync";
@@ -118,6 +121,7 @@ export function AppFrame({
   prefs,
   stored,
   notifications,
+  rates,
   children,
 }: {
   user: { name: string; email?: string; role: string; roleLabel: string };
@@ -125,6 +129,8 @@ export function AppFrame({
   prefs: ShellPrefs;
   stored: UserPreferences;
   notifications: { items: NotificationItem[]; unread: number };
+  /** Today's exchange rates in the top bar (ADR-107). */
+  rates: CurrentRates | null;
   children: ReactNode;
 }) {
   const t = useTranslations("nav");
@@ -198,6 +204,13 @@ export function AppFrame({
             href: "/help",
             icon: CircleHelp,
             permission: "help.read",
+          },
+          {
+            id: "currency",
+            label: t("currency"),
+            href: "/currency",
+            icon: ArrowRightLeft,
+            permission: "currency.read",
           },
           {
             // Improvement requests (ADR-100 part C): anyone sends and supports them.
@@ -588,17 +601,20 @@ export function AppFrame({
         allHref: "/notifications",
       }}
       topBarSlot={
-        canAsk ? (
-          <IconButton
-            ref={askButton}
-            label={ta("title")}
-            aria-expanded={asking}
-            onClick={() => (asking ? closeAssistant() : setAsking(true))}
-            data-testid="assistant-open"
-          >
-            <Sparkles />
-          </IconButton>
-        ) : undefined
+        <>
+          {rates ? <RatesButton rates={rates} /> : null}
+          {canAsk ? (
+            <IconButton
+              ref={askButton}
+              label={ta("title")}
+              aria-expanded={asking}
+              onClick={() => (asking ? closeAssistant() : setAsking(true))}
+              data-testid="assistant-open"
+            >
+              <Sparkles />
+            </IconButton>
+          ) : null}
+        </>
       }
       onSignOut={async () => {
         // The next person on this computer may not see the same guides.

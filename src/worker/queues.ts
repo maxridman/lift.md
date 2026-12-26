@@ -389,6 +389,15 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // The National Bank's daily rates (ADR-107): one queued or running at a time.
+    name: "currency.official-rates",
+    policy: "exclusive",
+    retryLimit: 3,
+    retryDelay: 1800,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // The daily read of MTender (ADR-095): one queued or running at a time; the
     // run itself keeps its cursor, so a retry continues where the last one stopped.
     name: "tenders.sync",

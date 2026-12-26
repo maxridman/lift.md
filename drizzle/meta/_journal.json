@@ -806,6 +806,13 @@
       "when": 1798282981986,
       "tag": "0114_procurement_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1798286416056,
+      "tag": "0115_currency_rates",
+      "breakpoints": true
     }
   ]
 }

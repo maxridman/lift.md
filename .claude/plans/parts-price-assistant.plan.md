@@ -1,6 +1,6 @@
 # Plan: parts price assistant for purchase requests
 
-**Status:** confirmed by Max 2026-12-26 (card option "The whole plan, step by step"; questions 1 to 3 in section 14 answered yes). Step 1a merged 2026-12-26 (#189); 1b built 2026-12-26 except National Bank rates. Decision record: [ADR-106](../../docs/DECISIONS.md#adr-106).
+**Status:** confirmed by Max 2026-12-26 (card option "The whole plan, step by step"; questions 1 to 3 in section 14 answered yes). Step 1a merged 2026-12-26 (#189); 1b merged 2026-12-26 (#190); National Bank rates built 2026-12-26 with ADR-107. Decision record: [ADR-106](../../docs/DECISIONS.md#adr-106).
 
 **Changed while building 1a:** offer and certificate files move to 1b together with their own file owner; `supplier` gets no country, website or currency (the quote carries what is needed); a minimum quantity is the quote's bought quantity, no separate column; duty, fee and VAT follow today's rates until ordering freezes them, only the exchange rate has its own date.
 

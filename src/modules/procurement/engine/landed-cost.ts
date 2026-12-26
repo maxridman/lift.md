@@ -1,4 +1,4 @@
-import { roundDiv } from "@/platform/money";
+import { roundDiv, toBani } from "@/platform/money";
 
 /**
  * What a supplier's quote costs once the goods are in Chisinau, in bani
@@ -37,7 +37,6 @@ export const COST_PARTS = [
 ] as const;
 export type CostPart = (typeof COST_PARTS)[number];
 
-const RATE_SCALE = 1_000_000n;
 const BP = 10_000n;
 
 export interface LandedLineInput {
@@ -84,19 +83,6 @@ export interface LandedCost {
 
 const sum = (values: readonly bigint[]) => values.reduce((a, b) => a + b, 0n);
 const share = (amount: bigint, bp: number) => roundDiv(amount * BigInt(bp), BP);
-
-/** Minor units of a currency into bani at `rateE6`. */
-export function toBani(minor: bigint, rateE6: bigint): bigint {
-  return roundDiv(minor * rateE6, RATE_SCALE);
-}
-
-/** "17.2345" -> 17234500n; null unless it is above 0 with at most 6 decimals. */
-export function parseRateE6(text: string): bigint | null {
-  const match = /^([0-9]{1,6})(?:[.,]([0-9]{1,6}))?$/.exec(text.trim());
-  if (!match) return null;
-  const e6 = BigInt(match[1]!) * RATE_SCALE + BigInt((match[2] ?? "").padEnd(6, "0"));
-  return e6 > 0n ? e6 : null;
-}
 
 /** Splits an amount by weight; the parts always add up to it (equal parts when nothing weighs). */
 export function allocate(amount: bigint, weights: readonly bigint[]): bigint[] {

@@ -64,6 +64,7 @@ const EVERYONE: readonly PermissionCode[] = [
   "identity.self.manage",
   "register.read",
   "help.read",
+  "currency.read",
   "news.read",
   "news.propose",
   "suggestions.submit",
@@ -104,6 +105,7 @@ const STAFF_TOOLS: readonly PermissionCode[] = [
  */
 const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
+    "currency.manage",
     "register.contract.files",
     "news.publish",
     "help.notes.manage",
@@ -179,6 +181,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     ROSTER_READERS,
   ],
   accounting: [
+    "currency.manage",
     "register.contract.files",
     "audit.read",
     "register.client.write",

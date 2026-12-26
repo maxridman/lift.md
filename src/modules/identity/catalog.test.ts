@@ -20,6 +20,7 @@ describe("identity catalog", () => {
           "identity.self.manage",
           "register.read",
           "help.read",
+          "currency.read",
           "suggestions.submit",
           "news.read",
           "news.propose",

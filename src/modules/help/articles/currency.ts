@@ -1,0 +1,230 @@
+import type { HelpArticle } from "../engine/article";
+
+/** Overview > Exchange Rates and the top bar's rates (ADR-107). */
+export const currency: HelpArticle = {
+  id: "currency",
+  section: "overview",
+  routes: ["/currency"],
+  permissions: ["currency.read"],
+  related: ["purchase-requests", "sales-contracts"],
+  screenshots: ["page", "bar"],
+  guides: [
+    {
+      id: "count-currency",
+      howTo: 0,
+      permissions: ["currency.read"],
+      steps: [
+        { textStep: 0, page: "/currency", target: "currency.operation" },
+        { textStep: 1, page: "/currency", target: "currency.code" },
+        { textStep: 2, page: "/currency", target: "currency.amount" },
+      ],
+    },
+    {
+      id: "set-bank-rates",
+      howTo: 1,
+      permissions: ["currency.manage"],
+      steps: [
+        { textStep: 0, page: "/currency", target: "currency.set-bank" },
+        { textStep: 1, page: "/currency", target: "bank-rates.rates" },
+        { textStep: 2, page: "/currency", target: "bank-rates.submit" },
+      ],
+    },
+  ],
+  text: {
+    ru: {
+      title: "Курсы Валют",
+      captions: [
+        "Страница «Курсы Валют»: курс в верхней панели, последние курсы, калькулятор, кнопка «Вписать Курс Банка» и история.",
+        "Окно, которое открывается по нажатию на курс в верхней панели.",
+      ],
+      purpose:
+        "Курс валют для договоров и расчётов. Договоры составляются по курсу FinComBank для юридических лиц, филиал № 3, поэтому он показан рядом с официальным курсом Национального банка.",
+      access: [
+        "Курсы и калькулятор видят все сотрудники.",
+        "Курс FinComBank вписывают Бухгалтерия, Администратор и Главный Администратор.",
+      ],
+      screen: [
+        {
+          label: "Курс в верхней панели",
+          text: "Виден в каждом окне: сколько стоят евро и доллар, когда банк их продаёт. Пока курс FinComBank на сегодня не вписан, показан курс Национального банка с пометкой «НБМ». На телефоне виден только евро. Нажатие открывает все курсы и калькулятор.",
+        },
+        {
+          label: "Последние Курсы",
+          text: "«Нацбанк» — официальный курс, CRM берёт его сама каждое утро. «Банк Покупает» и «Банк Продаёт» — курс FinComBank. Под таблицей указан день; пометка «не сегодняшний» значит, что курс ещё не обновлён.",
+        },
+        {
+          label: "Калькулятор",
+          text: "Пересчитывает валюту в леи и обратно. «Покупаем Валюту» считает по курсу, по которому банк продаёт, «Продаём Валюту» — по которому покупает.",
+        },
+        {
+          label: "Вписать Курс Банка",
+          text: "Открывает форму с курсами покупки и продажи на день. Кнопку видят только те, кто вписывает курс.",
+        },
+        {
+          label: "Последние 30 Дней",
+          text: "Курсы выбранной валюты по дням, если договор подписан раньше.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Как посчитать сумму в леях или в валюте",
+          steps: [
+            "В калькуляторе выберите операцию: покупаем валюту, продаём или считаем по курсу Нацбанка.",
+            "Выберите валюту.",
+            "Впишите сумму в одно из двух полей: второе посчитается само.",
+          ],
+          note: "То же окно открывается по нажатию на курс в верхней панели.",
+        },
+        {
+          title: "Как вписать курс FinComBank",
+          steps: [
+            "Нажмите «Вписать Курс Банка».",
+            "Перепишите с сайта банка курс покупки и продажи для юрлиц, филиал № 3. Ненужные валюты оставьте пустыми.",
+            "Сохраните: курс сразу появится в верхней панели у всех.",
+          ],
+          note: "Ошиблись — впишите курс на тот же день ещё раз. Кто и что вписал, остаётся в журнале.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "В верхней панели «НБМ», а не FinComBank.",
+          fix: "Курс FinComBank на сегодня ещё не вписан. Сайт банка не отдаёт курс программам, поэтому его вписывает бухгалтерия.",
+        },
+        {
+          problem: "Не сохраняется: курс продажи ниже курса покупки.",
+          fix: "Числа перепутаны местами. Банк продаёт валюту дороже, чем покупает.",
+        },
+      ],
+    },
+    ro: {
+      title: "Cursuri Valutare",
+      captions: [
+        "Pagina Cursuri Valutare: cursul din bara de sus, ultimele cursuri, calculatorul, butonul Introdu Cursul Băncii și istoricul.",
+        "Fereastra care se deschide la un clic pe cursul din bara de sus.",
+      ],
+      purpose:
+        "Cursul valutar pentru contracte și calcule. Contractele se fac la cursul FinComBank pentru persoane juridice, sucursala nr. 3, de aceea el apare lângă cursul oficial al Băncii Naționale.",
+      access: [
+        "Cursurile și calculatorul le văd toți angajații.",
+        "Cursul FinComBank îl introduc Contabilitate, Administrator și Administrator Global.",
+      ],
+      screen: [
+        {
+          label: "Cursul din bara de sus",
+          text: "Se vede în fiecare fereastră: cât costă euro și dolarul când banca le vinde. Până când cursul FinComBank de azi e introdus, apare cel al Băncii Naționale, cu „BNM”. Pe telefon se vede doar euro. Un clic deschide toate cursurile și calculatorul.",
+        },
+        {
+          label: "Ultimele Cursuri",
+          text: "„Banca Națională” e cursul oficial, luat de CRM în fiecare dimineață. „Banca Cumpără” și „Banca Vinde” sunt cursul FinComBank. Sub tabel e ziua; „nu e de azi” înseamnă că acel curs încă nu e actualizat.",
+        },
+        {
+          label: "Calculator",
+          text: "Trece valuta în lei și invers. „Cumpărăm Valută” folosește cursul la care banca vinde, „Vindem Valută” pe cel la care cumpără.",
+        },
+        {
+          label: "Introdu Cursul Băncii",
+          text: "Deschide formularul cu cursul de cumpărare și de vânzare pentru o zi. Butonul îl văd doar cei care introduc cursul.",
+        },
+        {
+          label: "Ultimele 30 De Zile",
+          text: "Cursurile valutei alese pe zile, pentru un contract semnat mai devreme.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Cum calculați o sumă în lei sau în valută",
+          steps: [
+            "În calculator alegeți operațiunea: cumpărăm valută, vindem sau calculăm la cursul Băncii Naționale.",
+            "Alegeți valuta.",
+            "Introduceți suma într-unul din cele două câmpuri: celălalt se calculează singur.",
+          ],
+          note: "Aceeași fereastră se deschide la un clic pe cursul din bara de sus.",
+        },
+        {
+          title: "Cum introduceți cursul FinComBank",
+          steps: [
+            "Apăsați „Introdu Cursul Băncii”.",
+            "Copiați de pe site-ul băncii cursul de cumpărare și de vânzare pentru persoane juridice, sucursala nr. 3. Valutele de care nu aveți nevoie rămân goale.",
+            "Salvați: cursul apare imediat în bara de sus la toți.",
+          ],
+          note: "Ați greșit? Introduceți din nou cursul pentru aceeași zi. Cine și ce a introdus rămâne în jurnal.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "În bara de sus scrie „BNM”, nu FinComBank.",
+          fix: "Cursul FinComBank de azi încă nu e introdus. Site-ul băncii nu dă cursul programelor, de aceea îl introduce contabilitatea.",
+        },
+        {
+          problem: "Nu se salvează: cursul de vânzare e mai mic decât cel de cumpărare.",
+          fix: "Cifrele sunt inversate. Banca vinde valuta mai scump decât o cumpără.",
+        },
+      ],
+    },
+    en: {
+      title: "Exchange Rates",
+      captions: [
+        "The Exchange Rates page: the rate in the top bar, the latest rates, the calculator, the Set Bank Rates button and the history.",
+        "The window that opens from the rate in the top bar.",
+      ],
+      purpose:
+        "Exchange rates for contracts and sums. Contracts follow FinComBank's rate for companies, branch no. 3, so it is shown beside the National Bank's official rate.",
+      access: [
+        "Everyone on staff sees the rates and the calculator.",
+        "Accounting, Administrator and the Global Admin enter FinComBank's rate.",
+      ],
+      screen: [
+        {
+          label: "The rate in the top bar",
+          text: "In every window: what the euro and the dollar cost when the bank sells them. Until today's FinComBank rate is entered, it shows the National Bank's, marked NBM. On a phone only the euro is shown. A click opens all rates and the calculator.",
+        },
+        {
+          label: "Latest Rates",
+          text: "National Bank is the official rate, which the CRM reads every morning. Bank Buys and Bank Sells are FinComBank's. The day is under the table; “not today's” means that rate isn't updated yet.",
+        },
+        {
+          label: "Calculator",
+          text: "Turns currency into lei and back. We Buy Currency counts by the rate the bank sells at, We Sell Currency by the rate it buys at.",
+        },
+        {
+          label: "Set Bank Rates",
+          text: "Opens the form with the buying and selling rates of a day. Only those who enter the rate see the button.",
+        },
+        {
+          label: "Last 30 Days",
+          text: "The chosen currency's rates by day, for a contract signed earlier.",
+        },
+      ],
+      howTo: [
+        {
+          title: "How to count an amount in lei or in currency",
+          steps: [
+            "In the calculator choose the operation: we buy currency, we sell it, or the National Bank's rate.",
+            "Choose the currency.",
+            "Type the amount in one of the two fields: the other is counted for you.",
+          ],
+          note: "The same window opens from the rate in the top bar.",
+        },
+        {
+          title: "How to enter FinComBank's rate",
+          steps: [
+            "Click “Set Bank Rates”.",
+            "Copy the buying and selling rates for companies, branch no. 3, from the bank's site. Leave the currencies you don't need empty.",
+            "Save: the rate shows in everyone's top bar at once.",
+          ],
+          note: "Made a mistake? Enter the rate for the same day again. Who entered what stays in the audit log.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "The top bar says NBM, not FinComBank.",
+          fix: "Today's FinComBank rate isn't entered yet. The bank's site doesn't give its rates to programs, so accounting enters them.",
+        },
+        {
+          problem: "It doesn't save: the selling rate is below the buying rate.",
+          fix: "The figures are swapped. The bank sells a currency for more than it buys it.",
+        },
+      ],
+    },
+  },
+};

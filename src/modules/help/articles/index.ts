@@ -52,6 +52,7 @@ import { receivables } from "./receivables";
 import { payments } from "./payments";
 import { bank } from "./bank";
 import { tasks } from "./tasks";
+import { currency } from "./currency";
 import { clients } from "./clients";
 import { elevators } from "./elevators";
 import { contracts } from "./contracts";
@@ -84,6 +85,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   phone,
   home,
   overview,
+  currency,
   notifications,
   profile,
   files,

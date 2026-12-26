@@ -41,6 +41,7 @@ import { seedDemoProjects } from "./seed/demo-projects";
 import { seedDemoReporting } from "./seed/demo-reporting";
 import { seedDemoSales } from "./seed/demo-sales";
 import { seedDemoTelegram } from "./seed/demo-telegram";
+import { seedDemoCurrency } from "./seed/demo-currency";
 import { seedDemoTenders } from "./seed/demo-tenders";
 import { demoRegister, demoSheets } from "./seed/demo-register";
 
@@ -164,6 +165,12 @@ async function main(): Promise<void> {
     if (accounting.payrollFrozen) {
       console.log("Payroll already has an approved or paid month; demo payroll left out.");
     }
+    const currency = await seedDemoCurrency(db, person);
+    console.log(
+      currency.skipped
+        ? "Exchange rates already exist; demo rates left out."
+        : `Demo exchange rates: ${currency.days} days.`,
+    );
     const tenders = await seedDemoTenders(db, actor);
     console.log(
       tenders.skipped
