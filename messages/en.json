@@ -985,7 +985,11 @@
     "quote_quantity": "Not less than the request needs.",
     "quote_date": "The rate must be from the last year, not later than today.",
     "quote_supplier_mismatch": "The chosen quote is from another supplier. Undo the choice or pick its supplier.",
-    "request_not_ordered": "The amount paid can be recorded only after the request is ordered."
+    "request_not_ordered": "The amount paid can be recorded only after the request is ordered.",
+    "safety_kind_missing": "An item looks like a safety part. Say in Safety Parts what it is.",
+    "certificate_missing": "A safety part has no declaration of conformity. Add it in Safety Parts.",
+    "certificate_not_ready": "The file is still being checked. Try again in a minute.",
+    "certificate_attached": "This file is already attached."
   },
   "users": {
     "title": "Users",
@@ -2066,7 +2070,10 @@
       "procurement_quote_withdraw": "Supplier quote removed",
       "procurement_quote_choose": "Supplier quote chosen or released",
       "procurement_import_rate_set": "Import rate set",
-      "procurement_request_paid": "Amount paid recorded"
+      "procurement_request_paid": "Amount paid recorded",
+      "procurement_request_safety": "Safety part answered",
+      "procurement_certificate_add": "Declaration of conformity added",
+      "procurement_certificate_remove": "Declaration of conformity removed"
     },
     "page": {
       "title": "Audit",
@@ -3782,7 +3789,44 @@
         "since": "from",
         "saved": "Rate saved."
       },
-      "deliveredAtLeast": "Delivered Cost, At Least"
+      "deliveredAtLeast": "Delivered Cost, At Least",
+      "previous": {
+        "title": "Bought Before",
+        "paid": "paid <amount></amount> per unit",
+        "quoted": "<amount></amount> per unit, by the quote it was ordered on"
+      }
+    },
+    "safety": {
+      "title": "Safety Parts",
+      "description": "A safety part is ordered only with its EU declaration of conformity.",
+      "answer": "Safety Part?",
+      "answerIntro": "Say what this item is. A lock, a governor or another safety part needs a declaration of conformity before it can be ordered.",
+      "kind": "What It Is",
+      "answered": "Saved.",
+      "kinds": {
+        "none": "Not a Safety Part",
+        "door_lock": "Door Lock",
+        "safety_gear": "Safety Gear",
+        "overspeed_governor": "Overspeed Governor",
+        "buffer": "Buffer",
+        "rupture_valve": "Rupture Valve",
+        "safety_circuit": "Safety Circuit",
+        "uncontrolled_movement": "Protection Against Uncontrolled Movement"
+      },
+      "gaps": {
+        "kind": "Needs an Answer",
+        "certificate": "No Declaration"
+      },
+      "addCertificate": "Add Declaration",
+      "certificateHint": "PDF, JPG or PNG. Everyone who sees the request can open it, so leave prices out.",
+      "certificateAdded": "Declaration added.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "removeNamed": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeDescription": "Without a declaration the part can't be ordered.",
+      "removed": "Declaration removed."
     }
   },
   "sales": {

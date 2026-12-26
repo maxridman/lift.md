@@ -6,7 +6,7 @@ import { todayInChisinau } from "@/platform/dates";
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import type { JsonValue } from "@/platform/json";
-import { quantityMilli } from "@/platform/money";
+import { quantityMilli, roundDiv } from "@/platform/money";
 import { Conflict, NotFound } from "@/platform/problem";
 
 import {
@@ -16,6 +16,7 @@ import {
   type QuoteRow,
   selectChosenQuote,
   selectImportRates,
+  selectPreviousPurchases,
   selectPurchaseCost,
   selectQuote,
   selectQuoteLines,
@@ -29,6 +30,7 @@ import {
   type RequestLineRow,
   type RequestRow,
   selectLines,
+  selectLinesOf,
   selectRequest,
   selectSupplier,
   setLineOrdered,
@@ -48,6 +50,7 @@ import {
   type SupplyType,
   type VatMode,
 } from "../engine/landed-cost";
+import { normalizeCode } from "../engine/safety";
 import {
   chooseQuoteSchema,
   createQuoteSchema,
@@ -155,8 +158,24 @@ export interface QuoteView {
   }[];
 }
 
+/** What the same part number cost before, on the quote it was ordered on. */
+export interface PreviousPrice {
+  requestLineId: string;
+  requestId: string;
+  number: string;
+  orderedAt: Date;
+  seller: string;
+  /** Delivered, with VAT, for one piece as it was quoted. */
+  perUnitBani: bigint;
+  /** Some costs weren't known, so it cost more. */
+  atLeast: boolean;
+  /** What was really paid for one piece; null when nobody entered it or the order had other items too. */
+  paidPerUnitBani: bigint | null;
+}
+
 export interface QuoteComparison {
   quotes: QuoteView[];
+  previous: PreviousPrice[];
   paidBani: bigint | null;
 }
 
@@ -231,7 +250,71 @@ function viewOf(
   };
 }
 
-/** A request's quotes with their delivered cost in lei, and what was paid. */
+/** How many earlier orders of one part number are shown. */
+const PREVIOUS_ORDERS = 3;
+
+async function previousPrices(
+  db: DbExecutor,
+  requestId: string,
+  requestLines: readonly RequestLineRow[],
+  rates: readonly ImportRateRow[],
+  today: string,
+): Promise<PreviousPrice[]> {
+  const codes = new Map(requestLines.map((l) => [l.id, normalizeCode(l.code)]));
+  const rows = await selectPreviousPurchases(db, {
+    codes: [...new Set(codes.values())].filter((c) => c !== null),
+    exceptRequestId: requestId,
+    perCode: PREVIOUS_ORDERS,
+  });
+  if (rows.length === 0) return [];
+  // An order that lists the number twice (one part for each of two lifts) is still one price.
+  const found = [...new Map(rows.map((r) => [`${r.code} ${r.requestId}`, r])).values()];
+  const orders = [...new Map(found.map((f) => [f.requestId, f])).values()];
+  const [orderLines, priceLines] = await Promise.all([
+    selectLinesOf(
+      db,
+      orders.map((o) => o.requestId),
+    ),
+    selectQuoteLines(
+      db,
+      orders.map((o) => o.quote.id),
+    ),
+  ]);
+  const views = new Map(
+    orders.map((o) => {
+      const own = orderLines.filter((l) => l.requestId === o.requestId);
+      return [o.requestId, { own, view: viewOf(o, own, priceLines, rates, today) }];
+    }),
+  );
+  return requestLines.flatMap((line) =>
+    found
+      .filter((f) => f.code === codes.get(line.id))
+      .flatMap((f) => {
+        const { own, view } = views.get(f.requestId)!;
+        const cost = view.cost.lines.find((l) => l.id === f.requestLineId);
+        if (!cost) return [];
+        const bought = view.lines.find((l) => l.requestLineId === f.requestLineId)!.quantity;
+        return [
+          {
+            requestLineId: line.id,
+            requestId: f.requestId,
+            number: f.number,
+            orderedAt: f.orderedAt,
+            seller: view.seller,
+            perUnitBani: cost.perUnitBani,
+            atLeast: view.cost.missing.length > 0,
+            // One amount is paid for the whole order, so it tells a price only when it had one item.
+            paidPerUnitBani:
+              f.paidBani !== null && own.length === 1
+                ? roundDiv(f.paidBani * 1000n, quantityMilli(bought))
+                : null,
+          },
+        ];
+      }),
+  );
+}
+
+/** A request's quotes with their delivered cost in lei, what the same parts cost before, and what was paid. */
 export async function getQuotes(
   db: DbExecutor,
   ctx: ActorContext,
@@ -264,6 +347,7 @@ export async function getQuotes(
   );
   return {
     quotes: views.map((v) => ({ ...v, cheapest: cheapest.has(v.id) })),
+    previous: await previousPrices(db, id, requestLines, rates, today),
     paidBani: paid?.paidBani ?? null,
   };
 }

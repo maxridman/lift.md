@@ -130,6 +130,18 @@ export async function selectLines(db: DbExecutor, requestId: string): Promise<Re
     .orderBy(asc(purchaseRequestLine.position));
 }
 
+export async function selectLinesOf(
+  db: DbExecutor,
+  requestIds: readonly string[],
+): Promise<RequestLineRow[]> {
+  if (requestIds.length === 0) return [];
+  return db
+    .select()
+    .from(purchaseRequestLine)
+    .where(inArray(purchaseRequestLine.requestId, [...requestIds]))
+    .orderBy(asc(purchaseRequestLine.requestId), asc(purchaseRequestLine.position));
+}
+
 export async function updateRequestRow(
   tx: Tx,
   id: string,

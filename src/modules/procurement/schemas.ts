@@ -15,6 +15,7 @@ import {
   VAT_MODES,
 } from "./engine/landed-cost";
 import { REQUEST_STATUSES } from "./engine/receipt";
+import { SAFETY_KINDS } from "./engine/safety";
 
 /** Zod schemas for the procurement module's inputs (docs/API.md, ADR-058). */
 
@@ -108,6 +109,19 @@ export const markOrderedSchema = z.object({
   orderReference: optText(100),
   expectedOn: isoDate.nullish(),
 });
+
+const lineRef = { id: z.uuid(), version, lineId: z.uuid() };
+/** What safety part an item is (ADR-106 step 1b); "none" says it isn't one. */
+export const setSafetyKindSchema = z.object({ ...lineRef, kind: z.enum(SAFETY_KINDS) });
+export const addCertificatesSchema = z.object({
+  ...lineRef,
+  fileIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(10)
+    .refine((ids) => new Set(ids).size === ids.length, "errors.duplicate"),
+});
+export const removeCertificateSchema = z.object({ ...lineRef, fileId: z.uuid() });
 
 export const receiveLinesSchema = z.object({
   id: z.uuid(),

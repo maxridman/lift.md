@@ -7,8 +7,10 @@ import {
   listImportRates,
   listSuppliers,
   type RequestStatus,
+  type SafetyKind,
 } from "@/modules/procurement";
 import { QuotesCard } from "@/modules/procurement/ui/quotes-card";
+import { SafetyCard } from "@/modules/procurement/ui/safety-card";
 import { RequestScreen } from "@/modules/procurement/ui/request-screen";
 import { MailOrigin } from "@/modules/mail/ui/mail-origin";
 import { can, type ActorContext } from "@/platform/actor";
@@ -18,14 +20,17 @@ import { orNotFound } from "../../../register/_lib";
 import { mailOrigins } from "../../../mail/_lib";
 import { originLabels, procurementReader, procurementStaffNames } from "../../_lib";
 import {
+  addCertificatesAction,
   cancelRequestAction,
   chooseQuoteAction,
   createQuoteAction,
   markOrderedAction,
   receiveLinesAction,
+  removeCertificateAction,
   setImportRateAction,
   setPaidAmountAction,
   setRequestBuyerAction,
+  setSafetyKindAction,
   updateQuoteAction,
   withdrawQuoteAction,
 } from "../../actions";
@@ -76,6 +81,7 @@ export default async function RequestPage({
         unit: l.unit,
       }))}
       quotes={comparison.quotes}
+      previous={comparison.previous}
       paidBani={comparison.paidBani}
       rates={rates}
       suppliers={supplierOptions}
@@ -97,6 +103,30 @@ export default async function RequestPage({
   return (
     <RequestScreen
       mailOrigin={thread ? <MailOrigin thread={thread} /> : null}
+      safety={
+        <SafetyCard
+          request={{ id: r.id, version: r.version }}
+          lines={detail.lines.map((l) => ({
+            id: l.id,
+            name: l.name,
+            safetyKind: l.safetyKind as SafetyKind | null,
+            certificates: detail.certificates
+              .filter((c) => c.lineId === l.id)
+              .map((c) => ({
+                id: c.id,
+                name: c.name,
+                mimeType: c.mimeType,
+                sizeBytes: c.sizeBytes,
+              })),
+          }))}
+          can={{ answer: manage && r.status === "new", attach: manage && r.status !== "cancelled" }}
+          actions={{
+            kind: setSafetyKindAction,
+            attach: addCertificatesAction,
+            remove: removeCertificateAction,
+          }}
+        />
+      }
       quotes={quotes}
       orderSupplierId={comparison?.quotes.find((q) => q.chosen)?.supplierId ?? null}
       request={{

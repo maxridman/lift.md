@@ -151,7 +151,13 @@ describeWithDb("procurement quotes", () => {
       expect(r).toMatchObject({ status: "rejected", reason: expect.any(Forbidden) });
     }
     const seen = await getRequest(db, noPrices, { id: request.id });
-    expect(Object.keys(seen).sort()).toEqual(["files", "lines", "request", "supplierName"]);
+    expect(Object.keys(seen).sort()).toEqual([
+      "certificates",
+      "files",
+      "lines",
+      "request",
+      "supplierName",
+    ]);
     expect(JSON.stringify(seen, (_, v) => (typeof v === "bigint" ? String(v) : v))).not.toMatch(
       /ningbo|price|paid|quote/i,
     );

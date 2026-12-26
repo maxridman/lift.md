@@ -26,6 +26,7 @@ import {
   VAT_MODES,
 } from "../engine/landed-cost";
 import { ORIGIN_TYPES, REQUEST_STATUSES } from "../engine/receipt";
+import { SAFETY_KINDS } from "../engine/safety";
 
 /**
  * Postgres schema owned by the procurement module (docs/DATABASE.md section
@@ -177,6 +178,8 @@ export const purchaseRequestLine = procurementSchema.table(
       .default("0"),
     /** How much was ordered, when a chosen quote sells more than was asked (ADR-106); null = `quantity`. */
     quantityOrdered: numeric("quantity_ordered", { precision: 12, scale: 3 }),
+    /** What safety part it is, "none" when a person said it isn't one; null = nobody was asked (engine/safety). */
+    safetyKind: text("safety_kind"),
   },
   (t) => [
     unique("purchase_request_line_position_uq").on(t.requestId, t.position),
@@ -193,6 +196,35 @@ export const purchaseRequestLine = procurementSchema.table(
       "purchase_request_line_ordered_ck",
       sql`${t.quantityOrdered} IS NULL OR ${t.quantityOrdered} >= ${t.quantity}`,
     ),
+    check(
+      "purchase_request_line_safety_ck",
+      sql.raw(`safety_kind IS NULL OR safety_kind IN (${list(SAFETY_KINDS)})`),
+    ),
+  ],
+);
+
+/**
+ * Declarations of conformity of safety parts (ADR-106 step 1b). Removal is
+ * soft and only before ordering. FKs to documents and users, and the
+ * triggers: migration 0114.
+ */
+export const lineCertificate = procurementSchema.table(
+  "line_certificate",
+  {
+    fileId: uuid("file_id").primaryKey(),
+    requestLineId: uuid("request_line_id")
+      .notNull()
+      .references(() => purchaseRequestLine.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    createdBy: uuid("created_by").notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
+  },
+  (t) => [
+    index("line_certificate_line_idx")
+      .on(t.requestLineId)
+      .where(sql`${t.removedAt} IS NULL`),
+    check("line_certificate_removed_ck", sql`(${t.removedAt} IS NULL) = (${t.removedBy} IS NULL)`),
   ],
 );
 

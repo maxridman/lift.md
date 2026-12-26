@@ -1,8 +1,17 @@
-import { and, asc, desc, eq, inArray, isNull, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, isNotNull, lte, ne, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
-import { importRate, purchaseCost, quote, quoteLine, supplier } from "./schema";
+import { CODE_SEPARATORS } from "../engine/safety";
+import {
+  importRate,
+  purchaseCost,
+  purchaseRequest,
+  purchaseRequestLine,
+  quote,
+  quoteLine,
+  supplier,
+} from "./schema";
 
 /** Data access for quotes, import rates and amounts paid (ADR-106). */
 
@@ -131,4 +140,77 @@ export async function upsertPurchaseCost(
       target: purchaseCost.requestId,
       set: { paidBani: row.paidBani, updatedBy: row.updatedBy, updatedAt: row.updatedAt },
     });
+}
+
+/** As `normalizeCode` does it. */
+const plainCode = sql<string>`upper(regexp_replace(${purchaseRequestLine.code}, ${CODE_SEPARATORS}, '', 'g'))`;
+
+export interface PreviousPurchaseRow {
+  code: string;
+  requestLineId: string;
+  requestId: string;
+  number: string;
+  orderedAt: Date;
+  quote: QuoteRow;
+  supplierName: string | null;
+  paidBani: bigint | null;
+}
+
+/**
+ * The latest orders, at most `perCode` of each part number, placed on a chosen
+ * quote; cancelled ones left out. An order that names the number twice gives two rows.
+ */
+export async function selectPreviousPurchases(
+  db: DbExecutor,
+  opts: { codes: readonly string[]; exceptRequestId: string; perCode: number },
+): Promise<PreviousPurchaseRow[]> {
+  if (opts.codes.length === 0) return [];
+  const ranked = db
+    .select({
+      code: plainCode.as("plain_code"),
+      requestLineId: sql<string>`${purchaseRequestLine.id}`.as("line_id"),
+      requestId: sql<string>`${purchaseRequest.id}`.as("order_id"),
+      place:
+        sql<number>`dense_rank() OVER (PARTITION BY ${plainCode} ORDER BY ${purchaseRequest.orderedAt} DESC, ${purchaseRequest.id})`.as(
+          "place",
+        ),
+    })
+    .from(purchaseRequestLine)
+    .innerJoin(purchaseRequest, eq(purchaseRequest.id, purchaseRequestLine.requestId))
+    .innerJoin(quote, and(eq(quote.requestId, purchaseRequest.id), isNotNull(quote.chosenAt)))
+    .innerJoin(
+      quoteLine,
+      and(
+        eq(quoteLine.quoteId, quote.id),
+        eq(quoteLine.requestLineId, purchaseRequestLine.id),
+        isNotNull(quoteLine.unitPriceMinor),
+      ),
+    )
+    .where(
+      and(
+        inArray(plainCode, [...opts.codes]),
+        ne(purchaseRequest.id, opts.exceptRequestId),
+        inArray(purchaseRequest.status, ["ordered", "partially_received", "received"]),
+      ),
+    )
+    .as("ranked");
+  const rows = await db
+    .select({
+      code: ranked.code,
+      requestLineId: ranked.requestLineId,
+      requestId: ranked.requestId,
+      number: purchaseRequest.number,
+      orderedAt: purchaseRequest.orderedAt,
+      quote,
+      supplierName: supplier.name,
+      paidBani: purchaseCost.paidBani,
+    })
+    .from(ranked)
+    .innerJoin(purchaseRequest, eq(purchaseRequest.id, ranked.requestId))
+    .innerJoin(quote, and(eq(quote.requestId, ranked.requestId), isNotNull(quote.chosenAt)))
+    .leftJoin(supplier, eq(supplier.id, quote.supplierId))
+    .leftJoin(purchaseCost, eq(purchaseCost.requestId, ranked.requestId))
+    .where(lte(ranked.place, opts.perCode))
+    .orderBy(desc(purchaseRequest.orderedAt), asc(ranked.requestLineId));
+  return rows.map((r) => ({ ...r, orderedAt: r.orderedAt! }));
 }
