@@ -23,6 +23,8 @@ export interface FieldProps {
   optionalLabel?: ReactNode;
   id?: string;
   className?: string;
+  /** Name for on-screen guides (ADR-105), listed in the help module's GUIDE_TARGETS. */
+  guideId?: string;
   children: ReactElement<FieldControlProps> | ((props: FieldControlProps) => ReactNode);
 }
 
@@ -34,6 +36,7 @@ export function Field({
   optionalLabel,
   id: idProp,
   className,
+  guideId,
   children,
 }: FieldProps) {
   const autoId = useId();
@@ -51,6 +54,7 @@ export function Field({
   return (
     <div
       data-slot="field"
+      data-guide={guideId}
       data-invalid={error ? true : undefined}
       className={cn("flex flex-col gap-1.5", className)}
     >

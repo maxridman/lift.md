@@ -8,6 +8,7 @@ import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import { formatDate, formatDateTime } from "@/platform/dates";
 import {
+  announceSaved,
   Alert,
   Badge,
   Button,
@@ -138,6 +139,7 @@ export function BankImportDetailScreen({
       report(result.problem);
       return;
     }
+    announceSaved();
     toast.add({ tone: "success", title: t("commitQueued") });
     router.refresh();
   };
@@ -219,7 +221,12 @@ export function BankImportDetailScreen({
         status={<StatusBadge domain="bankImport" status={imp.status} />}
         actions={
           canImport && !done && imp.status !== "failed" ? (
-            <Button iconLeft={<FileUp />} disabled={!ready} onClick={() => setConfirming(true)}>
+            <Button
+              iconLeft={<FileUp />}
+              disabled={!ready}
+              onClick={() => setConfirming(true)}
+              data-guide="bank.import"
+            >
               {t("commit")}
             </Button>
           ) : null
@@ -254,7 +261,12 @@ export function BankImportDetailScreen({
         </Alert>
       ) : null}
       {imp.preview ? (
-        <Card title={t("totalsTitle")} description={t("totalsHint")} padding="none">
+        <Card
+          title={t("totalsTitle")}
+          description={t("totalsHint")}
+          padding="none"
+          data-guide="bank.totals"
+        >
           <table className="w-full text-left text-body">
             <thead>
               <tr className="border-b border-border text-label text-text-muted">
@@ -339,6 +351,7 @@ export function BankImportDetailScreen({
           duplicates: imp.duplicateCount ?? 0,
         })}
         confirmLabel={t("commitConfirm")}
+        guideId="bank.import-yes"
         onConfirm={commit}
       />
     </>

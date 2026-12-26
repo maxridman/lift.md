@@ -8,6 +8,25 @@ export const mail: HelpArticle = {
   permissions: ["mail.connect", "mail.inbox.read"],
   related: ["files", "email-signatures", "clients", "notifications"],
   screenshots: ["inbox", "accounts"],
+  guides: [
+    {
+      id: "connect-gmail",
+      howTo: 0,
+      permissions: ["mail.connect"],
+      steps: [{ textStep: 1, page: "/mail/accounts", target: "mail.connect" }],
+    },
+    {
+      id: "write-email",
+      howTo: 7,
+      permissions: ["mail.connect"],
+      steps: [
+        { textStep: 0, page: "/mail", target: "mail.compose" },
+        { textStep: 2, page: "/mail/compose", target: "mail.to" },
+        { textStep: 2, page: "/mail/compose", target: "mail.body" },
+        { textStep: 3, page: "/mail/compose", target: "mail.send" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Почта",

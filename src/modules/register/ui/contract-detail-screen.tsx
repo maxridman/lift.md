@@ -175,7 +175,12 @@ export function ContractDetailScreen({
         description={k.feesVisible ? undefined : t("fee.hidden")}
         actions={
           canWrite ? (
-            <Button size="sm" iconLeft={<Plus />} onClick={() => setOpen({ kind: "attach" })}>
+            <Button
+              data-guide="contracts.attach"
+              size="sm"
+              iconLeft={<Plus />}
+              onClick={() => setOpen({ kind: "attach" })}
+            >
               {t("contract.attach")}
             </Button>
           ) : undefined
@@ -199,6 +204,7 @@ export function ContractDetailScreen({
                   <div className="flex flex-wrap items-center gap-2">
                     {canFee ? (
                       <Button
+                        data-guide="contracts.fee"
                         size="sm"
                         variant="secondary"
                         onClick={() => setOpen({ kind: "fee", unit: u })}
@@ -209,6 +215,7 @@ export function ContractDetailScreen({
                     {canWrite ? (
                       <>
                         <Button
+                          data-guide="contracts.end"
                           size="sm"
                           variant="ghost"
                           iconLeft={<CalendarX />}

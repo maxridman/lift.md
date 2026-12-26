@@ -88,6 +88,7 @@ function StopLine({
             size="sm"
             variant="secondary"
             iconLeft={<Check />}
+            data-guide="board.confirm"
             onClick={() =>
               run(() => actions.confirm({ idlePeriodId: stop.id }), t("queues.confirmed")).catch(
                 () => undefined,
@@ -135,15 +136,25 @@ export function ElevatorBoardDrawer({
 
   const footer = canWrite ? (
     <span className="flex w-full flex-wrap justify-between gap-2">
-      <Button variant="secondary" iconLeft={<Plus />} onClick={() => onForm("add")}>
+      <Button
+        data-guide="board.add"
+        variant="secondary"
+        iconLeft={<Plus />}
+        onClick={() => onForm("add")}
+      >
         {t("board.addPeriod")}
       </Button>
       {row.current ? (
-        <Button iconLeft={<PlayCircle />} onClick={() => onForm("back")}>
+        <Button data-guide="board.back" iconLeft={<PlayCircle />} onClick={() => onForm("back")}>
           {t("board.backIn")}
         </Button>
       ) : (
-        <Button variant="danger" iconLeft={<Power />} onClick={() => onForm("out")}>
+        <Button
+          data-guide="board.out"
+          variant="danger"
+          iconLeft={<Power />}
+          onClick={() => onForm("out")}
+        >
           {t("board.setOut")}
         </Button>
       )}

@@ -8,6 +8,37 @@ export const tenderSettings: HelpArticle = {
   permissions: ["tenders.settings"],
   related: ["tenders"],
   screenshots: ["settings"],
+  guides: [
+    {
+      id: "add-tender-rule",
+      howTo: 0,
+      permissions: ["tenders.settings"],
+      steps: [
+        { textStep: 0, page: "/procurement/tenders/settings", target: "tenders.rule-new" },
+        { textStep: 1, page: "/procurement/tenders/settings", target: "tender-rule.kind" },
+        { textStep: 1, page: "/procurement/tenders/settings", target: "tender-rule.value" },
+        { textStep: 2, page: "/procurement/tenders/settings", target: "tender-rule.submit" },
+      ],
+    },
+    {
+      id: "switch-tender-rule",
+      howTo: 1,
+      permissions: ["tenders.settings"],
+      steps: [
+        { textStep: 1, page: "/procurement/tenders/settings", target: "tenders.rule-switch" },
+      ],
+    },
+    {
+      id: "add-bid-platform",
+      howTo: 2,
+      permissions: ["tenders.settings"],
+      steps: [
+        { textStep: 0, page: "/procurement/tenders/settings", target: "tenders.settings-edit" },
+        { textStep: 1, page: "/procurement/tenders/settings", target: "tender-settings.platforms" },
+        { textStep: 2, page: "/procurement/tenders/settings", target: "tender-settings.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Настройки тендеров",

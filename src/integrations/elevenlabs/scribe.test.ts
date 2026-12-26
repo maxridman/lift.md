@@ -34,6 +34,7 @@ describe("ElevenLabs Scribe adapter", () => {
       text: "Лифт на Штефан чел Маре 12 стоит с половины одиннадцатого, нужен контактор.",
       language: "ru",
       confidence: 0.97,
+      seconds: 0.4,
     });
     expect(calls[0]!.url).toBe("https://api.elevenlabs.io/v1/speech-to-text");
     expect(new Headers(calls[0]!.init.headers).get("xi-api-key")).toBe("test-key");
@@ -78,10 +79,10 @@ describe("ElevenLabs Scribe adapter", () => {
     }
   });
 
-  it("refuses a body without text", async () => {
+  it("refuses a body without text, as a call that may be billed", async () => {
     const { doFetch } = recorder(200, { language_code: "ron" });
     await expect(
       createScribeTranscriber({ apiKey: "k", fetch: doFetch }).transcribe(audio),
-    ).rejects.toThrow(ScribeError);
+    ).rejects.toSatisfy((e) => e instanceof Error && !(e instanceof ScribeError));
   });
 });

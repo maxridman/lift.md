@@ -48,6 +48,12 @@ const SUGGESTION_DATA = z.strictObject({
   title: z.string().min(1).max(200),
 });
 
+/** The assistant's monthly budget in whole dollars (ADR-105). */
+const BUDGET_DATA = z.strictObject({
+  month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+  budget: z.number().int().min(0),
+});
+
 const REQUEST_DATA = z.strictObject({
   requestId: z.uuid(),
   number: z.string().regex(/^CA-[0-9]{4,}$/),
@@ -112,6 +118,9 @@ const TEMPLATES = {
     permission: "news.propose",
     data: NEWS_DATA.extend({ outcome: z.enum(["published", "declined"]) }),
   },
+  // The assistant's monthly budget (ADR-105): 80 % spent, and spent.
+  "assistant.budget.warning": { permission: "assistant.manage", data: BUDGET_DATA },
+  "assistant.budget.reached": { permission: "assistant.manage", data: BUDGET_DATA },
   "suggestions.request.new": { permission: "suggestions.manage", data: SUGGESTION_DATA },
   "suggestions.request.reply": { permission: "suggestions.manage", data: SUGGESTION_DATA },
   "suggestions.request.comment": { permission: "suggestions.submit", data: SUGGESTION_DATA },

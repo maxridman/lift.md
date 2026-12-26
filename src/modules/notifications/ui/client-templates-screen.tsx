@@ -99,7 +99,13 @@ export function ClientTemplatesScreen({
       hideable: false,
       cell: (r) =>
         canManage ? (
-          <Button variant="ghost" size="sm" iconLeft={<Pencil />} onClick={() => setEditing(r)}>
+          <Button
+            data-guide="templates.edit"
+            variant="ghost"
+            size="sm"
+            iconLeft={<Pencil />}
+            onClick={() => setEditing(r)}
+          >
             {t("edit")}
           </Button>
         ) : null,
@@ -151,7 +157,12 @@ export function ClientTemplatesScreen({
         breadcrumbs={[{ label: tn("groupSettings") }, { label: t("title") }]}
         actions={
           canManage ? (
-            <Button variant="primary" iconLeft={<Plus />} onClick={() => setAdding(true)}>
+            <Button
+              data-guide="templates.new"
+              variant="primary"
+              iconLeft={<Plus />}
+              onClick={() => setAdding(true)}
+            >
               {t("add")}
             </Button>
           ) : null

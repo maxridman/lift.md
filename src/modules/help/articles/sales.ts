@@ -8,6 +8,20 @@ export const sales: HelpArticle = {
   permissions: ["sales.read"],
   related: ["opportunity", "sales-approvals", "sales-contracts", "tenders"],
   screenshots: ["board", "list"],
+  guides: [
+    {
+      id: "new-lead",
+      howTo: 0,
+      permissions: ["sales.write"],
+      steps: [
+        { textStep: 0, page: "/sales", target: "sales.new" },
+        { textStep: 1, page: "/sales", target: "lead-create.prospectName" },
+        { textStep: 1, page: "/sales", target: "lead-create.prospectPhone" },
+        { textStep: 2, page: "/sales", target: "lead-create.source" },
+        { textStep: 3, page: "/sales", target: "lead-create.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Лиды и Предложения",

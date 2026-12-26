@@ -8,6 +8,48 @@ export const tenders: HelpArticle = {
   permissions: ["tenders.read"],
   related: ["tender-settings", "suppliers", "sales"],
   screenshots: ["list", "tender", "participation"],
+  guides: [
+    {
+      id: "decide-tender",
+      howTo: 0,
+      permissions: ["tenders.decide"],
+      steps: [
+        { textStep: 0, page: "/procurement/tenders", target: "tenders.tab.suggestions" },
+        { textStep: 0, page: "/procurement/tenders", target: "table.tenders-suggestions" },
+        { textStep: 2, page: "/procurement/tenders/[id]", target: "tenders.participate" },
+        { textStep: 2, page: "/procurement/tenders/[id]", target: "tender-participate.submit" },
+      ],
+    },
+    {
+      id: "fill-participation",
+      howTo: 1,
+      permissions: ["tenders.bid"],
+      steps: [
+        { textStep: 0, page: "/procurement/tenders", target: "tenders.tab.participating" },
+        { textStep: 0, page: "/procurement/tenders", target: "table.tenders-participating" },
+        { textStep: 0, page: "/procurement/tenders/[id]", target: "tenders.fill-in" },
+        {
+          textStep: 1,
+          page: "/procurement/tenders/[id]",
+          target: "tender-participation.leadUserId",
+        },
+        { textStep: 1, page: "/procurement/tenders/[id]", target: "tender-participation.platform" },
+        { textStep: 2, page: "/procurement/tenders/[id]", target: "tender-participation.status" },
+        { textStep: 2, page: "/procurement/tenders/[id]", target: "tender-participation.submit" },
+      ],
+    },
+    {
+      id: "undo-tender-decision",
+      howTo: 2,
+      permissions: ["tenders.decide"],
+      steps: [
+        { textStep: 0, page: "/procurement/tenders", target: "tenders.tab.declined" },
+        { textStep: 0, page: "/procurement/tenders", target: "table.tenders-declined" },
+        { textStep: 1, page: "/procurement/tenders/[id]", target: "tenders.undo" },
+        { textStep: 1, page: "/procurement/tenders/[id]", target: "tenders.undo-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Тендеры",

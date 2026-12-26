@@ -167,7 +167,12 @@ function ListRow({
       data-elevator={row.code}
       className="grid grid-cols-main-aside items-center gap-x-4 gap-y-2 border-t border-border px-4 py-2.5 hover:bg-surface-hover md:ps-11 lg:grid-cols-board-row"
     >
-      <button type="button" onClick={onOpen} className="flex items-center gap-2 text-start">
+      <button
+        data-guide="board.elevator"
+        type="button"
+        onClick={onOpen}
+        className="flex items-center gap-2 text-start"
+      >
         <span aria-hidden="true" className={cn("size-3 shrink-0 rounded-full", DOT[row.state])} />
         <span className="flex flex-col">
           <span className="font-medium text-primary numeric hover:underline">{row.code}</span>
@@ -216,7 +221,13 @@ function ListRow({
             </Button>
           )
         ) : null}
-        <Button size="sm" variant="ghost" onClick={onOpen} className="max-md:hidden">
+        <Button
+          size="sm"
+          variant="ghost"
+          data-guide="board.elevator"
+          onClick={onOpen}
+          className="max-md:hidden"
+        >
           {t("stops")}
         </Button>
       </span>
@@ -310,6 +321,7 @@ function Toolbar({
             key={f.key}
             type="button"
             aria-pressed={query.state === f.id}
+            data-guide={f.id === "to_confirm" ? "board.to-confirm" : undefined}
             onClick={() => set({ state: f.id })}
             className={cn(
               "flex h-control-md shrink-0 items-center gap-2 rounded-full border px-4 text-label whitespace-nowrap",
@@ -568,7 +580,7 @@ export function ElevatorBoardScreen({
       {form && form.kind !== "back" ? (
         <IdleReportDrawer
           onClose={() => setForm(null)}
-          formId={`board-${form.kind}`}
+          formId={form.kind === "out" ? "board-out" : "board-add"}
           title={`${form.kind === "out" ? t("board.outTitle") : t("board.addTitle")} · ${form.row.code}`}
           elevatorId={form.row.id}
           today={today}

@@ -8,6 +8,38 @@ export const billingMilestones: HelpArticle = {
   permissions: ["sales.contract.read"],
   related: ["sales-contracts", "billing-periods", "receivables", "payments", "billing-settings"],
   screenshots: ["list", "issue"],
+  guides: [
+    {
+      id: "issue-milestone",
+      howTo: 0,
+      permissions: ["billing.statement.approve", "billing.statement.generate"],
+      steps: [
+        { textStep: 0, page: "/billing/milestones", target: "milestones.tab.due" },
+        {
+          textStep: 1,
+          page: "/billing/milestones",
+          target: "table.sales-milestones-due",
+          look: true,
+        },
+        { textStep: 2, page: "/billing/milestones", target: "milestones.issue" },
+        { textStep: 2, page: "/billing/milestones", target: "milestones.issue-yes" },
+      ],
+    },
+    {
+      id: "milestone-paid",
+      howTo: 1,
+      permissions: ["billing.read"],
+      steps: [
+        { textStep: 0, page: "/billing/milestones", target: "milestones.tab.invoiced" },
+        {
+          textStep: 1,
+          page: "/billing/milestones",
+          target: "table.sales-milestones-invoiced",
+          look: true,
+        },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Этапы Оплаты",

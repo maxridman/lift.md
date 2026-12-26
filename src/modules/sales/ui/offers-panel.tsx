@@ -179,6 +179,7 @@ export function OffersPanel({
       {canDraft && !live && !approved ? (
         <div>
           <Button
+            data-guide="offers.new"
             iconLeft={<FilePlus2 />}
             loading={drafting}
             disabled={drafting}
@@ -331,6 +332,7 @@ export function OffersPanel({
               {draft && canWrite ? (
                 <div className="flex flex-wrap gap-2">
                   <Button
+                    data-guide="offers.edit"
                     variant="secondary"
                     iconLeft={<Pencil />}
                     onClick={() => setDialog("edit")}
@@ -338,6 +340,7 @@ export function OffersPanel({
                     {t("edit")}
                   </Button>
                   <Button
+                    data-guide="offers.send"
                     iconLeft={<Send />}
                     disabled={o.lines.length === 0}
                     onClick={() => setDialog("submit")}
@@ -352,6 +355,7 @@ export function OffersPanel({
               {o.status === "submitted" && canApprove ? (
                 <div className="flex flex-wrap gap-2">
                   <Button
+                    data-guide="offers.approve"
                     iconLeft={<CircleCheck />}
                     disabled={prospect}
                     onClick={() => setDialog("approve")}
@@ -359,6 +363,7 @@ export function OffersPanel({
                     {t("approve")}
                   </Button>
                   <Button
+                    data-guide="offers.return"
                     variant="secondary"
                     iconLeft={<Undo2 />}
                     onClick={() => setDialog("return")}
@@ -533,6 +538,7 @@ export function OffersPanel({
         />
       ) : null}
       <ConfirmDialog
+        guideId="offers.submit-yes"
         open={dialog === "submit" && live !== null}
         onOpenChange={(v) => !v && close()}
         title={t("submit")}
@@ -548,6 +554,7 @@ export function OffersPanel({
         }}
       />
       <ConfirmDialog
+        guideId="offers.return-yes"
         open={dialog === "return" && live !== null}
         onOpenChange={(v) => !v && close()}
         title={t("return")}

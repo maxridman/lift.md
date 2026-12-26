@@ -8,6 +8,36 @@ export const servicingQueries: HelpArticle = {
   permissions: ["telegram.review.maintenance"],
   related: ["stops", "parts", "tasks", "elevator-board"],
   screenshots: ["overview", "card"],
+  guides: [
+    {
+      id: "resolve-query",
+      howTo: 0,
+      permissions: ["telegram.review.maintenance"],
+      steps: [
+        { textStep: 2, page: "/servicing/queries", target: "queries.resolve" },
+        { textStep: 2, page: "/servicing/queries", target: "queries.resolve-yes" },
+      ],
+    },
+    {
+      id: "reject-query",
+      howTo: 1,
+      permissions: ["telegram.review.maintenance"],
+      steps: [
+        { textStep: 0, page: "/servicing/queries", target: "queries.reject" },
+        { textStep: 1, page: "/servicing/queries", target: "queries.reject-yes" },
+      ],
+    },
+    {
+      id: "ask-technician",
+      howTo: 2,
+      permissions: ["telegram.review.maintenance"],
+      steps: [
+        { textStep: 0, page: "/servicing/queries", target: "queries.ask" },
+        { textStep: 0, page: "/servicing/queries", target: "ask-query.toUserId" },
+        { textStep: 0, page: "/servicing/queries", target: "ask-query.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Запросы обслуживания",

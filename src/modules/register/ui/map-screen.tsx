@@ -115,7 +115,12 @@ export function MapScreen({
 
   const findMissing =
     canWrite && unpinned > 0 ? (
-      <Button variant="secondary" iconLeft={<SearchCheck />} onClick={() => setLookup(true)}>
+      <Button
+        data-guide="map.missing"
+        variant="secondary"
+        iconLeft={<SearchCheck />}
+        onClick={() => setLookup(true)}
+      >
         {t("findMissing", { count: unpinned })}
       </Button>
     ) : null;
@@ -213,6 +218,7 @@ export function MapScreen({
                           variant="secondary"
                           iconLeft={<CheckCheck />}
                           loading={busy}
+                          data-guide="map.checked"
                           onClick={() => void check(selected.id)}
                         >
                           {t("markChecked")}
@@ -222,6 +228,7 @@ export function MapScreen({
                         size="sm"
                         variant="secondary"
                         iconLeft={<Move />}
+                        data-guide="map.move"
                         onClick={() => setMoving(true)}
                       >
                         {t("movePin")}
@@ -271,7 +278,7 @@ export function MapScreen({
           {shown.length === 0 ? (
             <p className="text-body text-text-muted">{t("nothingMatches")}</p>
           ) : (
-            <ul className="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
+            <ul data-guide="map.list" className="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((b) => {
                 const s = pinState(b, stopped);
                 return (
@@ -309,6 +316,7 @@ export function MapScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="map.missing-yes"
         open={lookup}
         onOpenChange={setLookup}
         title={t("lookupTitle")}

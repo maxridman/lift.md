@@ -103,11 +103,23 @@ export function TelegramGroupsScreen({
       align: "end",
       cell: (g) => (
         <span className="inline-flex gap-1">
-          <Button size="sm" variant="ghost" iconLeft={<Check />} onClick={() => setApproving(g)}>
+          <Button
+            data-guide="telegram.group-approve"
+            size="sm"
+            variant="ghost"
+            iconLeft={<Check />}
+            onClick={() => setApproving(g)}
+          >
             {g.status === "approved" ? t("changeContext") : t("approve")}
           </Button>
           {g.status !== "blocked" ? (
-            <Button size="sm" variant="ghost" iconLeft={<Ban />} onClick={() => setBlocking(g)}>
+            <Button
+              data-guide="telegram.group-block"
+              size="sm"
+              variant="ghost"
+              iconLeft={<Ban />}
+              onClick={() => setBlocking(g)}
+            >
               {t("block")}
             </Button>
           ) : null}
@@ -168,6 +180,7 @@ export function TelegramGroupsScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="telegram.group-block-yes"
         open={blocking !== null}
         onOpenChange={(o) => !o && setBlocking(null)}
         title={t("blockTitle")}

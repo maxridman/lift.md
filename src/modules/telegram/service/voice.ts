@@ -12,7 +12,7 @@ import {
   selectTranscript,
   selectVoiceByFile,
 } from "../db/suggestions";
-import { cleanText } from "../engine/structure";
+import { cleanText } from "@/platform/redact";
 import { isPermanentError, type Transcriber } from "../ports";
 import { selectMessage } from "../db/messages";
 import { botActor } from "./outbound";

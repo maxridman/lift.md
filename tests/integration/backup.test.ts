@@ -94,6 +94,10 @@ describeWithDb("off-site backup job", () => {
     );
     expect(listing).toMatch(/TABLE identity user /);
     expect(listing).toMatch(/TABLE billing /);
+    // Voice recordings live an hour or a day, so they are never copied into an archive (ADR-105).
+    expect(listing).toMatch(/TABLE assistant audio /);
+    expect(listing).toMatch(/TABLE DATA assistant question /);
+    expect(listing).not.toMatch(/TABLE DATA assistant audio /);
 
     const mirrorKey = "test/files/documents/2026/12/a.sealed";
     const mirrored = offsite.objects.get(mirrorKey)!.body;

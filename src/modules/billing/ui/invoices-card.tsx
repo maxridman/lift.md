@@ -141,6 +141,7 @@ export function InvoicesCard({
           <span className="flex flex-wrap gap-2">
             {issue && drafts > 0 ? (
               <Button
+                data-guide="invoices.issue"
                 size="sm"
                 iconLeft={<FileCheck />}
                 onClick={() => ask({ kind: "issue", count: drafts, ids: [] })}
@@ -150,6 +151,7 @@ export function InvoicesCard({
             ) : null}
             {send && data.sending.configured && sendable.length > 0 ? (
               <Button
+                data-guide="invoices.send"
                 size="sm"
                 variant="secondary"
                 iconLeft={<Upload />}
@@ -227,6 +229,7 @@ export function InvoicesCard({
       </div>
       {confirm ? (
         <ConfirmDialog
+          guideId="invoices.yes"
           open={open}
           onOpenChange={setOpen}
           title={t(`${DIALOG[confirm.kind]}Title`, { count: confirm.count })}

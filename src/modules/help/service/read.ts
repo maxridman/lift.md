@@ -11,6 +11,7 @@ import {
   isHelpLocale,
   shotPath,
 } from "../engine/article";
+import { guideView, type HelpGuideView } from "../engine/guide";
 import { findByRoute } from "../engine/match";
 import { queryTerms, scoreArticle } from "../engine/search";
 import { HELP_SCREENS } from "../screens";
@@ -63,6 +64,13 @@ function view(ctx: ActorContext, article: HelpArticle, locale: HelpLocale): Help
     text: article.text[locale],
     related,
     screenshots: screenshots(article, locale),
+    // Whoever can't finish the job isn't shown how to do it on their screen (ADR-105).
+    guides: (article.guides ?? [])
+      .filter((g) => g.permissions.every((p) => can(ctx, p)))
+      .flatMap((g) => {
+        const how = article.text[locale].howTo[g.howTo];
+        return how ? [guideView(g, how)] : [];
+      }),
   };
 }
 
@@ -91,6 +99,17 @@ export async function getHelpArticle(
   const article = HELP_ARTICLES.find((a) => a.id === input.id);
   if (!article || !readable(ctx, article)) return null;
   return view(ctx, article, localeOf(input.locale));
+}
+
+/** One on-screen guide by id; null unless the reader sees its article and has every right it needs. */
+export async function getHelpGuide(
+  ctx: ActorContext,
+  input: { id: string; locale: string },
+): Promise<HelpGuideView | null> {
+  authorize(ctx, "help.read");
+  const article = HELP_ARTICLES.find((a) => a.guides?.some((g) => g.id === input.id));
+  if (!article || !readable(ctx, article)) return null;
+  return view(ctx, article, localeOf(input.locale)).guides.find((g) => g.id === input.id) ?? null;
 }
 
 /** Every article the reader may see, for the help centre's table of contents. */

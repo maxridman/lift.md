@@ -48,6 +48,8 @@ export const TEMPLATE_CATEGORY: Record<NotificationTemplate, NoticeCategory> = {
   "documents.file.infected": "technical",
   "platform.outbox.gave_up": "technical",
   "backups.dump.downloaded": "technical",
+  "assistant.budget.warning": "technical",
+  "assistant.budget.reached": "technical",
 };
 
 /**

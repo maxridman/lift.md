@@ -292,6 +292,7 @@ export function SuggestionsScreen({
         }
       />
       <Tabs<SuggestionsSide>
+        guideId="suggestions.tab"
         value={side}
         onValueChange={(v) =>
           router.replace(v === defaultSide ? pathname : `${pathname}?side=${v}`)

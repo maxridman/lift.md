@@ -184,6 +184,7 @@ export function ContractsScreen({
               <div className="flex flex-wrap justify-end gap-2">
                 {canRegister && tab === "awaiting_registration" ? (
                   <Button
+                    data-guide="sales-contracts.register"
                     size="sm"
                     variant="secondary"
                     iconLeft={<Stamp />}
@@ -194,6 +195,7 @@ export function ContractsScreen({
                 ) : null}
                 {editable(c) ? (
                   <Button
+                    data-guide="sales-contracts.milestones"
                     size="sm"
                     variant="ghost"
                     iconLeft={<CalendarCog />}
@@ -223,6 +225,7 @@ export function ContractsScreen({
         }
       />
       <Tabs
+        guideId="sales-contracts.tab"
         panels={false}
         value={tab}
         onValueChange={(v) => router.push(`${pathname}?tab=${v}`)}

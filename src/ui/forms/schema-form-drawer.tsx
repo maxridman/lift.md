@@ -32,6 +32,7 @@ import { Form, FormField, useFieldError } from "./form";
 import { FormDrawer } from "./form-drawer";
 import { LookupInput, type LookupOption } from "./lookup-input";
 import { MoneyInput } from "./money-input";
+import { announceSaved } from "./saved-event";
 import { SearchableSelect } from "./searchable-select";
 import { useIdempotencyKey } from "./use-idempotency-key";
 import { callAction, useProblem } from "./use-problem";
@@ -202,6 +203,7 @@ export function SchemaFormDrawer<T>({
           );
           if (!result.ok) return report(result.problem, form.setError);
           submission.renew();
+          announceSaved();
           toast.add({ tone: "success", title: success });
           onOpenChange(false);
           router.refresh();
@@ -224,18 +226,20 @@ export function SchemaFormDrawer<T>({
           .filter((f) => !f.when || f.when(values))
           .map((f) =>
             f.kind === "rows" ? (
-              <RowsInput key={f.name} spec={f} />
+              <RowsInput key={f.name} spec={f} guideId={`${formId}.${f.name}`} />
             ) : f.kind === "files" ? (
               <FilesInput
                 key={f.name}
                 spec={f}
+                guideId={`${formId}.${f.name}`}
                 onBusy={(busy) => {
                   if (busy) uploading.current.add(f.name);
                   else uploading.current.delete(f.name);
                 }}
               />
             ) : (
-              <FieldInput key={f.name} spec={f} />
+              // Named for on-screen guides (ADR-105): "<formId>.<field>".
+              <FieldInput key={f.name} spec={f} guideId={`${formId}.${f.name}`} />
             ),
           )}
         {summary ? (
@@ -249,7 +253,15 @@ export function SchemaFormDrawer<T>({
 }
 
 /** Uploads straight to the storage; the form value is the ids of the files that arrived. */
-function FilesInput({ spec, onBusy }: { spec: FieldSpec; onBusy: (busy: boolean) => void }) {
+function FilesInput({
+  spec,
+  guideId,
+  onBusy,
+}: {
+  spec: FieldSpec;
+  guideId: string;
+  onBusy: (busy: boolean) => void;
+}) {
   const { field, fieldState } = useController({ name: spec.name });
   const error = useFieldError(fieldState.error?.message);
   const upload = spec.upload;
@@ -289,7 +301,7 @@ function FilesInput({ spec, onBusy }: { spec: FieldSpec; onBusy: (busy: boolean)
 }
 
 /** Repeating rows (lines of a document): a fieldset per row, named `<name>.<i>.<field>`. */
-function RowsInput({ spec }: { spec: FieldSpec }) {
+function RowsInput({ spec, guideId }: { spec: FieldSpec; guideId: string }) {
   const { fields, append, remove } = useFieldArray({ name: spec.name });
   const values = (useWatch({ name: spec.name }) ?? []) as FieldValues[];
   const { errors } = useFormState({ name: spec.name });
@@ -303,7 +315,12 @@ function RowsInput({ spec }: { spec: FieldSpec }) {
   const add = rows.add;
   const labelId = `${spec.name}-rows-label`;
   return (
-    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-field">
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      data-guide={guideId}
+      className="flex flex-col gap-field"
+    >
       <p id={labelId} className="text-label font-medium text-text">
         {spec.label}
       </p>
@@ -359,7 +376,7 @@ function RowsInput({ spec }: { spec: FieldSpec }) {
   );
 }
 
-function FieldInput({ spec }: { spec: FieldSpec }) {
+function FieldInput({ spec, guideId }: { spec: FieldSpec; guideId?: string }) {
   const t = useTranslations("ui");
   const { setValue } = useFormContext();
   const kind = spec.kind ?? "text";
@@ -370,6 +387,7 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
       hint={spec.hint}
       required={spec.required}
       conditional={spec.conditional}
+      guideId={guideId}
       render={({ invalid, value, onChange, onBlur, name, ref, ...aria }) => {
         switch (kind) {
           case "textarea":
@@ -527,6 +545,7 @@ export function useActionRunner() {
       report(result.problem);
       throw new Error(result.problem.code);
     }
+    announceSaved();
     toast.add({
       tone: "success",
       title: typeof success === "function" ? success(result.data) : success,

@@ -63,6 +63,7 @@ export function CompanyScreen({
         actions={
           canWrite ? (
             <Button
+              data-guide="company.edit"
               variant={profile ? "secondary" : "primary"}
               iconLeft={<Pencil />}
               onClick={() => setOpen(true)}

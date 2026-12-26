@@ -81,6 +81,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [092](#adr-092) | Telegram bot v2, installation group: project then its lift, three buttons (progress, problem, materials) | Accepted (Max, 2026-12-18) |
 | [093](#adr-093) | Telegram bot v2, tasks: Take it on (in progress), Reassign from Telegram, a task to oneself by @mention | Accepted (Max, 2026-12-18) |
 | [098](#adr-098) | Own mail server: Stalwart on an EU VPS (Hetzner), the CRM Mail module as the company webmail through JMAP, leaving Google Workspace mail | Parked (Max, 2026-12-20): stay on Google Workspace |
+| [105](#adr-105) | AI assistant in the CRM: answers from the help by text or voice and plays tested guides on the real screen; never presses for the person | Accepted (2026-12-25); steps 1 to 5 built |
 
 ---
 
@@ -650,6 +651,8 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 **Amended 2026-12-14 (Max: "why it checks CI for public website? how its related now to the project", then "yes" to skipping the CRM checks for docs-only and website-only changes with a separate website check).** On a pull request, the CRM jobs (lint, format, types, i18n, SQL check, unit, component, integration, both builds, preview e2e and auth e2e) are skipped when every changed file matches `.github/ci-skip-paths.txt`: `docs/`, `.claude/`, any `*.md`, and `website/` (the public website package from [website.plan.md](../.claude/plans/website.plan.md)). Nothing the CRM checks read is on that list (no test or config reads docs; Prettier already ignores them). The secrets audit and the `docker/` image scan still run on every pull request. A new job "Website checks" runs only when `website/` changes and runs the package's own scripts once it exists. The filter moved into `.github/scripts/detect-changes.sh` (job "Detect changes"). The always-reporting gate is now one job, "CI result", which checks every job against what the filter asked for; it replaces "Auth e2e result" and is the check to require in branch protection. Pushes to `main` still run everything. Trade-off: a Markdown file that something does read would skip the checks; none exists today, and a future one must be added outside `.md` or the list changed.
 
+**Amended 2026-12-25 ([ADR-105](#adr-105)).** A new job "On-screen guides" plays every guide of the help articles on the demo data. On a pull request it runs only when a changed file matches `.github/guides-e2e-paths.txt` (help, module and shared UI, office pages, texts, demo data, the job itself) and in Romanian; on `main` it always runs, in all three languages. "CI result" checks it like the others. No existing job runs less often.
+
 ### ADR-074
 
 **CRM revision 1 (Max's ten remarks in `revise_1.docx`, 2026-12-14). Max approved the five rules in [crm-revision-1.plan.md](../.claude/plans/crm-revision-1.plan.md) on 2026-12-14 ("Approve all five" on the card "Approve the five business rules in the revision plan as proposed?").**
@@ -978,6 +981,24 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Only drafts.** An approved statement is changed through a correction (ADR-025), a milestone statement never. Change, audit rows and regeneration of that one statement run in one transaction. No new permission: `billing.statement.manual_line` and `billing.statement.generate`.
 - **Deleting drafts** (`discardDrafts`, `billing.statement.generate`, reason required): the draft version becomes `cancelled` (kept, as when a contract stops billing), never a row delete, and approved versions are not touched. Deleting a correction's draft leaves the approved version in force and drops the amounts set by hand for that correction; the version is marked stale only when its inputs still differ, and an older stale mark is cleared when they no longer do. Views, the comparison export and the closing checklist skip `cancelled` versions, so a deleted draft never hides the version in force. When no draft or approved monthly statement is left, the month goes back to `open` without a generation time and is listed as Not Generated. Manual lines and amounts set by hand are inputs and come back with the next generation.
 - **Rejected:** editing draft lines in place (the next generation would lose the edit, and `billing:reproduce` could not explain it); two fee periods in the contract for a one-month price (the contract would state a fee nobody agreed); deleting rows (loses the history).
+
+### ADR-105
+
+**AI assistant inside the CRM that shows steps on the real screen.** Accepted (Max confirmed on 2026-12-25 with the card option "The whole plan, step by step"; plan [ai-assistant.plan.md](../.claude/plans/ai-assistant.plan.md)). Takes up the guided tours and help assistant that [ADR-100](#adr-100) left for later.
+
+- **Context.** Every window has a help article with step-by-step scenarios, but a person must find it and follow it by eye. Max wants to ask by voice or text and see a cursor show the way on the real interface.
+- **The model picks, it doesn't invent.** Claude answers from the help articles the person may read and may return the id of a guide we wrote and tested. It never returns selectors, addresses or button names, has no tools, and gets no business data.
+- **Guides.** Written once per help scenario, pointing at named controls (`data-guide`, one typed registry). Each lists the permissions its actions need. The player opens pages, tabs and drawers; it never presses a control that saves, sends, approves or deletes, and never chooses a record.
+- **Where calls run.** In the worker, through the outbox (ADR-008 unchanged); the panel polls. The budget is reserved before each paid call.
+- **Exception to SECURITY non-negotiable 5** (approved by Max 2026-12-25, for this assistant only): identifiers are replaced in all outgoing text, but typed names and raw voice recordings can't be cleaned and do reach Anthropic and ElevenLabs.
+- **New dependency** (approved by Max 2026-12-25): `driver.js` 1.14.0, MIT, no dependencies; loaded only when a guide starts.
+- **Pilot:** at most $50 a month, first for Max only.
+- **Step 1, built 2026-12-25:** ten guides in six articles, "Show Me on Screen" in the article, no AI and no provider. The player is in `modules/help/ui`; it keeps its place in the tab's sessionStorage (30 minutes). CI plays every guide to its end ([ADR-073](#adr-073) amended).
+- **Steps 2 to 4, built 2026-12-25:** module `assistant`, the panel with text, microphone and spoken answers (off by default), and Settings > AI Assistant with the cost and budget. Two model calls per question: pick the articles from the catalogue, then answer from them. Default model Claude Sonnet 5.6 until the 90-question test compares it with Haiku.
+- **Step 5, built 2026-12-25:** guides for the other windows, 129 in all. A how-to scenario without a guide needs a reason in `modules/help/not-shown.ts`, so a new scenario can't be forgotten. CI presses the saving buttons in the first ten; in the others it opens every page, drawer and dialog and checks each control up to the last button, which would change shared demo data.
+- **Recordings in Postgres,** not in object storage: they live an hour or a day and must go together with the words in one transaction.
+- **Everything merges at once** (Max 2026-12-25): steps 1 to 5 are one pull request, #188.
+- **Rejected:** a model that reads the screen and clicks by itself (slow, costly, can press the wrong button, sends client data out); a live voice agent (several times the price, browser talks to the provider past our limits); Shepherd.js and Intro.js (AGPL); streaming from a request handler (would need an exception to ADR-008; revisit if the pilot feels slow).
 
 ## Open decisions
 

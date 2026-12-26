@@ -91,7 +91,7 @@ export function PrintersScreen({
                 {t("addDemo")}
               </Button>
             ) : null}
-            <Button iconLeft={<Plus />} onClick={() => setAdding(true)}>
+            <Button data-guide="printers.new" iconLeft={<Plus />} onClick={() => setAdding(true)}>
               {t("add")}
             </Button>
           </div>

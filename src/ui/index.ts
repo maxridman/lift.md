@@ -138,6 +138,7 @@ export { LookupInput, type LookupInputProps, type LookupOption } from "./forms/l
 export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
 export { FormDrawer } from "./forms/form-drawer";
 export { callAction, useProblem } from "./forms/use-problem";
+export { announceSaved, SAVED_EVENT } from "./forms/saved-event";
 export { useIdempotencyKey } from "./forms/use-idempotency-key";
 export { FileUploader, type FileUploaderProps } from "./files/file-uploader";
 export { VOICE_MAX_SECONDS, VoiceRecorder } from "./files/voice-recorder";

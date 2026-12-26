@@ -140,7 +140,7 @@ export function ClientsScreen({
         breadcrumbs={[{ label: tn("groupRegister") }, { label: t("clients.title") }]}
         actions={
           <PermissionGate permissions={permissions} permission="register.client.write">
-            <Button iconLeft={<Plus />} onClick={() => setCreating(true)}>
+            <Button iconLeft={<Plus />} onClick={() => setCreating(true)} data-guide="clients.new">
               {t("clients.new")}
             </Button>
           </PermissionGate>

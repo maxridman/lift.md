@@ -653,7 +653,8 @@
     "suggestions": "Propuneri",
     "manageSuggestions": "Cereri De Îmbunătățire",
     "news": "Noutăți",
-    "emailSignatures": "Semnături E-mail"
+    "emailSignatures": "Semnături E-mail",
+    "assistant": "Asistent AI"
   },
   "settingsPage": {
     "description": "Datele companiei, TVA, banca, salariile, licitațiile și mesajele, într-un singur loc."
@@ -968,7 +969,10 @@
     "mail_too_large": "Atașamentele împreună depășesc 18 MB. Eliminați o parte din ele.",
     "mail_already_queued": "Prima versiune a mesajului se trimite deja, modificările nu s-au salvat. Verificați „Trimise” înainte de a scrie din nou.",
     "mail_already_handled": "Acest mesaj a fost deja trimis sau șters.",
-    "file_type_not_kept": "Acest tip de fișier nu poate fi salvat în Fișiere. Descărcați-l."
+    "file_type_not_kept": "Acest tip de fișier nu poate fi salvat în Fișiere. Descărcați-l.",
+    "assistant_busy": "Așteptați răspunsul la întrebarea precedentă, apoi întrebați din nou.",
+    "assistant_daily_limit": "Ați atins numărul de întrebări pentru azi. Fila „Ajutor” funcționează în fiecare fereastră.",
+    "assistant_recording": "Înregistrarea nu a putut fi folosită. Înregistrați din nou, cel mult un minut."
   },
   "users": {
     "title": "Utilizatori",
@@ -1168,7 +1172,9 @@
     "suggestions_manage": "Gestionează propunerile de îmbunătățire (statusuri, planificare)",
     "news_read": "Citește noutățile",
     "news_propose": "Scrie noutăți și le propune spre aprobare",
-    "news_publish": "Publică noutăți, aprobă sau respinge propunerile"
+    "news_publish": "Publică noutăți, aprobă sau respinge propunerile",
+    "assistant_use": "Întreabă asistentul AI",
+    "assistant_manage": "Vede costul asistentului AI și stabilește bugetul lunar"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -1195,7 +1201,8 @@
     "backups": "Copii de rezervă",
     "help": "Ajutor",
     "suggestions": "Propuneri de îmbunătățire",
-    "news": "Noutăți"
+    "news": "Noutăți",
+    "assistant": "Asistent AI"
   },
   "register": {
     "form": {
@@ -2033,7 +2040,12 @@
       "tasks_task_link": "Sarcină legată de un lift sau proiect",
       "tasks_task_status": "Starea sarcinii schimbată",
       "tasks_task_update": "Sarcină modificată",
-      "backups_dump_downloaded": "Copie de rezervă descărcată"
+      "backups_dump_downloaded": "Copie de rezervă descărcată",
+      "assistant_question_ask": "Întrebare pusă",
+      "assistant_question_finish": "Întrebare cu răspuns",
+      "assistant_question_sweep": "Întrebări și înregistrări vechi șterse",
+      "assistant_answer_speak": "Răspuns citit cu voce",
+      "assistant_settings_save": "Bugetul asistentului schimbat"
     },
     "page": {
       "title": "Audit",
@@ -2076,7 +2088,8 @@
       "telegram": "Telegram",
       "tenders": "Licitații",
       "suggestions": "Cereri De Îmbunătățire",
-      "news": "Noutăți"
+      "news": "Noutăți",
+      "assistant": "Asistent AI"
     },
     "entities": {
       "backup_dump": "Copie de rezervă a bazei de date",
@@ -3022,6 +3035,14 @@
       "newsDecided": {
         "title": "Noutatea dvs.",
         "body": "{title}: {outcome, select, published {publicată} declined {respinsă} other {decisă}}"
+      },
+      "assistantBudgetWarning": {
+        "title": "Asistent AI: bugetul e aproape consumat",
+        "body": "S-a consumat 80% din bugetul lunar de ${budget}."
+      },
+      "assistantBudgetReached": {
+        "title": "Asistentul AI s-a oprit",
+        "body": "Bugetul lunar de ${budget} este consumat. Asistentul răspunde din nou luna viitoare sau după mărirea bugetului."
       }
     },
     "clientTemplates": {
@@ -5658,6 +5679,22 @@
         "ru": "rusă",
         "en": "engleză"
       }
+    },
+    "guide": {
+      "show": "Arată pe ecran",
+      "showHint": "Cursorul vă duce prin pași chiar în fereastră. Butoanele care schimbă date le apăsați doar dumneavoastră.",
+      "progress": "{n} din {total}",
+      "next": "Înainte",
+      "back": "Înapoi",
+      "stop": "Oprește",
+      "skip": "Sari peste pas",
+      "openPage": "Deschide pagina",
+      "done": "Gata, ați trecut prin toți pașii",
+      "commit": "Aici datele se schimbă cu adevărat: apăsați singur dacă doriți. „Oprește” nu schimbă nimic.",
+      "choose": "Alegeți înregistrarea potrivită: ghidul continuă după clicul dumneavoastră.",
+      "missing": "Acest element nu este acum pe ecran. Poate nu există înregistrări sau fereastra lui s-a închis.",
+      "keys": "F6 trece între ghid și fereastră, Esc oprește ghidul.",
+      "left": "Ați ieșit din pagina acestui pas."
     }
   },
   "suggestions": {
@@ -5840,5 +5877,73 @@
     "howToUse": "Cum se folosește: {title}",
     "suggestedBy": "Propus de {name} (nr. {number})",
     "formerColleague": "Fost coleg"
+  },
+  "assistant": {
+    "title": "Asistent AI",
+    "close": "Închide",
+    "newConversation": "Conversație nouă",
+    "conversation": "Conversație",
+    "intro": "Întrebați cum se face ceva în CRM, în scris sau cu voce. Răspunsul vine din „Ajutor”, iar unde există un ghid, asistentul vă arată pașii pe ecranul real.",
+    "introLimits": "Nu vede datele dvs. și nu schimbă nimic în CRM.",
+    "question": "Întrebarea dvs.",
+    "placeholder": "De exemplu: cum confirm o oprire?",
+    "send": "Trimite",
+    "speak": "Vorbește",
+    "sendVoice": "Trimite",
+    "aloud": "Citește răspunsurile cu voce",
+    "notice": "Întrebările ajung la Anthropic, iar înregistrările la ElevenLabs. Nu spuneți nume de clienți, telefoane sau alte date personale.",
+    "hearing": "Întrebare vocală…",
+    "voiceQuestion": "Întrebare vocală",
+    "thinking": "Caut în „Ajutor”",
+    "slow": "Răspunsul durează mai mult decât de obicei.",
+    "lookAgain": "Verifică din nou",
+    "companyRule": "Regula companiei",
+    "notCovered": "„Ajutorul” nu explică încă acest lucru.",
+    "sources": "Articole din „Ajutor”",
+    "show": "Arată pe ecran",
+    "suggest": "Propune O Îmbunătățire",
+    "listen": "Ascultă",
+    "preparingSpeech": "Pregătesc înregistrarea",
+    "speechFailed": "Nu am putut citi răspunsul. Încercați din nou.",
+    "spokenAnswer": "Răspunsul citit cu voce",
+    "failures": {
+      "budget": "Bugetul lunar al asistentului este consumat. Fila „Ajutor” funcționează în fiecare fereastră.",
+      "not_configured": "Asistentul nu este încă conectat.",
+      "no_access": "Nu mai aveți acces la asistent.",
+      "not_heard": "În înregistrare nu se aude nimic. Încercați din nou, mai aproape de microfon.",
+      "unavailable": "Asistentul nu a putut răspunde acum. Încercați peste un minut."
+    },
+    "settings": {
+      "title": "Asistent AI",
+      "description": "Cât costă asistentul luna aceasta și cât poate costa cel mult.",
+      "changeBudget": "Schimbă Bugetul",
+      "reached": "Bugetul lunii este consumat. Asistentul răspunde din nou luna viitoare sau după ce îl măriți.",
+      "spent": "Cheltuit luna aceasta",
+      "ofBudget": "din {budget}",
+      "budgetUsed": "Partea consumată din buget",
+      "asked": "Întrebări puse",
+      "people": "{n, plural, one {# persoană} few {# persoane} other {# de persoane}}",
+      "answered": "Cu răspuns",
+      "failed": "{n, plural, one {# eșuată} few {# eșuate} other {# eșuate}}",
+      "notCovered": "Lipsesc din „Ajutor”",
+      "notCoveredHint": "Teme pe care articolele nu le explică încă",
+      "lines": "Cost pe destinații",
+      "purpose": "Destinație",
+      "model": "Model",
+      "calls": "Apeluri",
+      "cost": "Cost",
+      "noLines": "Niciun cost luna aceasta",
+      "noLinesHint": "Costurile apar după prima întrebare.",
+      "purposes": {
+        "pick": "Găsirea articolului potrivit",
+        "answer": "Scrierea răspunsului",
+        "hear": "Întrebare vocală în text",
+        "speak": "Citire cu voce"
+      },
+      "budget": "Buget lunar, USD",
+      "budgetHint": "Dolari întregi, de la 0 la 1000. 0 oprește asistentul.",
+      "budgetIntro": "Când costul lunii ajunge la buget, asistentul se oprește până luna viitoare. Primiți o notificare la 80% și la 100%.",
+      "saved": "Buget salvat"
+    }
   }
 }

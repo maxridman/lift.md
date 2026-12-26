@@ -118,6 +118,7 @@ export function LocationCard({
       ) : null}
       {canWrite ? (
         <Button
+          data-guide="location.edit"
           variant="secondary"
           size="sm"
           iconLeft={location ? <Move /> : <MapPin />}

@@ -252,3 +252,50 @@
 @utility grid-cols-main-aside {
   grid-template-columns: 1fr auto;
 }
+
+/* On-screen guides (ADR-105): Driver.js's bubble in our tokens, and the drawn cursor. */
+.driver-popover.guide-bubble {
+  width: min(24rem, calc(100vw - 2rem));
+  max-width: none;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-overlay);
+  font-family: inherit;
+}
+.guide-bubble .driver-popover-arrow {
+  display: none;
+}
+.guide-cursor {
+  position: fixed;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+  transition: transform var(--duration-slow) ease-in-out;
+}
+.guide-cursor svg {
+  width: 2rem;
+  height: 2rem;
+  fill: var(--color-primary);
+  stroke: var(--color-surface);
+  transition: scale var(--duration-fast) ease-out;
+  transform-origin: top left;
+}
+[data-guide-choosing] :is(.guide-bubble, .guide-cursor, .driver-overlay) {
+  visibility: hidden;
+}
+.guide-cursor[data-pressed] svg {
+  scale: 0.75;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-cursor,
+  .guide-cursor svg {
+    transition: none;
+  }
+}

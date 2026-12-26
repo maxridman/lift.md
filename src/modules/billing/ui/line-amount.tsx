@@ -40,6 +40,7 @@ export function ChangeAmountButton({
         aria-label={label}
         title={label}
         onClick={() => setOpen(true)}
+        data-guide="billing.change-amount"
       >
         <Pencil />
       </Button>

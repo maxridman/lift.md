@@ -20,6 +20,8 @@ export interface TabsProps<V extends string = string> {
   className?: string;
   /** Render panels (default) or only the tab strip, e.g. when content is routed. */
   panels?: boolean;
+  /** Names the tabs for on-screen guides (ADR-105): `<guideId>.<value>`. */
+  guideId?: string;
 }
 
 export function Tabs<V extends string = string>({
@@ -29,6 +31,7 @@ export function Tabs<V extends string = string>({
   onValueChange,
   className,
   panels = true,
+  guideId,
 }: TabsProps<V>) {
   return (
     <TabsPrimitive.Root
@@ -46,6 +49,7 @@ export function Tabs<V extends string = string>({
             key={it.value}
             value={it.value}
             disabled={it.disabled}
+            data-guide={guideId ? `${guideId}.${it.value}` : undefined}
             className={cn(
               "inline-flex h-control-md shrink-0 items-center gap-2 px-3 text-nav whitespace-nowrap text-text-muted outline-none",
               "hover:text-text data-active:font-semibold data-active:text-text data-disabled:opacity-50 max-md:h-touch",

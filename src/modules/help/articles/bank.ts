@@ -8,6 +8,61 @@ export const bank: HelpArticle = {
   permissions: ["bank.read"],
   related: ["payments", "receivables", "billing-periods", "clients"],
   screenshots: ["queue", "line", "imports"],
+  guides: [
+    {
+      id: "import-bank-statement",
+      howTo: 0,
+      permissions: ["bank.import"],
+      steps: [
+        { textStep: 0, page: "/bank/imports", target: "bank.upload" },
+        { textStep: 1, page: "/bank/imports", target: "bank.file" },
+        { textStep: 1, page: "/bank/imports", target: "bank.upload-send" },
+        { textStep: 2, page: "/bank/imports/[id]", target: "bank.totals" },
+        { textStep: 3, page: "/bank/imports/[id]", target: "bank.import" },
+        { textStep: 3, page: "/bank/imports/[id]", target: "bank.import-yes" },
+      ],
+    },
+    {
+      id: "match-bank-line",
+      howTo: 1,
+      permissions: ["bank.match", "billing.payment.write"],
+      steps: [
+        { textStep: 0, page: "/bank/transactions", target: "bank.tab.review" },
+        { textStep: 0, page: "/bank/transactions", target: "table.bank-queue-review" },
+        { textStep: 1, page: "/bank/transactions/[id]", target: "bank.suggestions" },
+        { textStep: 2, page: "/bank/transactions/[id]", target: "bank.confirm" },
+      ],
+    },
+    {
+      id: "categorize-debit",
+      howTo: 2,
+      permissions: ["bank.expense.assign"],
+      steps: [
+        { textStep: 0, page: "/bank/transactions", target: "bank.tab.debits" },
+        { textStep: 0, page: "/bank/transactions", target: "table.bank-queue-debits" },
+        { textStep: 1, page: "/bank/transactions/[id]", target: "bank.categorize" },
+        { textStep: 1, page: "/bank/transactions/[id]", target: "bank-categorize.categoryId" },
+        {
+          textStep: 2,
+          page: "/bank/transactions/[id]",
+          target: "bank-categorize.remember",
+          optional: true,
+        },
+        { textStep: 2, page: "/bank/transactions/[id]", target: "bank-categorize.submit" },
+      ],
+    },
+    {
+      id: "reverse-bank-decision",
+      howTo: 3,
+      permissions: ["bank.match", "billing.payment.write"],
+      steps: [
+        { textStep: 0, page: "/bank/transactions", target: "bank.tab.matched" },
+        { textStep: 0, page: "/bank/transactions", target: "table.bank-queue-matched" },
+        { textStep: 0, page: "/bank/transactions/[id]", target: "bank.reverse" },
+        { textStep: 1, page: "/bank/transactions/[id]", target: "bank.reverse-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Банк: Выписки и Сопоставление",

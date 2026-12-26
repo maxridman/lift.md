@@ -48,6 +48,7 @@ export function AssigneesCard({
       actions={
         assign && free.length > 0 ? (
           <Button
+            data-guide="elevators.assign"
             size="sm"
             variant="secondary"
             iconLeft={<UserPlus />}

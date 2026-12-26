@@ -8,6 +8,31 @@ export const efactura: HelpArticle = {
   permissions: ["admin.integrations.manage"],
   related: ["billing-periods", "billing-settings"],
   screenshots: ["settings", "form"],
+  guides: [
+    {
+      id: "connect-efactura",
+      howTo: 0,
+      permissions: ["admin.integrations.manage"],
+      steps: [
+        { textStep: 1, page: "/billing/settings/efactura", target: "efactura.edit" },
+        { textStep: 2, page: "/billing/settings/efactura", target: "efactura-settings.username" },
+        { textStep: 2, page: "/billing/settings/efactura", target: "efactura-settings.password" },
+        { textStep: 2, page: "/billing/settings/efactura", target: "efactura-settings.endpoint" },
+        { textStep: 3, page: "/billing/settings/efactura", target: "efactura-settings.submit" },
+      ],
+    },
+    {
+      id: "change-efactura",
+      howTo: 1,
+      permissions: ["admin.integrations.manage"],
+      steps: [
+        { textStep: 0, page: "/billing/settings/efactura", target: "efactura.edit" },
+        { textStep: 1, page: "/billing/settings/efactura", target: "efactura-settings.password" },
+        { textStep: 1, page: "/billing/settings/efactura", target: "efactura-settings.endpoint" },
+        { textStep: 2, page: "/billing/settings/efactura", target: "efactura-settings.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "e-Factura",

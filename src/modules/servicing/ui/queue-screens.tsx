@@ -127,7 +127,12 @@ export function IdleQueueScreen({
       {canConfirm ? null : <Alert tone="info">{t("queues.idleViewOnly")}</Alert>}
       {/* Both lists side by side so they can be checked together (Max, 2026-12-14). */}
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <QueueColumn id="to-confirm" title={t("queues.tabReported")} count={items.length}>
+        <QueueColumn
+          id="to-confirm"
+          title={t("queues.tabReported")}
+          count={items.length}
+          guideId="stops.queue"
+        >
           <QueueList
             count={items.length}
             emptyTitle={t("queues.idleEmpty")}
@@ -144,10 +149,12 @@ export function IdleQueueScreen({
                       variant="secondary"
                       iconLeft={<Check />}
                       onClick={() => setConfirming(p)}
+                      data-guide="stops.confirm"
                     >
                       {t("queues.confirm")}
                     </Button>
                     <Button
+                      data-guide="stops.reject"
                       size="sm"
                       variant="ghost"
                       iconLeft={<X />}
@@ -177,6 +184,7 @@ export function IdleQueueScreen({
                     variant="secondary"
                     iconLeft={<PlayCircle />}
                     onClick={() => setEnding(p)}
+                    data-guide="stops.back"
                   >
                     {t("idle.backTitle")}
                   </Button>
@@ -193,6 +201,7 @@ export function IdleQueueScreen({
         title={t("queues.confirmTitle", { code: code(confirming) })}
         description={t("queues.confirmDescription")}
         confirmLabel={t("queues.confirm")}
+        guideId="stops.confirm-yes"
         onConfirm={async () => {
           if (!confirming) return;
           await run(() => actions.confirm({ idlePeriodId: confirming.id }), t("queues.confirmed"));
@@ -217,6 +226,7 @@ export function IdleQueueScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="stops.reject-yes"
         open={rejecting !== null}
         onOpenChange={(o) => !o && setRejecting(null)}
         title={t("queues.rejectIdleTitle", { code: code(rejecting) })}
@@ -279,6 +289,7 @@ export function PartsQueueScreen({
         emptyTitle={t("queues.partsEmpty")}
         emptyHint={t("queues.partsEmptyHint")}
         label={t("queues.partsTitle")}
+        guideId="parts.queue"
       >
         {items.map((p) => (
           <QueueRow
@@ -319,10 +330,12 @@ export function PartsQueueScreen({
                     variant="secondary"
                     iconLeft={<Check />}
                     onClick={() => setApproving(p)}
+                    data-guide="parts.approve"
                   >
                     {t("queues.approve")}
                   </Button>
                   <Button
+                    data-guide="parts.reject"
                     size="sm"
                     variant="ghost"
                     iconLeft={<X />}
@@ -366,7 +379,12 @@ export function PartsQueueScreen({
                 reportedAt={p.requestedAt}
                 buttons={
                   canPrice && actions.price ? (
-                    <Button size="sm" variant="secondary" onClick={() => setPricing(p)}>
+                    <Button
+                      data-guide="parts.set-price"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setPricing(p)}
+                    >
                       {t("queues.setPrice")}
                     </Button>
                   ) : null
@@ -466,6 +484,7 @@ export function PartsQueueScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="parts.reject-yes"
         open={rejecting !== null}
         onOpenChange={(o) => !o && setRejecting(null)}
         title={t("queues.rejectPartTitle", { code: code(rejecting) })}
@@ -506,6 +525,7 @@ export function StopStateChoice({
   return (
     <RadioGroup<"broken" | "out">
       orientation="horizontal"
+      data-guide="stops.state"
       aria-label={t("queues.stopState", { code })}
       value={stop.affectsFee ? "broken" : "out"}
       disabled={busy}
@@ -537,15 +557,22 @@ function QueueColumn({
   id,
   title,
   count,
+  guideId,
   children,
 }: {
   id: string;
   title: string;
   count: number;
+  guideId?: string;
   children: ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-4 flex-col gap-3">
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      data-guide={guideId}
+      className="flex scroll-mt-4 flex-col gap-3"
+    >
       <h2 id={`${id}-title`} className="flex items-center gap-2 text-card-title text-text">
         {title}
         <Badge tone="neutral">{count}</Badge>
@@ -560,18 +587,20 @@ function QueueList({
   emptyTitle,
   emptyHint,
   label,
+  guideId,
   children,
 }: {
   count: number;
   emptyTitle: string;
   emptyHint: string;
   label: string;
+  guideId?: string;
   children: ReactNode;
 }) {
   const t = useTranslations("servicing");
   if (count === 0) {
     return (
-      <Card>
+      <Card data-guide={guideId}>
         <EmptyState title={emptyTitle} description={emptyHint} />
       </Card>
     );
@@ -581,7 +610,7 @@ function QueueList({
       {count >= QUEUE_LIMIT ? (
         <Alert tone="info">{t("queues.truncated", { n: QUEUE_LIMIT })}</Alert>
       ) : null}
-      <Card padding="none">
+      <Card padding="none" data-guide={guideId}>
         <ul className="divide-y divide-border" aria-label={label}>
           {children}
         </ul>

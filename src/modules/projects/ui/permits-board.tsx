@@ -158,6 +158,7 @@ export function PermitsBoard({
             {editable ? (
               <span className="flex gap-1">
                 <IconButton
+                  data-guide="permits.edit"
                   size="sm"
                   variant="ghost"
                   label={t("editFor", { name: nameOf(p) })}

@@ -7,6 +7,37 @@ export const improvementRequests: HelpArticle = {
   routes: ["/admin/suggestions"],
   permissions: ["suggestions.manage"],
   related: ["suggestions"],
+  guides: [
+    {
+      id: "review-suggestion",
+      howTo: 0,
+      permissions: ["suggestions.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/suggestions", target: "suggestions.tab.new" },
+        { textStep: 0, page: "/admin/suggestions", target: "table.suggestions-manage" },
+        { textStep: 2, page: "/suggestions/[id]", target: "suggestions.status" },
+        { textStep: 2, page: "/suggestions/[id]", target: "suggestion-status.status" },
+        { textStep: 2, page: "/suggestions/[id]", target: "suggestion-status.submit" },
+      ],
+    },
+    {
+      id: "mark-duplicate",
+      howTo: 1,
+      permissions: ["suggestions.manage"],
+      steps: [
+        { textStep: 1, page: "/admin/suggestions", target: "table.suggestions-manage" },
+        { textStep: 1, page: "/suggestions/[id]", target: "suggestions.status" },
+        { textStep: 1, page: "/suggestions/[id]", target: "suggestion-status.status" },
+        {
+          textStep: 1,
+          page: "/suggestions/[id]",
+          target: "suggestion-status.duplicateOfNumber",
+          optional: true,
+        },
+        { textStep: 1, page: "/suggestions/[id]", target: "suggestion-status.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Запросы На Улучшения",

@@ -99,7 +99,12 @@ export function PayrollSettingsScreen({
         breadcrumbs={[{ label: tn("groupPayroll") }, { label: t("title") }]}
         actions={
           canWrite ? (
-            <Button variant="primary" iconLeft={<Plus />} onClick={() => setOpen(true)}>
+            <Button
+              data-guide="payroll.bonus"
+              variant="primary"
+              iconLeft={<Plus />}
+              onClick={() => setOpen(true)}
+            >
               {t("set")}
             </Button>
           ) : null

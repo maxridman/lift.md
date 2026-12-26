@@ -8,6 +8,48 @@ export const purchaseRequests: HelpArticle = {
   permissions: ["procurement.read"],
   related: ["projects", "parts", "tasks"],
   screenshots: ["list", "request", "new"],
+  guides: [
+    {
+      id: "new-purchase-request",
+      howTo: 0,
+      permissions: ["procurement.request.create"],
+      steps: [
+        { textStep: 0, page: "/procurement/requests", target: "requests.new" },
+        { textStep: 1, page: "/procurement/requests", target: "purchase-request.lines" },
+        { textStep: 2, page: "/procurement/requests", target: "purchase-request.neededBy" },
+        { textStep: 3, page: "/procurement/requests", target: "purchase-request.submit" },
+      ],
+    },
+    {
+      id: "order-purchase",
+      howTo: 1,
+      permissions: ["procurement.manage"],
+      steps: [
+        { textStep: 0, page: "/procurement/requests", target: "requests.tab.new" },
+        { textStep: 0, page: "/procurement/requests", target: "table.procurement-requests-new" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "requests.order" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "request-order.supplierId" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "request-order.orderReference" },
+        { textStep: 2, page: "/procurement/requests/[id]", target: "request-order.submit" },
+      ],
+    },
+    {
+      id: "receive-goods",
+      howTo: 2,
+      permissions: ["procurement.manage"],
+      steps: [
+        { textStep: 0, page: "/procurement/requests", target: "requests.tab.ordered" },
+        {
+          textStep: 0,
+          page: "/procurement/requests",
+          target: "table.procurement-requests-ordered",
+        },
+        { textStep: 0, page: "/procurement/requests/[id]", target: "requests.receive" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "request-receive.lines" },
+        { textStep: 2, page: "/procurement/requests/[id]", target: "request-receive.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Заявки На Закупку",

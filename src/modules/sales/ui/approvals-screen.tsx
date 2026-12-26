@@ -36,7 +36,11 @@ export function ApprovalsScreen({ offers }: { offers: ApprovalView[] }) {
         <EmptyState title={t("empty")} description={t("emptyHint")} />
       ) : (
         <Card padding="none">
-          <ul className="flex flex-col divide-y divide-border" aria-label={t("title")}>
+          <ul
+            data-guide="approvals.list"
+            className="flex flex-col divide-y divide-border"
+            aria-label={t("title")}
+          >
             {offers.map((o) => (
               <li
                 key={o.id}

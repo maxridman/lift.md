@@ -51,11 +51,14 @@ import {
   MessageSquareText,
   MessagesSquare,
   ListTodo,
+  Sparkles,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { HelpTabs } from "@/modules/help/ui/help-tabs";
+import { AssistantDock } from "@/modules/assistant/ui/assistant-dock";
+import { forgetGuide, GuideProvider } from "@/modules/help/ui/guide-provider";
+import { HelpTabs, suggestHref } from "@/modules/help/ui/help-tabs";
 import { usePreferencesSync } from "@/modules/identity/ui/use-preferences-sync";
 import type { NotificationItem } from "@/modules/notifications";
 import {
@@ -70,11 +73,18 @@ import {
   activeItemHref,
   AppShell,
   filterNav,
+  IconButton,
   flattenNav,
   type NavGroup,
   type SearchResult,
 } from "@/ui";
 
+import {
+  askAssistantAction,
+  assistantGuideAction,
+  loadConversationAction,
+  speakAnswerAction,
+} from "../assistant/actions";
 import {
   archiveHelpNoteAction,
   createHelpNoteAction,
@@ -90,6 +100,14 @@ const HELP_NOTES = {
   create: createHelpNoteAction,
   save: saveHelpNoteAction,
   archive: archiveHelpNoteAction,
+};
+
+/** The assistant's panel (ADR-105). */
+const ASSISTANT = {
+  ask: askAssistantAction,
+  load: loadConversationAction,
+  speak: speakAnswerAction,
+  guide: assistantGuideAction,
 };
 
 /** The signed-in shell: navigation by permission (cosmetic; every page checks again). */
@@ -110,6 +128,7 @@ export function AppFrame({
   children: ReactNode;
 }) {
   const t = useTranslations("nav");
+  const ta = useTranslations("assistant");
   const locale = useLocale();
   const preferences = usePreferencesSync(stored);
   const inbox = useLiveNotifications(notifications);
@@ -529,6 +548,14 @@ export function AppFrame({
     const href = activeItemHref(items, pathname);
     return items.find((i) => i.href === href)?.label;
   }, [nav, permissions, pathname]);
+  const canSuggest = permissions.includes("suggestions.submit");
+  const canAsk = permissions.includes("assistant.use") && permissions.includes("help.read");
+  const [asking, setAsking] = useState(false);
+  const askButton = useRef<HTMLButtonElement>(null);
+  const closeAssistant = useCallback(() => {
+    setAsking(false);
+    askButton.current?.focus();
+  }, []);
   const canSearch = permissions.includes("register.read");
   const onSearch = useCallback(
     async (q: string): Promise<SearchResult[]> => {
@@ -560,21 +587,45 @@ export function AppFrame({
         onOpen: inbox.open,
         allHref: "/notifications",
       }}
+      topBarSlot={
+        canAsk ? (
+          <IconButton
+            ref={askButton}
+            label={ta("title")}
+            aria-expanded={asking}
+            onClick={() => (asking ? closeAssistant() : setAsking(true))}
+            data-testid="assistant-open"
+          >
+            <Sparkles />
+          </IconButton>
+        ) : undefined
+      }
       onSignOut={async () => {
+        // The next person on this computer may not see the same guides.
+        forgetGuide();
         await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" }).catch(
           () => undefined,
         );
         window.location.assign(`/${locale}/login`);
       }}
     >
-      <HelpTabs
-        windowLabel={windowLabel}
-        load={loadHelpForPageAction}
-        canSuggest={permissions.includes("suggestions.submit")}
-        notes={HELP_NOTES}
-      >
-        {children}
-      </HelpTabs>
+      <GuideProvider>
+        <HelpTabs
+          windowLabel={windowLabel}
+          load={loadHelpForPageAction}
+          canSuggest={canSuggest}
+          notes={HELP_NOTES}
+        >
+          {children}
+        </HelpTabs>
+        {canAsk && asking ? (
+          <AssistantDock
+            actions={ASSISTANT}
+            onClose={closeAssistant}
+            suggestHref={canSuggest ? (path) => suggestHref(path, windowLabel) : undefined}
+          />
+        ) : null}
+      </GuideProvider>
     </AppShell>
   );
 }

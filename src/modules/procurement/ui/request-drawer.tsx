@@ -120,7 +120,12 @@ export function RequestMaterialsButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="secondary" iconLeft={<Plus />} onClick={() => setOpen(true)}>
+      <Button
+        data-guide="projects.request"
+        variant="secondary"
+        iconLeft={<Plus />}
+        onClick={() => setOpen(true)}
+      >
         {t("request")}
       </Button>
       {open ? (

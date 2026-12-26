@@ -96,6 +96,11 @@ describeWithDb("database roles", () => {
            AND has_table_privilege('lift_app', quote_ident(table_schema) || '.' || quote_ident(table_name), 'DELETE')
          ORDER BY 1`);
       expect(rows.map((r) => r.t)).toEqual([
+        // Assistant (0112, ADR-105): recordings live an hour or a day, questions 90 days,
+        // and a changed budget clears its notices.
+        "assistant.audio",
+        "assistant.budget_notice",
+        "assistant.question",
         // Draft lines only, by trigger (migration 0023): regeneration replaces them.
         "billing.invoice_line",
         "billing.invoice_statement",

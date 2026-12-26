@@ -151,6 +151,7 @@ export function PayrollEmployeesScreen({
               e.archived ? null : (
                 <span className="flex flex-wrap justify-end gap-1">
                   <Button
+                    data-guide="employees.edit"
                     size="sm"
                     variant="ghost"
                     iconLeft={<Pencil />}
@@ -160,6 +161,7 @@ export function PayrollEmployeesScreen({
                     {t("edit")}
                   </Button>
                   <Button
+                    data-guide="employees.salary"
                     size="sm"
                     variant="ghost"
                     iconLeft={<Banknote />}
@@ -221,7 +223,12 @@ export function PayrollEmployeesScreen({
               {includeArchived ? t("hideArchived") : t("showArchived")}
             </Link>
             {canWrite ? (
-              <Button variant="primary" iconLeft={<Plus />} onClick={() => setEditing("new")}>
+              <Button
+                data-guide="employees.new"
+                variant="primary"
+                iconLeft={<Plus />}
+                onClick={() => setEditing("new")}
+              >
                 {t("new")}
               </Button>
             ) : null}

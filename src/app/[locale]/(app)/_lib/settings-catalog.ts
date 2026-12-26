@@ -9,6 +9,7 @@ import {
   Printer,
   ScanSearch,
   SlidersHorizontal,
+  Sparkles,
   Tags,
   type LucideIcon,
 } from "lucide-react";
@@ -150,6 +151,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     id: "system",
     labelKey: "groupSystem",
     links: [
+      {
+        id: "assistant",
+        labelKey: "assistant",
+        href: "/admin/assistant",
+        icon: Sparkles,
+        permission: ["assistant.manage"],
+      },
       {
         id: "backups",
         labelKey: "backups",

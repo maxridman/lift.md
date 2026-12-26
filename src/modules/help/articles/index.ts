@@ -26,6 +26,7 @@ import { emailSignatures } from "./email-signatures";
 import { sharedInboxes } from "./shared-inboxes";
 import { notificationTemplates } from "./notification-templates";
 import { printers } from "./printers";
+import { assistant } from "./assistant";
 import { sms } from "./sms";
 import { companyRegister } from "./company-register";
 import { bankSettings } from "./bank-settings";
@@ -107,6 +108,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   emailSignatures,
   notificationTemplates,
   printers,
+  assistant,
   sms,
   companyRegister,
   bankSettings,

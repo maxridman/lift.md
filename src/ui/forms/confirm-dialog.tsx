@@ -19,6 +19,8 @@ export interface ConfirmDialogProps {
   requireReason?: boolean;
   /** Shows the reason field as optional (ignored when requireReason is set). */
   askReason?: boolean;
+  /** Names the confirm button for on-screen guides (ADR-105). */
+  guideId?: string;
   /** Resolve to close; reject or throw to keep it open (the caller shows the error). */
   onConfirm: (reason: string | undefined) => Promise<void> | void;
 }
@@ -32,6 +34,7 @@ export function ConfirmDialog({
   tone = "primary",
   requireReason = false,
   askReason = false,
+  guideId,
   onConfirm,
 }: ConfirmDialogProps) {
   const t = useTranslations("ui");
@@ -81,6 +84,7 @@ export function ConfirmDialog({
             variant={tone === "danger" ? "danger" : "primary"}
             loading={busy}
             onClick={confirm}
+            data-guide={guideId}
           >
             {confirmLabel}
           </Button>

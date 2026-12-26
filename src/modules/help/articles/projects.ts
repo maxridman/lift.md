@@ -8,6 +8,55 @@ export const projects: HelpArticle = {
   permissions: ["projects.read"],
   related: ["purchase-requests", "tasks", "phone"],
   screenshots: ["list", "project", "permits"],
+  guides: [
+    {
+      id: "create-project",
+      howTo: 0,
+      permissions: ["projects.manage"],
+      steps: [
+        { textStep: 0, page: "/projects", target: "projects.new" },
+        { textStep: 1, page: "/projects", target: "project-create.title" },
+        { textStep: 1, page: "/projects", target: "project-create.site" },
+        { textStep: 2, page: "/projects", target: "project-create.managerId" },
+        { textStep: 3, page: "/projects", target: "project-create.submit" },
+      ],
+    },
+    {
+      id: "advance-project",
+      howTo: 1,
+      permissions: ["projects.manage"],
+      steps: [
+        { textStep: 0, page: "/projects", target: "table.projects" },
+        { textStep: 1, page: "/projects/[id]", target: "projects.advance" },
+        { textStep: 1, page: "/projects/[id]", target: "projects.advance-yes" },
+      ],
+    },
+    {
+      id: "update-permit",
+      howTo: 2,
+      permissions: ["projects.manage"],
+      steps: [
+        { textStep: 0, page: "/projects", target: "table.projects" },
+        { textStep: 0, page: "/projects/[id]", target: "projects.tab.permits" },
+        { textStep: 1, page: "/projects/[id]", target: "permits.edit" },
+        { textStep: 1, page: "/projects/[id]", target: "permit-edit.responsibleId" },
+        { textStep: 1, page: "/projects/[id]", target: "permit-edit.documentNumber" },
+        { textStep: 1, page: "/projects/[id]", target: "permit-edit.submit" },
+      ],
+    },
+    {
+      id: "request-materials",
+      howTo: 3,
+      permissions: ["procurement.request.create"],
+      steps: [
+        { textStep: 0, page: "/projects", target: "table.projects" },
+        { textStep: 1, page: "/projects/[id]", target: "projects.request" },
+        { textStep: 2, page: "/projects/[id]", target: "purchase-request.stage" },
+        { textStep: 2, page: "/projects/[id]", target: "purchase-request.lines" },
+        { textStep: 3, page: "/projects/[id]", target: "purchase-request.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Проекты",
@@ -109,6 +158,7 @@ export const projects: HelpArticle = {
         {
           title: "Как запросить материалы для этапа",
           steps: [
+            "Откройте проект: нажмите его номер в списке.",
             "На вкладке «Задачи» под доской, в карточке «Заявки На Закупку», нажмите «Запросить Материалы».",
             "Выберите этап, добавьте позиции с количеством и единицей, при желании срок и закупщика.",
             "Отправьте: заявка появится в «Заявки На Закупку» у снабжения и в карточке проекта.",
@@ -239,6 +289,7 @@ export const projects: HelpArticle = {
         {
           title: "Cum cereți materiale pentru o etapă",
           steps: [
+            "Deschideți proiectul: apăsați numărul lui din listă.",
             "În fila „Sarcini”, sub panou, în cardul „Cereri De Achiziție”, apăsați „Cere Materiale”.",
             "Alegeți etapa, adăugați pozițiile cu cantitatea și unitatea, la dorință termenul și cumpărătorul.",
             "Trimiteți: cererea apare la aprovizionare, în „Cereri De Achiziție”, și în cardul proiectului.",
@@ -369,6 +420,7 @@ export const projects: HelpArticle = {
         {
           title: "How to request materials for a stage",
           steps: [
+            "Open the project: click its number in the list.",
             "On the Tasks tab, below the board, in the Purchase Requests card, click “Request Materials”.",
             "Pick the stage, add the items with quantity and unit, and optionally the needed-by day and the buyer.",
             "Send: the request appears in Procurement's Purchase Requests and in the project's card.",

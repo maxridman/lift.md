@@ -8,6 +8,36 @@ export const adminTelegram: HelpArticle = {
   permissions: ["telegram.chats.manage", "telegram.users.read"],
   related: ["servicing-queries", "installation-queries", "profile", "users"],
   screenshots: ["groups", "users"],
+  guides: [
+    {
+      id: "approve-group",
+      howTo: 0,
+      permissions: ["telegram.chats.manage"],
+      steps: [
+        { textStep: 1, page: "/admin/telegram", target: "telegram.group-approve" },
+        { textStep: 2, page: "/admin/telegram", target: "telegram-group-approve.context" },
+        { textStep: 3, page: "/admin/telegram", target: "telegram-group-approve.submit" },
+      ],
+    },
+    {
+      id: "block-group",
+      howTo: 1,
+      permissions: ["telegram.chats.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/telegram", target: "telegram.group-block" },
+        { textStep: 0, page: "/admin/telegram", target: "telegram.group-block-yes" },
+      ],
+    },
+    {
+      id: "unlink-telegram",
+      howTo: 2,
+      permissions: ["telegram.users.read", "telegram.chats.manage"],
+      steps: [
+        { textStep: 1, page: "/admin/telegram/users", target: "telegram.unlink" },
+        { textStep: 1, page: "/admin/telegram/users", target: "telegram.unlink-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Telegram",

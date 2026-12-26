@@ -11,7 +11,7 @@ import {
 
 describe("settings catalog", () => {
   it("lists every settings page once", () => {
-    expect(SETTINGS_PATHS).toHaveLength(12);
+    expect(SETTINGS_PATHS).toHaveLength(13);
     expect(new Set(SETTINGS_PATHS).size).toBe(SETTINGS_PATHS.length);
   });
 

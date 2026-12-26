@@ -28,6 +28,7 @@ const view = (screenshots: HelpScreenshotView[]): HelpArticleView => ({
   text: elevatorBoard.text.en,
   related: [],
   screenshots,
+  guides: [],
 });
 
 describe("HelpArticle screenshots", () => {

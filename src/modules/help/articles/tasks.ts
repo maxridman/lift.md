@@ -8,6 +8,42 @@ export const tasks: HelpArticle = {
   permissions: ["tasks.work"],
   related: ["projects", "purchase-requests", "servicing-queries", "elevators"],
   screenshots: ["list", "new"],
+  guides: [
+    {
+      id: "create-task",
+      howTo: 0,
+      permissions: ["tasks.work"],
+      steps: [
+        { textStep: 0, page: "/tasks", target: "tasks.new" },
+        { textStep: 1, page: "/tasks", target: "task-create.title" },
+        { textStep: 1, page: "/tasks", target: "task-create.assigneeId" },
+        { textStep: 2, page: "/tasks", target: "task-create.dueOn" },
+        { textStep: 3, page: "/tasks", target: "task-create.submit" },
+      ],
+    },
+    {
+      id: "close-task",
+      howTo: 1,
+      permissions: ["tasks.work"],
+      steps: [
+        { textStep: 0, page: "/tasks", target: "table.tasks" },
+        { textStep: 1, page: "/tasks", target: "tasks.done" },
+      ],
+    },
+    {
+      id: "task-note-reminder",
+      howTo: 2,
+      permissions: ["tasks.work"],
+      steps: [
+        { textStep: 0, page: "/tasks", target: "table.tasks" },
+        { textStep: 0, page: "/tasks", target: "tasks.note" },
+        { textStep: 0, page: "/tasks", target: "tasks.note-add" },
+        { textStep: 1, page: "/tasks", target: "tasks.remind" },
+        { textStep: 1, page: "/tasks", target: "task-remind.every" },
+        { textStep: 1, page: "/tasks", target: "task-remind.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Задачи",

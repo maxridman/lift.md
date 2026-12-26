@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { PERMISSION_CODES, type PermissionCode } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import {
+  announceSaved,
   Alert,
   Button,
   Card,
@@ -87,6 +88,7 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
       report(result.problem);
       throw new Error(result.problem.code);
     }
+    announceSaved();
     toast.add({ tone: "success", title: t("permissionSaved") });
     setPending(null);
     router.refresh();
@@ -204,6 +206,7 @@ function OverrideDialog({
             {tu("cancel")}
           </Button>
           <Button
+            data-guide="users.grant-save"
             variant={effect === "revoke" ? "danger" : "primary"}
             loading={busy}
             onClick={submit}

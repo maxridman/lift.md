@@ -80,6 +80,21 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // The CRM assistant's answer (ADR-105): its author waits, so retries are quick and few.
+    name: "assistant.answer",
+    retryLimit: 2,
+    retryDelay: 2,
+    expireInSeconds: 150,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // An answer read aloud (ADR-105 step 4): one try, the person can press again.
+    name: "assistant.speak",
+    retryLimit: 0,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Improvement requests (ADR-100 part C): a new request or the author's reply tells the Global Admin.
     name: "suggestions.notify-managers",
     retryLimit: 3,

@@ -73,6 +73,7 @@ export function SignaturesScreen({
             </Badge>
           ) : null}
           <Button
+            data-guide="signatures.edit"
             size="sm"
             variant="secondary"
             iconLeft={<Pencil />}
@@ -173,7 +174,7 @@ function SignatureDialog({
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {tu("cancel")}
           </Button>
-          <Button loading={busy} onClick={() => void submit()}>
+          <Button data-guide="signatures.save" loading={busy} onClick={() => void submit()}>
             {tu("save")}
           </Button>
         </>
@@ -185,6 +186,7 @@ function SignatureDialog({
           hint={t("bodyHint", { name: "{name}", email: "{email}", phone: "{phone}" })}
         >
           <Textarea
+            data-guide="signatures.text"
             rows={8}
             value={body}
             maxLength={MAX_SIGNATURE_BYTES}
@@ -196,6 +198,7 @@ function SignatureDialog({
         </Field>
         <div>
           <Button
+            data-guide="signatures.preview"
             type="button"
             size="sm"
             variant="secondary"

@@ -7,6 +7,62 @@ export const elevatorBoard: HelpArticle = {
   routes: ["/servicing/board"],
   permissions: ["servicing.read"],
   screenshots: ["board", "card"],
+  guides: [
+    {
+      id: "set-out-of-service",
+      howTo: 0,
+      permissions: ["servicing.idle.write"],
+      steps: [
+        { textStep: 0, page: "/servicing/board", target: "board.elevator" },
+        { textStep: 1, page: "/servicing/board", target: "board.out" },
+        { textStep: 2, page: "/servicing/board", target: "board-out.reason" },
+        { textStep: 3, page: "/servicing/board", target: "board-out.submit" },
+      ],
+    },
+    {
+      id: "put-back-in-service",
+      howTo: 1,
+      permissions: ["servicing.idle.write"],
+      steps: [
+        { textStep: 0, page: "/servicing/board", target: "board.elevator" },
+        { textStep: 1, page: "/servicing/board", target: "board.back" },
+        { textStep: 1, page: "/servicing/board", target: "board-back.returnedOn" },
+        { textStep: 1, page: "/servicing/board", target: "board-back.submit" },
+      ],
+    },
+    {
+      id: "confirm-reported-stop",
+      howTo: 2,
+      permissions: ["servicing.idle.confirm"],
+      steps: [
+        { textStep: 0, page: "/servicing/board", target: "board.to-confirm" },
+        { textStep: 1, page: "/servicing/board", target: "board.elevator" },
+        { textStep: 2, page: "/servicing/board", target: "board.confirm" },
+      ],
+    },
+    {
+      id: "stop-billing-choice",
+      howTo: 3,
+      permissions: ["servicing.idle.confirm"],
+      steps: [
+        { textStep: 0, page: "/servicing/board", target: "board.elevator" },
+        { textStep: 1, page: "/servicing/board", target: "stops.state" },
+      ],
+    },
+    {
+      id: "add-past-stop",
+      howTo: 4,
+      permissions: ["servicing.idle.write"],
+      steps: [
+        { textStep: 0, page: "/servicing/board", target: "board.elevator" },
+        { textStep: 1, page: "/servicing/board", target: "board.add" },
+        { textStep: 1, page: "/servicing/board", target: "board-add.from" },
+        { textStep: 1, page: "/servicing/board", target: "board-add.until" },
+        { textStep: 1, page: "/servicing/board", target: "board-add.reason" },
+        { textStep: 2, page: "/servicing/board", target: "board-add.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Панель Лифтов",

@@ -84,7 +84,7 @@ export function ElevatorQrCard({
     ) : null;
 
   return (
-    <Card title={t("title")}>
+    <Card data-guide="elevators.qr" title={t("title")}>
       {qr && label ? (
         <div className="mb-4">
           <LabelPicture label={label} title={t("labelPicture")} />

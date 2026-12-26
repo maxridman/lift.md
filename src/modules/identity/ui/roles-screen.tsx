@@ -93,7 +93,11 @@ export function RolesScreen({ roles }: { roles: RoleRowView[] }) {
         description={t("description", { count: roles.length })}
         breadcrumbs={[{ label: tn("groupAdmin") }, { label: t("title") }]}
         actions={
-          <Link href="/admin/roles/new" className={buttonVariants({ variant: "primary" })}>
+          <Link
+            data-guide="roles.new"
+            href="/admin/roles/new"
+            className={buttonVariants({ variant: "primary" })}
+          >
             <Plus aria-hidden />
             {t("new")}
           </Link>
