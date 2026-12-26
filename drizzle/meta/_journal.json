@@ -827,6 +827,13 @@
       "when": 1798296967044,
       "tag": "0117_supplier_answers",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1798324828562,
+      "tag": "0118_bank_rate_feed",
+      "breakpoints": true
     }
   ]
 }

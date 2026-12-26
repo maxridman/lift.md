@@ -1024,12 +1024,12 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 - **Own module `currency`**, not part of procurement: the top bar is for everyone, and quotes, contracts and payments may all need a rate.
 - **Two kinds of rate, never mixed.** The National Bank's official rate (`official_rate`) is read by the worker once a day from `www.bnm.md`, which publishes it as XML without a key. Our bank's buying and selling rates (`bank_rate`) are typed by accounting once a day.
-- **Why typed by hand.** FinComBank's site refuses every request from a program ("Request Rejected", also for a real browser under automation, checked 2026-12-26). We don't go around a block. If the bank gives an API or a file, an adapter fills the same table.
+- **Why typed by hand.** FinComBank's site refuses every request from a program ("Request Rejected", also for a real browser under automation, checked 2026-12-26). We don't go around a block. If the bank gives an API or a file, an adapter fills the same table. *(Since [ADR-110](#adr-110) a service fills it; typing stays as the fallback.)*
 - **What the top bar shows:** the bank's selling rate of euro and dollar when both are typed for today; until then the National Bank's, with the source named. An old rate is never shown as today's: it carries its day, and a tab left open overnight reloads the rates.
 - **Which rate a contract follows** (selling or buying) is Max's or the accountant's to confirm; until then the selling rate is in the bar and both are in the table. The CRM does not put a rate into contracts yet.
 - **Calculator:** "We buy" counts by the rate the bank sells at, "We sell" by the rate it buys at, or by the National Bank's. Counted in the browser with the same integer functions (`platform/money/exchange.ts`), nothing is stored.
 - **Quotes (ADR-106):** an empty rate takes the National Bank's rate of exactly the day chosen, and asks for one when that day isn't known; a typed rate stays. The quote keeps the rate it was saved with.
-- **Rejected:** a paid rates service; scraping the bank's site; one table for both kinds, which would let a rate for reference be taken for the contract's.
+- **Rejected:** a paid rates service *(taken after all in [ADR-110](#adr-110))*; scraping the bank's site; one table for both kinds, which would let a rate for reference be taken for the contract's.
 
 ### ADR-108
 
@@ -1057,6 +1057,17 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Kept short.** The text is erased when it is read, the draft after 30 days. Only its author sees it. 40 answers a person a day.
 - **Savings** are counted on reading, not stored: an ordered item's delivered cost (what was paid, else its chosen quote) against the same need at the price of the last order of its number, else the cheapest Moldovan quote on the same request. Extra pieces count as cost, a loss counts as a loss, and without a reference or the full cost an item isn't counted. An estimate for the buyer and management, not accounting.
 - **Rejected:** sending from the CRM (nobody would read it first, and the marketplaces' chats have no open API); a model writing or translating the request; reading answers from Mail by itself (later, if pasting proves useful); a typed "normal price" as the reference.
+
+### ADR-110
+
+**FinComBank's rate is read through AllRatesToday; a rate typed by hand wins.** Accepted 2026-12-26: Max found typing the rate every day inconvenient, named the service and got its key. Changes [ADR-107](#adr-107), which had it typed and rejected a paid rates service.
+
+- **Source.** `allratestoday.com` reads the bank's own page every hour and gives the board of branch no. 3 for EUR, USD, GBP and RON. It names it the branch's **cash** rate; no source found gives the rate for companies. The page and the help say whose rate it is.
+- **When.** A worker job at ten past every hour from 9 to 18, Monday to Saturday, and at worker start. Each day is asked once more after it ended, so its last board stays as the day's rate; the first run fills 29 days back, and a day that failed is asked again. A closed day has no rate of its own.
+- **A person wins.** What accounting typed for a day and currency is never replaced by what was read; typing replaces what was read. An empty `updated_by` marks what was read. Without the key everything works as before, by hand.
+- **Guards.** The answer must be of FinComBank, in lei, of branch no. 3 and of the day asked; a rate over 5 % away from the National Bank's, or with none to compare to, is left out and the job fails visibly. 5 % also catches a euro written as a dollar. A newest board over four days old fails the job too.
+- **Cost.** At most about 300 requests a month out of the 5,000 of the Small plan (EUR 4.99 a month, paid by Max); the free plan forbids use in a company.
+- **Rejected:** going around the bank site's block; other rate sites (curs.md, valutar.md, cursbnm.md), whose terms forbid copying or which have no branch rate; averaging the day's boards.
 
 ## Open decisions
 

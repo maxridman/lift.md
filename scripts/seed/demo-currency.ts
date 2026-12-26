@@ -5,9 +5,8 @@
  * changes nothing. It never runs on a live system, whose worker reads the
  * real rates.
  */
-import { currentRates, setBankRates, syncOfficialRates } from "../../src/modules/currency";
+import { currentRates, syncBankRates, syncOfficialRates } from "../../src/modules/currency";
 import type { UserActor } from "../../src/platform/actor";
-import { addDays, todayInChisinau } from "../../src/platform/dates";
 import type { Db } from "../../src/platform/db/transaction";
 
 const DAYS = 14;
@@ -32,15 +31,19 @@ export async function seedDemoCurrency(
       })),
   };
   await syncOfficialRates(db, actor, { feed });
-  for (let i = DAYS - 1; i >= 0; i -= 1) {
-    await setBankRates(db, actor, {
-      day: addDays(todayInChisinau(new Date()), -i),
-      rates: (["EUR", "USD", "RON"] as const).map((currency) => ({
-        currency,
-        buy: text(Math.round(moved(BASE[currency], i) * 0.992)),
-        sell: text(Math.round(moved(BASE[currency], i) * 1.006)),
-      })),
-    });
-  }
+  const board = (day: string) => ({
+    day,
+    rates: (["EUR", "USD", "RON"] as const).map((currency) => ({
+      currency,
+      buy: text(Math.round(moved(BASE[currency], back(day)) * 0.992)),
+      sell: text(Math.round(moved(BASE[currency], back(day)) * 1.006)),
+    })),
+  });
+  await syncBankRates(db, actor, {
+    feed: {
+      latest: async () => board(known.today),
+      on: async (day) => (back(day) < DAYS ? board(day) : null),
+    },
+  });
   return { skipped: false, days: DAYS };
 }
