@@ -583,7 +583,7 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 
 **Outcome:** on a purchase request the buyer compares suppliers' quotes by what each costs in our warehouse, finds offers on the web with links, and the CRM remembers what was paid.
 
-**Plan:** [parts-price-assistant.plan.md](../.claude/plans/parts-price-assistant.plan.md), confirmed by Max 2026-12-26. Steps: 1a quotes and delivered cost (built 2026-12-26), 1b safety parts and previous prices (built 2026-12-26), National Bank rates (built 2026-12-26 with ADR-107), 2 web search (built 2026-12-26, the real test is open), 3 request text, pasted answers and the savings report (built 2026-12-26, ADR-109), 4 only if needed, 5 final gate.
+**Plan:** [parts-price-assistant.plan.md](../.claude/plans/parts-price-assistant.plan.md), confirmed by Max 2026-12-26. Steps: 1a quotes and delivered cost (built 2026-12-26), 1b safety parts and previous prices (built 2026-12-26), National Bank rates (built 2026-12-26 with ADR-107), 2 web search (built 2026-12-26, the real test is open), 3 request text, pasted answers and the savings report (built 2026-12-26, ADR-109), 4 only if needed, 5 final gate (audit 2026-12-26).
 
 **Acceptance criteria:**
 - [ ] 1. The delivered cost of 10 worked examples, checked by the accountant, matches to the ban. *(golden test)*
@@ -595,6 +595,6 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 7. The search text never holds the client, address or elevator code. *(`part-search.test.ts`, `names-in-text.test.ts`, integration `part-search.test.ts`, 2026-12-26; a client called by one common word is not recognised)*
 - [x] 8. The budget stops searches; quotes keep working. *(integration `part-search.test.ts`, 2026-12-26)*
 - [x] 9. Every change of quotes, rates and the choice is audited. *(`procurement-quotes.test.ts`, 2026-12-26)*
-- [ ] 10. Standard gate green; reviews, verification loop and ECC audit recorded.
+- [x] 10. Standard gate green; reviews, verification loop and ECC audit recorded. *([PARTS-PRICE-ASSISTANT.md](audits/PARTS-PRICE-ASSISTANT.md), 2026-12-26)*
 - [x] 11. A figure that isn't in the supplier's answer never reaches the draft, no contact or bank detail leaves the CRM, and nothing is saved without a person. *(`supplier-answer.test.ts` unit and integration, `supplier-messages.test.tsx`, 2026-12-26)*
 - [x] 12. Savings count only items with a full cost and a reference. *(`savings.test.ts`, integration `procurement-savings.test.ts`, 2026-12-26)*
