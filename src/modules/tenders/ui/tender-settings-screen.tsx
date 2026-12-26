@@ -91,6 +91,7 @@ export function TenderSettingsScreen({
       card: "badge",
       cell: (r) => (
         <Switch
+          data-guide="tenders.rule-switch"
           checked={r.active}
           aria-label={t("activeFor", { value: r.value })}
           onCheckedChange={(active) =>
@@ -161,6 +162,7 @@ export function TenderSettingsScreen({
           title={t("general")}
           actions={
             <Button
+              data-guide="tenders.settings-edit"
               variant="secondary"
               size="sm"
               iconLeft={<Pencil />}
@@ -190,7 +192,11 @@ export function TenderSettingsScreen({
           toolbar={
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-secondary text-text-muted">{t("rulesHint")}</p>
-              <Button iconLeft={<Plus />} onClick={() => setDialog("rule")}>
+              <Button
+                data-guide="tenders.rule-new"
+                iconLeft={<Plus />}
+                onClick={() => setDialog("rule")}
+              >
                 {t("addRule")}
               </Button>
             </div>

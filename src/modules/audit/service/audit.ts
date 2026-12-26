@@ -157,6 +157,7 @@ export async function lastActionAt(
  * of `action`. A module that starts auditing goes here and in `audit.modules`.
  */
 export const AUDIT_MODULES = [
+  "assistant",
   "admin",
   "backups",
   "bank",

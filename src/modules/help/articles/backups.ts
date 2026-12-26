@@ -8,6 +8,14 @@ export const backups: HelpArticle = {
   permissions: ["backups.download"],
   related: ["admin-audit", "admin-settings"],
   screenshots: ["page"],
+  guides: [
+    {
+      id: "download-backup",
+      howTo: 1,
+      permissions: ["backups.download"],
+      steps: [{ textStep: 0, page: "/admin/backups", target: "table.admin-backups", look: true }],
+    },
+  ],
   text: {
     ru: {
       title: "Бэкапы",

@@ -34,6 +34,7 @@ export function CloseMonthButton({
   return (
     <>
       <Button
+        data-guide="period.close"
         variant="secondary"
         iconLeft={<Lock />}
         disabled={blocked}
@@ -43,6 +44,7 @@ export function CloseMonthButton({
         {t("action")}
       </Button>
       <ConfirmDialog
+        guideId="period.close-yes"
         open={open}
         onOpenChange={setOpen}
         title={t("title", { month: formatMonth(month, locale) })}
@@ -88,10 +90,16 @@ export function CorrectButton({ statementId, correct }: { statementId: string; c
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="secondary" iconLeft={<FilePen />} onClick={() => setOpen(true)}>
+      <Button
+        data-guide="statement.correct"
+        variant="secondary"
+        iconLeft={<FilePen />}
+        onClick={() => setOpen(true)}
+      >
         {t("action")}
       </Button>
       <ConfirmDialog
+        guideId="statement.correct-yes"
         open={open}
         onOpenChange={setOpen}
         title={t("title")}

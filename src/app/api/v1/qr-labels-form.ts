@@ -5,15 +5,9 @@ import { serverEnv } from "@/platform/env";
 
 /*
  * Shared by POST /api/v1/qr-labels.pdf and /api/v1/qr-labels.zpl (docs/API.md):
- * the same-origin check, the form fields and the sticker settings. Stickers
+ * the refusal, the form fields and the sticker settings. Stickers
  * print in Romanian, the documents' language.
  */
-
-/** A form post only from the app's own pages: anything else is 403. */
-export function sameOrigin(request: Request): boolean {
-  const expected = new URL(serverEnv().APP_URL ?? request.url).origin;
-  return request.headers.get("origin") === expected;
-}
 
 export const forbidden = () =>
   new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });

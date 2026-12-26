@@ -63,6 +63,24 @@ describe("help services", () => {
     expect(found.map((a) => a.id)).not.toContain("elevator-board");
   });
 
+  it("offer an on-screen guide only to a reader who can finish the job", async () => {
+    const guides = async (...extra: PermissionCode[]) => {
+      const view = await getHelpArticle(reader("help.read", "servicing.read", ...extra), {
+        id: "stops",
+        locale: "ru",
+      });
+      return view?.guides;
+    };
+    expect(await guides()).toEqual([]);
+    const shown = await guides("servicing.idle.confirm", "servicing.idle.write");
+    expect(shown?.map((g) => g.id)).toContain("confirm-stop");
+    // The bubble shows the article's own steps, in the reader's language.
+    const view = await getHelpArticle(servicing, { id: "stops", locale: "ru" });
+    const first = shown![0]!;
+    expect(first.title).toBe(view!.text.howTo[first.howTo]!.title);
+    expect(view!.text.howTo[first.howTo]!.steps).toContain(first.steps[0]!.text);
+  });
+
   it("return null for a page without an article", async () => {
     expect(await getHelpForPage(servicing, { path: "/payroll", locale: "en" })).toBeNull();
   });

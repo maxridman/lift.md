@@ -32,6 +32,7 @@ export function DiscardDraftsDialog({
   const run = useActionRunner();
   return (
     <ConfirmDialog
+      guideId="drafts.delete-yes"
       open={open}
       onOpenChange={onOpenChange}
       tone="danger"
@@ -64,7 +65,12 @@ export function DiscardDraftsButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="secondary" iconLeft={<Trash2 />} onClick={() => setOpen(true)}>
+      <Button
+        data-guide="drafts.delete"
+        variant="secondary"
+        iconLeft={<Trash2 />}
+        onClick={() => setOpen(true)}
+      >
         {statementIds ? t("one") : t("all")}
       </Button>
       <DiscardDraftsDialog

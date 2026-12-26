@@ -16,6 +16,38 @@ export const elevators: HelpArticle = {
     "phone",
   ],
   screenshots: ["list", "elevator", "work"],
+  guides: [
+    {
+      id: "place-building-pin",
+      howTo: 3,
+      permissions: ["register.location.write"],
+      steps: [
+        { textStep: 0, page: "/register/elevators", target: "table.register-elevators" },
+        { textStep: 1, page: "/register/elevators/[id]", target: "location.edit" },
+        { textStep: 2, page: "/register/elevators/[id]", target: "location.save" },
+      ],
+    },
+    {
+      id: "assign-technician",
+      howTo: 4,
+      permissions: ["servicing.assignment.write", "servicing.log.write"],
+      steps: [
+        { textStep: 0, page: "/register/elevators", target: "table.register-elevators" },
+        { textStep: 1, page: "/register/elevators/[id]", target: "elevators.assign" },
+        { textStep: 2, page: "/register/elevators/[id]", target: "elevator-assign.userId" },
+        { textStep: 2, page: "/register/elevators/[id]", target: "elevator-assign.submit" },
+      ],
+    },
+    {
+      id: "elevator-sticker",
+      howTo: 2,
+      permissions: ["register.qr.manage"],
+      steps: [
+        { textStep: 0, page: "/register/elevators", target: "table.register-elevators" },
+        { textStep: 0, page: "/register/elevators/[id]", target: "elevators.qr" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Лифты",
@@ -122,6 +154,7 @@ export const elevators: HelpArticle = {
         {
           title: "Как поставить дом на карту",
           steps: [
+            "Откройте лифт: нажмите его строку в списке.",
             "В блоке «Местоположение» нажмите «Указать на карте» или «Переместить метку».",
             "Нажмите на карту или перетащите метку на вход в дом и сохраните.",
             "Если метка найдена по адресу и стоит верно, нажмите «Отметить как проверенную».",
@@ -130,6 +163,7 @@ export const elevators: HelpArticle = {
         {
           title: "Как прикрепить техника к лифту",
           steps: [
+            "Откройте лифт: нажмите его строку в списке.",
             "В блоке «Техники» нажмите «Прикрепить».",
             "Выберите человека и сохраните. Чтобы открепить, нажмите крестик рядом с его именем.",
           ],
@@ -266,6 +300,7 @@ export const elevators: HelpArticle = {
         {
           title: "Cum puneți blocul pe hartă",
           steps: [
+            "Deschideți ascensorul: apăsați rândul lui din listă.",
             "În panoul „Locație” apăsați „Setează pe hartă” sau „Mută pinul”.",
             "Apăsați pe hartă sau trageți pinul la intrarea în bloc și salvați.",
             "Dacă pinul găsit după adresă stă corect, apăsați „Marchează verificat”.",
@@ -274,6 +309,7 @@ export const elevators: HelpArticle = {
         {
           title: "Cum repartizați un tehnician",
           steps: [
+            "Deschideți ascensorul: apăsați rândul lui din listă.",
             "În panoul „Tehnicieni” apăsați „Repartizează”.",
             "Alegeți persoana și salvați. Ca s-o scoateți, apăsați crucea de lângă nume.",
           ],
@@ -410,6 +446,7 @@ export const elevators: HelpArticle = {
         {
           title: "How to put the building on the map",
           steps: [
+            "Open the elevator: click its row in the list.",
             "In the Location card click “Set on map” or “Move pin”.",
             "Click the map or drag the pin onto the building's entrance, then save.",
             "If a pin found by address is in the right place, click “Mark checked”.",
@@ -418,6 +455,7 @@ export const elevators: HelpArticle = {
         {
           title: "How to assign a technician",
           steps: [
+            "Open the elevator: click its row in the list.",
             "In the Technicians card click “Assign”.",
             "Pick the person and save. To remove them, click the cross beside their name.",
           ],

@@ -119,7 +119,12 @@ export function NewsPostScreen({
           <div className="flex flex-wrap gap-2">
             {canDecide ? (
               <>
-                <Button iconLeft={<Send />} disabled={busy} onClick={publish}>
+                <Button
+                  data-guide="news.publish"
+                  iconLeft={<Send />}
+                  disabled={busy}
+                  onClick={publish}
+                >
                   {t("publish")}
                 </Button>
                 <Button variant="secondary" iconLeft={<X />} onClick={() => setDeclining(true)}>

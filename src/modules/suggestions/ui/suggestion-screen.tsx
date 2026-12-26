@@ -114,7 +114,11 @@ export function SuggestionScreen({
               </Button>
             )}
             {canManage ? (
-              <Button iconLeft={<ArrowRightLeft />} onClick={() => setMoving(true)}>
+              <Button
+                data-guide="suggestions.status"
+                iconLeft={<ArrowRightLeft />}
+                onClick={() => setMoving(true)}
+              >
                 {t("changeStatus")}
               </Button>
             ) : null}
@@ -206,6 +210,7 @@ export function SuggestionScreen({
                 }}
               >
                 <Textarea
+                  data-guide="suggestions.comment"
                   aria-label={t("commentLabel")}
                   placeholder={t("commentLabel")}
                   value={body}
@@ -213,7 +218,12 @@ export function SuggestionScreen({
                   onChange={(e) => setBody(e.target.value)}
                 />
                 <div>
-                  <Button type="submit" loading={sending} disabled={!body.trim()}>
+                  <Button
+                    data-guide="suggestions.comment-add"
+                    type="submit"
+                    loading={sending}
+                    disabled={!body.trim()}
+                  >
                     {t("addComment")}
                   </Button>
                 </div>

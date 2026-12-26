@@ -95,6 +95,7 @@ export function CompanySearchScreen({
           </Link>
         ) : canAdd && c.idno ? (
           <Link
+            data-guide="companies.add"
             href={`/register/companies/${c.idno}?add=1`}
             className="inline-flex items-center gap-1.5 text-primary underline underline-offset-2"
             aria-label={t("addNamedAsClient", { name: c.name })}

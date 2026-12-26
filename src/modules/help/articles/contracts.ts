@@ -8,6 +8,65 @@ export const contracts: HelpArticle = {
   permissions: ["register.read"],
   related: ["contract-files", "clients", "elevators", "billing-periods", "elevator-board"],
   screenshots: ["contract", "history"],
+  guides: [
+    {
+      id: "attach-contract-file",
+      howTo: 0,
+      permissions: ["register.contract.files"],
+      steps: [
+        { textStep: 0, page: "/register/clients", target: "table.register-clients" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.tab.contracts" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.contract" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "contracts.files-add" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "contracts.files-save" },
+      ],
+    },
+    {
+      id: "contract-add-elevator",
+      howTo: 1,
+      permissions: ["register.contract.write", "register.fee.write"],
+      steps: [
+        { textStep: 0, page: "/register/clients", target: "table.register-clients" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.tab.contracts" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.contract" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "contracts.attach" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "attach-elevator.elevatorId" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "attach-elevator.coverageFrom" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "attach-elevator.submit" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "contracts.fee" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "set-fee.fromMonth" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "set-fee.monthlyFeeBani" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "set-fee.submit" },
+      ],
+    },
+    {
+      id: "change-fee",
+      howTo: 2,
+      permissions: ["register.fee.write"],
+      steps: [
+        { textStep: 0, page: "/register/clients", target: "table.register-clients" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.tab.contracts" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.contract" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "contracts.fee" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "set-fee.fromMonth" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "set-fee.monthlyFeeBani" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "set-fee.submit" },
+      ],
+    },
+    {
+      id: "end-coverage",
+      howTo: 3,
+      permissions: ["register.contract.write"],
+      steps: [
+        { textStep: 0, page: "/register/clients", target: "table.register-clients" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.tab.contracts" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.contract" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "contracts.end" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "end-coverage.lastDay" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "end-coverage.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Договор",
@@ -57,6 +116,7 @@ export const contracts: HelpArticle = {
         {
           title: "Как прикрепить файл договора",
           steps: [
+            "Откройте договор: в «Клиентах» выберите клиента и на вкладке «Договоры» нажмите номер договора.",
             "В карточке «Документы» нажмите «Добавить файлы» и выберите подписанный экземпляр (PDF) или другую версию.",
             "Звёздочка в строке файла делает его подписанным экземпляром. Оранжевое «Нет файла договора» пропадает, как только у договора есть файл.",
           ],
@@ -65,6 +125,7 @@ export const contracts: HelpArticle = {
         {
           title: "Как добавить лифт в договор и задать оплату",
           steps: [
+            "Откройте договор: в «Клиентах» выберите клиента и на вкладке «Договоры» нажмите номер договора.",
             "Нажмите «Добавить лифт», выберите лифт клиента и укажите, с какого дня он обслуживается. Конец можно оставить пустым.",
             "В строке лифта нажмите «Установить оплату», выберите месяц «С месяца» и сумму.",
             "Проверьте таблицу периодов под лифтом.",
@@ -74,6 +135,7 @@ export const contracts: HelpArticle = {
         {
           title: "Как изменить оплату с нового месяца",
           steps: [
+            "Откройте договор: в «Клиентах» выберите клиента и на вкладке «Договоры» нажмите номер договора.",
             "В строке лифта нажмите «Установить оплату».",
             "Выберите месяц, с которого действует новая сумма, и сохраните. Прежний период закончится перед этим месяцем.",
           ],
@@ -82,6 +144,7 @@ export const contracts: HelpArticle = {
         {
           title: "Как прекратить обслуживание лифта или расторгнуть договор",
           steps: [
+            "Откройте договор: в «Клиентах» выберите клиента и на вкладке «Договоры» нажмите номер договора.",
             "Чтобы перестать обслуживать один лифт, нажмите в его строке «Завершить обслуживание» и укажите последний день.",
             "Чтобы закончить весь договор, нажмите «Расторгнуть», укажите последний день и причину.",
           ],
@@ -165,6 +228,7 @@ export const contracts: HelpArticle = {
         {
           title: "Cum atașați fișierul contractului",
           steps: [
+            "Deschideți contractul: în „Clienți” alegeți clientul, apoi în fila „Contracte” apăsați numărul contractului.",
             "În cardul Documente apăsați „Adăugați fișiere” și alegeți exemplarul semnat (PDF) sau altă versiune.",
             "Steluța din rândul fișierului îl face exemplar semnat. Mesajul portocaliu „Lipsește fișierul contractului” dispare imediat ce contractul are un fișier.",
           ],
@@ -173,6 +237,7 @@ export const contracts: HelpArticle = {
         {
           title: "Cum adăugați un ascensor în contract și stabiliți plata",
           steps: [
+            "Deschideți contractul: în „Clienți” alegeți clientul, apoi în fila „Contracte” apăsați numărul contractului.",
             "Apăsați „Adaugă ascensor”, alegeți ascensorul clientului și ziua din care e acoperit. Sfârșitul poate rămâne gol.",
             "În rândul ascensorului apăsați „Stabilește plata”, alegeți luna la „Din luna” și suma.",
             "Verificați tabelul perioadelor de sub ascensor.",
@@ -182,6 +247,7 @@ export const contracts: HelpArticle = {
         {
           title: "Cum schimbați plata dintr-o lună nouă",
           steps: [
+            "Deschideți contractul: în „Clienți” alegeți clientul, apoi în fila „Contracte” apăsați numărul contractului.",
             "În rândul ascensorului apăsați „Stabilește plata”.",
             "Alegeți luna din care se aplică suma nouă și salvați. Perioada veche se încheie înainte de această lună.",
           ],
@@ -190,6 +256,7 @@ export const contracts: HelpArticle = {
         {
           title: "Cum opriți deservirea unui ascensor sau reziliați contractul",
           steps: [
+            "Deschideți contractul: în „Clienți” alegeți clientul, apoi în fila „Contracte” apăsați numărul contractului.",
             "Ca să nu mai deserviți un ascensor, apăsați în rândul lui „Încheie acoperirea” și alegeți ultima zi.",
             "Ca să încheiați tot contractul, apăsați „Reziliază”, alegeți ultima zi și scrieți motivul.",
           ],
@@ -270,6 +337,7 @@ export const contracts: HelpArticle = {
         {
           title: "How to attach the contract file",
           steps: [
+            "Open the contract: pick the client in Clients, then click the contract's number on the Contracts tab.",
             'In the Documents card press "Add files" and choose the signed copy (PDF) or another version.',
             'The star on a file\'s row makes it the signed copy. The orange "Contract file missing" goes away as soon as the contract has a file.',
           ],
@@ -278,6 +346,7 @@ export const contracts: HelpArticle = {
         {
           title: "How to add an elevator to the contract and set its fee",
           steps: [
+            "Open the contract: pick the client in Clients, then click the contract's number on the Contracts tab.",
             "Click “Add elevator”, pick the client's elevator and the day coverage starts. The end can stay empty.",
             "On the elevator's row click “Set fee”, choose the month in “From month” and the amount.",
             "Check the period table under the elevator.",
@@ -287,6 +356,7 @@ export const contracts: HelpArticle = {
         {
           title: "How to change a fee from a new month",
           steps: [
+            "Open the contract: pick the client in Clients, then click the contract's number on the Contracts tab.",
             "On the elevator's row click “Set fee”.",
             "Choose the month the new amount starts in and save. The previous period ends before that month.",
           ],
@@ -295,6 +365,7 @@ export const contracts: HelpArticle = {
         {
           title: "How to stop servicing an elevator or terminate the contract",
           steps: [
+            "Open the contract: pick the client in Clients, then click the contract's number on the Contracts tab.",
             "To stop servicing one elevator, click “End coverage” on its row and choose the last day.",
             "To end the whole contract, click “Terminate”, choose the last day and give the reason.",
           ],

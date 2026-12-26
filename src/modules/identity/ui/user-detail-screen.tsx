@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import type { PermissionCode, RoleCode } from "@/platform/actor";
 import {
+  announceSaved,
   Button,
   Card,
   ConfirmDialog,
@@ -84,6 +85,7 @@ export function UserDetailScreen({
         report(result.problem);
         throw new Error(result.problem.code);
       }
+      announceSaved();
       toast.add({ tone: "success", title: success });
       router.refresh();
     } finally {
@@ -149,6 +151,7 @@ export function UserDetailScreen({
               <>
                 {user.status === "active" ? (
                   <Button
+                    data-guide="users.sign-out"
                     variant="secondary"
                     iconLeft={<MonitorX />}
                     onClick={() => setConfirm("forgetDevices")}
@@ -157,6 +160,7 @@ export function UserDetailScreen({
                   </Button>
                 ) : null}
                 <Button
+                  data-guide="users.deactivate"
                   variant="secondary"
                   iconLeft={<UserX />}
                   onClick={() => setConfirm("deactivate")}
@@ -210,6 +214,7 @@ export function UserDetailScreen({
         }
       />
       <ConfirmDialog
+        guideId="users.sign-out-yes"
         open={confirm === "forgetDevices"}
         onOpenChange={(open) => !open && setConfirm(null)}
         title={t("forgetDevicesTitle", { name: user.name })}
@@ -221,6 +226,7 @@ export function UserDetailScreen({
         }
       />
       <ConfirmDialog
+        guideId="users.deactivate-yes"
         open={confirm === "deactivate"}
         onOpenChange={(open) => !open && setConfirm(null)}
         title={t("deactivateTitle", { name: user.name })}

@@ -146,7 +146,7 @@ export function ProjectsScreen({
         breadcrumbs={[{ label: tn("groupProjects") }, { label: t("title") }]}
         actions={
           canManage ? (
-            <Button iconLeft={<Plus />} onClick={() => setCreating(true)}>
+            <Button data-guide="projects.new" iconLeft={<Plus />} onClick={() => setCreating(true)}>
               {t("new")}
             </Button>
           ) : null

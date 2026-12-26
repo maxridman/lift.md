@@ -348,6 +348,7 @@ export function MonthScreen({
                     iconLeft={<RefreshCw />}
                     loading={busy}
                     onClick={onGenerate}
+                    data-guide="billing.generate"
                   >
                     {s.statements === 0 ? t("month.generate") : t("month.regenerate")}
                   </Button>
@@ -412,7 +413,7 @@ export function MonthScreen({
           <KpiCard label={t("month.kpiTotal")} value={<MoneyText bani={s.monthTotalBani} />} />
         </div>
 
-        <Card title={t("checklist.title")}>
+        <Card title={t("checklist.title")} data-guide="billing.checklist">
           <div className="flex flex-col gap-3">
             {checklist.ready && s.statements > 0 ? (
               <Alert tone="success" title={t("checklist.ready")} />

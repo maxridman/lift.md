@@ -119,7 +119,12 @@ export function PaymentsScreen({
         breadcrumbs={[{ label: tn("groupBilling") }, { label: t("title") }]}
         actions={
           canWrite ? (
-            <Button variant="primary" iconLeft={<HandCoins />} onClick={() => setOpen(true)}>
+            <Button
+              data-guide="payments.record"
+              variant="primary"
+              iconLeft={<HandCoins />}
+              onClick={() => setOpen(true)}
+            >
               {t("record")}
             </Button>
           ) : null
@@ -293,6 +298,7 @@ export function PaymentScreen({
       cell: (a) =>
         canWrite && !a.reversedAt && !voided ? (
           <Button
+            data-guide="payments.reverse"
             variant="ghost"
             size="sm"
             iconLeft={<Undo2 />}
@@ -318,6 +324,7 @@ export function PaymentScreen({
             <>
               {canAllocate ? (
                 <Button
+                  data-guide="payments.allocate"
                   variant="primary"
                   iconLeft={<ListChecks />}
                   onClick={() => setConfirm("allocate")}
@@ -378,6 +385,7 @@ export function PaymentScreen({
         <p className="text-secondary text-text-muted">{t("openHint", { count: openCount })}</p>
       ) : null}
       <ConfirmDialog
+        guideId="payments.allocate-yes"
         open={confirm === "allocate"}
         onOpenChange={(o) => !o && setConfirm(null)}
         title={t("allocateTitle")}
@@ -404,6 +412,7 @@ export function PaymentScreen({
         }}
       />
       <ConfirmDialog
+        guideId="payments.reverse-yes"
         open={typeof confirm === "object" && confirm !== null}
         onOpenChange={(o) => !o && setConfirm(null)}
         title={t("reverseTitle")}

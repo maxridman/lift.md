@@ -108,6 +108,7 @@ export function SuppliersScreen({
                     {t("edit")}
                   </Button>
                   <Button
+                    data-guide="suppliers.archive"
                     size="sm"
                     variant="ghost"
                     iconLeft={<Archive />}
@@ -138,7 +139,12 @@ export function SuppliersScreen({
         breadcrumbs={[{ label: tn("groupProcurement") }, { label: t("title") }]}
         actions={
           canManage ? (
-            <Button variant="primary" iconLeft={<Plus />} onClick={() => setEditing("new")}>
+            <Button
+              data-guide="suppliers.new"
+              variant="primary"
+              iconLeft={<Plus />}
+              onClick={() => setEditing("new")}
+            >
               {t("new")}
             </Button>
           ) : null
@@ -189,6 +195,7 @@ export function SuppliersScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="suppliers.archive-yes"
         open={archiving !== null}
         onOpenChange={(o) => !o && setArchiving(null)}
         title={t("archiveTitle")}

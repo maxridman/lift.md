@@ -73,13 +73,13 @@ export function NoticeSettingsCard({
   const sameTimes = value.quietFrom === value.quietTo;
   return (
     // Folded until opened, so Profile stays short on a phone (Max 2026-12-19).
-    <FoldCard title={t("title")}>
+    <FoldCard title={t("title")} guideId="notices.open">
       <div className="flex flex-col gap-section">
         <p className="text-body text-text-muted">{t("description")}</p>
         {value.categories.length === 0 ? (
           <p className="text-body text-text-muted">{t("empty")}</p>
         ) : (
-          <table className="w-full text-body">
+          <table data-guide="notices.kinds" className="w-full text-body">
             <caption className="sr-only">{t("title")}</caption>
             <thead>
               <tr className="text-left text-secondary text-text-muted">
@@ -199,7 +199,11 @@ export function NoticeSettingsCard({
         </label>
 
         <div>
-          <Button onClick={() => void onSave()} disabled={busy || !changed || sameTimes}>
+          <Button
+            data-guide="notices.save"
+            onClick={() => void onSave()}
+            disabled={busy || !changed || sameTimes}
+          >
             {t("save")}
           </Button>
         </div>

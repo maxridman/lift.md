@@ -8,6 +8,33 @@ export const receivables: HelpArticle = {
   permissions: ["billing.read", "billing.receivables.read"],
   related: ["payments", "billing-periods", "bank", "clients"],
   screenshots: ["receivables", "open-items"],
+  guides: [
+    {
+      id: "add-receivable",
+      howTo: 1,
+      permissions: ["billing.payment.write"],
+      steps: [
+        { textStep: 0, page: "/billing/receivables", target: "receivables.add" },
+        { textStep: 1, page: "/billing/receivables", target: "add-receivable.clientId" },
+        { textStep: 1, page: "/billing/receivables", target: "add-receivable.typeId" },
+        { textStep: 1, page: "/billing/receivables", target: "add-receivable.description" },
+        { textStep: 1, page: "/billing/receivables", target: "add-receivable.amountBani" },
+        { textStep: 1, page: "/billing/receivables", target: "add-receivable.dueDate" },
+        { textStep: 2, page: "/billing/receivables", target: "add-receivable.submit" },
+      ],
+    },
+    {
+      id: "defer-payment",
+      howTo: 2,
+      permissions: ["billing.deferral.write"],
+      steps: [
+        { textStep: 0, page: "/billing/receivables", target: "receivables.defer" },
+        { textStep: 1, page: "/billing/receivables", target: "request-deferral.toDue" },
+        { textStep: 1, page: "/billing/receivables", target: "request-deferral.reason" },
+        { textStep: 1, page: "/billing/receivables", target: "request-deferral.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Задолженность",

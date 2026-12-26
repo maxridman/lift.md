@@ -12,9 +12,7 @@ import { buttonVariants, callAction, Card, EmptyState, ErrorState, Skeleton, Tab
 import type { HelpArticleView } from "../engine/article";
 import { CompanyNotes, type CompanyNotesActions } from "./company-notes";
 import { HelpArticle } from "./help-article";
-
-/** The URL parameter that keeps the Help tab open, so a help link can be shared. */
-export const HELP_PARAM = "help";
+import { HELP_PARAM, setHelpTab } from "./help-param";
 
 type Loaded =
   { state: "error"; requestId: string } | { state: "ready"; article: HelpArticleView | null };
@@ -84,12 +82,7 @@ export function HelpTabs({
   // The help centre is help itself.
   if (pathname === "/help" || pathname.startsWith("/help/")) return <>{children}</>;
 
-  const choose = (value: "window" | "help") => {
-    const url = new URL(window.location.href);
-    if (value === "help") url.searchParams.set(HELP_PARAM, "1");
-    else url.searchParams.delete(HELP_PARAM);
-    window.history.pushState(null, "", url);
-  };
+  const choose = (value: "window" | "help") => setHelpTab(value === "help");
 
   return (
     <>

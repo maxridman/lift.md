@@ -67,7 +67,7 @@ export function CompanyPicker({
 
   return (
     <div className="flex flex-col gap-3 rounded-md bg-surface-muted p-3">
-      <Field label={t("label")} hint={t("hint")}>
+      <Field label={t("label")} hint={t("hint")} guideId="clients.register-search">
         {(p) => (
           <SearchCombobox<CompanyOption>
             {...p}

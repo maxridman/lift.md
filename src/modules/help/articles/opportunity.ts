@@ -8,6 +8,34 @@ export const opportunity: HelpArticle = {
   permissions: ["sales.read"],
   related: ["sales", "sales-approvals", "sales-contracts", "clients"],
   screenshots: ["overview", "files", "offer"],
+  guides: [
+    {
+      id: "qualify-lead",
+      howTo: 0,
+      permissions: ["sales.write"],
+      steps: [
+        { textStep: 0, page: "/sales", target: "sales.board" },
+        { textStep: 1, page: "/sales/opportunities/[id]", target: "sales.qualify" },
+        { textStep: 2, page: "/sales/opportunities/[id]", target: "opportunity-qualify.site" },
+        { textStep: 2, page: "/sales/opportunities/[id]", target: "opportunity-qualify.submit" },
+      ],
+    },
+    {
+      id: "submit-offer",
+      howTo: 1,
+      permissions: ["sales.write"],
+      steps: [
+        { textStep: 0, page: "/sales", target: "sales.board" },
+        { textStep: 2, page: "/sales/opportunities/[id]", target: "sales.tab.offers" },
+        { textStep: 2, page: "/sales/opportunities/[id]", target: "offers.new", optional: true },
+        { textStep: 2, page: "/sales/opportunities/[id]", target: "offers.edit" },
+        { textStep: 3, page: "/sales/opportunities/[id]", target: "offer-edit.lines" },
+        { textStep: 3, page: "/sales/opportunities/[id]", target: "offer-edit.submit" },
+        { textStep: 4, page: "/sales/opportunities/[id]", target: "offers.send" },
+        { textStep: 4, page: "/sales/opportunities/[id]", target: "offers.submit-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Сделка",
@@ -61,6 +89,7 @@ export const opportunity: HelpArticle = {
         {
           title: "Как квалифицировать лид",
           steps: [
+            "Откройте сделку: нажмите её карточку в воронке продаж.",
             "Нажмите «Квалифицировать».",
             "Найдите клиента и здание в поле «Клиент и Здание».",
             "Если клиента ещё нет, нажмите «Добавить Нового Клиента»: найдите компанию в государственном реестре, укажите здание и сохраните. Лид квалифицируется в том же шаге.",
@@ -69,6 +98,7 @@ export const opportunity: HelpArticle = {
         {
           title: "Как подготовить и отправить предложение",
           steps: [
+            "Откройте сделку: нажмите её карточку в воронке продаж.",
             "На вкладке «Обзор» заполните спецификацию лифтов (кнопка «Добавить лифт»).",
             "На вкладке «Предложения» нажмите «Новое Предложение», затем «Изменить».",
             "Добавьте строки: описание, количество, единица и цена без НДС. Укажите срок действия и заметки для печати.",
@@ -156,6 +186,7 @@ export const opportunity: HelpArticle = {
         {
           title: "Cum calificați un lead",
           steps: [
+            "Deschideți oportunitatea: apăsați cardul ei în pâlnia de vânzări.",
             "Apăsați „Califică”.",
             "Găsiți clientul și clădirea în câmpul „Client și Clădire”.",
             "Dacă nu e încă client, apăsați „Adăugați Client Nou”: găsiți compania în registrul de stat, indicați clădirea și salvați. Lead-ul se califică în același pas.",
@@ -164,6 +195,7 @@ export const opportunity: HelpArticle = {
         {
           title: "Cum pregătiți și trimiteți o ofertă",
           steps: [
+            "Deschideți oportunitatea: apăsați cardul ei în pâlnia de vânzări.",
             "Pe fila Prezentare completați specificația ascensoarelor (butonul „Adaugă ascensor”).",
             "Pe fila Oferte apăsați „Ofertă Nouă”, apoi „Editează”.",
             "Adăugați liniile: descriere, cantitate, unitate și preț fără TVA. Indicați termenul de valabilitate și notele pentru tipar.",
@@ -254,6 +286,7 @@ export const opportunity: HelpArticle = {
         {
           title: "How to qualify a lead",
           steps: [
+            "Open the opportunity: click its card on the sales board.",
             "Click “Qualify”.",
             "Find the client and building in “Client and Building”.",
             "If it is not a client yet, click “Add New Client”: find the company in the state register, give the building and save. The lead is qualified in the same step.",
@@ -262,6 +295,7 @@ export const opportunity: HelpArticle = {
         {
           title: "How to prepare and submit an offer",
           steps: [
+            "Open the opportunity: click its card on the sales board.",
             "On the Overview tab, fill in the elevator specification (“Add Elevator”).",
             "On the Offers tab, click “New Offer”, then “Edit”.",
             "Add lines: description, quantity, unit and price without VAT. Set the validity date and the notes to print.",

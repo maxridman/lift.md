@@ -1121,6 +1121,18 @@ Schema `help`, written only by `src/modules/help/db/`. `lift_app` gets SELECT, I
 |---|---|---|
 | `note` | `id`, `article_id` (the article id in code, `^[a-z][a-z0-9-]{1,59}$`), `body` (jsonb `{ro?, ru?, en?}`, at least one language, up to 4000 each in the schema), `image_file_id` (a `documents.file` id, owner module `help`, no cross-schema FK), `status` (`active`, `archived`), `author_id`, `version`, `created_at`, `updated_by/at` | never removed (archived instead); at most 20 active notes per article (service, under a per-article advisory lock); indexes `note_article_idx (article_id, status, created_at)` and `note_author_idx (author_id)`; `updated_by` has no index (users are never removed) |
 
+### Assistant (the CRM assistant, migration `0112`, ADR-105)
+
+Schema `assistant`, written only by `src/modules/assistant/db/`. `lift_app` gets SELECT, INSERT and UPDATE, and DELETE on `question`, `audio` and `budget_notice`; `lift_readonly` gets nothing (questions are private). User columns have FKs to `identity.user`.
+
+| Table | Columns | Rules |
+|---|---|---|
+| `question` | `id`, `conversation_id`, `author_id`, `locale`, `page_article_id` (the help article of the window it was asked from), `body` (1 to 1,000), `spoken`, `status` (`waiting`, `working`, `answered`, `failed`), `attempts`, `lease_until`, `answer` (up to 2,000), `answered` (false: the help doesn't cover it), `guide_id`, `article_ids`, `company_rule`, `failure` (`budget`, `not_configured`, `no_access`, `not_heard`, `unavailable`), `speak`, `speech` (`none`, `waiting`, `working`, `ready`, `failed`), `speech_at`, `created_at`, `finished_at` | one open question per person (`question_open_uq`); `body` is null only for a spoken question that has no answer; deleted after 90 days |
+| `audio` | `question_id` → question (cascade), `kind` (`question`, `answer`), `mime_type`, `bytes` (at most 1.5 MB), `created_at`; PK (`question_id`, `kind`) | a question's recording goes in the transaction that stores its words, and after an hour at the latest; a spoken answer after a day. Its data is left out of the nightly dump (`platform/backup/pg-dump.ts`) |
+| `paid_call` | `id`, `question_id` (null once the question is deleted), `user_id`, `provider`, `purpose` (`pick`, `answer`, `hear`, `speak`), `model`, `reserved_micro_usd`, `cost_micro_usd`, token counts, `created_at`, `settled_at` | reserved at its highest cost before the call, settled after; an unknown outcome keeps the reservation; never deleted |
+| `settings` | one row: `monthly_budget_cents` (0 to 100,000), `version`, `updated_by/at` | locked while a call is reserved, so parallel calls can't pass the budget |
+| `budget_notice` | `month`, `level` (`warning`, `reached`); PK both | each notice once a month; cleared when the budget changes |
+
 ## 7. ER diagram (MVP)
 
 ```mermaid
@@ -1284,7 +1296,7 @@ Delete moves a folder, its subfolders and their entries to the bin with one time
 | Role | Used by | Rights |
 |---|---|---|
 | `lift_owner` | `migrate` container only (the plan's "migrator") | owns all schemas, DDL |
-| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows, company-directory activity rows and lookup sheets, Files rights, folders and entries for the bin purge, ADR-070; used Mini App launches, `telegram.launch_use`; settled Telegram notices after 30 days, `telegram.notice`, ADR-097); no `DELETE` or `TRUNCATE` on `statement`, `statement_version`, `invoice`, `payment`, and `DELETE` on `statement_line`, `invoice_line`, `invoice_statement` only for drafts (triggers, migration 0023), `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
+| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows, company-directory activity rows and lookup sheets, Files rights, folders and entries for the bin purge, ADR-070; used Mini App launches, `telegram.launch_use`; settled Telegram notices after 30 days, `telegram.notice`, ADR-097; the assistant's questions after 90 days, its recordings and a changed budget's notices, ADR-105); no `DELETE` or `TRUNCATE` on `statement`, `statement_version`, `invoice`, `payment`, and `DELETE` on `statement_line`, `invoice_line`, `invoice_statement` only for drafts (triggers, migration 0023), `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
 | `lift_readonly` | reporting, ad-hoc analysis | `SELECT` on `v_public_*` views and `reporting` |
 | `lift_backup` | pgBackRest | replication and backup |
 

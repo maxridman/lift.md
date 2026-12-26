@@ -10,6 +10,44 @@ export const payrollEmployees: HelpArticle = {
   routes: ["/payroll/employees"],
   permissions: ["payroll.read"],
   related: ["payroll", "payroll-settings"],
+  guides: [
+    {
+      id: "add-employee",
+      howTo: 0,
+      permissions: ["payroll.write"],
+      steps: [
+        { textStep: 0, page: "/payroll/employees", target: "employees.new" },
+        { textStep: 1, page: "/payroll/employees", target: "payroll-employee-new.name" },
+        { textStep: 1, page: "/payroll/employees", target: "payroll-employee-new.employedFrom" },
+        { textStep: 2, page: "/payroll/employees", target: "payroll-employee-new.submit" },
+        { textStep: 2, page: "/payroll/employees", target: "employees.salary" },
+        { textStep: 2, page: "/payroll/employees", target: "payroll-salary.amountBani" },
+        { textStep: 2, page: "/payroll/employees", target: "payroll-salary.from" },
+        { textStep: 2, page: "/payroll/employees", target: "payroll-salary.submit" },
+      ],
+    },
+    {
+      id: "give-raise",
+      howTo: 1,
+      permissions: ["payroll.write"],
+      steps: [
+        { textStep: 0, page: "/payroll/employees", target: "employees.salary" },
+        { textStep: 1, page: "/payroll/employees", target: "payroll-salary.amountBani" },
+        { textStep: 1, page: "/payroll/employees", target: "payroll-salary.from" },
+        { textStep: 1, page: "/payroll/employees", target: "payroll-salary.submit" },
+      ],
+    },
+    {
+      id: "employee-left",
+      howTo: 2,
+      permissions: ["payroll.write"],
+      steps: [
+        { textStep: 0, page: "/payroll/employees", target: "employees.edit" },
+        { textStep: 0, page: "/payroll/employees", target: "payroll-employee-edit.employedTo" },
+        { textStep: 0, page: "/payroll/employees", target: "payroll-employee-edit.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Сотрудники Зарплаты",

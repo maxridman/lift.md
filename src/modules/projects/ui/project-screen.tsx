@@ -237,7 +237,11 @@ export function ProjectScreen({
                 </DropdownMenuContent>
               </DropdownMenu>
               {project.status === "active" ? (
-                <Button iconRight={<ChevronRight />} onClick={() => setDialog("advance")}>
+                <Button
+                  data-guide="projects.advance"
+                  iconRight={<ChevronRight />}
+                  onClick={() => setDialog("advance")}
+                >
                   {last ? t("complete") : t("completeStage", { stage: stageLabel(project.stage) })}
                 </Button>
               ) : null}
@@ -281,6 +285,7 @@ export function ProjectScreen({
       {notice}
       {configuration}
       <Tabs<ProjectTab>
+        guideId="projects.tab"
         value={tab}
         onValueChange={(v) => go({ tab: v, task: null })}
         items={[
@@ -535,6 +540,7 @@ export function ProjectScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="projects.advance-yes"
         open={dialog === "advance"}
         onOpenChange={(o) => !o && setDialog(null)}
         title={last ? t("complete") : t("completeStage", { stage: stageLabel(project.stage) })}

@@ -136,6 +136,14 @@ function counted(key: string, href?: string): Describe {
   });
 }
 
+function assistantBudget(key: string): Describe {
+  return (data, t) => ({
+    title: t(`${key}.title`),
+    body: t(`${key}.body`, { budget: num(data.budget) }),
+    href: "/admin/assistant",
+  });
+}
+
 /** Every template has an entry: a new template without one does not compile. */
 const DESCRIBE: Record<NotificationTemplate, Describe> = {
   "billing.statements.stale": monthly("billingStatementsStale"),
@@ -162,6 +170,8 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
   "news.important.published": newsPost("newsImportant"),
   "news.post.proposed": newsPost("newsProposed"),
   "news.post.decided": newsPost("newsDecided"),
+  "assistant.budget.warning": assistantBudget("assistantBudgetWarning"),
+  "assistant.budget.reached": assistantBudget("assistantBudgetReached"),
   "suggestions.request.new": suggestion("suggestionNew"),
   "suggestions.request.reply": suggestion("suggestionReply"),
   "suggestions.request.comment": suggestion("suggestionComment"),

@@ -187,7 +187,11 @@ export function OpportunityScreen({
                 </DropdownMenuContent>
               </DropdownMenu>
               {o.stage === "lead" || (o.stage === "offer" && o.site === null) ? (
-                <Button iconLeft={<UserCheck />} onClick={() => setDialog("qualify")}>
+                <Button
+                  data-guide="sales.qualify"
+                  iconLeft={<UserCheck />}
+                  onClick={() => setDialog("qualify")}
+                >
                   {t("qualify")}
                 </Button>
               ) : null}
@@ -209,6 +213,7 @@ export function OpportunityScreen({
         </p>
       ) : null}
       <Tabs<OpportunityTab>
+        guideId="sales.tab"
         value={tab}
         onValueChange={go}
         items={[

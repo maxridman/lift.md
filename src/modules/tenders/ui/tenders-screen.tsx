@@ -169,6 +169,7 @@ export function TendersScreen({
         }
       />
       <Tabs
+        guideId="tenders.tab"
         panels={false}
         value={tab}
         onValueChange={(v) => router.push(`${pathname}?tab=${v}`)}

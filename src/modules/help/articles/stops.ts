@@ -8,6 +8,39 @@ export const stops: HelpArticle = {
   permissions: ["servicing.read"],
   related: ["elevator-board", "servicing-queries", "billing-periods", "phone"],
   screenshots: ["queues"],
+  guides: [
+    {
+      id: "confirm-stop",
+      howTo: 0,
+      permissions: ["servicing.idle.confirm"],
+      steps: [
+        { textStep: 0, page: "/servicing/idle-periods" },
+        { textStep: 1, page: "/servicing/idle-periods", target: "stops.queue" },
+        { textStep: 2, page: "/servicing/idle-periods", target: "stops.state" },
+        { textStep: 3, page: "/servicing/idle-periods", target: "stops.confirm" },
+        { textStep: 3, page: "/servicing/idle-periods", target: "stops.confirm-yes" },
+      ],
+    },
+    {
+      id: "back-in-service",
+      howTo: 2,
+      permissions: ["servicing.idle.confirm", "servicing.idle.write"],
+      steps: [
+        { textStep: 0, page: "/servicing/idle-periods", target: "stops.back" },
+        { textStep: 1, page: "/servicing/idle-periods", target: "servicing-queue-back.returnedOn" },
+        { textStep: 2, page: "/servicing/idle-periods", target: "servicing-queue-back.submit" },
+      ],
+    },
+    {
+      id: "reject-stop",
+      howTo: 1,
+      permissions: ["servicing.idle.confirm"],
+      steps: [
+        { textStep: 0, page: "/servicing/idle-periods", target: "stops.reject" },
+        { textStep: 1, page: "/servicing/idle-periods", target: "stops.reject-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Простои На Подтверждение",

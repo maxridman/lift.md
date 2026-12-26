@@ -48,6 +48,11 @@ export const actionLimiter = createRateLimiter({ perMinute: 120 });
  * self-hosted map (ADR-071); panning and zooming fetch many small ranges.
  */
 export const tilesLimiter = createRateLimiter({ perMinute: 1200 });
+/**
+ * The `assistant` class (ADR-105): 240 looks a minute per user at a question
+ * being answered, apart from `session` so the waiting never blocks the pages.
+ */
+export const assistantLimiter = createRateLimiter({ perMinute: 240 });
 /** The global search box: 30 searches a minute per user (it runs two ILIKE scans). */
 export const searchLimiter = createRateLimiter({ perMinute: 30 });
 /**

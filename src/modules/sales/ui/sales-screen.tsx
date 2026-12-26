@@ -186,7 +186,7 @@ export function SalesScreen({
         breadcrumbs={[{ label: tn("groupSales") }, { label: t("title") }]}
         actions={
           canWrite ? (
-            <Button iconLeft={<Plus />} onClick={() => setCreating(true)}>
+            <Button data-guide="sales.new" iconLeft={<Plus />} onClick={() => setCreating(true)}>
               {t("newLead")}
             </Button>
           ) : null
@@ -207,35 +207,37 @@ export function SalesScreen({
             label: t("viewBoard"),
             count: opportunities.filter((o) => MOVABLE_TO.has(o.stage)).length,
             content: (
-              <KanbanBoard
-                aria-label={t("boardLabel")}
-                columns={columns}
-                items={opportunities}
-                getId={cardId}
-                getColumn={cardStage}
-                getLabel={cardLabel}
-                canMove={movable}
-                onMove={onMove}
-                renderCard={(o) => (
-                  <div className="flex flex-col gap-1 py-1">
-                    <Link
-                      href={`/sales/opportunities/${o.id}`}
-                      className="text-body font-medium text-primary hover:underline"
-                    >
-                      {o.number} · {o.title}
-                    </Link>
-                    <span className="text-secondary text-text-muted">
-                      {o.who}
-                      {o.owner ? ` · ${o.owner}` : ""}
-                    </span>
-                    {o.estimatedBani !== null ? (
-                      <span className="text-secondary">
-                        <MoneyText bani={o.estimatedBani} />
+              <div data-guide="sales.board">
+                <KanbanBoard
+                  aria-label={t("boardLabel")}
+                  columns={columns}
+                  items={opportunities}
+                  getId={cardId}
+                  getColumn={cardStage}
+                  getLabel={cardLabel}
+                  canMove={movable}
+                  onMove={onMove}
+                  renderCard={(o) => (
+                    <div className="flex flex-col gap-1 py-1">
+                      <Link
+                        href={`/sales/opportunities/${o.id}`}
+                        className="text-body font-medium text-primary hover:underline"
+                      >
+                        {o.number} · {o.title}
+                      </Link>
+                      <span className="text-secondary text-text-muted">
+                        {o.who}
+                        {o.owner ? ` · ${o.owner}` : ""}
                       </span>
-                    ) : null}
-                  </div>
-                )}
-              />
+                      {o.estimatedBani !== null ? (
+                        <span className="text-secondary">
+                          <MoneyText bani={o.estimatedBani} />
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
+                />
+              </div>
             ),
           },
           {

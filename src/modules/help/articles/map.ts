@@ -8,6 +8,36 @@ export const map: HelpArticle = {
   permissions: ["register.map.read"],
   related: ["elevators", "clients", "elevator-board", "phone"],
   screenshots: ["map", "list", "nearby"],
+  guides: [
+    {
+      id: "find-missing-pins",
+      howTo: 3,
+      permissions: ["register.location.write"],
+      steps: [
+        { textStep: 1, page: "/register/map", target: "map.missing" },
+        { textStep: 1, page: "/register/map", target: "map.missing-yes" },
+      ],
+    },
+    {
+      id: "move-pin",
+      howTo: 1,
+      permissions: ["register.location.write"],
+      steps: [
+        { textStep: 0, page: "/register/map", target: "map.list" },
+        { textStep: 1, page: "/register/map", target: "map.move" },
+        { textStep: 2, page: "/register/map", target: "location.save" },
+      ],
+    },
+    {
+      id: "check-pin",
+      howTo: 2,
+      permissions: ["register.location.write"],
+      steps: [
+        { textStep: 1, page: "/register/map", target: "map.list" },
+        { textStep: 2, page: "/register/map", target: "map.checked" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Карта",

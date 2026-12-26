@@ -280,6 +280,7 @@ export function QueriesScreen({
                                     <LaunchBadge blocks={s.blocksLaunch} />
                                   </button>
                                   <button
+                                    data-guide="queries.reject"
                                     type="button"
                                     aria-label={t("removeChip", { what: kind(s.kind) })}
                                     className="ms-1 rounded-full p-1 text-text-muted hover:bg-surface-hover hover:text-danger"
@@ -299,6 +300,7 @@ export function QueriesScreen({
                               />
                               {actions.resolve ? (
                                 <Button
+                                  data-guide="queries.resolve"
                                   size="sm"
                                   iconLeft={<Check />}
                                   onClick={() => setResolving(r)}
@@ -347,6 +349,7 @@ export function QueriesScreen({
         }}
       />
       <ConfirmDialog
+        guideId="queries.resolve-yes"
         open={resolving !== null}
         onOpenChange={(o) => !o && setResolving(null)}
         title={resolving ? t("resolveTitle", { where: where(resolving) }) : ""}
@@ -366,6 +369,7 @@ export function QueriesScreen({
         }}
       />
       <ConfirmDialog
+        guideId="queries.reject-yes"
         open={rejecting !== null}
         onOpenChange={(o) => !o && setRejecting(null)}
         title={rejecting ? t("rejectTitle", { what: kind(rejecting.kind) }) : ""}

@@ -20,6 +20,7 @@ export function FilePicker({
   disabled = false,
   chooseLabel,
   noFileLabel,
+  guideId,
   icon = <FileText aria-hidden="true" />,
 }: {
   label: React.ReactNode;
@@ -31,10 +32,12 @@ export function FilePicker({
   disabled?: boolean;
   chooseLabel: React.ReactNode;
   noFileLabel: React.ReactNode;
+  /** Name for on-screen guides (ADR-105). */
+  guideId?: string;
   icon?: React.ReactNode;
 }) {
   return (
-    <Field label={label} error={error ?? undefined} required>
+    <Field label={label} error={error ?? undefined} required guideId={guideId}>
       {(control) => (
         <div className="flex flex-wrap items-center gap-3">
           <input

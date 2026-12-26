@@ -10,6 +10,7 @@ import type { ActionResult } from "@/platform/action";
 import { formatDateTime } from "@/platform/dates";
 import {
   Alert,
+  announceSaved,
   Badge,
   Button,
   Card,
@@ -162,6 +163,7 @@ export function BankQueueScreen({
         breadcrumbs={[{ label: tn("groupBank") }, { label: t("title") }]}
       />
       <Tabs
+        guideId="bank.tab"
         panels={false}
         value={tab}
         onValueChange={(v) => router.push(`${pathname}?tab=${v}`)}
@@ -297,6 +299,7 @@ export function BankLineScreen({
         report(result.problem);
         return;
       }
+      announceSaved();
       toast.add({ tone: "success", title: done });
       router.refresh();
     } finally {
@@ -324,7 +327,12 @@ export function BankLineScreen({
         actions={
           decided ? (
             mayReverse ? (
-              <Button variant="secondary" iconLeft={<Undo2 />} onClick={() => setOpen("reverse")}>
+              <Button
+                data-guide="bank.reverse"
+                variant="secondary"
+                iconLeft={<Undo2 />}
+                onClick={() => setOpen("reverse")}
+              >
                 {t("reverse")}
               </Button>
             ) : null
@@ -336,7 +344,12 @@ export function BankLineScreen({
                 </Button>
               ) : null}
               {can.assign ? (
-                <Button variant="secondary" iconLeft={<Tag />} onClick={() => setOpen("category")}>
+                <Button
+                  data-guide="bank.categorize"
+                  variant="secondary"
+                  iconLeft={<Tag />}
+                  onClick={() => setOpen("category")}
+                >
                   {t("categorize")}
                 </Button>
               ) : null}
@@ -365,7 +378,11 @@ export function BankLineScreen({
         />
       </Card>
       {!decided ? (
-        <Card title={t("suggestions")} description={t("suggestionsHint")}>
+        <Card
+          data-guide="bank.suggestions"
+          title={t("suggestions")}
+          description={t("suggestionsHint")}
+        >
           {line.suggestions.length === 0 ? (
             <p className="text-body text-text-muted">{t("noSuggestions")}</p>
           ) : (
@@ -394,6 +411,7 @@ export function BankLineScreen({
                   {mayDecide(s) ? (
                     <span className="flex gap-2">
                       <Button
+                        data-guide="bank.confirm"
                         size="sm"
                         iconLeft={<Check />}
                         loading={busy === `confirm:${s.id}`}
@@ -533,6 +551,7 @@ export function BankLineScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="bank.reverse-yes"
         open={open === "reverse"}
         onOpenChange={(o) => !o && setOpen(null)}
         title={t("reverseTitle")}

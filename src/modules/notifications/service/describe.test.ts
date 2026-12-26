@@ -45,6 +45,8 @@ const SAMPLE: Record<string, Record<string, string | number>> = {
   "news.important.published": { postId: ID, title: "Office closed on 1 January" },
   "news.post.proposed": { postId: ID, title: "Office closed on 1 January" },
   "news.post.decided": { postId: ID, title: "Office closed on 1 January", outcome: "declined" },
+  "assistant.budget.warning": { month: "2026-12", budget: 50 },
+  "assistant.budget.reached": { month: "2026-12", budget: 50 },
   "suggestions.request.new": { requestId: ID, number: 7, title: "Show the phone" },
   "suggestions.request.reply": { requestId: ID, number: 7, title: "Show the phone" },
   "suggestions.request.comment": { requestId: ID, number: 7, title: "Show the phone" },

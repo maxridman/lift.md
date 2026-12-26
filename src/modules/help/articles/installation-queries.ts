@@ -8,6 +8,36 @@ export const installationQueries: HelpArticle = {
   permissions: ["telegram.review.installation"],
   related: ["projects", "installation-materials", "servicing-queries", "tasks"],
   screenshots: ["overview", "card"],
+  guides: [
+    {
+      id: "resolve-installation-query",
+      howTo: 0,
+      permissions: ["telegram.review.installation"],
+      steps: [
+        { textStep: 2, page: "/projects/queries", target: "queries.resolve" },
+        { textStep: 2, page: "/projects/queries", target: "queries.resolve-yes" },
+      ],
+    },
+    {
+      id: "reject-installation-query",
+      howTo: 1,
+      permissions: ["telegram.review.installation"],
+      steps: [
+        { textStep: 0, page: "/projects/queries", target: "queries.reject" },
+        { textStep: 1, page: "/projects/queries", target: "queries.reject-yes" },
+      ],
+    },
+    {
+      id: "ask-installer",
+      howTo: 3,
+      permissions: ["telegram.review.installation"],
+      steps: [
+        { textStep: 0, page: "/projects/queries", target: "queries.ask" },
+        { textStep: 0, page: "/projects/queries", target: "ask-query.toUserId" },
+        { textStep: 0, page: "/projects/queries", target: "ask-query.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Запросы монтажа",

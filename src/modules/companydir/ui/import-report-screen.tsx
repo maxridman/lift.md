@@ -285,6 +285,7 @@ export function ImportReportScreen({
         actions={
           <>
             <Button
+              data-guide="company-register.upload"
               variant="secondary"
               iconLeft={<Upload />}
               disabled={active}
@@ -293,6 +294,7 @@ export function ImportReportScreen({
               {t("upload")}
             </Button>
             <Button
+              data-guide="company-register.run"
               iconLeft={<Play />}
               loading={busy && !uploadOpen}
               disabled={active}
@@ -313,6 +315,7 @@ export function ImportReportScreen({
         description={t("uploadDescription")}
         footer={
           <Button
+            data-guide="company-register.start"
             iconLeft={<Play />}
             loading={busy}
             disabled={!fileId || upload.busy || active}

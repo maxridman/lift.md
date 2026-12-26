@@ -8,6 +8,30 @@ export const sms: HelpArticle = {
   permissions: ["admin.integrations.manage"],
   related: ["notification-templates", "profile", "users"],
   screenshots: ["account", "form"],
+  guides: [
+    {
+      id: "connect-sms",
+      howTo: 0,
+      permissions: ["admin.integrations.manage"],
+      steps: [
+        { textStep: 1, page: "/admin/sms", target: "sms.edit" },
+        { textStep: 2, page: "/admin/sms", target: "sms-settings.token" },
+        { textStep: 2, page: "/admin/sms", target: "sms-settings.sender" },
+        { textStep: 3, page: "/admin/sms", target: "sms-settings.submit" },
+      ],
+    },
+    {
+      id: "change-sms",
+      howTo: 1,
+      permissions: ["admin.integrations.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/sms", target: "sms.edit" },
+        { textStep: 1, page: "/admin/sms", target: "sms-settings.token" },
+        { textStep: 2, page: "/admin/sms", target: "sms-settings.sender" },
+        { textStep: 2, page: "/admin/sms", target: "sms-settings.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "SMS",

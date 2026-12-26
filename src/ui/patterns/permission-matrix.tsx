@@ -192,6 +192,7 @@ export function PermissionMatrix({
                         size="sm"
                         variant={action === "revoke" ? "ghost" : "secondary"}
                         disabled={disabled}
+                        data-guide={action === "grant" ? "users.grant" : undefined}
                         aria-label={`${labels.action[action]}: ${row.label}`}
                         onClick={() => onAction(row.code, action)}
                       >

@@ -37,6 +37,7 @@ export function SmsSettingsScreen({ settings, save }: { settings: SmsSettings; s
         breadcrumbs={[{ label: tn("groupAdmin") }, { label: t("title") }]}
         actions={
           <Button
+            data-guide="sms.edit"
             variant={settings.configured ? "secondary" : "primary"}
             iconLeft={<KeyRound />}
             onClick={() => setOpen(true)}

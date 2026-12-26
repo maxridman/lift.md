@@ -1,3 +1,4 @@
+import * as assistant from "@/modules/assistant";
 import * as audit from "@/modules/audit";
 import * as bank from "@/modules/bank";
 import * as billing from "@/modules/billing";
@@ -31,6 +32,7 @@ import { Forbidden } from "@/platform/problem";
  * (with where its ActorContext goes) or in NOT_SERVICES with the reason.
  */
 const MODULES = {
+  assistant,
   audit,
   bank,
   billing,
@@ -70,6 +72,8 @@ const SERVICES: Record<string, number> = {
   "register.readMapTiles": 0,
   // Help (ADR-100): articles live in code, so the services take no database.
   "help.getHelpForPage": 0,
+  "help.getHelpGuide": 0,
+  "assistant.getAssistantGuide": 0,
   "help.getHelpArticle": 0,
   "help.listHelpArticles": 0,
   "help.searchHelp": 0,
@@ -78,6 +82,9 @@ const SERVICES: Record<string, number> = {
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
+  "assistant.callCost": "pure engine",
+  "assistant.decideAnswer":
+    "no data access of its own: the worker passes in the help the person may read (ADR-105)",
   "audit.isAuditModule": "pure check of a module name for the Audit page filter",
   "tasks.titleFrom": "pure engine",
   "register.liftCodeIn": "pure engine (elevator code in free text, ADR-102)",
@@ -227,6 +234,7 @@ const NOT_SERVICES: Record<string, string> = {
   "identity.createFirstAdmin": "CLI only; refused once an active admin exists",
   "identity.runAction": "action runner; the service inside authorizes",
   "identity.apiRoute": "route runner; the service inside authorizes",
+  "identity.assistantApiRoute": "route runner; each handler's service authorizes",
   "identity.tilesApiRoute": "route runner (tiles rate class); the service inside authorizes",
   "identity.linkDeps": "auth wiring",
   "identity.telegramSignIn":

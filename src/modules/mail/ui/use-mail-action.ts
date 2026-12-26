@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import type { Problem } from "@/platform/problem";
-import { useProblem } from "@/ui";
+import { announceSaved, useProblem } from "@/ui";
 
 export type MailAction<T = unknown> = (values: unknown) => Promise<ActionResult<T>>;
 
@@ -36,7 +36,8 @@ export function useMailAction() {
       try {
         const r = await action(values);
         if (r.ok || r.problem.status === 409) router.refresh();
-        if (!r.ok) report(r.problem);
+        if (r.ok) announceSaved();
+        else report(r.problem);
         return r.ok;
       } catch {
         report(UNREACHABLE);

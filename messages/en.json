@@ -653,7 +653,8 @@
     "suggestions": "Suggestions",
     "manageSuggestions": "Improvement Requests",
     "news": "News",
-    "emailSignatures": "Email Signatures"
+    "emailSignatures": "Email Signatures",
+    "assistant": "AI Assistant"
   },
   "settingsPage": {
     "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
@@ -968,7 +969,10 @@
     "mail_too_large": "The attachments are over 18 MB together. Remove some of them.",
     "mail_already_queued": "The first version of this message is already being sent, so the changes were not saved. Look under Sent before writing again.",
     "mail_already_handled": "This message was already sent or discarded.",
-    "file_type_not_kept": "This type of file cannot be saved to Files. Download it instead."
+    "file_type_not_kept": "This type of file cannot be saved to Files. Download it instead.",
+    "assistant_busy": "Wait for the answer to your last question, then ask again.",
+    "assistant_daily_limit": "You have reached today's number of questions. The Help tab in every window still works.",
+    "assistant_recording": "The recording could not be used. Record it again, up to a minute."
   },
   "users": {
     "title": "Users",
@@ -1168,7 +1172,9 @@
     "suggestions_manage": "Manage improvement requests (statuses, planning)",
     "news_read": "Read the news",
     "news_propose": "Write news and propose it for approval",
-    "news_publish": "Publish news, approve or decline proposals"
+    "news_publish": "Publish news, approve or decline proposals",
+    "assistant_use": "Ask the AI assistant",
+    "assistant_manage": "See the AI assistant's cost and set its monthly budget"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -1195,7 +1201,8 @@
     "backups": "Backups",
     "help": "Help",
     "suggestions": "Improvement requests",
-    "news": "News"
+    "news": "News",
+    "assistant": "AI Assistant"
   },
   "register": {
     "form": {
@@ -2033,7 +2040,12 @@
       "tasks_task_link": "Task linked to a lift or project",
       "tasks_task_status": "Task status changed",
       "tasks_task_update": "Task edited",
-      "backups_dump_downloaded": "Backup downloaded"
+      "backups_dump_downloaded": "Backup downloaded",
+      "assistant_question_ask": "Question asked",
+      "assistant_question_finish": "Question answered",
+      "assistant_question_sweep": "Old questions and recordings cleared",
+      "assistant_answer_speak": "Answer read aloud",
+      "assistant_settings_save": "Assistant budget changed"
     },
     "page": {
       "title": "Audit",
@@ -2076,7 +2088,8 @@
       "telegram": "Telegram",
       "tenders": "Tenders",
       "suggestions": "Improvement Requests",
-      "news": "News"
+      "news": "News",
+      "assistant": "AI Assistant"
     },
     "entities": {
       "backup_dump": "Database backup",
@@ -3022,6 +3035,14 @@
       "newsDecided": {
         "title": "Your news item",
         "body": "{title}: {outcome, select, published {published} declined {declined} other {decided}}"
+      },
+      "assistantBudgetWarning": {
+        "title": "AI Assistant: Most of the Budget Is Spent",
+        "body": "80% of this month's ${budget} budget is spent."
+      },
+      "assistantBudgetReached": {
+        "title": "AI Assistant Has Stopped",
+        "body": "This month's ${budget} budget is spent. It answers again next month, or after the budget is raised."
       }
     },
     "clientTemplates": {
@@ -5658,6 +5679,22 @@
         "ru": "Russian",
         "en": "English"
       }
+    },
+    "guide": {
+      "show": "Show Me on Screen",
+      "showHint": "A cursor takes you through the steps in the window itself. Only you press the buttons that change data.",
+      "progress": "{n} of {total}",
+      "next": "Next",
+      "back": "Back",
+      "stop": "Stop",
+      "skip": "Skip Step",
+      "openPage": "Open the Page",
+      "done": "Done, you went through all the steps",
+      "commit": "This really changes data: press it yourself if you want to. Stop changes nothing.",
+      "choose": "Choose the record you need: the guide goes on after your click.",
+      "missing": "This is not on the screen now. There may be no records, or its window was closed.",
+      "keys": "F6 goes between the guide and the window, Esc stops the guide.",
+      "left": "You left this step's page."
     }
   },
   "suggestions": {
@@ -5840,5 +5877,73 @@
     "howToUse": "How to use: {title}",
     "suggestedBy": "Suggested by {name} (#{number})",
     "formerColleague": "Former colleague"
+  },
+  "assistant": {
+    "title": "AI Assistant",
+    "close": "Close",
+    "newConversation": "New conversation",
+    "conversation": "Conversation",
+    "intro": "Ask how to do something in the CRM, in writing or aloud. The answer comes from the Help, and where there is a guide, the assistant shows the steps on the real screen.",
+    "introLimits": "It doesn't see your data and changes nothing in the CRM.",
+    "question": "Your question",
+    "placeholder": "For example: how do I confirm a stop?",
+    "send": "Send",
+    "speak": "Speak",
+    "sendVoice": "Send",
+    "aloud": "Read answers aloud",
+    "notice": "Questions go to Anthropic and recordings to ElevenLabs. Don't include clients' names, phone numbers or other personal details.",
+    "hearing": "Voice question…",
+    "voiceQuestion": "Voice question",
+    "thinking": "Looking in the Help",
+    "slow": "The answer is taking longer than usual.",
+    "lookAgain": "Check Again",
+    "companyRule": "Company Rule",
+    "notCovered": "The Help doesn't cover this yet.",
+    "sources": "Help articles",
+    "show": "Show Me on Screen",
+    "suggest": "Suggest an Improvement",
+    "listen": "Listen",
+    "preparingSpeech": "Preparing the recording",
+    "speechFailed": "Could not read it aloud. Try again.",
+    "spokenAnswer": "The answer read aloud",
+    "failures": {
+      "budget": "The assistant's monthly budget is spent. The Help tab in every window still works.",
+      "not_configured": "The assistant isn't connected yet.",
+      "no_access": "You no longer have access to the assistant.",
+      "not_heard": "Nothing was heard in the recording. Try again closer to the microphone.",
+      "unavailable": "The assistant couldn't answer now. Try again in a minute."
+    },
+    "settings": {
+      "title": "AI Assistant",
+      "description": "What the assistant costs this month and the most it may cost.",
+      "changeBudget": "Change Budget",
+      "reached": "This month's budget is spent. The assistant answers again next month, or after you raise it.",
+      "spent": "Spent This Month",
+      "ofBudget": "of {budget}",
+      "budgetUsed": "Share of the budget spent",
+      "asked": "Questions Asked",
+      "people": "{n, plural, one {# person} other {# people}}",
+      "answered": "Answered",
+      "failed": "{n, plural, one {# failed} other {# failed}}",
+      "notCovered": "Not in the Help",
+      "notCoveredHint": "Topics the articles don't explain yet",
+      "lines": "Cost by Purpose",
+      "purpose": "Purpose",
+      "model": "Model",
+      "calls": "Calls",
+      "cost": "Cost",
+      "noLines": "No cost this month",
+      "noLinesHint": "Costs appear here after the first question.",
+      "purposes": {
+        "pick": "Finding the right article",
+        "answer": "Writing the answer",
+        "hear": "Voice question to text",
+        "speak": "Reading aloud"
+      },
+      "budget": "Monthly budget, USD",
+      "budgetHint": "Whole dollars, from 0 to 1,000. 0 switches the assistant off.",
+      "budgetIntro": "When the month's cost reaches the budget, the assistant stops until the next month. You get a notice at 80% and at 100%.",
+      "saved": "Budget saved"
+    }
   }
 }

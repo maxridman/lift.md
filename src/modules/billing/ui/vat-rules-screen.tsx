@@ -113,7 +113,12 @@ export function VatRulesScreen({
         breadcrumbs={[{ label: tn("groupBilling") }, { label: t("vat.title") }]}
         actions={
           canWrite ? (
-            <Button variant="primary" iconLeft={<Plus />} onClick={() => setOpen(true)}>
+            <Button
+              data-guide="vat.new"
+              variant="primary"
+              iconLeft={<Plus />}
+              onClick={() => setOpen(true)}
+            >
               {t("vat.new")}
             </Button>
           ) : null

@@ -11,6 +11,19 @@ export const payrollSettings: HelpArticle = {
   routes: ["/payroll/settings"],
   permissions: ["payroll.read"],
   related: ["payroll", "payroll-employees"],
+  guides: [
+    {
+      id: "installation-bonus",
+      howTo: 0,
+      permissions: ["payroll.write"],
+      steps: [
+        { textStep: 0, page: "/payroll/settings", target: "payroll.bonus" },
+        { textStep: 1, page: "/payroll/settings", target: "payroll-bonus-rate.amountBani" },
+        { textStep: 1, page: "/payroll/settings", target: "payroll-bonus-rate.from" },
+        { textStep: 2, page: "/payroll/settings", target: "payroll-bonus-rate.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Бонус за Монтаж",

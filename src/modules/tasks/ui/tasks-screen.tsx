@@ -314,7 +314,7 @@ export function TasksScreen({
         description={t("description")}
         breadcrumbs={[{ label: tn("groupOverview") }, { label: t("pageTitle") }]}
         actions={
-          <Button iconLeft={<Plus />} onClick={() => setCreating(true)}>
+          <Button iconLeft={<Plus />} onClick={() => setCreating(true)} data-guide="tasks.new">
             {t("new")}
           </Button>
         }

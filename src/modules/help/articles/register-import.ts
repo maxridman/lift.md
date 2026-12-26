@@ -8,6 +8,19 @@ export const registerImport: HelpArticle = {
   permissions: ["register.import"],
   related: ["clients", "elevators", "contracts"],
   screenshots: ["upload", "recent", "detail"],
+  guides: [
+    {
+      id: "import-register",
+      howTo: 0,
+      permissions: ["register.import"],
+      steps: [
+        { textStep: 1, page: "/register/import", target: "import.file" },
+        { textStep: 1, page: "/register/import", target: "import.upload" },
+        { textStep: 3, page: "/register/import/[id]", target: "import.commit" },
+        { textStep: 3, page: "/register/import/[id]", target: "import.commit-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Импорт из Excel",

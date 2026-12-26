@@ -126,7 +126,13 @@ export function PayrollMonthsScreen({
                 />
               )}
             </Field>
-            <Button type="submit" variant="primary" iconRight={<ArrowRight />} disabled={!valid}>
+            <Button
+              data-guide="payroll.open"
+              type="submit"
+              variant="primary"
+              iconRight={<ArrowRight />}
+              disabled={!valid}
+            >
               {t("months.open")}
             </Button>
           </form>

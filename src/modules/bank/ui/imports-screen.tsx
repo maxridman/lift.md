@@ -146,7 +146,7 @@ export function BankImportsScreen({
       />
       {canImport ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card title={t("uploadTitle")}>
+          <Card title={t("uploadTitle")} data-guide="bank.upload">
             <form
               className="flex flex-col gap-4"
               onSubmit={(e) => {
@@ -163,6 +163,7 @@ export function BankImportsScreen({
                 disabled={busy}
                 chooseLabel={t("chooseFile")}
                 noFileLabel={t("noFile")}
+                guideId="bank.file"
               />
               <div>
                 <Button
@@ -170,6 +171,7 @@ export function BankImportsScreen({
                   iconLeft={<Upload />}
                   disabled={!file || Boolean(fileError) || busy}
                   loading={busy}
+                  data-guide="bank.upload-send"
                 >
                   {busy ? t("uploading") : t("upload")}
                 </Button>

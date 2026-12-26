@@ -8,6 +8,27 @@ export const suppliers: HelpArticle = {
   permissions: ["procurement.read"],
   related: ["purchase-requests", "tenders"],
   screenshots: ["list"],
+  guides: [
+    {
+      id: "add-supplier",
+      howTo: 0,
+      permissions: ["procurement.manage"],
+      steps: [
+        { textStep: 0, page: "/procurement/suppliers", target: "suppliers.new" },
+        { textStep: 1, page: "/procurement/suppliers", target: "supplier.name" },
+        { textStep: 2, page: "/procurement/suppliers", target: "supplier.submit" },
+      ],
+    },
+    {
+      id: "archive-supplier",
+      howTo: 1,
+      permissions: ["procurement.manage"],
+      steps: [
+        { textStep: 0, page: "/procurement/suppliers", target: "suppliers.archive" },
+        { textStep: 1, page: "/procurement/suppliers", target: "suppliers.archive-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Поставщики",

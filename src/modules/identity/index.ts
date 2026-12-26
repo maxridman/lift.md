@@ -80,7 +80,7 @@ export {
 } from "./service/preferences";
 export * from "./schemas";
 export { runAction } from "./auth/run-action";
-export { apiRoute, tilesApiRoute } from "./auth/api-route";
+export { apiRoute, assistantApiRoute, tilesApiRoute } from "./auth/api-route";
 export {
   type TelegramLaunchOutcome,
   telegramSignIn,

@@ -163,7 +163,8 @@ jobs:
   # Decides which jobs a run needs (ADR-073, .github/scripts/detect-changes.sh). On a pull
   # request: the CRM jobs skip when only docs, plans or website/ changed
   # (.github/ci-skip-paths.txt); auth e2e runs only for sign-in, permission or shared layout
-  # changes (.github/auth-e2e-paths.txt); the website check only when website/ changed.
+  # changes (.github/auth-e2e-paths.txt); the on-screen guides only when a window, a guide or
+  # the demo data changed (.github/guides-e2e-paths.txt); the website check only when website/ changed.
   # Pushes to main run everything. If the diff can't be computed, everything runs.
   changes:
     name: Detect changes
@@ -171,6 +172,7 @@ jobs:
     outputs:
       crm: ${{ steps.detect.outputs.crm }}
       auth: ${{ steps.detect.outputs.auth }}
+      guides: ${{ steps.detect.outputs.guides }}
       website: ${{ steps.detect.outputs.website }}
     steps:
       - uses: actions/checkout@v4
@@ -252,6 +254,90 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+  # Plays every on-screen guide of the Help articles to its last step on the demo data
+  # (ADR-105): Romanian on a pull request, all three languages on main.
+  guides:
+    name: On-screen guides (Postgres 17)
+    needs: [changes]
+    if: needs.changes.outputs.crm == 'true' && needs.changes.outputs.guides == 'true'
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lift
+          POSTGRES_PASSWORD: lift
+          POSTGRES_DB: lift
+        options: >-
+          --health-cmd "pg_isready -U lift" --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.35.0
+      object-storage:
+        image: rustfs/rustfs:1.0.7
+        env:
+          RUSTFS_ACCESS_KEY: lift-ci
+          RUSTFS_SECRET_KEY: lift-ci-secret
+      gotenberg:
+        image: gotenberg/gotenberg:8.40.0
+    env:
+      DATABASE_URL: postgres://lift:lift@postgres:5432/lift
+      APP_URL: http://localhost:3100
+      GOTENBERG_URL: http://gotenberg:3000
+      SERVICE_PHONE: "+373 22 000 000"
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: lift.md <no-reply@lift.local>
+      MAILPIT_URL: http://mailpit:8025
+      S3_ENDPOINT: http://object-storage:9000
+      S3_ACCESS_KEY: lift-ci
+      S3_SECRET_KEY: lift-ci-secret
+      # The connect and send windows show their buttons only when a gateway is set up.
+      EFACTURA_GATEWAY: fake
+      EFACTURA_ALLOW_FAKE: "1"
+      MAIL_GATEWAY: fake
+      MAIL_ALLOW_FAKE: "1"
+      GUIDE_LOCALES: ${{ github.event_name == 'pull_request' && 'ro' || 'ro,ru,en' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # Throwaway secrets for this run only.
+      - run: |
+          echo "BETTER_AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+          echo "CREDENTIALS_MASTER_KEY=1:$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+          echo "DATABASE_APP_PASSWORD=$(node -e "console.log(require('crypto').randomBytes(24).toString('hex'))")" >> "$GITHUB_ENV"
+      # As in "Auth e2e": the owner migrates and seeds, app and worker run as lift_app_login.
+      - run: pnpm db:migrate
+      - run: echo "E2E_APP_DATABASE_URL=postgres://lift_app_login:${DATABASE_APP_PASSWORD}@postgres:5432/lift" >> "$GITHUB_ENV"
+      # The demo data belongs to an administrator; the spec then makes its own.
+      - run: pnpm admin:create --email demo-seed@lift.local --name "Demo Seed"
+      - run: pnpm db:seed
+      - run: pnpm build
+        env: { ENABLE_UI_PREVIEW: "0" }
+      # The assistant's AI providers are a local stand-in: no key, no cost, nothing sent out (ADR-105).
+      - name: Start the AI stand-in and the worker
+        env:
+          ANTHROPIC_API_KEY: stand-in-key-not-a-secret
+          ANTHROPIC_BASE_URL: http://localhost:4011
+          ELEVENLABS_API_KEY: stand-in-key-not-a-secret
+          ELEVENLABS_BASE_URL: http://localhost:4011
+        run: |
+          nohup pnpm exec tsx tests/e2e/support/ai-stand-in.ts > stand-in.log 2>&1 &
+          DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
+      - run: pnpm test:guides
+      - if: failure()
+        run: cat worker.log || true
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-guides
+          path: playwright-report
+          retention-days: 7
+
   # The public website (website/, a pnpm workspace package; plan .claude/plans/website.plan.md).
   # Runs only when website/ changed (always on main once the folder exists). Until the package
   # exists it only reports; once it does, it runs whichever of these scripts the package has.
@@ -292,6 +378,7 @@ jobs:
         build,
         preview,
         auth-e2e,
+        guides,
         website,
         security,
         image-scan,
@@ -317,6 +404,9 @@ jobs:
           fi
           if [ "$(wanted crm)" = "true" ] && [ "$(wanted auth)" = "true" ]; then
             [ "$(result auth-e2e)" = "success" ] || { echo "auth-e2e was needed and did not pass."; fail=1; }
+          fi
+          if [ "$(wanted crm)" = "true" ] && [ "$(wanted guides)" = "true" ]; then
+            [ "$(result guides)" = "success" ] || { echo "guides was needed and did not pass."; fail=1; }
           fi
           if [ "$(wanted website)" = "true" ]; then
             [ "$(result website)" = "success" ] || { echo "website was needed and did not pass."; fail=1; }

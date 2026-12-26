@@ -18,6 +18,12 @@ import {
   STATEMENT_APPROVED,
 } from "@/modules/billing";
 import { SYNC_REQUESTED as COMPANYDIR_SYNC_REQUESTED } from "@/modules/companydir";
+import {
+  ANSWER_SUBSCRIBER,
+  QUESTION_ASKED,
+  SPEAK_SUBSCRIBER,
+  SPEECH_REQUESTED,
+} from "@/modules/assistant";
 import { NEWS_NOTICE, NEWS_NOTICE_SUBSCRIBER } from "@/modules/news";
 import { SUGGESTION_NOTICE, SUGGESTION_NOTICE_SUBSCRIBER } from "@/modules/suggestions";
 import { TENDERS_SYNC_REQUESTED } from "@/modules/tenders";
@@ -159,6 +165,8 @@ export const SUBSCRIPTIONS: Readonly<Record<string, readonly string[]>> = {
   [COMPANYDIR_SYNC_REQUESTED]: ["companydir.sync"],
   [TENDERS_SYNC_REQUESTED]: ["tenders.sync"],
   [NEWS_NOTICE]: [NEWS_NOTICE_SUBSCRIBER],
+  [QUESTION_ASKED]: [ANSWER_SUBSCRIBER],
+  [SPEECH_REQUESTED]: [SPEAK_SUBSCRIBER],
   [SUGGESTION_NOTICE]: [SUGGESTION_NOTICE_SUBSCRIBER],
   [MAILBOX_AUTHORIZED]: [MAIL_CONNECT_SUBSCRIBER],
   [MAILBOX_DISCONNECTED]: [MAIL_REVOKE_SUBSCRIBER],

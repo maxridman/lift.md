@@ -296,6 +296,7 @@ function MailRail({
 
       {current.canWork && current.status === "active" ? (
         <Link
+          data-guide="mail.compose"
           href={`/mail/compose?mailbox=${current.id}`}
           className={cn(buttonVariants({ variant: "primary" }), "w-full")}
           onClick={onNavigate}

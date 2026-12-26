@@ -93,7 +93,11 @@ export function RosterScreen({ week, prevHref, nextHref, targets, actions }: Ros
         ]}
         actions={
           week.canManage && people.length > 0 ? (
-            <Button iconLeft={<Plus />} onClick={() => setAssigning(true)}>
+            <Button
+              data-guide="roster.assign"
+              iconLeft={<Plus />}
+              onClick={() => setAssigning(true)}
+            >
               {t(`${team}.assign`)}
             </Button>
           ) : null
@@ -146,6 +150,7 @@ export function RosterScreen({ week, prevHref, nextHref, targets, actions }: Ros
                   </span>
                   {week.canManage && e.status === "planned" ? (
                     <IconButton
+                      data-guide="roster.cancel"
                       size="sm"
                       variant="ghost"
                       label={t("cancelFor", { name: e.target.label })}
@@ -249,6 +254,7 @@ export function RosterScreen({ week, prevHref, nextHref, targets, actions }: Ros
         />
       ) : null}
       <ConfirmDialog
+        guideId="roster.cancel-yes"
         open={cancelling !== null}
         onOpenChange={(o) => !o && setCancelling(null)}
         title={cancelling ? t("cancelFor", { name: cancelling.target.label }) : t("cancel")}

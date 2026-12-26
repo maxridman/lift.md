@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { type PermissionCode } from "@/platform/actor";
 import {
+  announceSaved,
   Alert,
   Badge,
   Button,
@@ -99,6 +100,7 @@ export function RoleEditor({ role, base, sensitive, isOwnRole }: RoleEditorProps
         report(result.problem);
         return;
       }
+      announceSaved();
       toast.add({ tone: "success", title: t(isNew ? "created" : "saved") });
       if (isNew && typeof result.data === "string") router.push(`/admin/roles/${result.data}`);
       else router.refresh();
@@ -120,7 +122,12 @@ export function RoleEditor({ role, base, sensitive, isOwnRole }: RoleEditorProps
         ]}
         actions={
           !isNew && custom && !readOnly ? (
-            <Button variant="danger" onClick={() => setDeleting(true)} disabled={busy}>
+            <Button
+              data-guide="roles.delete"
+              variant="danger"
+              onClick={() => setDeleting(true)}
+              disabled={busy}
+            >
               {t("delete")}
             </Button>
           ) : null
@@ -175,7 +182,11 @@ export function RoleEditor({ role, base, sensitive, isOwnRole }: RoleEditorProps
           </div>
         </Card>
 
-        <Card title={t("permissionsTitle")} description={t("permissionsIntro")}>
+        <Card
+          data-guide="roles.permissions"
+          title={t("permissionsTitle")}
+          description={t("permissionsIntro")}
+        >
           <div className="flex flex-col gap-section">
             {permissionsByGroup().map(({ group, codes }) => (
               <fieldset key={group} className="flex flex-col gap-2">
@@ -202,7 +213,7 @@ export function RoleEditor({ role, base, sensitive, isOwnRole }: RoleEditorProps
             <Button variant="secondary" onClick={() => router.push("/admin/roles")} disabled={busy}>
               {tu("cancel")}
             </Button>
-            <Button onClick={save} loading={busy}>
+            <Button data-guide="roles.save" onClick={save} loading={busy}>
               {t(isNew ? "create" : "save")}
             </Button>
           </div>
@@ -210,6 +221,7 @@ export function RoleEditor({ role, base, sensitive, isOwnRole }: RoleEditorProps
       </div>
       {role && !isNew ? (
         <ConfirmDialog
+          guideId="roles.delete-yes"
           open={deleting}
           onOpenChange={setDeleting}
           tone="danger"
@@ -222,6 +234,7 @@ export function RoleEditor({ role, base, sensitive, isOwnRole }: RoleEditorProps
               report(result.problem);
               throw new Error(result.problem.code);
             }
+            announceSaved();
             toast.add({ tone: "success", title: t("deleted") });
             router.push("/admin/roles");
           }}

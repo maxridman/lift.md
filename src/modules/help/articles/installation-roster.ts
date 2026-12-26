@@ -8,6 +8,30 @@ export const installationRoster: HelpArticle = {
   permissions: ["roster.read", "roster.installation.manage", "roster.installation.member"],
   related: ["projects", "servicing-roster", "tasks", "project-tasks"],
   screenshots: ["week", "assign"],
+  guides: [
+    {
+      id: "assign-installers",
+      howTo: 0,
+      permissions: ["roster.installation.manage"],
+      steps: [
+        { textStep: 0, page: "/projects/roster", target: "roster.assign" },
+        { textStep: 1, page: "/projects/roster", target: "roster-assign-crew.projectId" },
+        { textStep: 1, page: "/projects/roster", target: "roster-assign-crew.crew" },
+        { textStep: 2, page: "/projects/roster", target: "roster-assign-crew.startOn" },
+        { textStep: 2, page: "/projects/roster", target: "roster-assign-crew.endOn" },
+        { textStep: 3, page: "/projects/roster", target: "roster-assign-crew.submit" },
+      ],
+    },
+    {
+      id: "cancel-installers",
+      howTo: 2,
+      permissions: ["roster.installation.manage"],
+      steps: [
+        { textStep: 0, page: "/projects/roster", target: "roster.cancel" },
+        { textStep: 1, page: "/projects/roster", target: "roster.cancel-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "График монтажа",

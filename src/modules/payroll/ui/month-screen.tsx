@@ -296,10 +296,16 @@ export function PayrollMonthScreen({
             ) : null}
             {editable ? (
               <>
-                <Button variant="secondary" iconLeft={<Plus />} onClick={() => setAdding(true)}>
+                <Button
+                  data-guide="payroll.line-add"
+                  variant="secondary"
+                  iconLeft={<Plus />}
+                  onClick={() => setAdding(true)}
+                >
                   {t("lines.add")}
                 </Button>
                 <Button
+                  data-guide="payroll.calculate"
                   variant={generated && !view.stale ? "secondary" : "primary"}
                   iconLeft={<RefreshCw />}
                   loading={busy}
@@ -311,6 +317,7 @@ export function PayrollMonthScreen({
             ) : null}
             {canApprove && draft && generated ? (
               <Button
+                data-guide="payroll.approve"
                 variant="primary"
                 iconLeft={<BadgeCheck />}
                 disabled={approveBlocked}
@@ -323,6 +330,7 @@ export function PayrollMonthScreen({
             {canApprove && view.status === "approved" ? (
               <>
                 <Button
+                  data-guide="payroll.reopen"
                   variant="secondary"
                   iconLeft={<LockOpen />}
                   onClick={() => setStep("reopen")}
@@ -505,6 +513,7 @@ export function PayrollMonthScreen({
         }}
       />
       <ConfirmDialog
+        guideId="payroll.approve-yes"
         open={step === "approve"}
         onOpenChange={(o) => !o && setStep(null)}
         title={t("month.approveTitle", { month: monthName })}
@@ -519,6 +528,7 @@ export function PayrollMonthScreen({
         }}
       />
       <ConfirmDialog
+        guideId="payroll.reopen-yes"
         open={step === "reopen"}
         onOpenChange={(o) => !o && setStep(null)}
         tone="danger"

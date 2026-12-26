@@ -70,7 +70,12 @@ export function PinEditor({
             <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
               {t("cancel")}
             </Button>
-            <Button onClick={() => void save()} loading={busy} disabled={!point}>
+            <Button
+              data-guide="location.save"
+              onClick={() => void save()}
+              loading={busy}
+              disabled={!point}
+            >
               {t("savePin")}
             </Button>
           </div>

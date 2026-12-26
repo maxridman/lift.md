@@ -45,7 +45,7 @@ export function FormDrawer({
           <Button variant="secondary" onClick={() => mayClose() && onOpenChange(false)}>
             {t("cancel")}
           </Button>
-          <Button type="submit" form={formId} loading={submitting}>
+          <Button type="submit" form={formId} loading={submitting} data-guide={`${formId}.submit`}>
             {submitLabel ?? t("save")}
           </Button>
         </>

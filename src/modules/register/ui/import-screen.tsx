@@ -142,6 +142,7 @@ export function ImportScreen({
             }}
           >
             <FilePicker
+              guideId="import.file"
               label={t("fileLabel")}
               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               file={file}
@@ -154,6 +155,7 @@ export function ImportScreen({
             />
             <div>
               <Button
+                data-guide="import.upload"
                 type="submit"
                 iconLeft={<Upload />}
                 disabled={!file || Boolean(fileError) || busy}

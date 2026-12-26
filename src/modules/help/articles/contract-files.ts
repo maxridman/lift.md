@@ -8,6 +8,17 @@ export const contractFiles: HelpArticle = {
   permissions: ["register.contract.files"],
   related: ["contracts", "clients", "elevators", "register-import"],
   screenshots: ["bulk", "card"],
+  guides: [
+    {
+      id: "import-contract-files",
+      howTo: 0,
+      permissions: ["register.contract.files"],
+      steps: [
+        { textStep: 1, page: "/register/import/contract-files", target: "contract-files.choose" },
+        { textStep: 3, page: "/register/import/contract-files", target: "contract-files.start" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Файлы договоров",
