@@ -154,7 +154,7 @@ export const purchaseRequests: HelpArticle = {
           title: "Как сравнить предложения поставщиков",
           steps: [
             "Откройте новую заявку и в карточке «Предложения и Цены» нажмите «Добавить Предложение».",
-            "Укажите поставщика или продавца, валюту (пустой курс берёт курс Национального банка на сегодня), затем цену каждой позиции и сколько купить.",
+            "Укажите поставщика или продавца, валюту (пустой курс берёт курс Национального банка на выбранный день), затем цену каждой позиции и сколько купить.",
             "Впишите доставку до границы и остальные расходы, которые знаете, и сохраните.",
             "Добавьте остальные предложения, сравните «Цену С Доставкой» и у лучшего нажмите «Выбрать». «Отметить Заказанной» возьмёт поставщика из него.",
           ],
@@ -285,7 +285,7 @@ export const purchaseRequests: HelpArticle = {
           title: "Cum comparați ofertele furnizorilor",
           steps: [
             "Deschideți o cerere nouă și în cardul „Oferte și Prețuri” apăsați „Adaugă Ofertă”.",
-            "Indicați furnizorul sau vânzătorul, valuta (un curs gol ia cursul Băncii Naționale de azi), apoi prețul fiecărei poziții și cât cumpărați.",
+            "Indicați furnizorul sau vânzătorul, valuta (un curs gol ia cursul Băncii Naționale din ziua aleasă), apoi prețul fiecărei poziții și cât cumpărați.",
             "Scrieți livrarea până la frontieră și celelalte costuri pe care le știți, apoi salvați.",
             "Adăugați celelalte oferte, comparați „Cost Cu Livrare” și la cea mai bună apăsați „Alege”. „Marchează Comandat” ia furnizorul din ea.",
           ],
@@ -416,7 +416,7 @@ export const purchaseRequests: HelpArticle = {
           title: "How to compare suppliers' quotes",
           steps: [
             "Open a new request and click “Add Quote” in the Quotes and Prices card.",
-            "Give the supplier or seller, the currency (an empty rate takes the National Bank's for today), then each item's price and how many to buy.",
+            "Give the supplier or seller, the currency (an empty rate takes the National Bank's of the chosen day), then each item's price and how many to buy.",
             "Type the delivery to the border and the other costs you know, then save.",
             "Add the other quotes, compare Delivered Cost and click “Choose” on the best one. Mark Ordered takes the supplier from it.",
           ],

@@ -1025,10 +1025,10 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Own module `currency`**, not part of procurement: the top bar is for everyone, and quotes, contracts and payments may all need a rate.
 - **Two kinds of rate, never mixed.** The National Bank's official rate (`official_rate`) is read by the worker once a day from `www.bnm.md`, which publishes it as XML without a key. Our bank's buying and selling rates (`bank_rate`) are typed by accounting once a day.
 - **Why typed by hand.** FinComBank's site refuses every request from a program ("Request Rejected", also for a real browser under automation, checked 2026-12-26). We don't go around a block. If the bank gives an API or a file, an adapter fills the same table.
-- **What the top bar shows:** the bank's selling rate of euro and dollar when both are typed for today; until then the National Bank's, with the source named. An old bank rate is never shown there as today's.
+- **What the top bar shows:** the bank's selling rate of euro and dollar when both are typed for today; until then the National Bank's, with the source named. An old rate is never shown as today's: it carries its day, and a tab left open overnight reloads the rates.
 - **Which rate a contract follows** (selling or buying) is Max's or the accountant's to confirm; until then the selling rate is in the bar and both are in the table. The CRM does not put a rate into contracts yet.
 - **Calculator:** "We buy" counts by the rate the bank sells at, "We sell" by the rate it buys at, or by the National Bank's. Counted in the browser with the same integer functions (`platform/money/exchange.ts`), nothing is stored.
-- **Quotes (ADR-106):** an empty rate takes the National Bank's rate of the quote's day, or the latest of the week before; a typed rate stays. The quote keeps the rate it was saved with.
+- **Quotes (ADR-106):** an empty rate takes the National Bank's rate of exactly the day chosen, and asks for one when that day isn't known; a typed rate stays. The quote keeps the rate it was saved with.
 - **Rejected:** a paid rates service; scraping the bank's site; one table for both kinds, which would let a rate for reference be taken for the contract's.
 
 ## Open decisions

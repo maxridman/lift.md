@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { formatAmount, fromBani, parseMoney, parseRateE6, toBani } from "@/platform/money";
+import { formatDate } from "@/platform/dates";
 import { DateText, Field, Input, Select } from "@/ui";
 
 import { FOREIGN_CURRENCIES, type ForeignCurrency } from "../engine/currencies";
@@ -24,17 +25,29 @@ export function shortText(rate: string, locale: string): string {
 
 const cell = "px-2 py-1.5 text-end tabular-nums";
 
+/** One rate; a day other than today is written under it. */
+function Figure({ rate, day, today }: { rate: string; day: string; today: string }) {
+  const locale = useLocale();
+  return (
+    <>
+      {rateText(rate, locale)}
+      {day === today ? null : (
+        <span className="block text-secondary text-text-muted">
+          <DateText value={day} />
+        </span>
+      )}
+    </>
+  );
+}
+
 /** The latest rates: the National Bank's, and our bank's for companies. */
 export function RatesTable({ rates }: { rates: CurrentRates }) {
   const t = useTranslations("currency");
-  const locale = useLocale();
+  const { today } = rates;
   const official = new Map(rates.official.map((r) => [r.currency, r]));
   const bank = new Map(rates.bank.map((r) => [r.currency, r]));
   const shown = FOREIGN_CURRENCIES.filter((c) => official.has(c) || bank.has(c));
-  const officialDay = rates.official[0]?.day;
-  const bankDay = rates.bank[0]?.day;
   if (shown.length === 0) return <p className="text-body text-text-muted">{t("empty")}</p>;
-  const old = (day: string | undefined) => day !== undefined && day !== rates.today;
   return (
     <div className="flex flex-col gap-2">
       <table className="w-full text-body text-text">
@@ -63,9 +76,15 @@ export function RatesTable({ rates }: { rates: CurrentRates }) {
                 <th scope="row" className="py-1.5 text-start font-medium">
                   {currency}
                 </th>
-                <td className={cell}>{o ? rateText(o.rate, locale) : "—"}</td>
-                <td className={cell}>{b ? rateText(b.buy, locale) : "—"}</td>
-                <td className={cell}>{b ? rateText(b.sell, locale) : "—"}</td>
+                <td className={cell}>
+                  {o ? <Figure rate={o.rate} day={o.day} today={today} /> : "—"}
+                </td>
+                <td className={cell}>
+                  {b ? <Figure rate={b.buy} day={b.day} today={today} /> : "—"}
+                </td>
+                <td className={cell}>
+                  {b ? <Figure rate={b.sell} day={b.day} today={today} /> : "—"}
+                </td>
               </tr>
             );
           })}
@@ -73,18 +92,11 @@ export function RatesTable({ rates }: { rates: CurrentRates }) {
       </table>
       <p className="text-secondary text-text-muted">
         {t("bankName")}
-        {": "}
-        {bankDay ? <DateText value={bankDay} /> : t("bankMissing")}
-        {old(bankDay) ? ` (${t("notToday")})` : null}
+        {rates.bank.length === 0 ? `: ${t("bankMissing")}` : null}
       </p>
-      {officialDay ? (
-        <p className="text-secondary text-text-muted">
-          {t("officialName")}
-          {": "}
-          <DateText value={officialDay} />
-          {old(officialDay) ? ` (${t("notToday")})` : null}
-        </p>
-      ) : null}
+      <p className="text-secondary text-text-muted">
+        {t("todayIs")} <DateText value={today} />
+      </p>
     </div>
   );
 }
@@ -93,10 +105,14 @@ export function RatesTable({ rates }: { rates: CurrentRates }) {
 const SIDES = ["buy", "sell", "official"] as const;
 type Side = (typeof SIDES)[number];
 
-function rateFor(rates: CurrentRates, currency: ForeignCurrency, side: Side): string | null {
-  if (side === "official") return rates.official.find((r) => r.currency === currency)?.rate ?? null;
+function rateFor(
+  rates: CurrentRates,
+  currency: ForeignCurrency,
+  side: Side,
+): { rate: string; day: string } | null {
+  if (side === "official") return rates.official.find((r) => r.currency === currency) ?? null;
   const bank = rates.bank.find((r) => r.currency === currency);
-  return (side === "buy" ? bank?.sell : bank?.buy) ?? null;
+  return bank ? { rate: side === "buy" ? bank.sell : bank.buy, day: bank.day } : null;
 }
 
 /** Counts a currency into lei and back; typing in one field fills the other. */
@@ -109,8 +125,8 @@ export function RateCalculator({ rates }: { rates: CurrentRates }) {
     in: "foreign",
     text: "100",
   });
-  const rate = rateFor(rates, currency, side);
-  const e6 = rate ? parseRateE6(rate) : null;
+  const used = rateFor(rates, currency, side);
+  const e6 = used ? parseRateE6(used.rate) : null;
   const amount = parseMoney(typed.text);
   const bad = typed.text.trim() !== "" && (amount === null || amount < 0n);
   const other =
@@ -157,7 +173,9 @@ export function RateCalculator({ rates }: { rates: CurrentRates }) {
         </Field>
       </div>
       <p role="status" className="text-secondary text-text-muted">
-        {rate ? t("byRate", { currency, rate: rateText(rate, locale) }) : t("noRate")}
+        {used
+          ? t("byRate", { currency, rate: rateText(used.rate, locale), day: formatDate(used.day) })
+          : t("noRate")}
       </p>
     </div>
   );

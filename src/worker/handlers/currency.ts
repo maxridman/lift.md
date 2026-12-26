@@ -7,8 +7,8 @@ export const EXCHANGE_RATES = "currency.official-rates";
 
 /**
  * `currency.official-rates` (ADR-107): the National Bank's rates of the last
- * week that aren't kept yet. Fails, so it is tried again, only when nothing
- * could be read.
+ * 30 days that aren't kept yet. Fails, so it is tried again, while today's
+ * are missing; the days it did read stay.
  */
 export function officialRatesHandler(
   db: Db,
@@ -18,8 +18,8 @@ export function officialRatesHandler(
   return async () => {
     const worker = systemActor("worker:currency", ["currency.manage"], { requestId: newId() });
     const result = await syncOfficialRates(db, worker, { feed: deps.feed, now });
-    if (result.added === 0 && result.failed.length > 0) {
-      throw new Error(`no exchange rates read: ${result.failed[0]!.reason}`);
+    if (result.todayMissing) {
+      throw new Error(`today's exchange rates not read: ${result.failed[0]!.reason}`);
     }
     return result;
   };

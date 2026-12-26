@@ -2,8 +2,10 @@
 
 import { ArrowRightLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useEffect } from "react";
 
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { formatDate, todayInChisinau } from "@/platform/dates";
 import { buttonVariants, cn, Popover, PopoverContent, PopoverTrigger } from "@/ui";
 
 import type { CurrentRates } from "../service/rates";
@@ -31,7 +33,24 @@ export function RatesButton({ rates }: { rates: CurrentRates }) {
   });
   // A phone has room for one figure: the euro.
   const euro = shown.find((r) => r.currency === "EUR");
-  const source = t(fromBank ? "shortBank" : "shortOfficial");
+  // An old National Bank rate (its site was down) carries its day.
+  const day = fromBank ? undefined : rates.official.find((r) => r.day !== rates.today)?.day;
+  const source = [t(fromBank ? "shortBank" : "shortOfficial"), day ? formatDate(day) : ""]
+    .filter(Boolean)
+    .join(" ");
+  // A tab left open overnight must not show yesterday's rates as today's.
+  const { refresh } = useRouter();
+  useEffect(() => {
+    const check = () => {
+      if (!document.hidden && todayInChisinau(new Date()) !== rates.today) refresh();
+    };
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [rates.today, refresh]);
   const spoken = shown.map((r) => `${r.currency} ${r.text}`).join(", ");
   return (
     <Popover>

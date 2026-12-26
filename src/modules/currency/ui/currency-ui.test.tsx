@@ -4,11 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/ui";
 
+import { routerMock } from "../../../../tests/utils/navigation-mock";
 import { renderWithIntl } from "../../../../tests/utils/render";
 import type { CurrentRates } from "../service/rates";
 import { RatesButton } from "./rates-button";
 import { RatesScreen } from "./rates-screen";
-import { RateCalculator, rateText } from "./rates-view";
+import { RateCalculator, RatesTable, rateText } from "./rates-view";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -53,6 +54,30 @@ describe("exchange rates (ADR-107)", () => {
     expect(screen.getByTestId("rates-open")).toHaveAccessibleName(
       "Exchange Rates: NBM, EUR 20.0812, USD 18.8010",
     );
+  });
+
+  it("dates every rate that isn't today's, each by its own day", () => {
+    const [eur, usd] = rates().bank;
+    const mixed = rates({
+      bank: [eur!, { ...usd!, day: "2026-12-21" }],
+      official: rates().official.map((r) => ({ ...r, day: "2026-12-25" })),
+    });
+    renderWithIntl(<RatesButton rates={mixed} />);
+    expect(screen.getByTestId("rates-open")).toHaveAccessibleName(
+      "Exchange Rates: NBM 25.12.2026, EUR 20.0812, USD 18.8010",
+    );
+    renderWithIntl(<RatesTable rates={mixed} />);
+    expect(within(screen.getByRole("row", { name: /^EUR/ })).queryByText("26.12.2026")).toBeNull();
+    expect(
+      within(screen.getByRole("row", { name: /^USD/ })).getAllByText("21.12.2026"),
+    ).toHaveLength(2);
+  });
+
+  it("asks for new rates when a tab wakes up on another day", () => {
+    routerMock.refresh.mockClear();
+    renderWithIntl(<RatesButton rates={rates({ today: "2020-01-01" })} />);
+    window.dispatchEvent(new Event("focus"));
+    expect(routerMock.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the button when there are no rates at all", async () => {

@@ -94,11 +94,12 @@ describeWithDb("exchange rates", () => {
   it("keeps a week of rates and asks only for the days it lacks", async () => {
     const first = bank();
     expect(await syncOfficialRates(db, worker, { feed: first, ...deps })).toEqual({
-      added: 7,
+      added: 30,
+      todayMissing: false,
       failed: [],
     });
     expect(first.asked[0]).toBe("2026-12-26");
-    expect(first.asked).toHaveLength(7);
+    expect(first.asked).toHaveLength(30);
     const again = bank();
     await syncOfficialRates(db, worker, { feed: again, ...deps });
     expect(again.asked).toEqual([]);
@@ -112,12 +113,27 @@ describeWithDb("exchange rates", () => {
 
   it("keeps the days it could read when one fails", async () => {
     const result = await syncOfficialRates(db, worker, { feed: bank(["2026-12-26"]), ...deps });
-    expect(result).toEqual({ added: 6, failed: [{ day: "2026-12-26", reason: "no rates" }] });
+    expect(result).toEqual({
+      added: 29,
+      todayMissing: true,
+      failed: [{ day: "2026-12-26", reason: "no rates" }],
+    });
   });
 
-  it("an empty rate takes the bank's, of the latest day it has", async () => {
+  it("stops asking when the site is down", async () => {
+    const days = ["2026-12-26", "2026-12-25", "2026-12-24"];
+    const down = bank(days);
+    expect(await syncOfficialRates(db, worker, { feed: down, ...deps })).toMatchObject({
+      added: 0,
+    });
+    expect(down.asked).toEqual(days);
+  });
+
+  it("an empty rate takes the bank's, of exactly the chosen day", async () => {
     await syncOfficialRates(db, worker, { feed: bank(["2026-12-26"]), ...deps });
-    const { id, input, quote } = await quoteWith({});
+    // Today's isn't known: yesterday's must not stand in for it.
+    await expect(quoteWith({})).rejects.toMatchObject({ code: "rate_unknown" });
+    const { id, input, quote } = await quoteWith({ fxDate: "2026-12-25" });
     expect(quote).toMatchObject({ fxRate: "18.250000", fxDate: "2026-12-25", fxTyped: false });
 
     // Another day, still empty: that day's rate. Typed: as typed.
@@ -128,7 +144,7 @@ describeWithDb("exchange rates", () => {
     expect(await change({ fxDate: "2026-12-22" }, 1)).toMatchObject({ fxRate: "18.220000" });
     expect(await change({ fxRate: "17,5" }, 2)).toMatchObject({
       fxRate: "17.500000",
-      fxDate: "2026-12-26",
+      fxDate: "2026-12-25",
       fxTyped: true,
     });
     expect((await currentRates(db, buyer, deps)).official).toEqual([

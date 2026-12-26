@@ -7,6 +7,7 @@ import type { z } from "zod";
 
 import {
   insertOfficialRates,
+  lockBankDay,
   selectBankRates,
   selectOfficialDays,
   selectOfficialRates,
@@ -20,9 +21,11 @@ import { setBankRatesSchema } from "../schemas";
 
 const READ = "currency.read" as const;
 const MANAGE = "currency.manage" as const;
-/** Days read back, so a few missed runs leave no gap. */
-const FILL_DAYS = 7;
-/** How old the latest known rate may be to stand in for a day. */
+/** Days read when they are missing: as far back as the history shows. */
+const FILL_DAYS = 30;
+/** After this many days that can't be read, the site is down: leave the rest to the next run. */
+const MAX_FAILED = 3;
+/** Older rates than this are no longer shown as the latest. */
 const MAX_AGE_DAYS = 7;
 const HISTORY_DAYS = 30;
 /** Our bank's rates can be typed or corrected this far back. */
@@ -128,28 +131,34 @@ export async function rateHistory(
   );
 }
 
-/** The National Bank's rate for a day, or the latest one in the week before it. */
+/** The National Bank's rate of exactly this day; null when it isn't kept. */
 export async function officialRateOn(
   db: DbExecutor,
   ctx: ActorContext,
   input: { currency: string; day: string },
 ): Promise<OfficialRateView | null> {
   authorize(ctx, READ);
-  const from = addDays(input.day, -MAX_AGE_DAYS);
-  const rows = await selectOfficialRates(db, from, input.day, input.currency);
+  const rows = await selectOfficialRates(db, input.day, input.day, input.currency);
   const [row] = latest(rows);
   return row ? officialView(row) : null;
 }
 
+export interface SyncResult {
+  added: number;
+  /** Today's rates are missing, so the job should be tried again soon. */
+  todayMissing: boolean;
+  failed: { day: string; reason: string }[];
+}
+
 /**
- * Reads the last week's days that aren't kept yet, today first. A day that
- * can't be read is reported and tried again by the next run.
+ * Reads the last 30 days that aren't kept yet, today first. A day that can't
+ * be read is reported and tried again by the next run.
  */
 export async function syncOfficialRates(
   db: Db,
   ctx: ActorContext,
   deps: { feed: ExchangeRateFeed; now?: () => Date },
-): Promise<{ added: number; failed: { day: string; reason: string }[] }> {
+): Promise<SyncResult> {
   authorize(ctx, MANAGE);
   const at = clock(deps);
   const today = todayInChisinau(at);
@@ -158,6 +167,7 @@ export async function syncOfficialRates(
   let added = 0;
   const failed: { day: string; reason: string }[] = [];
   for (const day of days.filter((d) => !kept.has(d))) {
+    if (failed.length >= MAX_FAILED) break;
     let rates;
     try {
       rates = (await deps.feed.ratesOf(day)).filter((r) => isForeignCurrency(r.currency));
@@ -179,7 +189,7 @@ export async function syncOfficialRates(
     });
     added += 1;
   }
-  return { added, failed };
+  return { added, todayMissing: failed.some((f) => f.day === today), failed };
 }
 
 /** Types our bank's rates for a day; typing a day again corrects it. */
@@ -198,6 +208,7 @@ export async function setBankRates(
     throw new Conflict("rate_day", [{ path: "day", code: "rate_day" }]);
   }
   await db.transaction(async (tx) => {
+    await lockBankDay(tx, data.day);
     const before = new Map(
       (await selectBankRates(tx, data.day, data.day)).map((r) => [r.currency, r]),
     );

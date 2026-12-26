@@ -1,6 +1,6 @@
 /**
- * Demo exchange rates (ADR-107): two weeks of invented National Bank and bank
- * rates near the real ones of December 2026, so the top bar, the calculator
+ * Demo exchange rates (ADR-107): a month of invented National Bank rates and
+ * two weeks of bank rates near the real ones of December 2026, so the top bar, the calculator
  * and the history have something to show. Runs once: when any rate exists it
  * changes nothing. It never runs on a live system, whose worker reads the
  * real rates.
@@ -23,8 +23,7 @@ export async function seedDemoCurrency(
 ): Promise<{ skipped: boolean; days: number }> {
   const known = await currentRates(db, actor);
   if (known.official.length + known.bank.length > 0) return { skipped: true, days: 0 };
-  const back = (day: string) =>
-    Array.from({ length: DAYS }, (_, i) => i).find((i) => addDays(known.today, -i) === day) ?? 0;
+  const back = (day: string) => (Date.parse(known.today) - Date.parse(day)) / 86_400_000;
   const feed = {
     ratesOf: async (day: string) =>
       Object.entries(BASE).map(([currency, e4]) => ({
@@ -32,11 +31,7 @@ export async function seedDemoCurrency(
         rate: text(moved(e4, back(day))),
       })),
   };
-  // A run reads a week, so the week before is read as of its last day.
-  for (const shift of [7, 0]) {
-    const at = new Date(Date.now() - shift * 86_400_000);
-    await syncOfficialRates(db, actor, { feed, now: () => at });
-  }
+  await syncOfficialRates(db, actor, { feed });
   for (let i = DAYS - 1; i >= 0; i -= 1) {
     await setBankRates(db, actor, {
       day: addDays(todayInChisinau(new Date()), -i),

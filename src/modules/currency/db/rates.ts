@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte } from "drizzle-orm";
+import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
@@ -59,6 +59,13 @@ export async function insertOfficialRates(
   rows: (typeof officialRate.$inferInsert)[],
 ): Promise<void> {
   await tx.insert(officialRate).values(rows).onConflictDoNothing();
+}
+
+/** Two people typing one day wait for each other, so each audit row shows what it replaced. */
+export async function lockBankDay(tx: Tx, day: string): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext('currency.bank_rate'), hashtext(${day}))`,
+  );
 }
 
 export async function upsertBankRate(tx: Tx, row: typeof bankRate.$inferInsert): Promise<void> {

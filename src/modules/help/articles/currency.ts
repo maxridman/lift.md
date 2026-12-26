@@ -50,7 +50,7 @@ export const currency: HelpArticle = {
         },
         {
           label: "Последние Курсы",
-          text: "«Нацбанк» — официальный курс, CRM берёт его сама каждое утро. «Банк Покупает» и «Банк Продаёт» — курс FinComBank. Под таблицей указан день; пометка «не сегодняшний» значит, что курс ещё не обновлён.",
+          text: "«Нацбанк» — официальный курс, CRM берёт его сама каждое утро. «Банк Покупает» и «Банк Продаёт» — курс FinComBank. Дата под цифрой значит, что курс не сегодняшний.",
         },
         {
           label: "Калькулятор",
@@ -82,7 +82,7 @@ export const currency: HelpArticle = {
             "Перепишите с сайта банка курс покупки и продажи для юрлиц, филиал № 3. Ненужные валюты оставьте пустыми.",
             "Сохраните: курс сразу появится в верхней панели у всех.",
           ],
-          note: "Ошиблись — впишите курс на тот же день ещё раз. Кто и что вписал, остаётся в журнале.",
+          note: "Ошиблись — впишите курс на тот же день ещё раз; валюты с пустыми полями не изменятся. Кто и что вписал, остаётся в журнале.",
         },
       ],
       mistakes: [
@@ -115,7 +115,7 @@ export const currency: HelpArticle = {
         },
         {
           label: "Ultimele Cursuri",
-          text: "„Banca Națională” e cursul oficial, luat de CRM în fiecare dimineață. „Banca Cumpără” și „Banca Vinde” sunt cursul FinComBank. Sub tabel e ziua; „nu e de azi” înseamnă că acel curs încă nu e actualizat.",
+          text: "„Banca Națională” e cursul oficial, luat de CRM în fiecare dimineață. „Banca Cumpără” și „Banca Vinde” sunt cursul FinComBank. O dată sub cifră înseamnă că acel curs nu e de azi.",
         },
         {
           label: "Calculator",
@@ -147,7 +147,7 @@ export const currency: HelpArticle = {
             "Copiați de pe site-ul băncii cursul de cumpărare și de vânzare pentru persoane juridice, sucursala nr. 3. Valutele de care nu aveți nevoie rămân goale.",
             "Salvați: cursul apare imediat în bara de sus la toți.",
           ],
-          note: "Ați greșit? Introduceți din nou cursul pentru aceeași zi. Cine și ce a introdus rămâne în jurnal.",
+          note: "Ați greșit? Introduceți din nou cursul pentru aceeași zi; valutele lăsate goale nu se schimbă. Cine și ce a introdus rămâne în jurnal.",
         },
       ],
       mistakes: [
@@ -180,7 +180,7 @@ export const currency: HelpArticle = {
         },
         {
           label: "Latest Rates",
-          text: "National Bank is the official rate, which the CRM reads every morning. Bank Buys and Bank Sells are FinComBank's. The day is under the table; “not today's” means that rate isn't updated yet.",
+          text: "National Bank is the official rate, which the CRM reads every morning. Bank Buys and Bank Sells are FinComBank's. A date under a figure means that rate is not today's.",
         },
         {
           label: "Calculator",
@@ -212,7 +212,7 @@ export const currency: HelpArticle = {
             "Copy the buying and selling rates for companies, branch no. 3, from the bank's site. Leave the currencies you don't need empty.",
             "Save: the rate shows in everyone's top bar at once.",
           ],
-          note: "Made a mistake? Enter the rate for the same day again. Who entered what stays in the audit log.",
+          note: "Made a mistake? Enter the rate for the same day again; currencies left empty don't change. Who entered what stays in the audit log.",
         },
       ],
       mistakes: [

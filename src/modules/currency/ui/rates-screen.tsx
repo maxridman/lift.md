@@ -113,15 +113,8 @@ export function RatesScreen({
           schema={setBankRatesSchema}
           defaults={{
             day: rates.today,
-            // Only today's own figures are filled in: yesterday's must not be saved as today's by mistake.
-            rates: FOREIGN_CURRENCIES.map((code) => {
-              const own = rates.bank.find((r) => r.currency === code && r.day === rates.today);
-              return {
-                currency: code,
-                buy: own ? rateText(own.buy, locale) : "",
-                sell: own ? rateText(own.sell, locale) : "",
-              };
-            }),
+            // Never filled in: figures of one day must not be saved to another by mistake.
+            rates: FOREIGN_CURRENCIES.map((code) => ({ currency: code, buy: "", sell: "" })),
           }}
           fields={[
             { name: "day", label: t("day"), kind: "date", required: true, maxDate: rates.today },
