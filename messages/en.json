@@ -645,6 +645,7 @@
     "groupProcurement": "Procurement",
     "purchaseRequests": "Purchase Requests",
     "suppliers": "Suppliers",
+    "savings": "Savings",
     "groupSales": "Sales",
     "salesBoard": "Leads and Offers",
     "salesApprovals": "Offer Approvals",
@@ -1034,7 +1035,10 @@
     "certificate_attached": "This file is already attached.",
     "part_search_vague": "Fill in the part number (4 characters or more), or the make and the model.",
     "part_search_private": "This looks like a client, an address, an elevator ID, a phone or another private number. Remove it: this text leaves the company.",
-    "part_search_daily_limit": "You have reached today's 20 searches. Continue tomorrow."
+    "part_search_daily_limit": "You have reached today's 20 searches. Continue tomorrow.",
+    "supplier_answer_private": "This looks like a client, an address or an elevator ID. Remove it: this text leaves the company.",
+    "supplier_answer_running": "Another answer of yours is still being read. Wait a minute.",
+    "supplier_answer_daily_limit": "You have reached today's 40 answers. Continue tomorrow, or add the quote by hand."
   },
   "users": {
     "title": "Users",
@@ -3940,6 +3944,74 @@
         "no_access": "The person who started this search no longer has the right to it.",
         "unavailable": "The search didn't work this time. Try again in a few minutes."
       }
+    },
+    "supplierRequest": {
+      "title": "Write a Request",
+      "intro": "The CRM sends nothing: copy the text and send it to suppliers yourself.",
+      "language": "Language",
+      "languageHint": "Changing the language writes the text again. Part names stay as they are in the request.",
+      "languages": {
+        "en": "English",
+        "zh": "Chinese",
+        "ru": "Russian"
+      },
+      "text": "Message",
+      "textHint": "Check it before you send it: a client or an address must not be in it.",
+      "copy": "Copy Text",
+      "copied": "Text copied.",
+      "copyFailed": "Copying didn't work. Select the text and copy it by hand."
+    },
+    "supplierAnswer": {
+      "title": "Paste an Answer",
+      "intro": "Paste one supplier's answer in any language. It fills in a new quote, which you check and save. The text goes to a service outside the company (Anthropic), without phones, emails and bank details.",
+      "answer": "Supplier's Answer",
+      "hint": "Up to 8,000 characters. Don't add clients or addresses.",
+      "read": "Read",
+      "started": "Reading the answer.",
+      "reading": "Reading the answer. It usually takes less than a minute. You can close this window: Paste an Answer opens it again.",
+      "slow": "Reading is taking longer than usual.",
+      "lookAgain": "Look Again",
+      "again": "Paste Again",
+      "nothing": "No price for the items of this request was found in the answer. Check the text, or add the quote by hand.",
+      "note": "From the supplier's answer. Check every figure.",
+      "noteDelivery": "Delivery: {text}",
+      "noteDays": "Delivery time: {text}",
+      "noteValid": "Price valid: {text}",
+      "failures": {
+        "budget": "This month's search budget is spent. An administrator can raise it in AI Assistant settings.",
+        "not_configured": "Reading answers is not set up yet. Tell the administrator.",
+        "no_access": "The person who pasted this answer no longer has the right to it.",
+        "unavailable": "Reading didn't work this time. Try again in a few minutes, or add the quote by hand."
+      }
+    },
+    "savings": {
+      "title": "Savings",
+      "description": "What the chosen quotes cost against the previous purchase or a Moldovan price. An estimate, not accounting.",
+      "year": "Year",
+      "savedIn": "Saved in {year}",
+      "counted": "{n, plural, one {on # item} other {on # items}}",
+      "spent": "Cost Of These Items",
+      "spentHint": "Delivered, with VAT",
+      "notCounted": "Items Not Counted",
+      "withoutQuote": "{n, plural, =0 {Every order has a chosen quote} one {# order without a chosen quote} other {# orders without a chosen quote}}",
+      "item": "Item",
+      "order": "Request",
+      "orderedAt": "Ordered",
+      "seller": "Seller",
+      "cost": "Cost",
+      "reference": "Compared With",
+      "references": {
+        "previous": "bought before from {seller}",
+        "local": "Moldovan quote from {seller}"
+      },
+      "saved": "Saved",
+      "reasons": {
+        "cost_unknown": "Full cost not known",
+        "no_reference": "Nothing to compare with"
+      },
+      "empty": "No orders with a chosen quote this year.",
+      "emptyHint": "Choose a quote in a purchase request before you mark it ordered.",
+      "truncated": "There are too many orders: the oldest ones are left out."
     }
   },
   "sales": {
@@ -6240,7 +6312,8 @@
         "hear": "Voice question to text",
         "speak": "Reading aloud",
         "find": "Searching the web",
-        "sort": "Sorting what was found"
+        "sort": "Sorting what was found",
+        "read": "Reading a supplier's answer"
       },
       "budget": "Monthly budget, USD",
       "budgetHint": "Whole dollars, from 0 to 1,000. 0 switches the assistant off.",
@@ -6248,10 +6321,10 @@
       "saved": "Budget saved",
       "search": {
         "title": "Part Price Search",
-        "description": "Find Prices in purchase requests. It has its own monthly budget.",
+        "description": "Find Prices and Paste an Answer in purchase requests. They have their own monthly budget.",
         "changeBudget": "Change Search Budget",
         "reached": "This month's search budget is spent. Find Prices works again next month, or after you raise it.",
-        "budgetIntro": "When the month's cost reaches the budget, Find Prices stops until the next month. You get a notice at 80% and at 100%.",
+        "budgetIntro": "When the month's cost reaches the budget, Find Prices and Paste an Answer stop until the next month. You get a notice at 80% and at 100%.",
         "budgetHint": "Whole dollars, from 0 to 1,000. 0 switches the search off.",
         "noLinesHint": "Costs appear here after the first search."
       }

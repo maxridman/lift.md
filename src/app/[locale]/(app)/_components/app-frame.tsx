@@ -35,6 +35,7 @@ import {
   ListChecks,
   Package,
   PauseCircle,
+  PiggyBank,
   Users,
   Wallet,
   ArrowLeftRight,
@@ -474,6 +475,14 @@ export function AppFrame({
             href: "/procurement/suppliers",
             icon: Truck,
             permission: "procurement.read",
+            subgroup: procurement,
+          },
+          {
+            id: "savings",
+            label: t("savings"),
+            href: "/procurement/savings",
+            icon: PiggyBank,
+            permission: "procurement.quote.read",
             subgroup: procurement,
           },
           {

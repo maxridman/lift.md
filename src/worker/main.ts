@@ -35,7 +35,7 @@ import {
   vatPolicy,
 } from "@/composition";
 import { sweepAssistant } from "@/modules/assistant";
-import { sweepPartSearches } from "@/modules/procurement";
+import { sweepPartSearches, sweepSupplierAnswers } from "@/modules/procurement";
 import { failStaleBankImports } from "@/modules/bank";
 import { sweepExpiredOauthCodes } from "@/modules/mail";
 import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
@@ -79,6 +79,7 @@ import { EXCHANGE_RATES, officialRatesHandler } from "./handlers/currency";
 import { notifyNewsPublishersHandler } from "./handlers/news";
 import { answerQuestionHandler, assistantWorker, speakAnswerHandler } from "./handlers/assistant";
 import { partSearchHandler, partSearchWorker } from "./handlers/part-search";
+import { supplierAnswerHandler } from "./handlers/supplier-answer";
 import { notifySuggestionManagersHandler } from "./handlers/suggestions";
 import { TENDERS_SYNC, tendersSyncHandler } from "./handlers/tenders";
 import { markQrPrintedHandler, purgePrintPayloadsNow } from "./handlers/printing";
@@ -325,10 +326,17 @@ async function main(): Promise<void> {
     log.info({ jobId: job.id, outcome: await answerQuestion(job) }, "assistant question handled");
   });
   // Web search for a part (ADR-108): a buyer waits for it.
-  const searchPart = partSearchHandler(db, { models: partSearchModelsFromEnv(env) });
+  const partModels = partSearchModelsFromEnv(env);
+  const searchPart = partSearchHandler(db, { models: partModels });
   await boss.work("procurement.part-search", CHAT_POLL, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await searchPart(job) }, "part search handled");
+  });
+  // A supplier's pasted answer (ADR-109): a buyer waits for it too.
+  const readAnswer = supplierAnswerHandler(db, { reader: partModels?.sorter });
+  await boss.work("procurement.read-answer", CHAT_POLL, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await readAnswer(job) }, "supplier answer handled");
   });
   // Telegram bot (M5, ADR-063). Updates are stored either way; without a token nothing is sent.
   const structurer = structurerFromEnv(env);
@@ -666,6 +674,9 @@ async function main(): Promise<void> {
     sweepPartSearches(db, partSearchWorker(newId()))
       .then((done) => (done.failed || done.deleted) && log.info(done, "part searches swept"))
       .catch((error: unknown) => log.error({ err: error }, "part search sweep failed"));
+    sweepSupplierAnswers(db, partSearchWorker(newId()))
+      .then((done) => (done.failed || done.erased) && log.info(done, "supplier answers swept"))
+      .catch((error: unknown) => log.error({ err: error }, "supplier answer sweep failed"));
     purgePrintPayloadsNow(db)
       .then((cleared) => cleared && log.info({ cleared }, "old print jobs' ZPL cleared"))
       .catch((error: unknown) => log.error({ err: error }, "print payload sweep failed"));

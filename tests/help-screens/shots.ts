@@ -36,6 +36,7 @@ import { salesShots } from "./shots/sales";
 import { salesApprovalsShots } from "./shots/sales-approvals";
 import { salesContractsShots } from "./shots/sales-contracts";
 import { opportunityShots } from "./shots/opportunity";
+import { savingsShots } from "./shots/savings";
 import { suppliersShots } from "./shots/suppliers";
 import { tendersShots } from "./shots/tenders";
 import { tenderSettingsShots } from "./shots/tender-settings";
@@ -169,6 +170,7 @@ export const SHOTS: readonly ShotDefinition[] = [
   ...salesContractsShots,
   ...opportunityShots,
   ...suppliersShots,
+  ...savingsShots,
   ...tendersShots,
   ...tenderSettingsShots,
   ...phoneScanShots,

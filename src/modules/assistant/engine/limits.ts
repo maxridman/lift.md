@@ -19,13 +19,13 @@ export const KEEP_DAYS = 90;
 export const WARN_SHARE = 0.8;
 /**
  * Each budget line has its own monthly limit and its own calls: the assistant
- * itself, and the parts search of purchase requests (ADR-108).
+ * itself, and purchasing: the parts search (ADR-108) and suppliers' answers (ADR-109).
  */
 export const LINES = ["assistant", "search"] as const;
 export type BudgetLine = (typeof LINES)[number];
 export const LINE_PURPOSES = {
   assistant: ["pick", "answer", "hear", "speak"],
-  search: ["find", "sort"],
+  search: ["find", "sort", "read"],
 } as const satisfies Record<BudgetLine, readonly string[]>;
 export type Purpose = (typeof LINE_PURPOSES)[BudgetLine][number];
 export const lineOf = (purpose: Purpose): BudgetLine =>

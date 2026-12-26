@@ -1,10 +1,8 @@
 import { z } from "zod";
 
-import { runPaidSearchCall } from "@/modules/assistant";
 import { recordAudit } from "@/modules/audit";
-import { actorOnBehalfOf } from "@/modules/identity";
 import { liftCodesIn, mentionsClient } from "@/modules/register";
-import { actingUser, type ActorContext, authorize, can, systemActor } from "@/platform/actor";
+import { actingUser, type ActorContext, authorize, systemActor } from "@/platform/actor";
 import { chisinauTimeOn, todayInChisinau } from "@/platform/dates";
 import { type Db, type DbExecutor, inTransaction, type Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -48,7 +46,8 @@ import {
 import { normalizeCode } from "../engine/safety";
 import type { PartSearchModels } from "../ports";
 import { partSearchIdSchema, requestIdSchema, startPartSearchSchema } from "../schemas";
-import { Declined, findOffers, type Pay } from "./find-offers";
+import { findOffers } from "./find-offers";
+import { failureOf, GiveUp, payFor, StillHeld } from "./paid-job";
 
 /**
  * Searching the web for a part (ADR-108). Starting one is a row and an event
@@ -274,18 +273,6 @@ export async function listPartSearches(
 
 const jobSchema = z.object({ searchId: z.uuid() });
 
-/** Ends the search with a reason the person sees; no retry. */
-class GiveUp extends Error {
-  constructor(readonly failure: SearchFailure) {
-    super(failure);
-  }
-}
-/** Another attempt's lease has not run out yet. */
-class StillHeld extends Error {}
-const isPermanent = (error: unknown) =>
-  error instanceof Declined ||
-  (error instanceof Error && "permanent" in error && error.permanent === true);
-
 export interface SearchDeps extends Deps {
   /** Undefined without ANTHROPIC_API_KEY. */
   models?: PartSearchModels;
@@ -299,26 +286,17 @@ async function work(
 ): Promise<Candidate[]> {
   if (search.attempts > MAX_ATTEMPTS) throw new GiveUp("unavailable");
   if (!deps.models) throw new GiveUp("not_configured");
-  const person = await actorOnBehalfOf(db, {
-    userId: search.createdBy,
-    job: PART_SEARCH_SUBSCRIBER,
-    requestId: search.id,
-    now: clock(deps),
-  });
-  if (!person || ![USE, MANAGE, QUOTE_READ].every((p) => can(person, p))) {
-    throw new GiveUp("no_access");
-  }
-  const pay: Pay = async (spend, run) => {
-    const paid = await runPaidSearchCall(
-      db,
-      worker,
-      { ...spend, userId: search.createdBy },
-      run,
-      deps,
-    );
-    if (paid.status === "done") return paid.reply;
-    throw new GiveUp(paid.status === "budget" ? "budget" : "not_configured");
-  };
+  const pay = await payFor(
+    db,
+    worker,
+    {
+      id: search.id,
+      name: PART_SEARCH_SUBSCRIBER,
+      userId: search.createdBy,
+      needs: [USE, MANAGE, QUOTE_READ],
+    },
+    deps,
+  );
   return findOffers(search, {
     models: deps.models,
     pay,
@@ -348,13 +326,12 @@ export async function runPartSearch(
   try {
     outcome = { status: "done", candidates: await work(db, ctx, search, deps) };
   } catch (error) {
-    if (error instanceof GiveUp) outcome = { status: "failed", failure: error.failure };
-    else if (isPermanent(error) || search.attempts >= MAX_ATTEMPTS) {
-      outcome = { status: "failed", failure: "unavailable" };
-    } else {
+    const failure = failureOf(error, search.attempts >= MAX_ATTEMPTS);
+    if (!failure) {
       await releaseSearch(db, search);
       throw error;
     }
+    outcome = { status: "failed", failure };
   }
   const saved = await save(db, ctx, search, outcome, clock(deps)).catch(async (error: unknown) => {
     // Free for the job's next try: with the lease held it would be passed over.

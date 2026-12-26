@@ -645,6 +645,7 @@
     "groupProcurement": "Aprovizionare",
     "purchaseRequests": "Cereri De Achiziție",
     "suppliers": "Furnizori",
+    "savings": "Economii",
     "groupSales": "Vânzări",
     "salesBoard": "Lead-uri și Oferte",
     "salesApprovals": "Aprobări Oferte",
@@ -1034,7 +1035,10 @@
     "certificate_attached": "Fișierul este deja atașat.",
     "part_search_vague": "Completați codul piesei (cel puțin 4 caractere) sau marca și modelul.",
     "part_search_private": "Pare a fi un client, o adresă, un ID de ascensor, un telefon sau alt număr privat. Ștergeți-l: acest text pleacă din companie.",
-    "part_search_daily_limit": "Ați atins limita de 20 de căutări pe zi. Continuați mâine."
+    "part_search_daily_limit": "Ați atins limita de 20 de căutări pe zi. Continuați mâine.",
+    "supplier_answer_private": "Pare un client, o adresă sau un ID de ascensor. Ștergeți-l: textul pleacă în afara companiei.",
+    "supplier_answer_running": "Un alt răspuns al dvs. încă se citește. Așteptați un minut.",
+    "supplier_answer_daily_limit": "Ați atins limita de 40 de răspunsuri pe zi. Continuați mâine sau adăugați oferta manual."
   },
   "users": {
     "title": "Utilizatori",
@@ -3940,6 +3944,74 @@
         "no_access": "Persoana care a pornit căutarea nu mai are acest drept.",
         "unavailable": "Căutarea nu a reușit de data aceasta. Încercați din nou peste câteva minute."
       }
+    },
+    "supplierRequest": {
+      "title": "Scrie O Cerere",
+      "intro": "CRM-ul nu trimite nimic: copiați textul și trimiteți-l dvs. furnizorilor.",
+      "language": "Limba",
+      "languageHint": "La schimbarea limbii textul se scrie din nou. Denumirile pieselor rămân ca în cerere.",
+      "languages": {
+        "en": "Engleză",
+        "zh": "Chineză",
+        "ru": "Rusă"
+      },
+      "text": "Mesaj",
+      "textHint": "Verificați-l înainte să-l trimiteți: nu trebuie să conțină clienți sau adrese.",
+      "copy": "Copiază Textul",
+      "copied": "Textul a fost copiat.",
+      "copyFailed": "Copierea nu a reușit. Selectați textul și copiați-l manual."
+    },
+    "supplierAnswer": {
+      "title": "Lipește Un Răspuns",
+      "intro": "Lipiți răspunsul unui furnizor, în orice limbă. Se completează o ofertă nouă, pe care o verificați și o salvați. Textul pleacă la un serviciu din afara companiei (Anthropic), fără telefoane, emailuri și date bancare.",
+      "answer": "Răspunsul Furnizorului",
+      "hint": "Cel mult 8000 de caractere. Nu adăugați clienți sau adrese.",
+      "read": "Citește",
+      "started": "Răspunsul se citește.",
+      "reading": "Răspunsul se citește. De obicei durează mai puțin de un minut. Puteți închide fereastra: „Lipește Un Răspuns” o deschide din nou.",
+      "slow": "Citirea durează mai mult ca de obicei.",
+      "lookAgain": "Verifică Din Nou",
+      "again": "Lipește Din Nou",
+      "nothing": "În răspuns nu s-a găsit niciun preț pentru pozițiile cererii. Verificați textul sau adăugați oferta manual.",
+      "note": "Din răspunsul furnizorului. Verificați fiecare cifră.",
+      "noteDelivery": "Livrare: {text}",
+      "noteDays": "Termen de livrare: {text}",
+      "noteValid": "Preț valabil: {text}",
+      "failures": {
+        "budget": "Bugetul lunii pentru căutare este consumat. Administratorul îl poate mări în setările „Asistent AI”.",
+        "not_configured": "Citirea răspunsurilor nu este configurată încă. Anunțați administratorul.",
+        "no_access": "Persoana care a lipit răspunsul nu mai are acest drept.",
+        "unavailable": "Citirea nu a reușit de data aceasta. Încercați din nou peste câteva minute sau adăugați oferta manual."
+      }
+    },
+    "savings": {
+      "title": "Economii",
+      "description": "Cât au costat ofertele alese față de cumpărarea anterioară sau de un preț din Moldova. O estimare, nu contabilitate.",
+      "year": "An",
+      "savedIn": "Economisit în {year}",
+      "counted": "{n, plural, one {la # poziție} few {la # poziții} other {la # de poziții}}",
+      "spent": "Costul Acestor Poziții",
+      "spentHint": "Cu livrare și TVA",
+      "notCounted": "Poziții Necalculate",
+      "withoutQuote": "{n, plural, =0 {Fiecare comandă are o ofertă aleasă} one {# comandă fără ofertă aleasă} few {# comenzi fără ofertă aleasă} other {# de comenzi fără ofertă aleasă}}",
+      "item": "Poziție",
+      "order": "Cerere",
+      "orderedAt": "Comandat",
+      "seller": "Vânzător",
+      "cost": "Cost",
+      "reference": "Comparat Cu",
+      "references": {
+        "previous": "cumpărat anterior de la {seller}",
+        "local": "oferta din Moldova de la {seller}"
+      },
+      "saved": "Economisit",
+      "reasons": {
+        "cost_unknown": "Costul complet nu e cunoscut",
+        "no_reference": "Nu are cu ce se compara"
+      },
+      "empty": "Anul acesta nu sunt comenzi cu ofertă aleasă.",
+      "emptyHint": "Alegeți o ofertă în cererea de achiziție înainte să o marcați comandată.",
+      "truncated": "Sunt prea multe comenzi: cele mai vechi nu sunt incluse."
     }
   },
   "sales": {
@@ -6240,7 +6312,8 @@
         "hear": "Întrebare vocală în text",
         "speak": "Citire cu voce",
         "find": "Căutarea pe internet",
-        "sort": "Sortarea rezultatelor"
+        "sort": "Sortarea rezultatelor",
+        "read": "Citirea răspunsului unui furnizor"
       },
       "budget": "Buget lunar, USD",
       "budgetHint": "Dolari întregi, de la 0 la 1000. 0 oprește asistentul.",
@@ -6248,10 +6321,10 @@
       "saved": "Buget salvat",
       "search": {
         "title": "Căutarea Prețurilor Pieselor",
-        "description": "„Caută Prețuri” din cererile de achiziție. Are propriul buget lunar.",
+        "description": "„Caută Prețuri” și „Lipește Un Răspuns” din cererile de achiziție. Au propriul buget lunar.",
         "changeBudget": "Schimbă Bugetul Căutării",
         "reached": "Bugetul lunii pentru căutare este consumat. „Caută Prețuri” funcționează din nou luna viitoare sau după ce îl măriți.",
-        "budgetIntro": "Când costul lunii ajunge la buget, „Caută Prețuri” se oprește până luna viitoare. Primiți o notificare la 80% și la 100%.",
+        "budgetIntro": "Când costul lunii ajunge la buget, „Caută Prețuri” și „Lipește Un Răspuns” se opresc până luna viitoare. Primiți o notificare la 80% și la 100%.",
         "budgetHint": "Dolari întregi, de la 0 la 1000. 0 oprește căutarea.",
         "noLinesHint": "Costurile apar după prima căutare."
       }

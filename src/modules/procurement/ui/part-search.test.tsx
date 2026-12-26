@@ -72,8 +72,8 @@ describe("part search", () => {
           requestId={REQUEST}
           today="2026-12-26"
           items={[
-            { id: DOOR, name: "Door board", quantity: "2.000", unit: "buc" },
-            { id: ROLLER, name: "Roller", quantity: "1.000", unit: "buc" },
+            { id: DOOR, name: "Door board", code: "GCA26800KX1", quantity: "2.000", unit: "buc" },
+            { id: ROLLER, name: "Roller", code: null, quantity: "1.000", unit: "buc" },
           ]}
           quotes={[]}
           paidBani={null}
@@ -85,12 +85,10 @@ describe("part search", () => {
               ? null
               : {
                   latest: options.latest ?? [],
-                  codes: { [DOOR]: "GCA26800KX1", [ROLLER]: null },
-                  make: "Otis",
-                  model: null,
                   start,
                 }
           }
+          lift={{ make: "Otis", model: null }}
           can={{ edit: true, recordPaid: false, settings: false }}
           actions={{
             create,

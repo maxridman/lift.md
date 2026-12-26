@@ -28,6 +28,7 @@ import {
   chooseQuoteAction,
   createQuoteAction,
   markOrderedAction,
+  readSupplierAnswerAction,
   receiveLinesAction,
   removeCertificateAction,
   setImportRateAction,
@@ -74,8 +75,8 @@ export default async function RequestPage({
       seesPrices ? listImportRates(db, actor) : [],
       seesPrices && can(actor, "currency.read") ? currentRates(db, actor) : null,
       searches ? listPartSearches(db, actor, { id: r.id }) : [],
-      // Its make and model help the search; nothing else of it is sent.
-      searches && r.elevatorId && can(actor, "register.read")
+      // Its make and model go into the search and the message to suppliers; nothing else of it.
+      manage && seesPrices && r.elevatorId && can(actor, "register.read")
         ? getElevator(db, actor, r.elevatorId)
         : null,
     ]);
@@ -89,6 +90,7 @@ export default async function RequestPage({
       items={detail.lines.map((l) => ({
         id: l.id,
         name: l.name,
+        code: l.code,
         quantity: l.quantity,
         unit: l.unit,
       }))}
@@ -98,17 +100,10 @@ export default async function RequestPage({
       rates={rates}
       exchangeRates={exchange?.official}
       suppliers={supplierOptions}
-      search={
-        searches
-          ? {
-              latest: found,
-              codes: Object.fromEntries(detail.lines.map((l) => [l.id, l.code])),
-              make: elevator?.manufacturer ?? null,
-              model: elevator?.model ?? null,
-              start: startPartSearchAction,
-            }
-          : null
-      }
+      search={searches ? { latest: found, start: startPartSearchAction } : null}
+      readAnswer={searches ? readSupplierAnswerAction : null}
+      lift={{ make: elevator?.manufacturer ?? null, model: elevator?.model ?? null }}
+      safety={detail.lines.some((l) => l.safetyKind !== null && l.safetyKind !== "none")}
       can={{
         edit: manage && r.status === "new",
         recordPaid: manage && r.status !== "new" && r.status !== "cancelled",

@@ -21,6 +21,7 @@ import {
 } from "./engine/landed-cost";
 import { REQUEST_STATUSES } from "./engine/receipt";
 import { SAFETY_KINDS } from "./engine/safety";
+import { MAX_ANSWER } from "./engine/supplier-answer";
 
 /** Zod schemas for the procurement module's inputs (docs/API.md, ADR-058). */
 
@@ -358,3 +359,17 @@ export const startPartSearchSchema = z.object({
   again: z.boolean().default(false),
 });
 export const partSearchIdSchema = z.object({ id: z.uuid() });
+
+/** A supplier's answer as a person pasted it (ADR-109). */
+export const readAnswerSchema = z.object({
+  requestId: z.uuid(),
+  answer: z.string().trim().min(1).max(MAX_ANSWER),
+});
+export const supplierAnswerIdSchema = z.object({ id: z.uuid() });
+
+/** The savings of one calendar year, in Chisinau. */
+/** The year the CRM took its first orders. */
+export const FIRST_SAVINGS_YEAR = 2026;
+export const savingsSchema = z.object({
+  year: z.number().int().min(FIRST_SAVINGS_YEAR).max(2100),
+});

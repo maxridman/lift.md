@@ -54,13 +54,15 @@ describeWithDb("demo projects seed", () => {
 
   it("adds projects, tasks, suppliers and requests in every open status, once", async () => {
     const first = await seedDemoProjects(db, admin);
-    expect(first).toEqual({ skipped: false, projects: 3, tasks: 15, suppliers: 2, requests: 5 });
+    expect(first).toEqual({ skipped: false, projects: 3, tasks: 15, suppliers: 2, requests: 7 });
     const statuses = await db.execute<{ status: string }>(
       sql`SELECT status FROM procurement.purchase_request ORDER BY status`,
     );
     expect(statuses.rows.map((r) => r.status)).toEqual([
       "new",
       "new",
+      "ordered",
+      "ordered",
       "ordered",
       "partially_received",
       "received",

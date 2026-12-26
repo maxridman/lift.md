@@ -92,14 +92,15 @@ const SAYS_COPY = new RegExp(`(?<!\\p{L})${COPY_WORDS}|兼容|替代|代用|仿|
 
 /* The price */
 
+/** RON and TRY in capitals only: "Ron" is a name, "try" a word. */
 const CURRENCY_SIGNS: readonly (readonly [Currency, RegExp])[] = [
   ["USD", /(?<!\p{L})(?:US\s?\$|USD)(?!\p{L})/iu],
   ["EUR", /€|(?<!\p{L})EUR(?!\p{L})/iu],
   ["GBP", /£|(?<!\p{L})GBP(?!\p{L})/iu],
   ["CNY", /(?<!\p{L})(?:CN\s?¥|CNY|RMB)(?!\p{L})/iu],
   ["MDL", /(?<!\p{L})MDL(?!\p{L})/iu],
-  ["RON", /(?<!\p{L})RON(?!\p{L})/iu],
-  ["TRY", /₺|(?<!\p{L})TRY(?!\p{L})/iu],
+  ["RON", /(?<!\p{L})RON(?!\p{L})|\d\s?ron(?!\p{L})/u],
+  ["TRY", /₺|(?<!\p{L})TRY(?!\p{L})/u],
 ];
 const SPACES = /[\s\u00a0\u2009\u202f]+/g;
 
@@ -113,16 +114,43 @@ function minorOf(number: string): bigint | null {
   return BigInt(whole.replaceAll(/[ .,]/g, "")) * 100n + BigInt(cents.padEnd(2, "0"));
 }
 
+/** The currencies a text names. */
+export const currenciesIn = (text: string): Currency[] =>
+  CURRENCY_SIGNS.filter(([, sign]) => sign.test(text)).map(([code]) => code);
+
+/** A bare "$" is a US dollar only where the text around it says so; HK$ and A$ never are. */
+const BARE_SIGNS: readonly (readonly [Currency, RegExp])[] = [
+  ["USD", /(?<!\p{L})\$/u],
+  ["CNY", /(?<!\p{L})[¥￥]/u],
+];
+
+/** "/pc", "per piece" and the like say nothing about the currency. */
+const PER_PIECE =
+  /(?:\/|per|за|pe)?\s*(?:pcs?|pieces?|units?|each|ea|sets?|шт\p{L}*|buc\p{L}*|件|个|套)(?!\p{L})\.?/giu;
+
+/** The one currency of a price: its own, or `around` when nothing in the price speaks against it. */
+function currencyOf(text: string, around: Currency | null): Currency | null {
+  const own = currenciesIn(text);
+  if (own.length > 0) return own.length === 1 ? own[0]! : null;
+  const bare = BARE_SIGNS.find(([, sign]) => sign.test(text));
+  if (bare) return bare[0] === around ? around : null;
+  return /\p{Sc}|\p{L}/u.test(text.replace(PER_PIECE, "")) ? null : around;
+}
+
 /**
  * The amount and currency of a price as written, for the quote form. Null when
- * either is unclear: a bare "$" or "¥", a range, two currencies.
+ * either is unclear: a range, two currencies, or a bare "$" or number unless
+ * `around` tells the only currency the whole text names.
  */
-export function readPrice(text: string): { minor: bigint; currency: Currency } | null {
-  const currencies = CURRENCY_SIGNS.filter(([, sign]) => sign.test(text)).map(([code]) => code);
+export function readPrice(
+  text: string,
+  around: Currency | null = null,
+): { minor: bigint; currency: Currency } | null {
+  const currency = currencyOf(text, around);
   const numbers = text.replace(SPACES, " ").match(/\d(?:[\d.,]| (?=\d{3}(?!\d)))*/g) ?? [];
-  if (currencies.length !== 1 || numbers.length !== 1) return null;
+  if (!currency || numbers.length !== 1) return null;
   const minor = minorOf(numbers[0]!.replace(/[.,]$/, ""));
-  return minor === null || minor === 0n ? null : { minor, currency: currencies[0]! };
+  return minor === null || minor === 0n ? null : { minor, currency };
 }
 
 /* The link */
@@ -144,12 +172,12 @@ export function safeLink(link: string): { url: string; site: string } | null {
 
 const MAX_FIELD = 200;
 const MAX_QUOTE = 600;
-const plain = (text: string) => text.replace(SPACES, " ").trim();
-const record = (v: unknown) =>
+export const plain = (text: string) => text.replace(SPACES, " ").trim();
+export const record = (v: unknown) =>
   typeof v === "object" && v !== null ? (v as Record<string, unknown>) : null;
 
 /** The value when it stands in the text as it is, not inside a longer word, number or range. */
-function written(value: unknown, text: string): string | null {
+export function written(value: unknown, text: string): string | null {
   if (typeof value !== "string") return null;
   const wanted = plain(value);
   if (!wanted || wanted.length > MAX_FIELD) return null;
@@ -168,7 +196,7 @@ const SAYS_ORIGINAL = /(?<!\p{L})(?:original|genuine|оригинал)|原装|�
 const SAYS_NOT_ORIGINAL =
   /(?:not|non|isn'?t|nu\s+e(?:ste)?|не)[\s-]*(?:an?\s+)?(?:original|genuine|оригинал)|非原/iu;
 
-function conditionOf(said: unknown, text: string): Condition {
+export function conditionOf(said: unknown, text: string): Condition {
   const condition = CONDITIONS.find((c) => c === said) ?? "unknown";
   if (condition !== "new_original") return condition;
   return SAYS_ORIGINAL.test(text) && !SAYS_NOT_ORIGINAL.test(text) ? condition : "unknown";
@@ -256,7 +284,8 @@ const NAMES_SOMEONE =
 const IDENTIFIER =
   /^(?:(?:\+|00)[0-9 ()./-]{8,}|[012](?:[ .-]?[0-9]){12}|MD[0-9]{2}[ A-Z0-9]{20,})$/i;
 /** A phone after other words, also written the local way: 069 123 456. */
-const PHONE = /\+[0-9][0-9 ()./-]{7,}|(?<![\p{L}0-9])0[267][0-9](?:[ .-]?[0-9]){6}(?![\p{L}0-9])/u;
+export const PHONE =
+  /\+[0-9][0-9 ()./-]{7,}|(?<![\p{L}0-9])0[267][0-9](?:[ .-]?[0-9]){6}(?![\p{L}0-9])/u;
 
 /**
  * Why a search can't be sent. An elevator's code, a contact, an address, a

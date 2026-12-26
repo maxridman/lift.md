@@ -17,6 +17,8 @@ import {
   createSupplierSchema,
   markOrdered,
   markOrderedSchema,
+  readAnswerSchema,
+  readSupplierAnswer,
   receiveLines,
   receiveLinesSchema,
   quoteVersionSchema,
@@ -117,6 +119,14 @@ export async function startPartSearchAction(raw: unknown) {
   return runAction(raw, startPartSearchSchema, (ctx, i) => startPartSearch(getDb(), ctx, i), {
     ...PROCUREMENT,
     name: "procurement.startPartSearch",
+  });
+}
+
+/** Takes a supplier's pasted answer (ADR-109); the worker reads it. */
+export async function readSupplierAnswerAction(raw: unknown) {
+  return runAction(raw, readAnswerSchema, (ctx, i) => readSupplierAnswer(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.readSupplierAnswer",
   });
 }
 

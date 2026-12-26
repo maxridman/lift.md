@@ -300,7 +300,7 @@ describe("QuotesCard", () => {
         <QuotesCard
           requestId={ID}
           today="2026-12-26"
-          items={[{ id: LINE, name: "Door board", quantity: "2.000", unit: "buc" }]}
+          items={[{ id: LINE, name: "Door board", code: null, quantity: "2.000", unit: "buc" }]}
           quotes={[quote()]}
           paidBani={null}
           rates={[]}
@@ -626,7 +626,7 @@ describe("QuotesCard, bought before", () => {
         <QuotesCard
           requestId={ID}
           today="2026-12-26"
-          items={[{ id: LINE, name: "Inverter", quantity: "1", unit: "buc" }]}
+          items={[{ id: LINE, name: "Inverter", code: null, quantity: "1", unit: "buc" }]}
           quotes={[]}
           previous={[previous, { ...previous, requestId: LINE, paidPerUnitBani: 12500n }]}
           paidBani={null}

@@ -26,6 +26,9 @@ const NOT_COVERED = {
   usedCompanyRule: false,
 };
 
+/** A supplier's answer (ADR-109): nothing in it is for the asked items. */
+const READ = { seller: null, items: [], delivery: null, deliveryTime: null, validUntil: null };
+
 /** A part search (ADR-108): the pages "found", then the list made of them. */
 const PART = "https://parts.example.com/board";
 const FOUND = {
@@ -88,6 +91,7 @@ createServer((request, response) => {
     if (request.url?.startsWith("/v1/messages")) {
       if (body.includes("web_search_20250305")) return json(FOUND);
       if (body.includes('"candidates"')) return json(message(OFFERS));
+      if (body.includes("deliveryTime")) return json(message(READ));
       if (!body.includes("usedCompanyRule")) return json(message(PICK));
       return json(message(body.includes(UNKNOWN) ? NOT_COVERED : ANSWER));
     }

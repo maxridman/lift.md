@@ -82,6 +82,15 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Reading a supplier's pasted answer (ADR-109), one model call; retries as for the part search (lease 2 min).
+    name: "procurement.read-answer",
+    retryLimit: 5,
+    retryDelay: 10,
+    retryBackoff: true,
+    expireInSeconds: 110,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // News (ADR-100 part B): a proposal tells the publishers.
     name: "news.notify-publishers",
     retryLimit: 3,

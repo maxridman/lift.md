@@ -34,6 +34,7 @@ import {
   type SearchSource,
 } from "../engine/part-search";
 import { SAFETY_KINDS } from "../engine/safety";
+import { type AnswerDraft, MAX_ANSWER_STORED } from "../engine/supplier-answer";
 
 /**
  * Postgres schema owned by the procurement module (docs/DATABASE.md section
@@ -41,7 +42,8 @@ import { SAFETY_KINDS } from "../engine/safety";
  * Ordering is a status step on the request (no purchase-order table until
  * M8). Cross-schema FKs, grants and guard triggers are in the hand-written
  * part of migration 0034. Nothing here is ever deleted, except what a web
- * search found (`sourcing_candidate`), after 30 days.
+ * search found (`sourcing_candidate`), after 30 days; a
+ * pasted answer's text is erased once read (`answer_reading`).
  */
 export const procurementSchema = pgSchema("procurement");
 
@@ -521,5 +523,56 @@ export const sourcingCandidate = procurementSchema.table(
       sql`length(${t.title}) BETWEEN 1 AND 200 AND length(${t.site}) <= 253 AND length(${t.seller}) <= 200 AND length(${t.country}) <= 200 AND length(${t.priceText}) <= 200 AND length(${t.minQuantity}) <= 200 AND length(${t.quote}) <= 600`,
     ),
     index("sourcing_candidate_created_idx").on(t.createdAt),
+  ],
+);
+
+/**
+ * A supplier's answer a person pasted, read into a draft of a quote (ADR-109).
+ * The text is erased as soon as it is read, the draft after 30 days.
+ */
+export const answerReading = procurementSchema.table(
+  "answer_reading",
+  {
+    id: uuid().primaryKey(),
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => purchaseRequest.id),
+    /** Without contacts and bank details. */
+    answer: text(),
+    status: text({ enum: SEARCH_STATUSES }).notNull().default("waiting"),
+    failure: text({ enum: SEARCH_FAILURES }),
+    attempts: smallint().notNull().default(0),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    draft: jsonb().$type<AnswerDraft>(),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("answer_reading_status_ck", sql.raw(`status IN (${list(SEARCH_STATUSES)})`)),
+    check(
+      "answer_reading_failure_ck",
+      sql.raw(
+        `(status = 'failed') = (failure IS NOT NULL) AND (failure IS NULL OR failure IN (${list(SEARCH_FAILURES)}))`,
+      ),
+    ),
+    check(
+      "answer_reading_finished_ck",
+      sql.raw("(status IN ('done','failed')) = (finished_at IS NOT NULL)"),
+    ),
+    // Waiting or in work it has its text; ended, the text is gone.
+    check(
+      "answer_reading_text_ck",
+      sql.raw(
+        `(status IN ('waiting','working')) = (answer IS NOT NULL) AND (answer IS NULL OR length(answer) BETWEEN 1 AND ${MAX_ANSWER_STORED})`,
+      ),
+    ),
+    check("answer_reading_draft_ck", sql.raw("draft IS NULL OR status = 'done'")),
+    uniqueIndex("answer_reading_open_uq")
+      .on(t.createdBy)
+      .where(sql.raw("status IN ('waiting','working')")),
+    index("answer_reading_author_idx").on(t.createdBy, t.createdAt),
+    index("answer_reading_request_idx").on(t.requestId),
+    index("answer_reading_draft_idx").on(t.finishedAt).where(sql.raw("draft IS NOT NULL")),
   ],
 );

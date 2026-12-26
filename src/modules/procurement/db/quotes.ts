@@ -1,4 +1,18 @@
-import { and, asc, desc, eq, inArray, isNull, isNotNull, lte, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  isNotNull,
+  lt,
+  lte,
+  ne,
+  notExists,
+  sql,
+} from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
@@ -213,4 +227,100 @@ export async function selectPreviousPurchases(
     .where(lte(ranked.place, opts.perCode))
     .orderBy(desc(purchaseRequest.orderedAt), asc(ranked.requestLineId));
   return rows.map((r) => ({ ...r, orderedAt: r.orderedAt! }));
+}
+
+export interface OrderRow {
+  requestId: string;
+  number: string;
+  orderedAt: Date;
+  quote: QuoteRow;
+  supplierName: string | null;
+  paidBani: bigint | null;
+}
+
+const isOrdered = inArray(purchaseRequest.status, ["ordered", "partially_received", "received"]);
+
+/**
+ * Orders placed on a chosen quote, the latest first; cancelled ones left out.
+ * With `codes`, only those that hold one of these part numbers.
+ */
+export async function selectOrders(
+  db: DbExecutor,
+  opts: { from?: Date; before: Date; codes?: readonly string[]; limit: number },
+): Promise<OrderRow[]> {
+  if (opts.codes?.length === 0) return [];
+  const rows = await db
+    .select({
+      requestId: purchaseRequest.id,
+      number: purchaseRequest.number,
+      orderedAt: purchaseRequest.orderedAt,
+      quote,
+      supplierName: supplier.name,
+      paidBani: purchaseCost.paidBani,
+    })
+    .from(purchaseRequest)
+    .innerJoin(quote, and(eq(quote.requestId, purchaseRequest.id), isNotNull(quote.chosenAt)))
+    .leftJoin(supplier, eq(supplier.id, quote.supplierId))
+    .leftJoin(purchaseCost, eq(purchaseCost.requestId, purchaseRequest.id))
+    .where(
+      and(
+        isOrdered,
+        lt(purchaseRequest.orderedAt, opts.before),
+        opts.from ? gte(purchaseRequest.orderedAt, opts.from) : undefined,
+        opts.codes
+          ? inArray(
+              purchaseRequest.id,
+              db
+                .select({ id: purchaseRequestLine.requestId })
+                .from(purchaseRequestLine)
+                .where(inArray(plainCode, [...opts.codes])),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(purchaseRequest.orderedAt), desc(purchaseRequest.id))
+    .limit(opts.limit);
+  return rows.map((r) => ({ ...r, orderedAt: r.orderedAt! }));
+}
+
+/** Orders of a period placed without choosing a quote. */
+export async function countOrdersWithoutQuote(
+  db: DbExecutor,
+  from: Date,
+  before: Date,
+): Promise<number> {
+  return db.$count(
+    purchaseRequest,
+    and(
+      isOrdered,
+      gte(purchaseRequest.orderedAt, from),
+      lt(purchaseRequest.orderedAt, before),
+      notExists(
+        db
+          .select({ id: quote.id })
+          .from(quote)
+          .where(and(eq(quote.requestId, purchaseRequest.id), isNotNull(quote.chosenAt))),
+      ),
+    ),
+  );
+}
+
+/** Quotes of several requests that weren't withdrawn and buy inside Moldova, not chosen. */
+export async function selectLocalQuotes(
+  db: DbExecutor,
+  requestIds: readonly string[],
+): Promise<{ quote: QuoteRow; supplierName: string | null }[]> {
+  if (requestIds.length === 0) return [];
+  return db
+    .select({ quote, supplierName: supplier.name })
+    .from(quote)
+    .leftJoin(supplier, eq(supplier.id, quote.supplierId))
+    .where(
+      and(
+        inArray(quote.requestId, [...requestIds]),
+        eq(quote.supply, "domestic"),
+        isNull(quote.withdrawnAt),
+        isNull(quote.chosenAt),
+      ),
+    );
 }

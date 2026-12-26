@@ -181,7 +181,8 @@ export interface QuoteComparison {
   paidBani: bigint | null;
 }
 
-function viewOf(
+/** One quote with its delivered cost, for this module's own services. */
+export function viewOf(
   { quote, supplierName }: { quote: QuoteRow; supplierName: string | null },
   requestLines: readonly RequestLineRow[],
   quoteLines: readonly QuoteLineRow[],

@@ -3,7 +3,9 @@
 import {
   Banknote,
   Check,
+  ClipboardPaste,
   ListTree,
+  MessageSquareText,
   Pencil,
   Percent,
   Plus,
@@ -37,15 +39,19 @@ import {
 } from "@/ui";
 
 import { setImportRateSchema, setPaidAmountSchema } from "../schemas";
-import type { OfferView, PartSearchView } from "../service/part-search";
+import type { PartSearchView } from "../service/part-search";
 import type { ImportRate, PreviousPrice, QuoteView } from "../service/quotes";
+import type { SupplierAnswerView } from "../service/supplier-answer";
 import {
+  type LiftKind,
   PartSearchForm,
   PartSearchList,
   type PartSearchProps,
   PartSearchResults,
 } from "./part-search";
-import { QuoteForm, type QuoteDraft, type QuoteItem } from "./quote-form";
+import { draftOfAnswer, draftOfOffer, type QuoteDraft, type QuoteItem } from "./quote-draft";
+import { QuoteForm } from "./quote-form";
+import { SupplierAnswerForm, SupplierAnswerReading, SupplierRequest } from "./supplier-messages";
 import { trimZeros } from "./view";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
@@ -65,6 +71,12 @@ export interface QuotesCardProps {
   suppliers: { value: string; label: string }[];
   /** Searching the web for a part, for whoever may (ADR-108). */
   search?: PartSearchProps | null;
+  /** Reading a supplier's pasted answer, for whoever may (ADR-109). */
+  readAnswer?: ((values: unknown) => Promise<ActionResult<SupplierAnswerView>>) | null;
+  /** The elevator the request is for. */
+  lift?: LiftKind;
+  /** The request has a safety part. */
+  safety?: boolean;
   can: { edit: boolean; recordPaid: boolean; settings: boolean };
   actions: {
     create: Action;
@@ -86,7 +98,8 @@ const tableDef = defineTableState({
 
 type Open =
   | null
-  | { kind: "paid" | "rates" }
+  | { kind: "paid" | "rates" | "write" | "paste" }
+  | { kind: "reading"; answer: SupplierAnswerView }
   | { kind: "new"; draft?: QuoteDraft }
   | { kind: "search"; from: PartSearchView | null }
   | { kind: "found"; search: PartSearchView }
@@ -101,12 +114,17 @@ export function QuotesCard(props: QuotesCardProps) {
   const { requestId, today, items, quotes, paidBani, rates, suppliers, can, actions } = props;
   const previous = props.previous ?? [];
   const exchangeRates = props.exchangeRates ?? [];
-  const search = props.search ?? null;
+  const { search = null, readAnswer = null, safety = false } = props;
+  const lift = props.lift ?? { make: null, model: null };
   const t = useTranslations("procurement.quotes");
   const ts = useTranslations("procurement.partSearch");
+  const tw = useTranslations("procurement.supplierRequest");
+  const ta = useTranslations("procurement.supplierAnswer");
   const run = useActionRunner();
   const [state, setState] = useTableUrlState(tableDef);
   const [open, setOpen] = useState<Open>(null);
+  /** Still wanted after its window is closed: the button opens it again. */
+  const [reading, setReading] = useState<SupplierAnswerView | null>(null);
   const [busy, setBusy] = useState(false);
   const close = (o: boolean) => !o && setOpen(null);
 
@@ -123,23 +141,6 @@ export function QuotesCard(props: QuotesCardProps) {
       setBusy(false);
     }
   };
-
-  /** An offer becomes a quote only after a person looked at it and saved it. */
-  const toQuote = (offer: OfferView, lineId: string) =>
-    setOpen({
-      kind: "new",
-      draft: {
-        offer,
-        lineId,
-        note: [
-          ts("quoteNote", { title: offer.title }),
-          offer.priceText ? ts("quotePrice", { price: offer.priceText }) : "",
-          offer.minQuantity ? ts("minimum", { quantity: offer.minQuantity }) : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      },
-    });
 
   const columns: DataTableColumn<QuoteView>[] = [
     {
@@ -289,6 +290,28 @@ export function QuotesCard(props: QuotesCardProps) {
           ) : null}
           {can.edit ? (
             <Button
+              data-guide="quotes.write"
+              variant="secondary"
+              iconLeft={<MessageSquareText />}
+              onClick={() => setOpen({ kind: "write" })}
+            >
+              {tw("title")}
+            </Button>
+          ) : null}
+          {can.edit && readAnswer ? (
+            <Button
+              data-guide="quotes.paste"
+              variant="secondary"
+              iconLeft={<ClipboardPaste />}
+              onClick={() =>
+                setOpen(reading ? { kind: "reading", answer: reading } : { kind: "paste" })
+              }
+            >
+              {ta("title")}
+            </Button>
+          ) : null}
+          {can.edit ? (
+            <Button
               data-guide="quotes.add"
               iconLeft={<Plus />}
               onClick={() => setOpen({ kind: "new" })}
@@ -342,6 +365,7 @@ export function QuotesCard(props: QuotesCardProps) {
           requestId={requestId}
           items={items}
           search={search}
+          lift={lift}
           from={open.from}
           onOpenChange={close}
           onStarted={(s) => setOpen({ kind: "found", search: s })}
@@ -353,9 +377,56 @@ export function QuotesCard(props: QuotesCardProps) {
           started={open.search}
           item={items.find((i) => i.id === open.search.lineId)}
           canAdd={can.edit}
-          onAdd={toQuote}
+          onAdd={(offer, lineId) =>
+            setOpen({
+              kind: "new",
+              draft: draftOfOffer(offer, lineId, {
+                found: ts("quoteNote", { title: offer.title }),
+                price: (price) => ts("quotePrice", { price }),
+                minimum: (quantity) => ts("minimum", { quantity }),
+              }),
+            })
+          }
           onAgain={(s) => setOpen({ kind: "search", from: s })}
           onOpenChange={close}
+        />
+      ) : null}
+      {open?.kind === "write" ? (
+        <SupplierRequest items={items} lift={lift} safety={safety} onOpenChange={close} />
+      ) : null}
+      {open?.kind === "paste" && readAnswer ? (
+        <SupplierAnswerForm
+          requestId={requestId}
+          action={readAnswer}
+          onOpenChange={close}
+          onStarted={(answer) => {
+            setReading(answer);
+            setOpen({ kind: "reading", answer });
+          }}
+        />
+      ) : null}
+      {open?.kind === "reading" ? (
+        <SupplierAnswerReading
+          key={open.answer.id}
+          started={open.answer}
+          onOpenChange={close}
+          onRetry={() => {
+            setReading(null);
+            setOpen({ kind: "paste" });
+          }}
+          onRead={(read) => {
+            setReading(null);
+            setOpen({
+              kind: "new",
+              draft: draftOfAnswer(read, items, {
+                title: ta("note"),
+                minimum: (quantity) => ts("minimum", { quantity }),
+                delivery: (text) => ta("noteDelivery", { text }),
+                days: (text) => ta("noteDays", { text }),
+                valid: (text) => ta("noteValid", { text }),
+              }),
+            });
+          }}
         />
       ) : null}
       {open?.kind === "details" ? (

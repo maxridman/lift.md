@@ -6,8 +6,8 @@ export const purchaseRequests: HelpArticle = {
   section: "projects",
   routes: ["/procurement/requests", "/procurement/requests/[id]"],
   permissions: ["procurement.read"],
-  related: ["projects", "parts", "tasks"],
-  screenshots: ["list", "request", "new", "quotes", "safety", "search"],
+  related: ["savings", "projects", "parts", "tasks"],
+  screenshots: ["list", "request", "new", "quotes", "safety", "search", "write", "answer"],
   guides: [
     {
       id: "new-purchase-request",
@@ -77,6 +77,30 @@ export const purchaseRequests: HelpArticle = {
         { textStep: 2, page: "/procurement/requests/[id]", target: "part-search.results" },
       ],
     },
+    {
+      id: "write-request",
+      howTo: 6,
+      permissions: ["procurement.manage", "procurement.quote.read"],
+      steps: [
+        { textStep: 0, page: "/procurement/requests", target: "requests.tab.new" },
+        { textStep: 0, page: "/procurement/requests", target: "table.procurement-requests-new" },
+        { textStep: 0, page: "/procurement/requests/[id]", target: "quotes.write" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "supplier-request.language" },
+        { textStep: 2, page: "/procurement/requests/[id]", target: "supplier-request.copy" },
+      ],
+    },
+    {
+      id: "paste-answer",
+      howTo: 7,
+      permissions: ["procurement.manage", "procurement.quote.read", "procurement.sourcing.use"],
+      steps: [
+        { textStep: 0, page: "/procurement/requests", target: "requests.tab.new" },
+        { textStep: 0, page: "/procurement/requests", target: "table.procurement-requests-new" },
+        { textStep: 0, page: "/procurement/requests/[id]", target: "quotes.paste" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "supplier-answer.answer" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "supplier-answer.submit" },
+      ],
+    },
   ],
   text: {
     ru: {
@@ -88,6 +112,8 @@ export const purchaseRequests: HelpArticle = {
         "Карточка «Предложения и Цены»: цена с доставкой в леях, что ещё неизвестно и какое предложение выбрано.",
         "Карточка «Детали Безопасности»: чем является каждая деталь и есть ли декларация.",
         "Найденное в интернете: точный номер отдельно от замен, цена и ссылка на страницу.",
+        "Окно «Написать Запрос»: язык, готовый текст для поставщика и кнопка «Скопировать Текст».",
+        "Окно «Вставить Ответ»: сюда вставляют ответ поставщика.",
       ],
       purpose:
         "Здесь собираются все материалы и запчасти, которые нужно купить: для этапов проектов, для обслуживания лифтов и для офиса. Снабжение отмечает заказ у поставщика и приём товара, а тот, кто запросил, видит, когда товар пришёл.",
@@ -98,7 +124,7 @@ export const purchaseRequests: HelpArticle = {
         "Автор может сам отменить свою заявку, пока она «Новая».",
         "«Предложения и Цены» видят Закупки, Бухгалтерия, Руководство и администраторы. Добавляют и выбирают предложения Закупки и администраторы. «Ставки Импорта» меняют Бухгалтерия и администраторы.",
         "Декларации на детали безопасности открывают все, кто видит заявку. Добавляют и убирают их Закупки и администраторы.",
-        "«Найти Цены» пока есть только у Главного Администратора; право можно дать роли в «Роли».",
+        "«Найти Цены» и «Вставить Ответ» пока есть только у Главного Администратора; право можно дать роли в «Роли». «Написать Запрос» есть у всех, кто добавляет предложения.",
       ],
       screen: [
         {
@@ -140,6 +166,14 @@ export const purchaseRequests: HelpArticle = {
         {
           label: "Найдено В Интернете",
           text: "Открывается кнопкой «Найти Цены» или «Открыть» у прошлого поиска. Предложения разделены на «Точный Номер», «Совместимая Или Копия» и «Не Уверены»: цена, как она написана на странице, минимальный заказ, продавец и ссылка. Хранится 30 дней.",
+        },
+        {
+          label: "Написать Запрос",
+          text: "Готовое письмо поставщику на английском, китайском или русском: детали с номерами и количеством, вопросы о цене, минимальном заказе, доставке и сроке, а для детали безопасности и о декларации. CRM его не отправляет.",
+        },
+        {
+          label: "Вставить Ответ",
+          text: "Ответ поставщика на любом языке превращается в черновик предложения. Телефоны, email и банковские реквизиты из текста убираются.",
         },
       ],
       howTo: [
@@ -199,6 +233,25 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "CRM ничего не заказывает и не пишет продавцам. Наружу уходят только поля этой формы, поэтому не пишите в них клиентов и адреса. На человека не больше 20 поисков в день; тот же номер в течение 7 дней показывает прошлый результат, «Искать Заново» ищет ещё раз.",
         },
+        {
+          title: "Как написать запрос поставщику",
+          steps: [
+            "Откройте новую заявку и в карточке «Предложения и Цены» нажмите «Написать Запрос».",
+            "Выберите язык, прочитайте текст и поправьте, что нужно.",
+            "Нажмите «Скопировать Текст» и отправьте его поставщикам: на Alibaba, в WhatsApp, WeChat или по email.",
+          ],
+          note: "Названия деталей остаются как в заявке, поэтому для поставщика из Китая впишите рядом английское название. Проверьте, что в тексте нет клиентов и адресов.",
+        },
+        {
+          title: "Как перенести ответ поставщика в сравнение",
+          steps: [
+            "В той же заявке в карточке «Предложения и Цены» нажмите «Вставить Ответ».",
+            "Вставьте ответ одного поставщика целиком и нажмите «Прочитать».",
+            "Через несколько секунд откроется новое предложение. Сверьте каждую цифру с ответом: его слова записаны в «Примечание».",
+            "Допишите страну, код товара и расходы, которых нет в ответе, и сохраните.",
+          ],
+          note: "Поле, которое в ответе неясно, остаётся пустым. Реквизиты для оплаты CRM не берёт: сверяйте их с поставщиком по телефону. На человека не больше 40 ответов в день, расход идёт в лимит поиска цен.",
+        },
       ],
       statuses: [
         { label: "Новая", text: "Заявка отправлена, у поставщика ещё не заказана." },
@@ -239,6 +292,8 @@ export const purchaseRequests: HelpArticle = {
         "Cardul „Oferte și Prețuri”: costul cu livrare în lei, ce încă nu se știe și care ofertă e aleasă.",
         "Cardul „Piese De Siguranță”: ce este fiecare piesă și dacă are declarație.",
         "Găsit pe internet: codul exact separat de înlocuitori, prețul și linkul paginii.",
+        "Fereastra „Scrie O Cerere”: limba, textul gata pentru furnizor și butonul „Copiază Textul”.",
+        "Fereastra „Lipește Un Răspuns”: aici se lipește răspunsul furnizorului.",
       ],
       purpose:
         "Aici se adună toate materialele și piesele de cumpărat: pentru etapele proiectelor, pentru deservirea ascensoarelor și pentru oficiu. Aprovizionarea marchează comanda la furnizor și recepția bunurilor, iar cel care a cerut vede când au sosit.",
@@ -249,7 +304,7 @@ export const purchaseRequests: HelpArticle = {
         "Autorul își poate anula singur cererea cât timp e „Nouă”.",
         "„Oferte și Prețuri” văd Achizițiile, Contabilitatea, Conducerea și administratorii. Adaugă și aleg oferte Achizițiile și administratorii. „Taxe De Import” le schimbă Contabilitatea și administratorii.",
         "Declarațiile pieselor de siguranță le deschid toți cei care văd cererea. Le adaugă și le elimină Achizițiile și administratorii.",
-        "„Caută Prețuri” îl are deocamdată doar Administratorul Global; dreptul se poate da unui rol în „Roluri”.",
+        "„Caută Prețuri” și „Lipește Un Răspuns” le are deocamdată doar Administratorul Global; dreptul se poate da unui rol în „Roluri”. „Scrie O Cerere” o au toți cei care adaugă oferte.",
       ],
       screen: [
         {
@@ -291,6 +346,14 @@ export const purchaseRequests: HelpArticle = {
         {
           label: "Găsit Pe Internet",
           text: "Se deschide cu „Caută Prețuri” sau cu „Deschide” la o căutare anterioară. Ofertele sunt împărțite în „Cod Exact”, „Compatibilă Sau Copie” și „Nesigur”: prețul așa cum e scris pe pagină, comanda minimă, vânzătorul și linkul. Se păstrează 30 de zile.",
+        },
+        {
+          label: "Scrie O Cerere",
+          text: "Un mesaj gata pentru furnizor în engleză, chineză sau rusă: piesele cu coduri și cantități, întrebări despre preț, comanda minimă, livrare și termen, iar la o piesă de siguranță și despre declarație. CRM nu îl trimite.",
+        },
+        {
+          label: "Lipește Un Răspuns",
+          text: "Răspunsul furnizorului, în orice limbă, devine ciorna unei oferte. Telefoanele, emailurile și datele bancare se scot din text.",
         },
       ],
       howTo: [
@@ -350,6 +413,25 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "CRM nu comandă nimic și nu scrie vânzătorilor. În afară pleacă doar câmpurile acestui formular, deci nu scrieți în ele clienți sau adrese. O persoană poate face cel mult 20 de căutări pe zi; același cod arată timp de 7 zile rezultatul anterior, iar „Caută Din Nou” caută încă o dată.",
         },
+        {
+          title: "Cum scrieți o cerere furnizorului",
+          steps: [
+            "Deschideți o cerere nouă și în cardul „Oferte și Prețuri” apăsați „Scrie O Cerere”.",
+            "Alegeți limba, citiți textul și corectați ce trebuie.",
+            "Apăsați „Copiază Textul” și trimiteți-l furnizorilor: pe Alibaba, în WhatsApp, WeChat sau prin email.",
+          ],
+          note: "Denumirile pieselor rămân ca în cerere, deci pentru un furnizor din China scrieți alături denumirea în engleză. Verificați să nu conțină clienți sau adrese.",
+        },
+        {
+          title: "Cum treceți răspunsul furnizorului în comparație",
+          steps: [
+            "În aceeași cerere, în cardul „Oferte și Prețuri”, apăsați „Lipește Un Răspuns”.",
+            "Lipiți întreg răspunsul unui singur furnizor și apăsați „Citește”.",
+            "În câteva secunde se deschide o ofertă nouă. Comparați fiecare cifră cu răspunsul: cuvintele lui sunt în „Notă”.",
+            "Completați țara, codul tarifar și costurile care lipsesc din răspuns, apoi salvați.",
+          ],
+          note: "Un câmp neclar în răspuns rămâne gol. Datele de plată CRM nu le preia: verificați-le cu furnizorul la telefon. O persoană poate lipi cel mult 40 de răspunsuri pe zi, iar costul intră în bugetul căutării de prețuri.",
+        },
       ],
       statuses: [
         { label: "Nouă", text: "Cererea e trimisă, dar încă nu e comandată la furnizor." },
@@ -390,6 +472,8 @@ export const purchaseRequests: HelpArticle = {
         "The Quotes and Prices card: the delivered cost in lei, what isn't known yet and which quote is chosen.",
         "The Safety Parts card: what each part is and whether it has a declaration.",
         "Found on the web: the exact number apart from replacements, the price and the page's link.",
+        "The Write a Request window: the language, the text for the supplier and the Copy Text button.",
+        "The Paste an Answer window: the supplier's answer goes here.",
       ],
       purpose:
         "Here are all the materials and spare parts to buy: for project stages, for elevator servicing and for the office. Procurement records the order with the supplier and the goods received, and whoever asked sees when the goods arrived.",
@@ -400,7 +484,7 @@ export const purchaseRequests: HelpArticle = {
         "The person who asked may cancel their own request while it is New.",
         "Quotes and Prices is seen by Procurement, Accounting, Management and administrators. Procurement and administrators add and choose quotes. Accounting and administrators change Import Rates.",
         "Everyone who sees the request can open the declarations of its safety parts. Procurement and administrators add and remove them.",
-        "Find Prices is for now only for the Global Admin; the right can be given to a role in Roles.",
+        "Find Prices and Paste an Answer are for now only for the Global Admin; the right can be given to a role in Roles. Everyone who adds quotes has Write a Request.",
       ],
       screen: [
         {
@@ -442,6 +526,14 @@ export const purchaseRequests: HelpArticle = {
         {
           label: "Found on the Web",
           text: "Opens with Find Prices, or with Open on an earlier search. Offers are split into Exact Number, Compatible or Copy and Not Sure: the price as the page writes it, the minimum order, the seller and the link. Kept for 30 days.",
+        },
+        {
+          label: "Write a Request",
+          text: "A ready message to a supplier in English, Chinese or Russian: the parts with their numbers and quantities, questions about the price, minimum order, delivery and time, and for a safety part the declaration too. The CRM doesn't send it.",
+        },
+        {
+          label: "Paste an Answer",
+          text: "A supplier's answer in any language becomes the draft of a quote. Phones, emails and bank details are taken out of the text.",
         },
       ],
       howTo: [
@@ -500,6 +592,25 @@ export const purchaseRequests: HelpArticle = {
             "On the right one click “Add to Comparison”, type the price and delivery the seller confirmed, and save.",
           ],
           note: "The CRM orders nothing and writes to no seller. Only the fields of this form are sent out, so don't type clients or addresses there. A person can make up to 20 searches a day; the same number shows the earlier result for 7 days, and “Search Again” looks once more.",
+        },
+        {
+          title: "How to write a request to a supplier",
+          steps: [
+            "Open a new request and click “Write a Request” in the Quotes and Prices card.",
+            "Choose the language, read the text and correct what you need.",
+            "Click “Copy Text” and send it to suppliers: on Alibaba, in WhatsApp, WeChat or by email.",
+          ],
+          note: "Part names stay as they are in the request, so for a supplier in China write the English name next to them. Check that it names no client and no address.",
+        },
+        {
+          title: "How to bring a supplier's answer into the comparison",
+          steps: [
+            "In the same request, click “Paste an Answer” in the Quotes and Prices card.",
+            "Paste the whole answer of one supplier and click “Read”.",
+            "A new quote opens in a few seconds. Compare every figure with the answer: its words are in the Note.",
+            "Add the country, the tariff code and the costs the answer doesn't give, then save.",
+          ],
+          note: "A field that isn't clear in the answer stays empty. The CRM takes over no payment details: confirm them with the supplier by phone. A person can paste up to 40 answers a day, and the cost counts towards the price search budget.",
         },
       ],
       statuses: [

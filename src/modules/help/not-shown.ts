@@ -38,6 +38,7 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   "notifications.2": SHOWN_THERE,
   "profile.2": ELSEWHERE,
   "purchase-requests.4": LATER,
+  "savings.0": READING,
   "files.2": SMALL_CONTROL,
   "mail.1": LATER,
   "mail.2": LATER,

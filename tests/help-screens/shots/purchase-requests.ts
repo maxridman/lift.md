@@ -124,4 +124,27 @@ export const purchaseRequestsShots: readonly ShotDefinition[] = [
     },
     markers: [{ n: 10, find: ({ page }) => page.getByRole("dialog") }],
   },
+  ...(
+    [
+      ["write", "supplierRequest", 11],
+      ["answer", "supplierAnswer", 12],
+    ] as const
+  ).map(([id, texts, n]): ShotDefinition => ({
+    article: "purchase-requests",
+    id,
+    path: () => "/procurement/requests?tab=new",
+    // The demo's request for doors: its card has the buttons.
+    prepare: async (c) => {
+      await c.page
+        .locator("tr:visible, li:visible", { hasText: "Landing door 800" })
+        .locator("a[data-row-link]:visible")
+        .first()
+        .click();
+      await card(c, c.label("procurement.quotes.title"))
+        .getByRole("button", { name: c.label(`procurement.${texts}.title`), exact: true })
+        .click();
+      await c.page.getByRole("dialog").getByRole("textbox").waitFor();
+    },
+    markers: [{ n, find: ({ page }) => page.getByRole("dialog") }],
+  })),
 ];

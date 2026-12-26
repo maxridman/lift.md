@@ -52,6 +52,7 @@ import salesContractsScreens from "./sales-contracts.json" with { type: "json" }
 import opportunityScreens from "./opportunity.json" with { type: "json" };
 import currencyScreens from "./currency.json" with { type: "json" };
 import suppliersScreens from "./suppliers.json" with { type: "json" };
+import savingsScreens from "./savings.json" with { type: "json" };
 import tendersScreens from "./tenders.json" with { type: "json" };
 import tenderSettingsScreens from "./tender-settings.json" with { type: "json" };
 import phoneScanScreens from "./phone-scan.json" with { type: "json" };
@@ -115,6 +116,7 @@ export const HELP_SCREENS: Readonly<Record<string, HelpScreenFile>> = {
   opportunity: opportunityScreens as HelpScreenFile,
   currency: currencyScreens as HelpScreenFile,
   suppliers: suppliersScreens as HelpScreenFile,
+  savings: savingsScreens as HelpScreenFile,
   tenders: tendersScreens as HelpScreenFile,
   "tender-settings": tenderSettingsScreens as HelpScreenFile,
   "phone-scan": phoneScanScreens as HelpScreenFile,
