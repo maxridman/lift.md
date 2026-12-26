@@ -1000,6 +1000,22 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Everything merges at once** (Max 2026-12-25): steps 1 to 5 are one pull request, #188.
 - **Rejected:** a model that reads the screen and clicks by itself (slow, costly, can press the wrong button, sends client data out); a live voice agent (several times the price, browser talks to the provider past our limits); Shepherd.js and Intro.js (AGPL); streaming from a request handler (would need an exception to ADR-008; revisit if the pilot feels slow).
 
+### ADR-106
+
+**Compare parts by what they cost in the warehouse; search the web on demand, never scrape.** Accepted (Max confirmed on 2026-12-26 with the card option "The whole plan, step by step"; plan [parts-price-assistant.plan.md](../.claude/plans/parts-price-assistant.plan.md)).
+
+- **Context.** Max wants a helper that compares part prices on marketplaces, mostly Chinese, to spend less. The CRM stored no purchase price at all, so nobody could say whether a part was bought cheaply, and a low price on a page hides delivery, duty and VAT.
+- **Quotes belong to a purchase request** (module `procurement`, no new module). A quote is an import or a purchase inside Moldova and holds a price per item, or "not offered".
+- **Delivered cost** is a pure function, `procurement/engine/landed-cost.ts`, in integer minor units: goods, delivery to the border and insurance make the customs value; then duty by tariff code, the customs procedure fee and VAT; then delivery inside Moldova, broker and bank. VAT is also shown apart, because whether it is recovered depends on what the part is for. Quotes rank by the total with VAT until the accountant says otherwise.
+- **Unknown is never zero.** A quote with an unknown cost shows "from" and which cost is missing, and can't be the cheapest; neither can one that doesn't cover every item.
+- **Rates** for duty, procedure fee and VAT are dated settings. Only VAT (20 %) is seeded; the duty for lift parts and the fee are not confirmed and stay "not set" until accounting enters them. A quote follows today's rates while the request is new; ordering freezes the rates on every quote of the request.
+- **Prices have their own permission**, `procurement.quote.read`, because `procurement.read` is also held by people who should not see them. It also guards the audit history of quotes and paid amounts.
+- **Choosing** one quote changes the request's version, so nobody orders on a choice they haven't seen. Ordering takes the supplier from the chosen quote; goods are received against the ordered quantity, which can be more than was asked for (a minimum order).
+- **Search (step 2)** will use Claude's web search on a person's click, for one part at a time. What leaves the CRM is the part's name, number, make and model, never a client, an address or a lift; at most $30 a month (approved by Max 2026-12-26).
+- **Safety parts (step 1b)** can't be ordered without a CE declaration of conformity (approved by Max 2026-12-26).
+- **It never buys, pays or writes to a supplier by itself.**
+- **Rejected:** scraping Alibaba, 1688 or Made-in-China, by ourselves or through a paid service (their terms forbid it, and Max's own account could be blocked); a marketplace login stored in the CRM; a price without delivery and duty as the ranking; treating an unknown duty as zero.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

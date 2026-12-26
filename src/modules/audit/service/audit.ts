@@ -99,6 +99,8 @@ const historyQuery = z.object({
 });
 
 const isPayroll = (entityType: string) => /^payroll(_|$)/.test(entityType);
+/** Entries that hold purchase prices (ADR-106). */
+const PRICE_ENTITIES: ReadonlySet<string> = new Set(["purchase_quote", "purchase_cost"]);
 
 export async function history(
   ctx: ActorContext,
@@ -108,9 +110,9 @@ export async function history(
   authorize(ctx, "audit.read");
   const query = historyQuery.parse(input);
   // Payroll history is for payroll readers only (ADR-061), audit.read or not.
-  if ([query.entityType, ...(query.also ?? []).map((g) => g.entityType)].some(isPayroll)) {
-    authorize(ctx, "payroll.read");
-  }
+  const types = [query.entityType, ...(query.also ?? []).map((g) => g.entityType)];
+  if (types.some(isPayroll)) authorize(ctx, "payroll.read");
+  if (types.some((t) => PRICE_ENTITIES.has(t))) authorize(ctx, "procurement.quote.read");
   const cursor = decodeCursor(query.cursor);
   const beforeId = cursor ? Number(cursor.id) : undefined;
   const rows = await selectEntityHistory(db, {

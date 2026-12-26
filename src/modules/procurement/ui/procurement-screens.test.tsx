@@ -6,6 +6,7 @@ import { ToastProvider } from "@/ui";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
 import { RequestScreen, type RequestDetailView } from "./request-screen";
+import { QuotesCard, type QuotesCardProps } from "./quotes-card";
 import { RequestsCard } from "./requests-card";
 import { RequestsScreen, type RequestRowView } from "./requests-screen";
 import { itemsSummary } from "./view";
@@ -209,6 +210,238 @@ describe("RequestScreen", () => {
       id: ID,
       version: 3,
       lines: [{ lineId: LINE, quantity: "1.5" }],
+    });
+  });
+});
+
+describe("QuotesCard", () => {
+  beforeEach(cleanup);
+
+  type Quote = QuotesCardProps["quotes"][number];
+  const quote = (over: Partial<Quote> = {}): Quote => ({
+    id: ID,
+    version: 2,
+    supplierId: null,
+    sellerName: "Ningbo Lift Parts",
+    seller: "Ningbo Lift Parts",
+    supply: "import",
+    vatMode: "added",
+    currency: "USD",
+    fxRate: "17.000000",
+    fxDate: "2026-12-26",
+    link: "https://shop.example/board",
+    toBorderMinor: 6000n,
+    insuranceMinor: 0n,
+    inlandBani: 0n,
+    brokerBani: null,
+    bankBani: 0n,
+    deliveryDays: 12,
+    validUntil: null,
+    note: null,
+    chosen: false,
+    coversAll: true,
+    cheapest: false,
+    cost: {
+      goodsBani: 170000n,
+      customsBani: 272000n,
+      dutyBani: 13600n,
+      feeBani: 1088n,
+      vatBani: 57338n,
+      netBani: 286688n,
+      totalBani: 344026n,
+      missing: [],
+      lines: [{ id: LINE, totalBani: 344026n, perUnitBani: 344026n }],
+    },
+    lines: [
+      {
+        requestLineId: LINE,
+        unitPriceMinor: 10000n,
+        quantity: "2.000",
+        condition: "new_original",
+        tariffCode: "84313100",
+        origin: "china",
+        dutyBp: 500,
+        dutyTyped: true,
+      },
+    ],
+    ...over,
+  });
+  const show = (over: Partial<QuotesCardProps> = {}) => {
+    const actions = {
+      create: ok(),
+      update: ok(),
+      withdraw: ok(),
+      choose: ok(),
+      paid: ok(),
+      rate: ok(),
+    };
+    renderWithIntl(
+      <ToastProvider>
+        <QuotesCard
+          requestId={ID}
+          today="2026-12-26"
+          items={[{ id: LINE, name: "Door board", quantity: "2.000", unit: "buc" }]}
+          quotes={[quote()]}
+          paidBani={null}
+          rates={[]}
+          suppliers={[]}
+          can={{ edit: true, recordPaid: false, settings: false }}
+          actions={actions}
+          {...over}
+        />
+      </ToastProvider>,
+    );
+    return { actions, user: userEvent.setup() };
+  };
+
+  it("shows an incomplete cost as a minimum and names what isn't known", () => {
+    show({
+      quotes: [quote({ cost: { ...quote().cost, missing: ["duty", "broker"] } })],
+    });
+    expect(screen.getAllByText("from").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Customs Duty, Customs Broker").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Cheapest")).toBeNull();
+  });
+
+  it("leaves unknown costs out of the breakdown instead of showing 0,00", async () => {
+    const { user } = show({
+      quotes: [
+        quote({
+          toBorderMinor: null,
+          insuranceMinor: null,
+          cost: {
+            ...quote().cost,
+            customsBani: 170000n,
+            dutyBani: 0n,
+            feeBani: 0n,
+            missing: ["toBorder", "insurance", "duty", "procedureFee"],
+          },
+        }),
+      ],
+    });
+    await user.click(screen.getAllByRole("button", { name: /^Breakdown/ })[0]!);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delivered Cost, At Least")).toBeTruthy();
+    const terms = within(dialog)
+      .getAllByRole("term")
+      .map((e) => e.textContent);
+    expect(terms).toContain("Goods");
+    expect(terms).not.toContain("Customs Duty");
+    expect(terms).not.toContain("Delivery To The Border and Insurance");
+  });
+
+  it("offers a reader no changes", () => {
+    show({ can: { edit: false, recordPaid: false, settings: false } });
+    for (const name of [/^Add Quote/, /^Edit/, /^Remove/, /^Choose/, /^Import Rates/, /^Amount/]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.getAllByRole("button", { name: /^Breakdown/ }).length).toBeGreaterThan(0);
+  });
+
+  it("chooses a quote; a chosen one can only be released, a partial one not chosen", async () => {
+    const { actions, user } = show();
+    await user.click(screen.getAllByRole("button", { name: "Choose: Ningbo Lift Parts" })[0]!);
+    await vi.waitFor(() =>
+      expect(actions.choose).toHaveBeenCalledWith({ id: ID, version: 2, chosen: true }),
+    );
+    cleanup();
+    show({ quotes: [quote({ chosen: true })] });
+    expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Undo Choice" }).length).toBeGreaterThan(0);
+    cleanup();
+    show({ quotes: [quote({ coversAll: false })] });
+    expect(screen.queryByRole("button", { name: /^Choose/ })).toBeNull();
+  });
+
+  it("shows how the delivered cost is made up", async () => {
+    const { user } = show();
+    await user.click(screen.getAllByRole("button", { name: /^Breakdown/ })[0]!);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Customs Procedure Fee")).toBeTruthy();
+    expect(within(dialog).queryByText("Customs Broker")).toBeNull(); // not known, so not 0,00
+    expect(within(dialog).getByText("100,00 USD")).toBeTruthy();
+    const link = within(dialog).getByRole("link", { name: "https://shop.example/board" });
+    expect(link.getAttribute("rel")).toContain("noopener");
+  });
+
+  it("sends an edited quote as it was, amounts exact and unknown costs still unknown", async () => {
+    const { actions, user } = show();
+    await user.click(screen.getAllByRole("button", { name: /^Edit/ })[0]!);
+    const dialog = await screen.findByRole("dialog");
+    const price = within(dialog).getByRole("textbox", { name: /^Price Per Unit/ });
+    await user.clear(price);
+    await user.type(price, "99,50");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(actions.update).toHaveBeenCalled());
+    expect(actions.update.mock.calls[0]![0]).toMatchObject({
+      id: ID,
+      version: 2,
+      sellerName: "Ningbo Lift Parts",
+      fxRate: "17",
+      toBorder: 6000n,
+      brokerBani: null,
+      lines: [{ requestLineId: LINE, unitPrice: 9950n, quantity: "2", duty: 500 }],
+    });
+  });
+
+  it("asks for a seller and a rate before sending a new quote", async () => {
+    const { actions, user } = show({ quotes: [] });
+    await user.click(screen.getByRole("button", { name: "Add Quote" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox", { name: /^Price Per Unit/ }), "100");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(
+      await within(dialog).findByText("Pick a supplier or type a seller, not both"),
+    ).toBeTruthy();
+    expect(actions.create).not.toHaveBeenCalled();
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /^Seller Not In Suppliers/ }),
+      "Shop",
+    );
+    await user.type(within(dialog).getByRole("textbox", { name: /^Exchange Rate/ }), "17,5");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(actions.create).toHaveBeenCalled());
+    expect(actions.create.mock.calls[0]![0]).toMatchObject({
+      requestId: ID,
+      sellerName: "Shop",
+      currency: "USD",
+      fxRate: "17.5",
+      toBorder: null,
+    });
+  });
+
+  it("saves after switching to Moldova, whatever was typed in the fields now hidden", async () => {
+    const { actions, user } = show();
+    await user.click(screen.getAllByRole("button", { name: /^Edit/ })[0]!);
+    const dialog = await screen.findByRole("dialog");
+    const code = within(dialog).getByRole("textbox", { name: /^Tariff Code/ });
+    await user.clear(code);
+    await user.type(code, "84");
+    await user.click(within(dialog).getByRole("combobox", { name: /^Where From/ }));
+    await user.click(await screen.findByRole("option", { name: "Moldova" }));
+    expect(within(dialog).queryByRole("textbox", { name: /^Tariff Code/ })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(actions.update).toHaveBeenCalled());
+    expect(actions.update.mock.calls[0]![0]).toMatchObject({
+      supply: "domestic",
+      toBorder: null,
+      lines: [{ tariffCode: null, origin: null, duty: null, unitPrice: 10000n }],
+    });
+  });
+
+  it("adds an import rate as a percentage", async () => {
+    const { actions, user } = show({ can: { edit: false, recordPaid: false, settings: true } });
+    await user.click(screen.getByRole("button", { name: "Import Rates" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox", { name: /^Tariff Code/ }), "8431 31");
+    await user.type(within(dialog).getByRole("textbox", { name: /^Rate, %/ }), "0,4");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(actions.rate).toHaveBeenCalled());
+    expect(actions.rate.mock.calls[0]![0]).toMatchObject({
+      kind: "duty",
+      tariffCode: "843131",
+      rate: 40,
+      effectiveFrom: "2026-12-26",
     });
   });
 });

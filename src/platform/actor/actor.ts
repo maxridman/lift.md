@@ -91,6 +91,9 @@ export const PERMISSION_CODES = [
   "procurement.read",
   "procurement.request.create",
   "procurement.manage",
+  // Purchase prices and import rates (ADR-106).
+  "procurement.quote.read",
+  "procurement.sourcing.settings",
   "sales.read",
   "sales.write",
   "sales.offer.approve",

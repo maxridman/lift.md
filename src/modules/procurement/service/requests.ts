@@ -43,6 +43,7 @@ import {
   requestIdSchema,
   setRequestBuyerSchema,
 } from "../schemas";
+import { settleQuotes } from "./quotes";
 
 /**
  * Purchase requests (M4 phase 5, ADR-058): what someone needs bought, by
@@ -268,9 +269,17 @@ export async function markOrdered(
     const row = await lockRequest(tx, data.id);
     assertVersion(row, data.version);
     if (row.status !== "new") throw new Conflict("request_not_new");
-    if (data.supplierId) {
+    const { quoteId, supplierId } = await settleQuotes(
+      tx,
+      ctx,
+      row.id,
+      data.supplierId ?? null,
+      by,
+      at,
+    );
+    if (supplierId) {
       // Held until commit, so the supplier can't be archived under the order.
-      const s = await selectSupplier(tx, data.supplierId, { lock: "share" });
+      const s = await selectSupplier(tx, supplierId, { lock: "share" });
       if (!s) throw new Conflict("unknown_supplier", [{ path: "supplierId", code: "unknown" }]);
       if (s.archivedAt) {
         throw new Conflict("supplier_archived", [
@@ -280,7 +289,7 @@ export async function markOrdered(
     }
     const set = {
       status: "ordered" as const,
-      supplierId: data.supplierId ?? null,
+      supplierId,
       orderReference: data.orderReference,
       expectedOn: data.expectedOn ?? null,
       orderedBy: by,
@@ -297,6 +306,7 @@ export async function markOrdered(
         supplierId: set.supplierId,
         orderReference: set.orderReference,
         expectedOn: set.expectedOn,
+        quoteId,
       },
     });
   });
@@ -318,7 +328,11 @@ export async function receiveLines(
     const lines = await selectLines(tx, row.id);
     const result = receive(
       row.status as RequestStatus,
-      lines.map((l) => ({ id: l.id, quantity: l.quantity, received: l.quantityReceived })),
+      lines.map((l) => ({
+        id: l.id,
+        quantity: l.quantityOrdered ?? l.quantity,
+        received: l.quantityReceived,
+      })),
       data.lines,
     );
     if (!result.ok) {

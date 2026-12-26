@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
+  boolean,
   check,
   date,
   index,
@@ -15,6 +17,14 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import {
+  CONDITIONS,
+  CURRENCIES,
+  ORIGINS,
+  RATE_KINDS,
+  SUPPLY_TYPES,
+  VAT_MODES,
+} from "../engine/landed-cost";
 import { ORIGIN_TYPES, REQUEST_STATUSES } from "../engine/receipt";
 
 /**
@@ -165,6 +175,8 @@ export const purchaseRequestLine = procurementSchema.table(
     quantityReceived: numeric("quantity_received", { precision: 12, scale: 3 })
       .notNull()
       .default("0"),
+    /** How much was ordered, when a chosen quote sells more than was asked (ADR-106); null = `quantity`. */
+    quantityOrdered: numeric("quantity_ordered", { precision: 12, scale: 3 }),
   },
   (t) => [
     unique("purchase_request_line_position_uq").on(t.requestId, t.position),
@@ -175,7 +187,11 @@ export const purchaseRequestLine = procurementSchema.table(
     check("purchase_request_line_quantity_ck", sql`${t.quantity} > 0`),
     check(
       "purchase_request_line_received_ck",
-      sql`${t.quantityReceived} >= 0 AND ${t.quantityReceived} <= ${t.quantity}`,
+      sql`${t.quantityReceived} >= 0 AND ${t.quantityReceived} <= coalesce(${t.quantityOrdered}, ${t.quantity})`,
+    ),
+    check(
+      "purchase_request_line_ordered_ck",
+      sql`${t.quantityOrdered} IS NULL OR ${t.quantityOrdered} >= ${t.quantity}`,
     ),
   ],
 );
@@ -198,4 +214,170 @@ export const purchaseRequestFile = procurementSchema.table(
     primaryKey({ columns: [t.requestId, t.fileId] }),
     uniqueIndex("purchase_request_file_file_idx").on(t.fileId),
   ],
+);
+
+/* Quotes and purchase prices (ADR-106). Guard triggers and user FKs: migration 0113. */
+
+/**
+ * A supplier's offer for a purchase request. Prices need
+ * `procurement.quote.read`, so nothing here is returned with the request
+ * itself. A cost that isn't known stays null: it is never taken as zero.
+ */
+export const quote = procurementSchema.table(
+  "quote",
+  {
+    id: uuid().primaryKey(),
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => purchaseRequest.id),
+    supplierId: uuid("supplier_id").references(() => supplier.id),
+    /** A seller who isn't in Suppliers (a shop on a marketplace). */
+    sellerName: text("seller_name"),
+    supply: text().notNull(),
+    vatMode: text("vat_mode").notNull(),
+    currency: text().notNull(),
+    /** Lei for one unit of the currency on `fxDate`. */
+    fxRate: numeric("fx_rate", { precision: 14, scale: 6 }).notNull(),
+    fxDate: date("fx_date", { mode: "string" }).notNull(),
+    link: text(),
+    /** In hundredths of the quote's currency. */
+    toBorderMinor: bigint("to_border_minor", { mode: "bigint" }),
+    insuranceMinor: bigint("insurance_minor", { mode: "bigint" }),
+    inlandBani: bigint("inland_bani", { mode: "bigint" }),
+    brokerBani: bigint("broker_bani", { mode: "bigint" }),
+    bankBani: bigint("bank_bani", { mode: "bigint" }),
+    deliveryDays: integer("delivery_days"),
+    validUntil: date("valid_until", { mode: "string" }),
+    note: text(),
+    /** The rates used, written when the request is ordered; before that they follow the settings. */
+    vatBp: integer("vat_bp"),
+    procedureFeeBp: integer("procedure_fee_bp"),
+    frozenAt: timestamp("frozen_at", { withTimezone: true }),
+    chosenAt: timestamp("chosen_at", { withTimezone: true }),
+    chosenBy: uuid("chosen_by"),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    version: integer().notNull().default(1),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "quote_seller_ck",
+      sql`(${t.supplierId} IS NULL) <> (${t.sellerName} IS NULL) AND (${t.sellerName} IS NULL OR length(${t.sellerName}) BETWEEN 1 AND 200)`,
+    ),
+    check("quote_supply_ck", sql.raw(`supply IN (${list(SUPPLY_TYPES)})`)),
+    check("quote_vat_mode_ck", sql.raw(`vat_mode IN (${list(VAT_MODES)})`)),
+    check("quote_currency_ck", sql.raw(`currency IN (${list(CURRENCIES)})`)),
+    check("quote_fx_ck", sql`${t.fxRate} > 0 AND (${t.currency} <> 'MDL' OR ${t.fxRate} = 1)`),
+    check(
+      "quote_link_ck",
+      sql`${t.link} IS NULL OR (${t.link} ~* '^https?://[^[:space:]]+$' AND length(${t.link}) <= 500)`,
+    ),
+    check(
+      "quote_costs_ck",
+      sql`${t.toBorderMinor} >= 0 AND ${t.insuranceMinor} >= 0 AND ${t.inlandBani} >= 0 AND ${t.brokerBani} >= 0 AND ${t.bankBani} >= 0`,
+    ),
+    check("quote_days_ck", sql`${t.deliveryDays} BETWEEN 0 AND 730`),
+    check("quote_note_ck", sql`${t.note} IS NULL OR length(${t.note}) BETWEEN 1 AND 2000`),
+    check(
+      "quote_rates_ck",
+      sql`${t.vatBp} BETWEEN 0 AND 10000 AND ${t.procedureFeeBp} BETWEEN 0 AND 10000`,
+    ),
+    check("quote_frozen_ck", sql`(${t.frozenAt} IS NULL) = (${t.vatBp} IS NULL)`),
+    check(
+      "quote_chosen_ck",
+      sql`(${t.chosenAt} IS NULL) = (${t.chosenBy} IS NULL) AND (${t.chosenAt} IS NULL OR ${t.withdrawnAt} IS NULL)`,
+    ),
+    check("quote_version_ck", sql`${t.version} >= 1`),
+    uniqueIndex("quote_chosen_uq")
+      .on(t.requestId)
+      .where(sql`${t.chosenAt} IS NOT NULL`),
+    index("quote_request_idx").on(t.requestId, t.createdAt),
+    index("quote_supplier_idx")
+      .on(t.supplierId)
+      .where(sql`${t.supplierId} IS NOT NULL`),
+  ],
+);
+
+/** One row for every item of the request; without a price the seller doesn't offer it. */
+export const quoteLine = procurementSchema.table(
+  "quote_line",
+  {
+    quoteId: uuid("quote_id")
+      .notNull()
+      .references(() => quote.id),
+    requestLineId: uuid("request_line_id")
+      .notNull()
+      .references(() => purchaseRequestLine.id),
+    unitPriceMinor: bigint("unit_price_minor", { mode: "bigint" }),
+    /** Pieces to buy: at least what is needed (a seller's minimum may be more). */
+    quantity: numeric({ precision: 12, scale: 3 }).notNull(),
+    condition: text().notNull().default("unknown"),
+    tariffCode: text("tariff_code"),
+    origin: text(),
+    /** The duty rate typed for this item, or (once ordered) the one that applied. */
+    dutyBp: integer("duty_bp"),
+    /** True when a person typed the duty; otherwise it comes from the rates. */
+    dutyTyped: boolean("duty_typed").notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.quoteId, t.requestLineId] }),
+    index("quote_line_request_line_idx").on(t.requestLineId),
+    check("quote_line_price_ck", sql`${t.unitPriceMinor} IS NULL OR ${t.unitPriceMinor} > 0`),
+    check("quote_line_quantity_ck", sql`${t.quantity} > 0`),
+    check("quote_line_condition_ck", sql.raw(`condition IN (${list(CONDITIONS)})`)),
+    check("quote_line_tariff_ck", sql`${t.tariffCode} IS NULL OR ${t.tariffCode} ~ '^[0-9]{4,9}$'`),
+    check("quote_line_origin_ck", sql.raw(`origin IS NULL OR origin IN (${list(ORIGINS)})`)),
+    check("quote_line_duty_ck", sql`${t.dutyBp} BETWEEN 0 AND 10000`),
+    check("quote_line_duty_typed_ck", sql`NOT ${t.dutyTyped} OR ${t.dutyBp} IS NOT NULL`),
+  ],
+);
+
+/**
+ * Dated import rates: duty by tariff code (and origin, for trade
+ * agreements), the customs procedure fee and import VAT. Only VAT starts
+ * filled in; duty and the fee stay "not set" until accounting enters them.
+ */
+export const importRate = procurementSchema.table(
+  "import_rate",
+  {
+    id: uuid().primaryKey(),
+    kind: text().notNull(),
+    tariffCode: text("tariff_code"),
+    origin: text(),
+    rateBp: integer("rate_bp").notNull(),
+    effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
+    /** null: came with the migration. */
+    updatedBy: uuid("updated_by"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("import_rate_kind_ck", sql.raw(`kind IN (${list(RATE_KINDS)})`)),
+    check(
+      "import_rate_tariff_ck",
+      sql`(${t.kind} = 'duty') = (${t.tariffCode} IS NOT NULL) AND (${t.tariffCode} IS NULL OR ${t.tariffCode} ~ '^[0-9]{4,9}$')`,
+    ),
+    check(
+      "import_rate_origin_ck",
+      sql.raw(`origin IS NULL OR (kind = 'duty' AND origin IN (${list(ORIGINS)}))`),
+    ),
+    check("import_rate_bp_ck", sql`${t.rateBp} BETWEEN 0 AND 10000`),
+    unique("import_rate_uq").on(t.kind, t.tariffCode, t.origin, t.effectiveFrom).nullsNotDistinct(),
+  ],
+);
+
+/** What was really paid for an ordered request; apart from it because prices need their own right. */
+export const purchaseCost = procurementSchema.table(
+  "purchase_cost",
+  {
+    requestId: uuid("request_id")
+      .primaryKey()
+      .references(() => purchaseRequest.id),
+    paidBani: bigint("paid_bani", { mode: "bigint" }).notNull(),
+    updatedBy: uuid("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("purchase_cost_paid_ck", sql`${t.paidBani} > 0`)],
 );

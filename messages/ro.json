@@ -467,7 +467,11 @@
     "tenderRuleCpv": "Un cod CPV are 8 cifre, de exemplu 42416000 sau 42416000-6.",
     "newsTitleRequired": "Scrieți titlul în cel puțin o limbă",
     "newsBodyRequired": "Scrieți textul în cel puțin o limbă",
-    "helpNoteRequired": "Scrieți nota în cel puțin o limbă"
+    "helpNoteRequired": "Scrieți nota în cel puțin o limbă",
+    "percent": "Un procent de la 0 la 100, de ex. 5 sau 0,4",
+    "tariffCode": "Codul tarifar are 4–9 cifre",
+    "fxRate": "Un curs mai mare ca 0, de ex. 17,2345",
+    "quoteSeller": "Alegeți un furnizor sau scrieți un vânzător, nu ambele"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -972,7 +976,16 @@
     "file_type_not_kept": "Acest tip de fișier nu poate fi salvat în Fișiere. Descărcați-l.",
     "assistant_busy": "Așteptați răspunsul la întrebarea precedentă, apoi întrebați din nou.",
     "assistant_daily_limit": "Ați atins numărul de întrebări pentru azi. Fila „Ajutor” funcționează în fiecare fereastră.",
-    "assistant_recording": "Înregistrarea nu a putut fi folosită. Înregistrați din nou, cel mult un minut."
+    "assistant_recording": "Înregistrarea nu a putut fi folosită. Înregistrați din nou, cel mult un minut.",
+    "quotes_closed": "Ofertele se pot schimba doar cât cererea e nouă.",
+    "stale_quote": "Cineva a modificat oferta între timp. Reîncărcați și încercați din nou.",
+    "quote_is_chosen": "Această ofertă e aleasă. Anulați mai întâi alegerea.",
+    "quote_incomplete": "Oferta nu acoperă toate pozițiile. Împărțiți cererea ca să cumpărați de la doi vânzători.",
+    "quote_items_changed": "Pozițiile nu corespund cererii. Reîncărcați și încercați din nou.",
+    "quote_quantity": "Nu mai puțin decât cere cererea.",
+    "quote_date": "Cursul trebuie să fie din ultimul an, nu mai târziu de azi.",
+    "quote_supplier_mismatch": "Oferta aleasă e de la alt furnizor. Anulați alegerea sau selectați furnizorul ei.",
+    "request_not_ordered": "Suma plătită se poate înregistra doar după comandă."
   },
   "users": {
     "title": "Utilizatori",
@@ -1174,7 +1187,9 @@
     "news_propose": "Scrie noutăți și le propune spre aprobare",
     "news_publish": "Publică noutăți, aprobă sau respinge propunerile",
     "assistant_use": "Întreabă asistentul AI",
-    "assistant_manage": "Vede costul asistentului AI și stabilește bugetul lunar"
+    "assistant_manage": "Vede costul asistentului AI și stabilește bugetul lunar",
+    "procurement_quote_read": "Vizualizarea ofertelor și a prețurilor de achiziție",
+    "procurement_sourcing_settings": "Setarea taxelor de import"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -2045,7 +2060,13 @@
       "assistant_question_finish": "Întrebare cu răspuns",
       "assistant_question_sweep": "Întrebări și înregistrări vechi șterse",
       "assistant_answer_speak": "Răspuns citit cu voce",
-      "assistant_settings_save": "Bugetul asistentului schimbat"
+      "assistant_settings_save": "Bugetul asistentului schimbat",
+      "procurement_quote_create": "Ofertă de furnizor adăugată",
+      "procurement_quote_update": "Ofertă de furnizor modificată",
+      "procurement_quote_withdraw": "Ofertă de furnizor eliminată",
+      "procurement_quote_choose": "Ofertă de furnizor aleasă sau anulată",
+      "procurement_import_rate_set": "Taxă de import setată",
+      "procurement_request_paid": "Suma plătită înregistrată"
     },
     "page": {
       "title": "Audit",
@@ -2099,9 +2120,12 @@
       "contract": "Contract",
       "elevator": "Ascensor",
       "file": "Fișier",
+      "import_rate": "Taxă de import",
       "invoice": "Factură",
       "payment": "Plată",
       "project": "Proiect",
+      "purchase_cost": "Suma plătită",
+      "purchase_quote": "Ofertă de furnizor",
       "role": "Rol",
       "statement": "Act de lucrări",
       "task": "Sarcină",
@@ -3610,7 +3634,8 @@
       "buyerHint": "Cine cumpără. Primește o sarcină în Prezentare > Sarcini.",
       "changeBuyer": "Schimbă Cumpărătorul",
       "buyerSaved": "Cumpărătorul a fost salvat.",
-      "email": "Din E-mail"
+      "email": "Din E-mail",
+      "quantityOrdered": "Comandat"
     },
     "suppliers": {
       "title": "Furnizori",
@@ -3640,6 +3665,124 @@
       "stage": "Etapă",
       "card": "Cereri De Achiziție",
       "none": "Încă nu sunt cereri de achiziție."
+    },
+    "quotes": {
+      "title": "Oferte și Prețuri",
+      "description": "Cât costă fiecare ofertă cu livrarea inclusă, în lei.",
+      "empty": "Încă nu sunt oferte.",
+      "emptyHint": "Adăugați cel puțin două ca să le comparați.",
+      "add": "Adaugă Ofertă",
+      "edit": "Editează",
+      "editTitle": "Oferta de la {seller}",
+      "details": "Detaliere",
+      "detailsTitle": "Din ce se compune costul cu livrare",
+      "withdraw": "Elimină",
+      "withdrawTitle": "Eliminați această ofertă?",
+      "withdrawDescription": "Dispare din comparație. Modificarea rămâne în jurnalul de audit.",
+      "withdrawn": "Oferta a fost eliminată.",
+      "choose": "Alege",
+      "release": "Anulează Alegerea",
+      "chosen": "Aleasă",
+      "chosenDone": "Oferta a fost aleasă. „Marchează Comandat” o va folosi.",
+      "releasedDone": "Alegerea a fost anulată.",
+      "cheapest": "Cea Mai Ieftină",
+      "expired": "Expirată",
+      "added": "Oferta a fost adăugată.",
+      "saved": "Oferta a fost salvată.",
+      "seller": "Vânzător",
+      "delivered": "Cost Cu Livrare",
+      "withoutVat": "Fără TVA",
+      "from": "de la",
+      "notKnown": "Încă Necunoscut",
+      "notAllItems": "nu toate pozițiile",
+      "deliveryDays": "Livrare, Zile",
+      "actions": "Acțiuni",
+      "missing": "Încă necunoscut: {parts}. Costul real e mai mare.",
+      "notOffered": "Acest vânzător nu o oferă.",
+      "notSet": "Nesetată",
+      "notKnownOption": "Necunoscut",
+      "items": "Poziții",
+      "unitPrice": "Preț Pe Unitate",
+      "unitPriceHint": "În valuta ofertei. Lăsați gol dacă vânzătorul nu o oferă.",
+      "toBuy": "Cantitate De Cumpărat",
+      "toBuyHint": "Mai mult decât e nevoie, dacă vânzătorul are o comandă minimă.",
+      "perUnit": "Cu Livrare, Pe Unitate",
+      "condition": "Stare",
+      "conditions": {
+        "new_original": "Nouă, Originală",
+        "new_compatible": "Nouă, Compatibilă",
+        "refurbished": "Recondiționată",
+        "unknown": "Necunoscută"
+      },
+      "origin": "Fabricat În",
+      "origins": {
+        "china": "China",
+        "eu": "Uniunea Europeană",
+        "turkey": "Turcia",
+        "other": "Altă Țară"
+      },
+      "tariffCode": "Cod Tarifar",
+      "tariffHint": "4–9 cifre; piesele de ascensor au de obicei 8431 31. Întrebați brokerul.",
+      "duty": "Taxă Vamală, %",
+      "dutyHint": "Lăsați gol ca să se ia din „Taxe De Import”.",
+      "supplier": "Furnizor",
+      "supplierHint": "Din „Furnizori” sau scrieți vânzătorul mai jos.",
+      "sellerName": "Vânzător Care Nu E În Furnizori",
+      "sellerHint": "De exemplu un magazin de pe Alibaba.",
+      "link": "Link",
+      "supply": "De Unde",
+      "supplies": {
+        "import": "Import",
+        "domestic": "Moldova"
+      },
+      "vatMode": "TVA În Preț",
+      "vatModes": {
+        "included": "Inclus",
+        "added": "Se Adaugă",
+        "none": "Fără TVA"
+      },
+      "currency": "Valută",
+      "fxRate": "Curs Valutar",
+      "fxHint": "Lei pentru 1 unitate, după Banca Națională.",
+      "fxDate": "Curs Din",
+      "inQuoteCurrency": "În valuta ofertei. Lăsați gol dacă nu știți, 0 dacă e deja în preț.",
+      "emptyUnknown": "Lăsați gol dacă nu știți, 0 dacă nu există.",
+      "validUntil": "Valabilă Până La",
+      "note": "Notă",
+      "formIntro": "Ce lăsați gol se consideră necunoscut: oferta arată „de la” și nu e marcată niciodată cea mai ieftină.",
+      "parts": {
+        "goods": "Marfă",
+        "freight": "Livrare Până La Frontieră și Asigurare",
+        "toBorder": "Livrare Până La Frontieră",
+        "insurance": "Asigurare",
+        "duty": "Taxă Vamală",
+        "procedureFee": "Taxă Pentru Proceduri Vamale",
+        "inland": "Livrare În Moldova",
+        "broker": "Broker Vamal",
+        "bank": "Comision Bancar",
+        "vat": "TVA"
+      },
+      "paidTotal": "Plătit În Total",
+      "recordPaid": "Suma Plătită",
+      "paidIntro": "Tot ce a costat la final: marfa, livrarea, vama și TVA.",
+      "paidSaved": "Suma a fost salvată.",
+      "rates": {
+        "title": "Taxe De Import",
+        "intro": "Întrebați contabilul sau brokerul vamal. Rata nouă se aplică din ziua ei; aceeași zi din nou o corectează. Cererile comandate păstrează ratele vechi.",
+        "kind": "Taxă",
+        "kinds": {
+          "duty": "Taxă Vamală",
+          "procedure_fee": "Taxă Pentru Proceduri Vamale",
+          "vat": "TVA La Import"
+        },
+        "tariffHint": "Un cod scurt acoperă toate codurile mai lungi care încep cu el.",
+        "anyOrigin": "Orice Țară",
+        "rate": "Rata, %",
+        "from": "În Vigoare Din",
+        "since": "din",
+        "saved": "Rata a fost salvată."
+      },
+      "deliveredAtLeast": "Cost Cu Livrare, Cel Puțin"
     }
   },
   "sales": {

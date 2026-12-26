@@ -5,6 +5,10 @@ import {
   archiveSupplier,
   cancelRequest,
   cancelRequestSchema,
+  chooseQuote,
+  chooseQuoteSchema,
+  createQuote,
+  createQuoteSchema,
   createRequest,
   createRequestSchema,
   createSupplier,
@@ -13,11 +17,19 @@ import {
   markOrderedSchema,
   receiveLines,
   receiveLinesSchema,
+  quoteVersionSchema,
+  setImportRate,
+  setImportRateSchema,
+  setPaidAmount,
+  setPaidAmountSchema,
   setRequestBuyer,
   setRequestBuyerSchema,
   supplierIdSchema,
+  updateQuote,
+  updateQuoteSchema,
   updateSupplier,
   updateSupplierSchema,
+  withdrawQuote,
 } from "@/modules/procurement";
 import { getDb } from "@/platform/db";
 
@@ -79,5 +91,50 @@ export async function setRequestBuyerAction(raw: unknown) {
   return runAction(raw, setRequestBuyerSchema, (ctx, i) => setRequestBuyer(getDb(), ctx, i), {
     ...PROCUREMENT,
     name: "procurement.setRequestBuyer",
+  });
+}
+
+/* Quotes and purchase prices (ADR-106) */
+
+export async function createQuoteAction(raw: unknown) {
+  return runAction(raw, createQuoteSchema, (ctx, i, tx) => createQuote(tx ?? getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.createQuote",
+    idempotency: { scope: "procurement.createQuote" },
+  });
+}
+
+export async function updateQuoteAction(raw: unknown) {
+  return runAction(raw, updateQuoteSchema, (ctx, i) => updateQuote(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.updateQuote",
+  });
+}
+
+export async function withdrawQuoteAction(raw: unknown) {
+  return runAction(raw, quoteVersionSchema, (ctx, i) => withdrawQuote(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.withdrawQuote",
+  });
+}
+
+export async function chooseQuoteAction(raw: unknown) {
+  return runAction(raw, chooseQuoteSchema, (ctx, i) => chooseQuote(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.chooseQuote",
+  });
+}
+
+export async function setImportRateAction(raw: unknown) {
+  return runAction(raw, setImportRateSchema, (ctx, i) => setImportRate(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.setImportRate",
+  });
+}
+
+export async function setPaidAmountAction(raw: unknown) {
+  return runAction(raw, setPaidAmountSchema, (ctx, i) => setPaidAmount(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.setPaidAmount",
   });
 }
