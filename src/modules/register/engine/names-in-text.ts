@@ -16,13 +16,17 @@ const wordsOf = (text: string) =>
 
 /**
  * Whether the text holds one of the names, in any case and with or without
- * Romanian letters. Only names of two or more words count: a client called
- * by one common word ("Drive") would match a part's description.
+ * Romanian letters. A name of one word counts only beside a legal form
+ * ("Drive SRL"): alone, a common word would match a part's description.
  */
 export function holdsName(text: string, names: readonly string[]): boolean {
   const said = ` ${wordsOf(text).join(" ")} `;
   return names.some((name) => {
     const words = wordsOf(name).filter((w) => !FORMS.has(w));
-    return words.length > 1 && said.includes(` ${words.join(" ")} `);
+    if (words.length > 1) return said.includes(` ${words.join(" ")} `);
+    const [word] = words;
+    return [...FORMS].some(
+      (form) => word && (said.includes(` ${word} ${form} `) || said.includes(` ${form} ${word} `)),
+    );
   });
 }

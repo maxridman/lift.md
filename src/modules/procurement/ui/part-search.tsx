@@ -20,18 +20,19 @@ import {
 import { type Match, MATCHES } from "../engine/part-search";
 import { startPartSearchSchema } from "../schemas";
 import type { OfferView, PartSearchView } from "../service/part-search";
-import type { QuoteItem } from "./quote-form";
+import type { QuoteItem } from "./quote-draft";
 import { usePartSearch } from "./use-part-search";
+
+/** The make and model of the elevator a request is for. */
+export interface LiftKind {
+  make: string | null;
+  model: string | null;
+}
 
 /** What the web search of a request needs (ADR-108); given only to whoever may use it. */
 export interface PartSearchProps {
   /** The last search of each item, while its offers are kept. */
   latest: readonly PartSearchView[];
-  /** The part number of each item, by its id. */
-  codes: Readonly<Record<string, string | null>>;
-  /** Of the elevator the request is for. */
-  make: string | null;
-  model: string | null;
   start: (values: unknown) => Promise<ActionResult<PartSearchView>>;
 }
 
@@ -40,6 +41,7 @@ export function PartSearchForm({
   requestId,
   items,
   search,
+  lift,
   from,
   onStarted,
   onOpenChange,
@@ -47,6 +49,8 @@ export function PartSearchForm({
   requestId: string;
   items: readonly QuoteItem[];
   search: PartSearchProps;
+  /** The elevator the request is for. */
+  lift: LiftKind;
   /** An earlier search to repeat. */
   from: PartSearchView | null;
   onStarted: (search: PartSearchView) => void;
@@ -56,7 +60,7 @@ export function PartSearchForm({
   const partOf = (id: string) => ({
     lineId: id,
     partName: items.find((i) => i.id === id)?.name ?? "",
-    partNumber: search.codes[id] ?? "",
+    partNumber: items.find((i) => i.id === id)?.code ?? "",
   });
   return (
     <SchemaFormDrawer
@@ -69,8 +73,8 @@ export function PartSearchForm({
       schema={startPartSearchSchema}
       defaults={{
         requestId,
-        make: search.make ?? "",
-        model: search.model ?? "",
+        make: lift.make ?? "",
+        model: lift.model ?? "",
         note: "",
         ...partOf(items[0]?.id ?? ""),
         ...(from

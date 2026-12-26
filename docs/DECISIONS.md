@@ -1043,8 +1043,20 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Own budget** in Settings > AI Assistant, apart from the assistant's, so neither can stop the other. The basic web search tool is used, because the newer one runs code on the results.
 - **Kept 30 days.** Found offers are then deleted; a quote made from one stays.
 - **Permission** `procurement.sourcing.use`, given by default to nobody but the Global Admin.
-- **Condition for going on:** `pnpm parts:test` on 30 real part numbers must find at least 20 with a correct exact offer and mark no wrong part exact. If it doesn't, the plan stops here and quotes stay without the search.
+- **Condition for going on:** `pnpm parts:test` on 30 real part numbers must find at least 20 with a correct exact offer and mark no wrong part exact. If it doesn't, the search stays with the Global Admin and is not opened to buyers; step 3 of the plan doesn't depend on it. Max put the paid run off on 2026-12-26.
 - **Rejected:** opening the pages ourselves or through the provider's fetch tool (the marketplaces' terms); letting the model write prices or links; one budget for both features.
+
+### ADR-109
+
+**The CRM writes the request and reads the answer; a person sends the one and checks the other.** Accepted 2026-12-26 as step 3 of the plan Max confirmed that day ([ADR-106](#adr-106)).
+
+- **Request.** Write a Request makes a message in English, Chinese or Russian from fixed phrases, without a model: the parts with number and quantity, the elevator's make and model, and what to answer. Part names stay as typed, because a wrong translation orders a wrong part. The person edits, copies and sends it; the CRM writes to nobody.
+- **Answer.** Paste an Answer takes one supplier's text. Phones, messengers, emails and bank details are cut out before it is stored; a client's name or an elevator ID stops it. A job makes one paid call, on the search's budget and with the search's permission.
+- **The model only points.** It copies words of the answer. What isn't there word for word is dropped, and our own code reads amounts, currency and days. An unclear figure stays empty in the form, and the supplier's words stand in the note.
+- **A draft is not a quote.** It opens the quote form; nothing is saved until a person saves it. Payment details are never taken over: changed bank details are the usual fraud.
+- **Kept short.** The text is erased when it is read, the draft after 30 days. Only its author sees it. 40 answers a person a day.
+- **Savings** are counted on reading, not stored: an ordered item's delivered cost (what was paid, else its chosen quote) against the same need at the price of the last order of its number, else the cheapest Moldovan quote on the same request. Extra pieces count as cost, a loss counts as a loss, and without a reference or the full cost an item isn't counted. An estimate for the buyer and management, not accounting.
+- **Rejected:** sending from the CRM (nobody would read it first, and the marketplaces' chats have no open API); a model writing or translating the request; reading answers from Mail by itself (later, if pasting proves useful); a typed "normal price" as the reference.
 
 ## Open decisions
 

@@ -37,7 +37,7 @@ export class Unusable extends Error {}
 export class Declined extends Error {}
 
 export type Spend = {
-  purpose: "find" | "sort";
+  purpose: "find" | "sort" | "read";
   model: string;
   promptChars: number;
   maxOutputTokens: number;
@@ -51,7 +51,7 @@ export type Pay = <T extends FinderReply | SorterReply>(
   run: () => Promise<T>,
 ) => Promise<T>;
 
-function assertUsable(result: { status: string; reason?: string }): void {
+export function assertUsable(result: { status: string; reason?: string }): void {
   if (result.status === "ok") return;
   if (result.reason === "refusal") throw new Declined();
   throw new Unusable(result.reason);
