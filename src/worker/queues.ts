@@ -72,6 +72,16 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // A web search for a part (ADR-108), two model calls. The service itself makes at most two
+    // attempts; the later retries only outlast the lease of a worker stopped halfway (4 min).
+    name: "procurement.part-search",
+    retryLimit: 6,
+    retryDelay: 10,
+    retryBackoff: true,
+    expireInSeconds: 230,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // News (ADR-100 part B): a proposal tells the publishers.
     name: "news.notify-publishers",
     retryLimit: 3,

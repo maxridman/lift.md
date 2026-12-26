@@ -508,7 +508,8 @@
     "tariffCode": "A tariff code has 4 to 9 digits",
     "fxRate": "An exchange rate above 0, e.g. 17,2345",
     "sellBelowBuy": "The selling rate can't be below the buying rate.",
-    "quoteSeller": "Pick a supplier or type a seller, not both"
+    "quoteSeller": "Pick a supplier or type a seller, not both",
+    "partNumber": "Only letters, digits and signs such as - . / are allowed"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -1030,7 +1031,10 @@
     "safety_kind_missing": "An item looks like a safety part. Say in Safety Parts what it is.",
     "certificate_missing": "A safety part has no declaration of conformity. Add it in Safety Parts.",
     "certificate_not_ready": "The file is still being checked. Try again in a minute.",
-    "certificate_attached": "This file is already attached."
+    "certificate_attached": "This file is already attached.",
+    "part_search_vague": "Fill in the part number (4 characters or more), or the make and the model.",
+    "part_search_private": "This looks like a client, an address, an elevator ID, a phone or another private number. Remove it: this text leaves the company.",
+    "part_search_daily_limit": "You have reached today's 20 searches. Continue tomorrow."
   },
   "users": {
     "title": "Users",
@@ -1236,7 +1240,8 @@
     "assistant_use": "Ask the AI assistant",
     "assistant_manage": "See the AI assistant's cost and set its monthly budget",
     "procurement_quote_read": "View quotes and purchase prices",
-    "procurement_sourcing_settings": "Set import rates"
+    "procurement_sourcing_settings": "Set import rates",
+    "procurement_sourcing_use": "Search the web for part prices"
   },
   "permissionGroups": {
     "currency": "Exchange Rates",
@@ -3122,6 +3127,14 @@
       "assistantBudgetReached": {
         "title": "AI Assistant Has Stopped",
         "body": "This month's ${budget} budget is spent. It answers again next month, or after the budget is raised."
+      },
+      "searchBudgetWarning": {
+        "title": "Part Price Search: Most of the Budget Is Spent",
+        "body": "80% of this month's ${budget} budget is spent."
+      },
+      "searchBudgetReached": {
+        "title": "Part Price Search Has Stopped",
+        "body": "This month's ${budget} budget is spent. It works again next month, or after the budget is raised."
       }
     },
     "clientTemplates": {
@@ -3876,6 +3889,57 @@
       "removeTitle": "Remove {name}?",
       "removeDescription": "Without a declaration the part can't be ordered.",
       "removed": "Declaration removed."
+    },
+    "partSearch": {
+      "find": "Find Prices",
+      "start": "Search",
+      "opened": "Search started.",
+      "item": "Item",
+      "intro": "Only these fields are sent out, to a search service outside the company (Anthropic). Don't write clients or addresses here.",
+      "partNumber": "Part Number",
+      "partNumberHint": "Exactly as on the part. Without it, fill in the make and the model.",
+      "partName": "What It Is",
+      "make": "Make",
+      "makeHint": "The elevator's or the part's maker, for example Otis.",
+      "model": "Model",
+      "note": "Details",
+      "noteHint": "What tells it apart: voltage, size, number of contacts.",
+      "searching": "Searching the web. It usually takes a minute or two. You can close this window and open the result later.",
+      "slow": "The search is taking longer than usual.",
+      "lookAgain": "Look Again",
+      "again": "Search Again",
+      "searchedOn": "Searched on",
+      "notConfirmed": "These are prices from web pages. Nobody has confirmed them: ask the seller before you count on one.",
+      "nothing": "Nothing found",
+      "nothingHint": "Check the part number, or add the make and the model.",
+      "matches": {
+        "exact": "Exact Number",
+        "compatible": "Compatible or Copy",
+        "unsure": "Not Sure"
+      },
+      "matchHints": {
+        "exact": "The page names exactly this part number.",
+        "compatible": "The page offers a replacement. Check that it fits.",
+        "unsure": "The page may offer another part. Open it and compare the number."
+      },
+      "noPrice": "Price on request",
+      "minimum": "Minimum order: {quantity}",
+      "add": "Add to Comparison",
+      "quoteNote": "Found on the web: {title}",
+      "quotePrice": "Price on the page: {price}",
+      "found": "Found on the Web",
+      "offers": "{n, plural, =0 {nothing found} one {# offer} other {# offers}}",
+      "states": {
+        "pending": "searching",
+        "failed": "not finished"
+      },
+      "view": "Open",
+      "failures": {
+        "budget": "This month's search budget is spent. An administrator can raise it in AI Assistant settings.",
+        "not_configured": "Web search is not set up yet. Tell the administrator.",
+        "no_access": "The person who started this search no longer has the right to it.",
+        "unavailable": "The search didn't work this time. Try again in a few minutes."
+      }
     }
   },
   "sales": {
@@ -6174,12 +6238,23 @@
         "pick": "Finding the right article",
         "answer": "Writing the answer",
         "hear": "Voice question to text",
-        "speak": "Reading aloud"
+        "speak": "Reading aloud",
+        "find": "Searching the web",
+        "sort": "Sorting what was found"
       },
       "budget": "Monthly budget, USD",
       "budgetHint": "Whole dollars, from 0 to 1,000. 0 switches the assistant off.",
       "budgetIntro": "When the month's cost reaches the budget, the assistant stops until the next month. You get a notice at 80% and at 100%.",
-      "saved": "Budget saved"
+      "saved": "Budget saved",
+      "search": {
+        "title": "Part Price Search",
+        "description": "Find Prices in purchase requests. It has its own monthly budget.",
+        "changeBudget": "Change Search Budget",
+        "reached": "This month's search budget is spent. Find Prices works again next month, or after you raise it.",
+        "budgetIntro": "When the month's cost reaches the budget, Find Prices stops until the next month. You get a notice at 80% and at 100%.",
+        "budgetHint": "Whole dollars, from 0 to 1,000. 0 switches the search off.",
+        "noLinesHint": "Costs appear here after the first search."
+      }
     }
   }
 }

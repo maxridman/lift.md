@@ -17,7 +17,7 @@ import {
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import type { Failure } from "../engine/limits";
+import { type BudgetLine, type Failure, LINE_PURPOSES, LINES } from "../engine/limits";
 import { audio, budgetNotice, paidCall, question, settings } from "./schema";
 
 /** Data access for the assistant (ADR-105). Only this module touches the assistant schema. */
@@ -292,34 +292,43 @@ export async function deleteOldAudio(
 
 /* Budget and paid calls */
 
+/** The line's row in `settings`. */
+const rowOf = (line: BudgetLine) => LINES.indexOf(line) + 1;
+const inLine = (line: BudgetLine) => inArray(paidCall.purpose, [...LINE_PURPOSES[line]]);
+
 export async function selectSettings(
   db: DbExecutor,
+  line: BudgetLine,
   opts: { lock?: boolean } = {},
 ): Promise<SettingsRow> {
-  const q = db.select().from(settings).where(eq(settings.id, 1));
+  const q = db
+    .select()
+    .from(settings)
+    .where(eq(settings.id, rowOf(line)));
   const [row] = await (opts.lock ? q.for("update") : q);
-  if (!row) throw new Error("assistant.settings has no row (migration 0112)");
+  if (!row) throw new Error(`assistant.settings has no row for ${line} (migrations 0112, 0116)`);
   return row;
 }
 
 export async function updateBudget(
   db: DbExecutor,
+  line: BudgetLine,
   set: { monthlyBudgetCents: number; updatedBy: string; updatedAt: Date },
 ): Promise<void> {
   await db
     .update(settings)
     .set({ ...set, version: sql`${settings.version} + 1` })
-    .where(eq(settings.id, 1));
+    .where(eq(settings.id, rowOf(line)));
 }
 
 /** Micro-dollars spent since then; a call without a known cost counts as its reservation. */
-export async function sumSpent(db: DbExecutor, since: Date): Promise<number> {
+export async function sumSpent(db: DbExecutor, line: BudgetLine, since: Date): Promise<number> {
   const [row] = await db
     .select({
       total: sql<string>`COALESCE(SUM(COALESCE(${paidCall.costMicroUsd}, ${paidCall.reservedMicroUsd})), 0)`,
     })
     .from(paidCall)
-    .where(gte(paidCall.createdAt, since));
+    .where(and(inLine(line), gte(paidCall.createdAt, since)));
   return Number(row?.total ?? 0);
 }
 
@@ -356,20 +365,27 @@ export async function settlePaidCall(
 /** True the first time this month's notice of this level is recorded. */
 export async function insertBudgetNotice(
   db: DbExecutor,
+  line: BudgetLine,
   month: string,
   level: "warning" | "reached",
 ): Promise<boolean> {
   const rows = await db
     .insert(budgetNotice)
-    .values({ month, level })
+    .values({ line, month, level })
     .onConflictDoNothing()
     .returning({ month: budgetNotice.month });
   return rows.length === 1;
 }
 
 /** A raised budget may be warned about again this month. */
-export async function clearBudgetNotices(db: DbExecutor, month: string): Promise<void> {
-  await db.delete(budgetNotice).where(eq(budgetNotice.month, month));
+export async function clearBudgetNotices(
+  db: DbExecutor,
+  line: BudgetLine,
+  month: string,
+): Promise<void> {
+  await db
+    .delete(budgetNotice)
+    .where(and(eq(budgetNotice.line, line), eq(budgetNotice.month, month)));
 }
 
 export interface SpendLine {
@@ -379,12 +395,16 @@ export interface SpendLine {
   costMicroUsd: number;
 }
 
-export async function selectSpendLines(db: DbExecutor, since: Date): Promise<SpendLine[]> {
+export async function selectSpendLines(
+  db: DbExecutor,
+  line: BudgetLine,
+  since: Date,
+): Promise<SpendLine[]> {
   const cost = sql<string>`SUM(COALESCE(${paidCall.costMicroUsd}, ${paidCall.reservedMicroUsd}))`;
   const rows = await db
     .select({ purpose: paidCall.purpose, model: paidCall.model, calls: count(), cost })
     .from(paidCall)
-    .where(gte(paidCall.createdAt, since))
+    .where(and(inLine(line), gte(paidCall.createdAt, since)))
     .groupBy(paidCall.purpose, paidCall.model)
     .orderBy(asc(paidCall.purpose), asc(paidCall.model));
   return rows.map(({ cost: c, ...r }) => ({ ...r, costMicroUsd: Number(c) }));

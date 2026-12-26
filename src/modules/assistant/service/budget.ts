@@ -21,7 +21,7 @@ import {
   updateBudget,
 } from "../db/assistant";
 import { type AttemptUsage, callCost, centsToMicro } from "../engine/cost";
-import { WARN_SHARE } from "../engine/limits";
+import { type BudgetLine, lineOf, type Purpose, WARN_SHARE } from "../engine/limits";
 import { saveBudgetSchema } from "../schemas";
 import { clock, type ClockDeps, monthOf } from "./clock";
 
@@ -36,13 +36,23 @@ import { clock, type ClockDeps, monthOf } from "./clock";
 const MANAGE = "assistant.manage" as const;
 
 export interface PaidCall {
-  questionId: string;
+  /** The assistant's question it was made for; null for any other call. */
+  questionId: string | null;
   userId: string;
   provider: "anthropic" | "elevenlabs";
-  purpose: "pick" | "answer" | "hear" | "speak";
+  purpose: Purpose;
   model: string;
   maxCostMicroUsd: number;
 }
+
+/** The bell for each line and level; the parts search has its own words. */
+const NOTICES = {
+  assistant: { warning: "assistant.budget.warning", reached: "assistant.budget.reached" },
+  search: {
+    warning: "assistant.search_budget.warning",
+    reached: "assistant.search_budget.reached",
+  },
+} as const satisfies Record<BudgetLine, unknown>;
 
 /** The reserved call's id, or null when this month's budget can't cover it. */
 export async function reservePaidCall(
@@ -53,12 +63,15 @@ export async function reservePaidCall(
 ): Promise<string | null> {
   return inTransaction(db, async (tx) => {
     const { month, start } = monthOf(now);
-    const budget = centsToMicro((await selectSettings(tx, { lock: true })).monthlyBudgetCents);
-    const after = (await sumSpent(tx, start)) + call.maxCostMicroUsd;
+    const line = lineOf(call.purpose);
+    const budget = centsToMicro(
+      (await selectSettings(tx, line, { lock: true })).monthlyBudgetCents,
+    );
+    const after = (await sumSpent(tx, line, start)) + call.maxCostMicroUsd;
     const level = after > budget ? "reached" : after >= budget * WARN_SHARE ? "warning" : null;
-    if (level && (await insertBudgetNotice(tx, month, level))) {
+    if (level && (await insertBudgetNotice(tx, line, month, level))) {
       await notifyPermissionHolders(tx, ctx, {
-        template: level === "reached" ? "assistant.budget.reached" : "assistant.budget.warning",
+        template: NOTICES[line][level],
         data: { month, budget: Math.round(budget / 1_000_000) },
       });
     }
@@ -87,11 +100,14 @@ export async function settleModelCall(
   id: string,
   usage: readonly AttemptUsage[],
   now: Date,
+  /** What the call cost besides its tokens. */
+  extraMicroUsd = 0,
 ): Promise<void> {
   const last = usage.at(-1);
   if (!last) return;
+  const tokens = callCost(usage);
   await settlePaidCall(db, id, {
-    costMicroUsd: callCost(usage),
+    costMicroUsd: tokens === null ? null : tokens + extraMicroUsd,
     inputTokens: sumOf(usage, (u) => u.input + u.cacheWrite),
     cachedTokens: sumOf(usage, (u) => u.cacheRead),
     outputTokens: sumOf(usage, (u) => u.output),
@@ -115,13 +131,27 @@ export async function cancelPaidCall(db: DbExecutor, id: string, now: Date): Pro
   await settlePaidCall(db, id, { costMicroUsd: 0, settledAt: now });
 }
 
-export interface AssistantUse {
-  month: string;
+export interface LineUse {
   budgetUsd: number;
   version: number;
   spentMicroUsd: number;
-  counts: QuestionCounts;
   lines: SpendLine[];
+}
+export interface AssistantUse extends LineUse {
+  month: string;
+  counts: QuestionCounts;
+  /** The parts search of purchase requests, with its own budget (ADR-108). */
+  search: LineUse;
+}
+
+async function lineUse(db: DbExecutor, line: BudgetLine, start: Date): Promise<LineUse> {
+  const row = await selectSettings(db, line);
+  return {
+    budgetUsd: Math.round(row.monthlyBudgetCents / 100),
+    version: row.version,
+    spentMicroUsd: await sumSpent(db, line, start),
+    lines: await selectSpendLines(db, line, start),
+  };
 }
 
 /** This month's cost and counts for the Global Admin. Never whose questions, nor their words. */
@@ -132,19 +162,11 @@ export async function getAssistantUse(
 ): Promise<AssistantUse> {
   authorize(ctx, MANAGE);
   const { month, start } = monthOf(clock(deps));
-  const [row, spentMicroUsd, counts, lines] = [
-    await selectSettings(db),
-    await sumSpent(db, start),
-    await selectCounts(db, start),
-    await selectSpendLines(db, start),
-  ];
   return {
+    ...(await lineUse(db, "assistant", start)),
     month,
-    budgetUsd: Math.round(row.monthlyBudgetCents / 100),
-    version: row.version,
-    spentMicroUsd,
-    counts,
-    lines,
+    counts: await selectCounts(db, start),
+    search: await lineUse(db, "search", start),
   };
 }
 
@@ -159,16 +181,16 @@ export async function saveAssistantBudget(
   const by = actingUser(ctx, MANAGE);
   const now = clock(deps);
   await inTransaction(db, async (tx) => {
-    const before = await selectSettings(tx, { lock: true });
+    const before = await selectSettings(tx, data.line, { lock: true });
     if (before.version !== data.version) throw new Conflict("stale");
     const cents = data.monthlyBudgetUsd * 100;
     if (cents === before.monthlyBudgetCents) return;
-    await updateBudget(tx, { monthlyBudgetCents: cents, updatedBy: by, updatedAt: now });
-    await clearBudgetNotices(tx, monthOf(now).month);
+    await updateBudget(tx, data.line, { monthlyBudgetCents: cents, updatedBy: by, updatedAt: now });
+    await clearBudgetNotices(tx, data.line, monthOf(now).month);
     await recordAudit(tx, ctx, {
       action: "assistant.settings.save",
       entityType: "assistant_settings",
-      entityId: "1",
+      entityId: String(before.id),
       before: { monthlyBudgetCents: before.monthlyBudgetCents },
       after: { monthlyBudgetCents: cents },
     });

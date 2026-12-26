@@ -121,6 +121,8 @@ const TEMPLATES = {
   // The assistant's monthly budget (ADR-105): 80 % spent, and spent.
   "assistant.budget.warning": { permission: "assistant.manage", data: BUDGET_DATA },
   "assistant.budget.reached": { permission: "assistant.manage", data: BUDGET_DATA },
+  "assistant.search_budget.warning": { permission: "assistant.manage", data: BUDGET_DATA },
+  "assistant.search_budget.reached": { permission: "assistant.manage", data: BUDGET_DATA },
   "suggestions.request.new": { permission: "suggestions.manage", data: SUGGESTION_DATA },
   "suggestions.request.reply": { permission: "suggestions.manage", data: SUGGESTION_DATA },
   "suggestions.request.comment": { permission: "suggestions.submit", data: SUGGESTION_DATA },

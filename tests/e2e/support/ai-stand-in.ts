@@ -26,6 +26,47 @@ const NOT_COVERED = {
   usedCompanyRule: false,
 };
 
+/** A part search (ADR-108): the pages "found", then the list made of them. */
+const PART = "https://parts.example.com/board";
+const FOUND = {
+  type: "message",
+  role: "assistant",
+  model: "claude-sonnet-5-6",
+  stop_reason: "end_turn",
+  content: [
+    {
+      type: "web_search_tool_result",
+      content: [{ type: "web_search_result", url: PART, title: "Elevator part, demo shop" }],
+    },
+    {
+      type: "text",
+      text: "Found.",
+      citations: [
+        {
+          type: "web_search_result_location",
+          url: PART,
+          title: "Elevator part, demo shop",
+          cited_text: "Demo Lift Parts Co., US$ 185.00, min. 2 pieces, new original",
+        },
+      ],
+    },
+  ],
+  usage: { input_tokens: 9000, output_tokens: 300, server_tool_use: { web_search_requests: 2 } },
+};
+const OFFERS = {
+  candidates: [
+    {
+      source: 1,
+      relation: "compatible",
+      seller: "Demo Lift Parts Co.",
+      country: "China",
+      price: "US$ 185.00",
+      minQuantity: "2 pieces",
+      condition: "new_original",
+    },
+  ],
+};
+
 const message = (reply: unknown) => ({
   type: "message",
   role: "assistant",
@@ -45,6 +86,8 @@ createServer((request, response) => {
       response.end(JSON.stringify(value));
     };
     if (request.url?.startsWith("/v1/messages")) {
+      if (body.includes("web_search_20250305")) return json(FOUND);
+      if (body.includes('"candidates"')) return json(message(OFFERS));
       if (!body.includes("usedCompanyRule")) return json(message(PICK));
       return json(message(body.includes(UNKNOWN) ? NOT_COVERED : ANSWER));
     }

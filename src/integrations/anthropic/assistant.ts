@@ -1,4 +1,5 @@
-import { API_VERSION, ClaudeError } from "./structurer";
+import { record, refusal, str, type Usage, usageOf } from "./messages";
+import { API_VERSION } from "./structurer";
 
 /**
  * Claude adapter for the assistant's `AssistantModel` port (structural;
@@ -15,13 +16,6 @@ export interface ClaudeAssistantOptions {
   fetch?: typeof fetch;
 }
 
-interface Usage {
-  model: string;
-  input: number;
-  cacheWrite: number;
-  cacheRead: number;
-  output: number;
-}
 interface Reply {
   result: { status: "ok"; output: unknown } | { status: "unusable"; reason: string };
   usage: Usage[];
@@ -30,23 +24,6 @@ interface Reply {
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 /** Haiku has no server-side fallback after a refusal. */
 const hasFallback = (model: string) => !model.startsWith("claude-haiku");
-
-const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
-const str = (v: unknown) => (typeof v === "string" ? v : "");
-const record = (v: unknown) =>
-  typeof v === "object" && v !== null ? (v as Record<string, unknown>) : undefined;
-
-function usageOf(raw: unknown, model: string): Usage | null {
-  const u = record(raw);
-  if (!u || typeof u.input_tokens !== "number") return null;
-  return {
-    model: str(u.model) || model,
-    input: num(u.input_tokens),
-    cacheWrite: num(u.cache_creation_input_tokens),
-    cacheRead: num(u.cache_read_input_tokens),
-    output: num(u.output_tokens),
-  };
-}
 
 /** Every attempt when a fallback ran (`usage.iterations`), else the one call. */
 function attempts(raw: unknown, model: string): Usage[] {
@@ -101,9 +78,7 @@ export function createClaudeAssistant(options: ClaudeAssistantOptions) {
         }),
         signal: AbortSignal.timeout(options.timeoutMs ?? 45_000),
       });
-      if (!response.ok) {
-        throw new ClaudeError(response.status, [400, 413, 415, 422].includes(response.status));
-      }
+      if (!response.ok) throw refusal(response.status);
       // An answer that can't be read may still be billed: no ClaudeError, so its cost stays reserved.
       const body = record(await response.json());
       if (!body) throw new Error("Anthropic Messages API answered no object");

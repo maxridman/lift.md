@@ -17,7 +17,7 @@ import {
 } from "@/ui";
 
 import { saveBudgetSchema } from "../schemas";
-import type { AssistantUse } from "../service/budget";
+import type { AssistantUse, LineUse } from "../service/budget";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
@@ -26,7 +26,7 @@ export function AssistantSettingsScreen({ use, save }: { use: AssistantUse; save
   const t = useTranslations("assistant.settings");
   const tn = useTranslations("nav");
   const format = useFormatter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<null | "assistant" | "search">(null);
   const usd = (value: number, digits: number) =>
     format.number(value, { style: "currency", currency: "USD", minimumFractionDigits: digits });
   const spent = use.spentMicroUsd / 1_000_000;
@@ -42,7 +42,7 @@ export function AssistantSettingsScreen({ use, save }: { use: AssistantUse; save
             data-guide="assistant.budget"
             variant="secondary"
             iconLeft={<Wallet />}
-            onClick={() => setOpen(true)}
+            onClick={() => setOpen("assistant")}
           >
             {t("changeBudget")}
           </Button>
@@ -77,51 +77,57 @@ export function AssistantSettingsScreen({ use, save }: { use: AssistantUse; save
         <KpiCard label={t("notCovered")} value={use.counts.notCovered} hint={t("notCoveredHint")} />
       </div>
       <Card title={t("lines")}>
-        {use.lines.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-table">
-              <thead>
-                <tr className="border-b border-border text-label text-text-muted">
-                  <th className="py-2 pe-4 text-start font-medium">{t("purpose")}</th>
-                  <th className="py-2 pe-4 text-start font-medium">{t("model")}</th>
-                  <th className="py-2 pe-4 text-end font-medium">{t("calls")}</th>
-                  <th className="py-2 text-end font-medium">{t("cost")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {use.lines.map((line) => (
-                  <tr key={`${line.purpose}:${line.model}`}>
-                    <td className="py-2 pe-4">{t(`purposes.${line.purpose}`)}</td>
-                    <td className="py-2 pe-4 text-text-muted">{line.model}</td>
-                    <td className="py-2 pe-4 text-end numeric">{line.calls}</td>
-                    <td className="py-2 text-end numeric">
-                      {usd(line.costMicroUsd / 1_000_000, 4)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <EmptyState title={t("noLines")} description={t("noLinesHint")} />
-        )}
+        <SpendTable lines={use.lines} hint={t("noLinesHint")} />
+      </Card>
+      <Card
+        title={t("search.title")}
+        description={t("search.description")}
+        actions={
+          <Button
+            data-guide="assistant.searchBudget"
+            variant="secondary"
+            iconLeft={<Wallet />}
+            onClick={() => setOpen("search")}
+          >
+            {t("search.changeBudget")}
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          {use.search.spentMicroUsd / 1_000_000 >= use.search.budgetUsd ? (
+            <Alert tone="warning" title={t("search.reached")} />
+          ) : null}
+          <p className="text-body text-text">
+            {t("spent")}:{" "}
+            <span className="font-medium numeric">
+              {usd(use.search.spentMicroUsd / 1_000_000, 2)}
+            </span>{" "}
+            {t("ofBudget", { budget: usd(use.search.budgetUsd, 0) })}
+          </p>
+          <SpendTable lines={use.search.lines} hint={t("search.noLinesHint")} />
+        </div>
       </Card>
       {open ? (
         <SchemaFormDrawer
+          key={open}
           open
-          onOpenChange={setOpen}
-          formId="assistant-budget"
-          title={t("changeBudget")}
-          intro={t("budgetIntro")}
+          onOpenChange={(o) => !o && setOpen(null)}
+          formId={open === "search" ? "search-budget" : "assistant-budget"}
+          title={t(open === "search" ? "search.changeBudget" : "changeBudget")}
+          intro={t(open === "search" ? "search.budgetIntro" : "budgetIntro")}
           schema={saveBudgetSchema}
-          defaults={{ monthlyBudgetUsd: use.budgetUsd, version: use.version }}
+          defaults={{
+            line: open,
+            monthlyBudgetUsd: (open === "search" ? use.search : use).budgetUsd,
+            version: (open === "search" ? use.search : use).version,
+          }}
           fields={[
             {
               name: "monthlyBudgetUsd",
               label: t("budget"),
               kind: "int",
               required: true,
-              hint: t("budgetHint"),
+              hint: t(open === "search" ? "search.budgetHint" : "budgetHint"),
             },
           ]}
           action={save}
@@ -129,5 +135,42 @@ export function AssistantSettingsScreen({ use, save }: { use: AssistantUse; save
         />
       ) : null}
     </>
+  );
+}
+
+/** What each purpose of one budget cost this month. */
+function SpendTable({ lines, hint }: { lines: LineUse["lines"]; hint: string }) {
+  const t = useTranslations("assistant.settings");
+  const format = useFormatter();
+  if (lines.length === 0) return <EmptyState title={t("noLines")} description={hint} />;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-start text-table">
+        <thead>
+          <tr className="border-b border-border text-label text-text-muted">
+            <th className="py-2 pe-4 text-start font-medium">{t("purpose")}</th>
+            <th className="py-2 pe-4 text-start font-medium">{t("model")}</th>
+            <th className="py-2 pe-4 text-end font-medium">{t("calls")}</th>
+            <th className="py-2 text-end font-medium">{t("cost")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {lines.map((line) => (
+            <tr key={`${line.purpose}:${line.model}`}>
+              <td className="py-2 pe-4">{t(`purposes.${line.purpose}`)}</td>
+              <td className="py-2 pe-4 text-text-muted">{line.model}</td>
+              <td className="py-2 pe-4 text-end numeric">{line.calls}</td>
+              <td className="py-2 text-end numeric">
+                {format.number(line.costMicroUsd / 1_000_000, {
+                  style: "currency",
+                  currency: "USD",
+                  minimumFractionDigits: 4,
+                })}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

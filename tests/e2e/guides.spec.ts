@@ -365,6 +365,8 @@ function actsFor(id: string, made: GuideRecords): Record<string, Act> {
         await target.getByRole("textbox").last().fill("1000,00");
       },
     },
+    // The first request's part may have no number, and a search needs one.
+    "find-prices": { "part-search.partNumber": fill("GCA26800KX1") },
     "share-folder": { "files-folder-name.name": fill(`Ghid ${made.tag}`) },
     "import-register": {
       "import.file": (target) =>

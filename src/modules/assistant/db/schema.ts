@@ -17,6 +17,8 @@ import {
 
 import {
   FAILURES,
+  LINE_PURPOSES,
+  LINES,
   MAX_ANSWER,
   MAX_AUDIO_BYTES,
   MAX_BUDGET_CENTS,
@@ -157,7 +159,10 @@ export const paidCall = assistantSchema.table(
   },
   (t) => [
     check("paid_call_provider_ck", sql.raw("provider IN ('anthropic','elevenlabs')")),
-    check("paid_call_purpose_ck", sql.raw("purpose IN ('pick','answer','hear','speak')")),
+    check(
+      "paid_call_purpose_ck",
+      sql.raw(`purpose IN (${list(Object.values(LINE_PURPOSES).flat())})`),
+    ),
     check(
       "paid_call_cost_ck",
       sql.raw("reserved_micro_usd >= 0 AND (cost_micro_usd IS NULL OR cost_micro_usd >= 0)"),
@@ -167,7 +172,7 @@ export const paidCall = assistantSchema.table(
   ],
 );
 
-/** One row: the monthly budget. Every reservation locks it. */
+/** One row per budget line, numbered as in LINES: 1 the assistant, 2 the parts search (ADR-108). Every reservation locks its row. */
 export const settings = assistantSchema.table(
   "settings",
   {
@@ -178,21 +183,23 @@ export const settings = assistantSchema.table(
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   () => [
-    check("settings_one_ck", sql.raw("id = 1")),
+    check("settings_line_ck", sql.raw("id IN (1,2)")),
     check("settings_budget_ck", sql.raw(`monthly_budget_cents BETWEEN 0 AND ${MAX_BUDGET_CENTS}`)),
   ],
 );
 
-/** The bell about the budget, once per month and level. */
+/** The bell about a budget, once per line, month and level. */
 export const budgetNotice = assistantSchema.table(
   "budget_notice",
   {
+    line: text().notNull().default("assistant"),
     month: text().notNull(),
     level: text().notNull(),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ name: "budget_notice_pk", columns: [t.month, t.level] }),
+    primaryKey({ name: "budget_notice_pk", columns: [t.line, t.month, t.level] }),
+    check("budget_notice_line_ck", sql.raw(`line IN (${list(LINES)})`)),
     check("budget_notice_level_ck", sql.raw("level IN ('warning','reached')")),
     check("budget_notice_month_ck", sql.raw("month ~ '^[0-9]{4}-[0-9]{2}$'")),
   ],

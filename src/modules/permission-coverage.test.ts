@@ -85,6 +85,9 @@ const SERVICES: Record<string, number> = {
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
   "assistant.callCost": "pure engine",
+  "assistant.searchCost": "pure engine",
+  "procurement.findOffers":
+    "no data access of its own: the worker passes in the models, who pays and what was found (ADR-108)",
   "assistant.decideAnswer":
     "no data access of its own: the worker passes in the help the person may read (ADR-105)",
   "audit.isAuditModule": "pure check of a module name for the Audit page filter",

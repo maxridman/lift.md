@@ -31,6 +31,7 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "sales.milestone.write",
   "procurement.quote.read",
   "procurement.sourcing.settings",
+  "procurement.sourcing.use",
   "reporting.overview.read",
   "payroll.read",
   "payroll.write",

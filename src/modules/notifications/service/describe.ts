@@ -172,6 +172,8 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
   "news.post.decided": newsPost("newsDecided"),
   "assistant.budget.warning": assistantBudget("assistantBudgetWarning"),
   "assistant.budget.reached": assistantBudget("assistantBudgetReached"),
+  "assistant.search_budget.warning": assistantBudget("searchBudgetWarning"),
+  "assistant.search_budget.reached": assistantBudget("searchBudgetReached"),
   "suggestions.request.new": suggestion("suggestionNew"),
   "suggestions.request.reply": suggestion("suggestionReply"),
   "suggestions.request.comment": suggestion("suggestionComment"),

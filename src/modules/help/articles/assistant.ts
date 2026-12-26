@@ -19,6 +19,16 @@ export const assistant: HelpArticle = {
         { textStep: 2, page: "/admin/assistant", target: "assistant-budget.submit" },
       ],
     },
+    {
+      id: "search-budget",
+      howTo: 2,
+      permissions: ["assistant.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/assistant", target: "assistant.searchBudget" },
+        { textStep: 1, page: "/admin/assistant", target: "search-budget.monthlyBudgetUsd" },
+        { textStep: 1, page: "/admin/assistant", target: "search-budget.submit" },
+      ],
+    },
   ],
   text: {
     ru: {
@@ -63,6 +73,10 @@ export const assistant: HelpArticle = {
           label: "Расходы по назначению",
           text: "Поиск статьи, составление ответа, распознавание голоса и озвучивание: число вызовов и стоимость.",
         },
+        {
+          label: "Поиск Цен На Детали",
+          text: "Сколько в этом месяце стоил поиск «Найти Цены» из заявок на закупку и его отдельный лимит, 30 долларов с самого начала.",
+        },
       ],
       howTo: [
         {
@@ -80,6 +94,13 @@ export const assistant: HelpArticle = {
             "Откройте «Настройки», «ИИ-помощник».",
             "Нажмите «Изменить Лимит».",
             "Введите сумму в целых долларах и сохраните.",
+          ],
+        },
+        {
+          title: "Как изменить лимит поиска деталей",
+          steps: [
+            "Откройте «Настройки», «ИИ-помощник» и нажмите «Изменить Лимит Поиска».",
+            "Введите сумму в целых долларах и сохраните. 0 выключает поиск.",
           ],
         },
       ],
@@ -140,6 +161,10 @@ export const assistant: HelpArticle = {
           label: "Cost pe destinații",
           text: "Găsirea articolului, scrierea răspunsului, recunoașterea vocii și citirea cu voce: numărul de apeluri și costul.",
         },
+        {
+          label: "Căutarea Prețurilor Pieselor",
+          text: "Cât a costat luna aceasta „Caută Prețuri” din cererile de achiziție și bugetul său separat, 30 de dolari de la început.",
+        },
       ],
       howTo: [
         {
@@ -157,6 +182,13 @@ export const assistant: HelpArticle = {
             "Deschideți „Setări”, „Asistent AI”.",
             "Apăsați „Schimbă Bugetul”.",
             "Introduceți suma în dolari întregi și salvați.",
+          ],
+        },
+        {
+          title: "Cum schimbați bugetul căutării de piese",
+          steps: [
+            "Deschideți „Setări”, „Asistent AI” și apăsați „Schimbă Bugetul Căutării”.",
+            "Introduceți suma în dolari întregi și salvați. 0 oprește căutarea.",
           ],
         },
       ],
@@ -217,6 +249,10 @@ export const assistant: HelpArticle = {
           label: "Cost by Purpose",
           text: "Finding the article, writing the answer, turning voice into text and reading aloud: the number of calls and the cost.",
         },
+        {
+          label: "Part Price Search",
+          text: "What Find Prices in purchase requests cost this month and its own budget, 30 dollars to begin with.",
+        },
       ],
       howTo: [
         {
@@ -234,6 +270,13 @@ export const assistant: HelpArticle = {
             "Open Settings, AI Assistant.",
             "Press “Change Budget”.",
             "Enter the amount in whole dollars and save.",
+          ],
+        },
+        {
+          title: "How to change the part search budget",
+          steps: [
+            "Open Settings, AI Assistant and click “Change Search Budget”.",
+            "Enter the amount in whole dollars and save. 0 switches the search off.",
           ],
         },
       ],

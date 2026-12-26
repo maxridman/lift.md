@@ -12,6 +12,7 @@ import type {
 } from "@/modules/assistant";
 import { createElevenLabsSpeaker } from "@/integrations/elevenlabs/speech";
 import { createClaudeAssistant } from "@/integrations/anthropic/assistant";
+import { createClaudeWebSearch } from "@/integrations/anthropic/web-search";
 import { createClaudeStructurer } from "@/integrations/anthropic/structurer";
 import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
 import { createBotApiGateway } from "@/integrations/telegram/bot-api";
@@ -25,6 +26,7 @@ import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmsMdSender } from "@/integrations/smsmd/sms-md";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
 import type { StatementFileParser } from "@/modules/bank";
+import type { PartSearchModels } from "@/modules/procurement";
 import {
   documentSupplier,
   type EFacturaGatewayFactory,
@@ -426,6 +428,21 @@ export function assistantModelFromEnv(env: ServerEnv): AssistantModel | undefine
     model: env.ANTHROPIC_ASSISTANT_MODEL,
     baseUrl: env.ANTHROPIC_BASE_URL,
   });
+}
+
+/** Claude for searching the web for a part (ADR-108), or undefined without ANTHROPIC_API_KEY. */
+export function partSearchModelsFromEnv(env: ServerEnv): PartSearchModels | undefined {
+  if (!env.ANTHROPIC_API_KEY) return undefined;
+  const options = {
+    apiKey: env.ANTHROPIC_API_KEY,
+    model: env.ANTHROPIC_ASSISTANT_MODEL,
+    baseUrl: env.ANTHROPIC_BASE_URL,
+  };
+  // Both together stay under the job's 230 s; a long list takes the sorter over a minute.
+  return {
+    finder: createClaudeWebSearch({ ...options, timeoutMs: 130_000 }),
+    sorter: createClaudeAssistant({ ...options, timeoutMs: 90_000 }),
+  };
 }
 
 /** SMS codes (Phase 5, ADR-069): sms.md, built per send from the account saved under Admin, SMS. */

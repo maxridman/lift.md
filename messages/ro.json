@@ -508,7 +508,8 @@
     "tariffCode": "Codul tarifar are 4–9 cifre",
     "fxRate": "Un curs mai mare ca 0, de ex. 17,2345",
     "sellBelowBuy": "Cursul de vânzare nu poate fi mai mic decât cel de cumpărare.",
-    "quoteSeller": "Alegeți un furnizor sau scrieți un vânzător, nu ambele"
+    "quoteSeller": "Alegeți un furnizor sau scrieți un vânzător, nu ambele",
+    "partNumber": "Sunt permise doar litere, cifre și semne precum - . /"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -1030,7 +1031,10 @@
     "safety_kind_missing": "O poziție pare a fi piesă de siguranță. Indicați în „Piese De Siguranță” ce este.",
     "certificate_missing": "O piesă de siguranță nu are declarație de conformitate. Adăugați-o în „Piese De Siguranță”.",
     "certificate_not_ready": "Fișierul încă se verifică. Încercați peste un minut.",
-    "certificate_attached": "Fișierul este deja atașat."
+    "certificate_attached": "Fișierul este deja atașat.",
+    "part_search_vague": "Completați codul piesei (cel puțin 4 caractere) sau marca și modelul.",
+    "part_search_private": "Pare a fi un client, o adresă, un ID de ascensor, un telefon sau alt număr privat. Ștergeți-l: acest text pleacă din companie.",
+    "part_search_daily_limit": "Ați atins limita de 20 de căutări pe zi. Continuați mâine."
   },
   "users": {
     "title": "Utilizatori",
@@ -1236,7 +1240,8 @@
     "assistant_use": "Întreabă asistentul AI",
     "assistant_manage": "Vede costul asistentului AI și stabilește bugetul lunar",
     "procurement_quote_read": "Vizualizarea ofertelor și a prețurilor de achiziție",
-    "procurement_sourcing_settings": "Setarea taxelor de import"
+    "procurement_sourcing_settings": "Setarea taxelor de import",
+    "procurement_sourcing_use": "Căutarea prețurilor pieselor pe internet"
   },
   "permissionGroups": {
     "currency": "Cursuri Valutare",
@@ -3122,6 +3127,14 @@
       "assistantBudgetReached": {
         "title": "Asistentul AI s-a oprit",
         "body": "Bugetul lunar de ${budget} este consumat. Asistentul răspunde din nou luna viitoare sau după mărirea bugetului."
+      },
+      "searchBudgetWarning": {
+        "title": "Căutarea prețurilor: bugetul e aproape consumat",
+        "body": "S-a consumat 80% din bugetul lunar de ${budget}."
+      },
+      "searchBudgetReached": {
+        "title": "Căutarea prețurilor s-a oprit",
+        "body": "Bugetul lunar de ${budget} este consumat. Căutarea funcționează din nou luna viitoare sau după mărirea bugetului."
       }
     },
     "clientTemplates": {
@@ -3876,6 +3889,57 @@
       "removeTitle": "Eliminați {name}?",
       "removeDescription": "Fără declarație piesa nu se poate comanda.",
       "removed": "Declarația a fost eliminată."
+    },
+    "partSearch": {
+      "find": "Caută Prețuri",
+      "start": "Caută",
+      "opened": "Căutarea a pornit.",
+      "item": "Poziție",
+      "intro": "Doar aceste câmpuri pleacă în afara companiei, la un serviciu de căutare (Anthropic). Nu scrieți aici clienți sau adrese.",
+      "partNumber": "Codul Piesei",
+      "partNumberHint": "Exact ca pe piesă. Fără cod, completați marca și modelul.",
+      "partName": "Ce Este",
+      "make": "Marca",
+      "makeHint": "Producătorul ascensorului sau al piesei, de exemplu Otis.",
+      "model": "Model",
+      "note": "Detalii",
+      "noteHint": "Ce o deosebește: tensiunea, dimensiunea, numărul de contacte.",
+      "searching": "Se caută pe internet. De obicei durează un minut sau două. Puteți închide fereastra și deschide rezultatul mai târziu.",
+      "slow": "Căutarea durează mai mult ca de obicei.",
+      "lookAgain": "Verifică Din Nou",
+      "again": "Caută Din Nou",
+      "searchedOn": "Căutat la",
+      "notConfirmed": "Sunt prețuri de pe pagini web. Nu le-a confirmat nimeni: întrebați vânzătorul înainte să vă bazați pe ele.",
+      "nothing": "Nu s-a găsit nimic",
+      "nothingHint": "Verificați codul piesei sau adăugați marca și modelul.",
+      "matches": {
+        "exact": "Cod Exact",
+        "compatible": "Compatibilă Sau Copie",
+        "unsure": "Nesigur"
+      },
+      "matchHints": {
+        "exact": "Pagina numește exact acest cod.",
+        "compatible": "Pagina oferă un înlocuitor. Verificați dacă se potrivește.",
+        "unsure": "Pagina poate oferi altă piesă. Deschideți-o și comparați codul."
+      },
+      "noPrice": "Preț la cerere",
+      "minimum": "Comanda minimă: {quantity}",
+      "add": "Adaugă La Comparație",
+      "quoteNote": "Găsit pe internet: {title}",
+      "quotePrice": "Prețul de pe pagină: {price}",
+      "found": "Găsit Pe Internet",
+      "offers": "{n, plural, =0 {nimic găsit} one {# ofertă} few {# oferte} other {# de oferte}}",
+      "states": {
+        "pending": "se caută",
+        "failed": "nefinalizată"
+      },
+      "view": "Deschide",
+      "failures": {
+        "budget": "Bugetul lunii pentru căutare este consumat. Administratorul îl poate mări în setările „Asistent AI”.",
+        "not_configured": "Căutarea pe internet nu este configurată încă. Anunțați administratorul.",
+        "no_access": "Persoana care a pornit căutarea nu mai are acest drept.",
+        "unavailable": "Căutarea nu a reușit de data aceasta. Încercați din nou peste câteva minute."
+      }
     }
   },
   "sales": {
@@ -6174,12 +6238,23 @@
         "pick": "Găsirea articolului potrivit",
         "answer": "Scrierea răspunsului",
         "hear": "Întrebare vocală în text",
-        "speak": "Citire cu voce"
+        "speak": "Citire cu voce",
+        "find": "Căutarea pe internet",
+        "sort": "Sortarea rezultatelor"
       },
       "budget": "Buget lunar, USD",
       "budgetHint": "Dolari întregi, de la 0 la 1000. 0 oprește asistentul.",
       "budgetIntro": "Când costul lunii ajunge la buget, asistentul se oprește până luna viitoare. Primiți o notificare la 80% și la 100%.",
-      "saved": "Buget salvat"
+      "saved": "Buget salvat",
+      "search": {
+        "title": "Căutarea Prețurilor Pieselor",
+        "description": "„Caută Prețuri” din cererile de achiziție. Are propriul buget lunar.",
+        "changeBudget": "Schimbă Bugetul Căutării",
+        "reached": "Bugetul lunii pentru căutare este consumat. „Caută Prețuri” funcționează din nou luna viitoare sau după ce îl măriți.",
+        "budgetIntro": "Când costul lunii ajunge la buget, „Caută Prețuri” se oprește până luna viitoare. Primiți o notificare la 80% și la 100%.",
+        "budgetHint": "Dolari întregi, de la 0 la 1000. 0 oprește căutarea.",
+        "noLinesHint": "Costurile apar după prima căutare."
+      }
     }
   }
 }

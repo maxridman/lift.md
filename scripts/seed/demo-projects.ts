@@ -9,6 +9,8 @@
  */
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
+import { createFakeAssistantModel } from "../../src/integrations/anthropic/assistant-fake";
+import { createFakeWebSearch } from "../../src/integrations/anthropic/web-search-fake";
 import {
   createQuote,
   createRequest,
@@ -16,7 +18,9 @@ import {
   getRequest,
   markOrdered,
   receiveLines,
+  runPartSearch,
   setSafetyKind,
+  startPartSearch,
 } from "../../src/modules/procurement";
 import {
   advanceStage,
@@ -224,6 +228,8 @@ export async function seedDemoProjects(
     lines: [{ ...doorLine, unitPrice: "6900" }],
   });
 
+  await seedPartSearch(db, actor, { requestId: doors.id, lineId: door!.id });
+
   await markOrdered(db, actor, {
     id: rails.id,
     version: 1,
@@ -253,4 +259,56 @@ export async function seedDemoProjects(
     suppliers: suppliers.length,
     requests: 5,
   };
+}
+
+/** What "Find Prices" shows (ADR-108): made-up shops found by the fakes, so nothing is sent or paid. */
+async function seedPartSearch(
+  db: NodePgDatabase,
+  actor: ActorContext,
+  part: { requestId: string; lineId: string },
+): Promise<void> {
+  const finder = createFakeWebSearch();
+  const sorter = createFakeAssistantModel();
+  finder.find([
+    {
+      url: "https://doors.example.com/ld-800",
+      title: "LD-800 landing door, center opening",
+      quotes: ["LD-800 landing door 800 mm, US$ 198.00, min. 5 pieces, original"],
+    },
+    {
+      url: "https://parts.example.net/landing-door",
+      title: "Landing door 800 mm for LD-800",
+      quotes: ["Replacement for LD-800, US$ 145.00 per piece"],
+    },
+  ]);
+  const offer = { seller: null, country: "China", minQuantity: null };
+  sorter.answer({
+    candidates: [
+      {
+        ...offer,
+        source: 1,
+        relation: "same",
+        price: "US$ 198.00",
+        minQuantity: "5 pieces",
+        condition: "new_original",
+      },
+      {
+        ...offer,
+        source: 2,
+        relation: "compatible",
+        price: "US$ 145.00",
+        condition: "new_compatible",
+      },
+    ],
+  });
+  const { id } = await startPartSearch(db, actor, {
+    ...part,
+    partName: "Landing door 800 mm",
+    partNumber: "LD-800",
+    make: null,
+    model: null,
+    note: null,
+    again: false,
+  });
+  await runPartSearch(db, actor, { payload: { searchId: id } }, { models: { finder, sorter } });
 }

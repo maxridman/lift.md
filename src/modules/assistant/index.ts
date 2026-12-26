@@ -32,4 +32,5 @@ export { type AskModel, decideAnswer } from "./service/decide";
 export { callCost } from "./engine/cost";
 export type { ArticleSource, CheckedAnswer } from "./engine/prompt";
 export { type AssistantUse, getAssistantUse, saveAssistantBudget } from "./service/budget";
+export { type PaidSearchCall, runPaidSearchCall, searchCost } from "./service/paid-search";
 export { speakAnswer, type SpeakOutcome } from "./service/speak";

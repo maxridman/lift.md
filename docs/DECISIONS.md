@@ -1031,6 +1031,21 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Quotes (ADR-106):** an empty rate takes the National Bank's rate of exactly the day chosen, and asks for one when that day isn't known; a typed rate stays. The quote keeps the rate it was saved with.
 - **Rejected:** a paid rates service; scraping the bank's site; one table for both kinds, which would let a rate for reference be taken for the contract's.
 
+### ADR-108
+
+**Find Prices: one part at a time, found by Claude's web search, checked by our own code.** Accepted 2026-12-26 as step 2 of the plan Max confirmed that day ([ADR-106](#adr-106)); part names and numbers may go to Anthropic, never clients or addresses, at most $30 a month.
+
+- **Flow.** A person presses Find Prices on a purchase request, sees and edits exactly what will be sent, and a job does two paid calls: one searches the web with the provider's tool, one sorts the pages found into offers. Two calls because the provider's citations can't be combined with a fixed JSON answer.
+- **The model only points.** An offer names a page by its number in the search's result. The link comes from the search, never from the model; price, seller, country and minimum are shown only when the page's quoted text holds them word for word.
+- **Exact means exact.** An offer is "Exact Number" only when the whole number stands in one passage, not inside a longer number or another version of it, and nothing there calls it a copy or a replacement. Everything else is "Compatible or Copy" or "Not Sure".
+- **An offer is not a quote.** Add to Comparison only fills in the quote form; the person checks the price with the seller and saves. The CRM orders nothing and writes to no seller.
+- **Paid once.** The same number asked again within 7 days shows the earlier result, on every item with that number, until someone presses Search Again. A retry reuses the pages already paid for.
+- **Own budget** in Settings > AI Assistant, apart from the assistant's, so neither can stop the other. The basic web search tool is used, because the newer one runs code on the results.
+- **Kept 30 days.** Found offers are then deleted; a quote made from one stays.
+- **Permission** `procurement.sourcing.use`, given by default to nobody but the Global Admin.
+- **Condition for going on:** `pnpm parts:test` on 30 real part numbers must find at least 20 with a correct exact offer and mark no wrong part exact. If it doesn't, the plan stops here and quotes stay without the search.
+- **Rejected:** opening the pages ourselves or through the provider's fetch tool (the marketplaces' terms); letting the model write prices or links; one budget for both features.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

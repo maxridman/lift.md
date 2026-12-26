@@ -148,6 +148,7 @@ export {
   NEAR_RADIUS_M,
   matchElevators,
   type RegisterHit,
+  mentionsClient,
   searchRegister,
 } from "./service/search";
 export { findClientsByPayer, findPayersSchema, type PayerClients } from "./service/payers";
