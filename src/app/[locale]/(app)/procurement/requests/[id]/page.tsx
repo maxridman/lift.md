@@ -1,18 +1,33 @@
 import { notFound } from "next/navigation";
 
-import { getRequest, listBuyers, listSuppliers, type RequestStatus } from "@/modules/procurement";
+import {
+  getQuotes,
+  getRequest,
+  listBuyers,
+  listImportRates,
+  listSuppliers,
+  type RequestStatus,
+} from "@/modules/procurement";
+import { QuotesCard } from "@/modules/procurement/ui/quotes-card";
 import { RequestScreen } from "@/modules/procurement/ui/request-screen";
 import { MailOrigin } from "@/modules/mail/ui/mail-origin";
 import { can, type ActorContext } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 import { orNotFound } from "../../../register/_lib";
 import { mailOrigins } from "../../../mail/_lib";
 import { originLabels, procurementReader, procurementStaffNames } from "../../_lib";
 import {
   cancelRequestAction,
+  chooseQuoteAction,
+  createQuoteAction,
   markOrderedAction,
   receiveLinesAction,
+  setImportRateAction,
+  setPaidAmountAction,
   setRequestBuyerAction,
+  updateQuoteAction,
+  withdrawQuoteAction,
 } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -37,18 +52,53 @@ export default async function RequestPage({
   const r = detail.request;
   const manage = can(actor, "procurement.manage");
   const open = r.status !== "received" && r.status !== "cancelled";
-  const [origins, names, suppliers, buyers, mail] = await Promise.all([
+  const seesPrices = can(actor, "procurement.quote.read");
+  const [origins, names, suppliers, buyers, mail, comparison, rates] = await Promise.all([
     originLabels(actor, locale, [r]),
     procurementStaffNames(actor),
     manage && r.status === "new" ? listSuppliers(db, actor, { limit: 500 }) : [],
     manage && open ? listBuyers(db, actor) : [],
     mailOrigins(db, actor, "purchase_request", [r.id]),
+    seesPrices ? getQuotes(db, actor, { id: r.id }) : null,
+    seesPrices ? listImportRates(db, actor) : [],
   ]);
   const own = r.requestedBy === userOf(actor);
   const thread = mail.get(r.id);
+  const supplierOptions = suppliers.map((s) => ({ value: s.id, label: s.name }));
+  const quotes = comparison ? (
+    <QuotesCard
+      requestId={r.id}
+      today={todayInChisinau(new Date())}
+      items={detail.lines.map((l) => ({
+        id: l.id,
+        name: l.name,
+        quantity: l.quantity,
+        unit: l.unit,
+      }))}
+      quotes={comparison.quotes}
+      paidBani={comparison.paidBani}
+      rates={rates}
+      suppliers={supplierOptions}
+      can={{
+        edit: manage && r.status === "new",
+        recordPaid: manage && r.status !== "new" && r.status !== "cancelled",
+        settings: can(actor, "procurement.sourcing.settings"),
+      }}
+      actions={{
+        create: createQuoteAction,
+        update: updateQuoteAction,
+        withdraw: withdrawQuoteAction,
+        choose: chooseQuoteAction,
+        paid: setPaidAmountAction,
+        rate: setImportRateAction,
+      }}
+    />
+  ) : null;
   return (
     <RequestScreen
       mailOrigin={thread ? <MailOrigin thread={thread} /> : null}
+      quotes={quotes}
+      orderSupplierId={comparison?.quotes.find((q) => q.chosen)?.supplierId ?? null}
       request={{
         id: r.id,
         number: r.number,
@@ -74,11 +124,12 @@ export default async function RequestPage({
           name: l.name,
           code: l.code,
           quantity: l.quantity,
+          ordered: l.quantityOrdered,
           unit: l.unit,
           received: l.quantityReceived,
         })),
       }}
-      suppliers={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+      suppliers={supplierOptions}
       buyers={buyers.map((b) => ({ value: b.id, label: b.name }))}
       can={{
         manage,

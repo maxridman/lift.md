@@ -72,4 +72,21 @@ export const purchaseRequestsShots: readonly ShotDefinition[] = [
     },
     markers: [{ n: 7, find: ({ page }) => page.getByRole("dialog") }],
   },
+  {
+    article: "purchase-requests",
+    id: "quotes",
+    path: () => "/procurement/requests?tab=new",
+    // The demo's new request for landing doors has two quotes (scripts/seed/demo-projects.ts).
+    prepare: async (c) => {
+      await c.page
+        .locator("tr:visible, li:visible", { hasText: "Landing door" })
+        .locator("a[data-row-link]:visible")
+        .first()
+        .click();
+      const quotes = card(c, c.label("procurement.quotes.title"));
+      await quotes.waitFor();
+      await quotes.scrollIntoViewIfNeeded();
+    },
+    markers: [{ n: 8, find: (c) => card(c, c.label("procurement.quotes.title")) }],
+  },
 ];

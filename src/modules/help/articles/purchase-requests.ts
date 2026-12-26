@@ -7,7 +7,7 @@ export const purchaseRequests: HelpArticle = {
   routes: ["/procurement/requests", "/procurement/requests/[id]"],
   permissions: ["procurement.read"],
   related: ["projects", "parts", "tasks"],
-  screenshots: ["list", "request", "new"],
+  screenshots: ["list", "request", "new", "quotes"],
   guides: [
     {
       id: "new-purchase-request",
@@ -49,6 +49,21 @@ export const purchaseRequests: HelpArticle = {
         { textStep: 2, page: "/procurement/requests/[id]", target: "request-receive.submit" },
       ],
     },
+    {
+      id: "add-quote",
+      howTo: 3,
+      permissions: ["procurement.manage", "procurement.quote.read"],
+      steps: [
+        { textStep: 0, page: "/procurement/requests", target: "requests.tab.new" },
+        { textStep: 0, page: "/procurement/requests", target: "table.procurement-requests-new" },
+        { textStep: 0, page: "/procurement/requests/[id]", target: "quotes.add" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "purchase-quote.sellerName" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "purchase-quote.fxRate" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "purchase-quote.lines" },
+        { textStep: 2, page: "/procurement/requests/[id]", target: "purchase-quote.toBorder" },
+        { textStep: 2, page: "/procurement/requests/[id]", target: "purchase-quote.submit" },
+      ],
+    },
   ],
   text: {
     ru: {
@@ -57,6 +72,7 @@ export const purchaseRequests: HelpArticle = {
         "Заявки на закупку на вкладке «Заказанные»: для чего, позиции, поставщик, кто запросил и статус.",
         "Страница заявки: кнопки снабжения сверху, подробности и список позиций с полученным количеством.",
         "Форма «Новая Заявка»: позиции, срок, закупщик и примечание.",
+        "Карточка «Предложения и Цены»: цена с доставкой в леях, что ещё неизвестно и какое предложение выбрано.",
       ],
       purpose:
         "Здесь собираются все материалы и запчасти, которые нужно купить: для этапов проектов, для обслуживания лифтов и для офиса. Снабжение отмечает заказ у поставщика и приём товара, а тот, кто запросил, видит, когда товар пришёл.",
@@ -65,6 +81,7 @@ export const purchaseRequests: HelpArticle = {
         "Создавать заявки могут все из них, кроме бухгалтерии.",
         "Отмечать заказ, принимать товар, менять закупщика и отменять любую заявку могут Закупки, Администратор и Главный Администратор.",
         "Автор может сам отменить свою заявку, пока она «Новая».",
+        "«Предложения и Цены» видят Закупки, Бухгалтерия, Руководство и администраторы. Добавляют и выбирают предложения Закупки и администраторы. «Ставки Импорта» меняют Бухгалтерия и администраторы.",
       ],
       screen: [
         {
@@ -95,6 +112,10 @@ export const purchaseRequests: HelpArticle = {
           label: "Форма заявки",
           text: "Позиции (наименование, код, количество, единица; «Добавить Позицию» для следующей), «Нужно К», «Закупщик» и «Примечание».",
         },
+        {
+          label: "Предложения и Цены",
+          text: "Предложения поставщиков по этой заявке: продавец, цена с доставкой в леях (с доставкой, таможней и НДС), цена без НДС, что пока неизвестно и срок. «Расчёт» показывает, из чего складывается цена. После заказа здесь же «Сумма Оплаты».",
+        },
       ],
       howTo: [
         {
@@ -123,6 +144,16 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "Получить больше заказанного нельзя. Когда пришло всё, заявка становится «Получена», а задача закупщика закрывается.",
         },
+        {
+          title: "Как сравнить предложения поставщиков",
+          steps: [
+            "Откройте новую заявку и в карточке «Предложения и Цены» нажмите «Добавить Предложение».",
+            "Укажите поставщика или продавца, валюту и курс Национального банка, затем цену каждой позиции и сколько купить.",
+            "Впишите доставку до границы и остальные расходы, которые знаете, и сохраните.",
+            "Добавьте остальные предложения, сравните «Цену С Доставкой» и у лучшего нажмите «Выбрать». «Отметить Заказанной» возьмёт поставщика из него.",
+          ],
+          note: "Пустое поле значит «неизвестно»: цена тогда показана как «от», и предложение не отмечается самым дешёвым. Пошлину и таможенный сбор один раз вписывают в «Ставки Импорта».",
+        },
       ],
       statuses: [
         { label: "Новая", text: "Заявка отправлена, у поставщика ещё не заказана." },
@@ -140,6 +171,10 @@ export const purchaseRequests: HelpArticle = {
           problem: "Нужно поменять позиции в заказанной заявке.",
           fix: "После заказа позиции не меняются. Отмените заявку с причиной и создайте новую.",
         },
+        {
+          problem: "Предложение нельзя изменить или убрать.",
+          fix: "Пока оно выбрано, сначала нажмите «Отменить Выбор». После заказа предложения не меняются.",
+        },
       ],
     },
     ro: {
@@ -148,6 +183,7 @@ export const purchaseRequests: HelpArticle = {
         "Cererile de achiziție în fila „Comandate”: pentru ce, poziții, furnizor, cine a cerut și starea.",
         "Pagina cererii: butoanele aprovizionării sus, detaliile și lista pozițiilor cu cantitatea recepționată.",
         "Formularul „Cerere Nouă”: pozițiile, termenul, cumpărătorul și nota.",
+        "Cardul „Oferte și Prețuri”: costul cu livrare în lei, ce încă nu se știe și care ofertă e aleasă.",
       ],
       purpose:
         "Aici se adună toate materialele și piesele de cumpărat: pentru etapele proiectelor, pentru deservirea ascensoarelor și pentru oficiu. Aprovizionarea marchează comanda la furnizor și recepția bunurilor, iar cel care a cerut vede când au sosit.",
@@ -156,6 +192,7 @@ export const purchaseRequests: HelpArticle = {
         "Pot crea cereri toți aceștia, în afară de contabilitate.",
         "Marchează comanda, recepționează bunurile, schimbă cumpărătorul și anulează orice cerere: Achiziții, Administrator și Administrator Global.",
         "Autorul își poate anula singur cererea cât timp e „Nouă”.",
+        "„Oferte și Prețuri” văd Achizițiile, Contabilitatea, Conducerea și administratorii. Adaugă și aleg oferte Achizițiile și administratorii. „Taxe De Import” le schimbă Contabilitatea și administratorii.",
       ],
       screen: [
         {
@@ -186,6 +223,10 @@ export const purchaseRequests: HelpArticle = {
           label: "Formularul cererii",
           text: "Pozițiile (denumire, cod, cantitate, unitate; „Adaugă Poziție” pentru următoarea), „Necesar Până La”, „Cumpărător” și „Notă”.",
         },
+        {
+          label: "Oferte și Prețuri",
+          text: "Ofertele furnizorilor pentru această cerere: vânzătorul, costul cu livrare în lei (cu livrare, vamă și TVA), costul fără TVA, ce încă nu se știe și termenul. „Detaliere” arată din ce se compune costul. După comandă, tot aici e „Suma Plătită”.",
+        },
       ],
       howTo: [
         {
@@ -214,6 +255,16 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "Nu se poate recepționa mai mult decât s-a comandat. Când a sosit tot, cererea devine „Recepționată”, iar sarcina cumpărătorului se închide.",
         },
+        {
+          title: "Cum comparați ofertele furnizorilor",
+          steps: [
+            "Deschideți o cerere nouă și în cardul „Oferte și Prețuri” apăsați „Adaugă Ofertă”.",
+            "Indicați furnizorul sau vânzătorul, valuta și cursul Băncii Naționale, apoi prețul fiecărei poziții și cât cumpărați.",
+            "Scrieți livrarea până la frontieră și celelalte costuri pe care le știți, apoi salvați.",
+            "Adăugați celelalte oferte, comparați „Cost Cu Livrare” și la cea mai bună apăsați „Alege”. „Marchează Comandat” ia furnizorul din ea.",
+          ],
+          note: "Un câmp gol înseamnă „necunoscut”: costul apare atunci cu „de la”, iar oferta nu e marcată ca cea mai ieftină. Taxa vamală și cea pentru proceduri se scriu o singură dată în „Taxe De Import”.",
+        },
       ],
       statuses: [
         { label: "Nouă", text: "Cererea e trimisă, dar încă nu e comandată la furnizor." },
@@ -231,6 +282,10 @@ export const purchaseRequests: HelpArticle = {
           problem: "Trebuie schimbate pozițiile unei cereri comandate.",
           fix: "După comandă pozițiile nu se schimbă. Anulați cererea cu un motiv și creați una nouă.",
         },
+        {
+          problem: "O ofertă nu se poate edita sau elimina.",
+          fix: "Cât e aleasă, apăsați mai întâi „Anulează Alegerea”. După comandă ofertele nu se mai schimbă.",
+        },
       ],
     },
     en: {
@@ -239,6 +294,7 @@ export const purchaseRequests: HelpArticle = {
         "Purchase requests on the Ordered tab: what for, items, supplier, who asked and the status.",
         "A request's page: Procurement's buttons at the top, the details and the items with what has been received.",
         "The New Request form: items, needed-by day, buyer and note.",
+        "The Quotes and Prices card: the delivered cost in lei, what isn't known yet and which quote is chosen.",
       ],
       purpose:
         "Here are all the materials and spare parts to buy: for project stages, for elevator servicing and for the office. Procurement records the order with the supplier and the goods received, and whoever asked sees when the goods arrived.",
@@ -247,6 +303,7 @@ export const purchaseRequests: HelpArticle = {
         "All of them except Accounting may create requests.",
         "Marking a request ordered, receiving goods, changing the buyer and cancelling any request: Procurement, Administrator and Global Admin.",
         "The person who asked may cancel their own request while it is New.",
+        "Quotes and Prices is seen by Procurement, Accounting, Management and administrators. Procurement and administrators add and choose quotes. Accounting and administrators change Import Rates.",
       ],
       screen: [
         {
@@ -277,6 +334,10 @@ export const purchaseRequests: HelpArticle = {
           label: "Request form",
           text: "The items (name, code, quantity, unit; Add Item for another), Needed By, Buyer and Note.",
         },
+        {
+          label: "Quotes and Prices",
+          text: "Suppliers' quotes for this request: the seller, the delivered cost in lei (with delivery, customs and VAT), the cost without VAT, what isn't known yet and the delivery time. Breakdown shows how the cost is made up. Once ordered, Amount Paid is here too.",
+        },
       ],
       howTo: [
         {
@@ -305,6 +366,16 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "You can't receive more than was ordered. When everything has arrived the request becomes Received and the buyer's task closes.",
         },
+        {
+          title: "How to compare suppliers' quotes",
+          steps: [
+            "Open a new request and click “Add Quote” in the Quotes and Prices card.",
+            "Give the supplier or seller, the currency and the National Bank's rate, then each item's price and how many to buy.",
+            "Type the delivery to the border and the other costs you know, then save.",
+            "Add the other quotes, compare Delivered Cost and click “Choose” on the best one. Mark Ordered takes the supplier from it.",
+          ],
+          note: "An empty field means “not known”: the cost then shows “from” and the quote is never marked cheapest. Customs duty and the procedure fee are typed once, in Import Rates.",
+        },
       ],
       statuses: [
         { label: "New", text: "The request is sent but not yet ordered from a supplier." },
@@ -321,6 +392,10 @@ export const purchaseRequests: HelpArticle = {
         {
           problem: "The items of an ordered request need to change.",
           fix: "Items can't change after ordering. Cancel the request with a reason and create a new one.",
+        },
+        {
+          problem: "A quote can't be edited or removed.",
+          fix: "While it is chosen, click Undo Choice first. Quotes don't change after the request is ordered.",
         },
       ],
     },

@@ -33,6 +33,19 @@ export {
   REQUEST_CREATED,
   setRequestBuyer,
 } from "./service/requests";
+export {
+  chooseQuote,
+  createQuote,
+  getQuotes,
+  type ImportRate,
+  listImportRates,
+  type QuoteComparison,
+  type QuoteView,
+  setImportRate,
+  setPaidAmount,
+  updateQuote,
+  withdrawQuote,
+} from "./service/quotes";
 export * from "./schemas";
 export {
   canCancel,

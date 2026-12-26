@@ -467,7 +467,11 @@
     "tenderRuleCpv": "A CPV code has 8 digits, like 42416000 or 42416000-6.",
     "newsTitleRequired": "Write a title in at least one language",
     "newsBodyRequired": "Write the text in at least one language",
-    "helpNoteRequired": "Write the note in at least one language"
+    "helpNoteRequired": "Write the note in at least one language",
+    "percent": "A percentage from 0 to 100, e.g. 5 or 0,4",
+    "tariffCode": "A tariff code has 4 to 9 digits",
+    "fxRate": "An exchange rate above 0, e.g. 17,2345",
+    "quoteSeller": "Pick a supplier or type a seller, not both"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -972,7 +976,16 @@
     "file_type_not_kept": "This type of file cannot be saved to Files. Download it instead.",
     "assistant_busy": "Wait for the answer to your last question, then ask again.",
     "assistant_daily_limit": "You have reached today's number of questions. The Help tab in every window still works.",
-    "assistant_recording": "The recording could not be used. Record it again, up to a minute."
+    "assistant_recording": "The recording could not be used. Record it again, up to a minute.",
+    "quotes_closed": "Quotes can change only while the request is new.",
+    "stale_quote": "Someone changed this quote meanwhile. Reload and try again.",
+    "quote_is_chosen": "This quote is chosen. Undo the choice first.",
+    "quote_incomplete": "This quote doesn't cover every item. Split the request to buy from two sellers.",
+    "quote_items_changed": "The items don't match the request. Reload and try again.",
+    "quote_quantity": "Not less than the request needs.",
+    "quote_date": "The rate must be from the last year, not later than today.",
+    "quote_supplier_mismatch": "The chosen quote is from another supplier. Undo the choice or pick its supplier.",
+    "request_not_ordered": "The amount paid can be recorded only after the request is ordered."
   },
   "users": {
     "title": "Users",
@@ -1174,7 +1187,9 @@
     "news_propose": "Write news and propose it for approval",
     "news_publish": "Publish news, approve or decline proposals",
     "assistant_use": "Ask the AI assistant",
-    "assistant_manage": "See the AI assistant's cost and set its monthly budget"
+    "assistant_manage": "See the AI assistant's cost and set its monthly budget",
+    "procurement_quote_read": "View quotes and purchase prices",
+    "procurement_sourcing_settings": "Set import rates"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -2045,7 +2060,13 @@
       "assistant_question_finish": "Question answered",
       "assistant_question_sweep": "Old questions and recordings cleared",
       "assistant_answer_speak": "Answer read aloud",
-      "assistant_settings_save": "Assistant budget changed"
+      "assistant_settings_save": "Assistant budget changed",
+      "procurement_quote_create": "Supplier quote added",
+      "procurement_quote_update": "Supplier quote changed",
+      "procurement_quote_withdraw": "Supplier quote removed",
+      "procurement_quote_choose": "Supplier quote chosen or released",
+      "procurement_import_rate_set": "Import rate set",
+      "procurement_request_paid": "Amount paid recorded"
     },
     "page": {
       "title": "Audit",
@@ -2099,9 +2120,12 @@
       "contract": "Contract",
       "elevator": "Elevator",
       "file": "File",
+      "import_rate": "Import rate",
       "invoice": "Invoice",
       "payment": "Payment",
       "project": "Project",
+      "purchase_cost": "Amount paid",
+      "purchase_quote": "Supplier quote",
       "role": "Role",
       "statement": "Statement of works",
       "task": "Task",
@@ -3610,7 +3634,8 @@
       "buyerHint": "Who buys it. They get a task in Overview > Tasks.",
       "changeBuyer": "Change Buyer",
       "buyerSaved": "Buyer saved.",
-      "email": "From Email"
+      "email": "From Email",
+      "quantityOrdered": "Ordered"
     },
     "suppliers": {
       "title": "Suppliers",
@@ -3640,6 +3665,124 @@
       "stage": "Stage",
       "card": "Purchase Requests",
       "none": "No purchase requests yet."
+    },
+    "quotes": {
+      "title": "Quotes and Prices",
+      "description": "What each supplier's offer costs delivered, in lei.",
+      "empty": "No quotes yet.",
+      "emptyHint": "Add at least two to compare them.",
+      "add": "Add Quote",
+      "edit": "Edit",
+      "editTitle": "Quote from {seller}",
+      "details": "Breakdown",
+      "detailsTitle": "How the delivered cost is made up",
+      "withdraw": "Remove",
+      "withdrawTitle": "Remove this quote?",
+      "withdrawDescription": "It leaves the comparison. The change stays in the audit log.",
+      "withdrawn": "Quote removed.",
+      "choose": "Choose",
+      "release": "Undo Choice",
+      "chosen": "Chosen",
+      "chosenDone": "Quote chosen. Mark Ordered will use it.",
+      "releasedDone": "Choice undone.",
+      "cheapest": "Cheapest",
+      "expired": "Expired",
+      "added": "Quote added.",
+      "saved": "Quote saved.",
+      "seller": "Seller",
+      "delivered": "Delivered Cost",
+      "withoutVat": "Without VAT",
+      "from": "from",
+      "notKnown": "Not Known Yet",
+      "notAllItems": "not every item",
+      "deliveryDays": "Delivery, Days",
+      "actions": "Actions",
+      "missing": "Not known yet: {parts}. The real cost is higher.",
+      "notOffered": "This seller doesn't offer it.",
+      "notSet": "Not set",
+      "notKnownOption": "Not known",
+      "items": "Items",
+      "unitPrice": "Price Per Unit",
+      "unitPriceHint": "In the quote's currency. Leave empty if the seller doesn't offer it.",
+      "toBuy": "Quantity To Buy",
+      "toBuyHint": "More than needed if the seller has a minimum order.",
+      "perUnit": "Delivered, Per Unit",
+      "condition": "Condition",
+      "conditions": {
+        "new_original": "New, Original",
+        "new_compatible": "New, Compatible",
+        "refurbished": "Refurbished",
+        "unknown": "Not Known"
+      },
+      "origin": "Made In",
+      "origins": {
+        "china": "China",
+        "eu": "European Union",
+        "turkey": "Turkey",
+        "other": "Other Country"
+      },
+      "tariffCode": "Tariff Code",
+      "tariffHint": "4 to 9 digits; elevator parts are usually 8431 31. Ask the broker.",
+      "duty": "Customs Duty, %",
+      "dutyHint": "Leave empty to take it from Import Rates.",
+      "supplier": "Supplier",
+      "supplierHint": "From Suppliers, or type the seller below.",
+      "sellerName": "Seller Not In Suppliers",
+      "sellerHint": "For example a shop on Alibaba.",
+      "link": "Link",
+      "supply": "Where From",
+      "supplies": {
+        "import": "Import",
+        "domestic": "Moldova"
+      },
+      "vatMode": "VAT In The Price",
+      "vatModes": {
+        "included": "Included",
+        "added": "Added On Top",
+        "none": "No VAT"
+      },
+      "currency": "Currency",
+      "fxRate": "Exchange Rate",
+      "fxHint": "Lei for 1 unit, by the National Bank.",
+      "fxDate": "Rate Of",
+      "inQuoteCurrency": "In the quote's currency. Leave empty if not known, 0 if already in the price.",
+      "emptyUnknown": "Leave empty if not known, 0 if there is none.",
+      "validUntil": "Valid Until",
+      "note": "Note",
+      "formIntro": "What you leave empty counts as not known: the quote then shows “from” and is never marked cheapest.",
+      "parts": {
+        "goods": "Goods",
+        "freight": "Delivery To The Border and Insurance",
+        "toBorder": "Delivery To The Border",
+        "insurance": "Insurance",
+        "duty": "Customs Duty",
+        "procedureFee": "Customs Procedure Fee",
+        "inland": "Delivery In Moldova",
+        "broker": "Customs Broker",
+        "bank": "Bank Fee",
+        "vat": "VAT"
+      },
+      "paidTotal": "Paid In Total",
+      "recordPaid": "Amount Paid",
+      "paidIntro": "Everything it cost in the end: goods, delivery, customs and VAT.",
+      "paidSaved": "Amount saved.",
+      "rates": {
+        "title": "Import Rates",
+        "intro": "Ask the accountant or the customs broker. A new rate counts from its day; the same day again corrects it. Ordered requests keep their old rates.",
+        "kind": "Rate",
+        "kinds": {
+          "duty": "Customs Duty",
+          "procedure_fee": "Customs Procedure Fee",
+          "vat": "Import VAT"
+        },
+        "tariffHint": "A short code covers every longer one that starts with it.",
+        "anyOrigin": "Any Country",
+        "rate": "Rate, %",
+        "from": "In Force From",
+        "since": "from",
+        "saved": "Rate saved."
+      },
+      "deliveredAtLeast": "Delivered Cost, At Least"
     }
   },
   "sales": {

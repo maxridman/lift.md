@@ -1,6 +1,8 @@
 # Plan: parts price assistant for purchase requests
 
-**Status:** proposed 2026-12-25, awaiting Max. No code before his confirmation. Decision record: ADR-106 (proposed; 105 is the AI assistant's). The ADR, the ROADMAP criteria and the plans index entry are added in the first build PR, so this one can't conflict with PR #188.
+**Status:** confirmed by Max 2026-12-26 (card option "The whole plan, step by step"; questions 1 to 3 in section 14 answered yes). Step 1a built 2026-12-26. Decision record: [ADR-106](../../docs/DECISIONS.md#adr-106).
+
+**Changed while building 1a:** offer and certificate files move to 1b together with their own file owner; `supplier` gets no country, website or currency (the quote carries what is needed); a minimum quantity is the quote's bought quantity, no separate column; duty, fee and VAT follow today's rates until ordering freezes them, only the exchange rate has its own date.
 
 **Asked by Max (2026-12-25, in Russian):** a helper for orders that looks for parts online on different marketplaces and compares prices, to save money on spare parts. Mostly China. "Think how to do it correctly."
 

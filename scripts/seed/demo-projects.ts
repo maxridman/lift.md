@@ -10,6 +10,7 @@
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import {
+  createQuote,
   createRequest,
   createSupplier,
   getRequest,
@@ -178,7 +179,33 @@ export async function seedDemoProjects(
     origin: "manual",
     lines: [{ name: "Steel rope 10 mm", quantity: "200", unit: "m" }],
   });
-  void doors; // stays new
+  // Stays new, with two made-up quotes to compare (ADR-106).
+  const [door] = (await getRequest(db, actor, { id: doors.id })).lines;
+  const doorLine = { requestLineId: door!.id, quantity: "18", condition: "new_original" as const };
+  await createQuote(db, actor, {
+    requestId: doors.id,
+    sellerName: "Demo Lift Factory",
+    supply: "import",
+    currency: "USD",
+    fxRate: "17",
+    fxDate: today,
+    toBorder: "900",
+    insurance: "0",
+    inlandBani: 150_000n,
+    deliveryDays: 45,
+    lines: [{ ...doorLine, unitPrice: "210", tariffCode: "84313100", origin: "china" }],
+  });
+  await createQuote(db, actor, {
+    requestId: doors.id,
+    supplierId: suppliers[1]!.id,
+    supply: "domestic",
+    vatMode: "included",
+    currency: "MDL",
+    fxDate: today,
+    inlandBani: 0n,
+    deliveryDays: 14,
+    lines: [{ ...doorLine, unitPrice: "6900" }],
+  });
 
   await markOrdered(db, actor, {
     id: rails.id,

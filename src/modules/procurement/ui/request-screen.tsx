@@ -59,6 +59,8 @@ export interface RequestDetailView {
     name: string;
     code: string | null;
     quantity: string;
+    /** How much was ordered, when it isn't the quantity asked for (ADR-106). */
+    ordered?: string | null;
     unit: string;
     received: string;
   }[];
@@ -76,7 +78,7 @@ const tableDef = defineTableState({
 const milli = (q: string) => Math.round(Number(q) * 1000);
 const fromMilli = (n: number) => String(n / 1000);
 const remaining = (l: RequestDetailView["lines"][number]) =>
-  fromMilli(Math.max(milli(l.quantity) - milli(l.received), 0));
+  fromMilli(Math.max(milli(l.ordered ?? l.quantity) - milli(l.received), 0));
 
 /**
  * One purchase request (M4 phase 7, ADR-058): ordering, receiving and
@@ -87,6 +89,8 @@ export function RequestScreen({
   suppliers,
   buyers = [],
   mailOrigin = null,
+  quotes = null,
+  orderSupplierId = null,
   can,
   actions,
 }: {
@@ -96,6 +100,10 @@ export function RequestScreen({
   buyers?: { value: string; label: string }[];
   /** The email it was made from, for its readers (M9 phase 5). */
   mailOrigin?: ReactNode;
+  /** Quotes and prices, for whoever may see them (ADR-106). */
+  quotes?: ReactNode;
+  /** The chosen quote's supplier, filled in when ordering. */
+  orderSupplierId?: string | null;
   can: { manage: boolean; cancel: boolean };
   actions: { order: Action; receive: Action; cancel: Action; buyer?: Action };
 }) {
@@ -129,6 +137,20 @@ export function RequestScreen({
         </span>
       ),
     },
+    ...(request.lines.some((l) => l.ordered && milli(l.ordered) !== milli(l.quantity))
+      ? [
+          {
+            id: "ordered",
+            header: t("quantityOrdered"),
+            align: "end" as const,
+            cell: (l: RequestDetailView["lines"][number]) => (
+              <span className="numeric">
+                {l.ordered ?? l.quantity} {l.unit}
+              </span>
+            ),
+          },
+        ]
+      : []),
     {
       id: "received",
       header: t("received"),
@@ -249,6 +271,7 @@ export function RequestScreen({
           status="ready"
           empty={{ title: t("lines") }}
         />
+        {quotes}
       </div>
       {dialog === "order" ? (
         <SchemaFormDrawer
@@ -259,7 +282,7 @@ export function RequestScreen({
           intro={t("orderIntro")}
           submitLabel={t("markOrdered")}
           schema={markOrderedSchema}
-          defaults={{ id: request.id, version: request.version }}
+          defaults={{ id: request.id, version: request.version, supplierId: orderSupplierId }}
           fields={[
             { name: "supplierId", label: t("supplier"), kind: "search", options: suppliers },
             { name: "orderReference", label: t("orderReference") },

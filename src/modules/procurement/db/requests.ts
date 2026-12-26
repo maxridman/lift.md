@@ -170,6 +170,14 @@ export async function setLineReceived(tx: Tx, lineId: string, received: string):
     .where(eq(purchaseRequestLine.id, lineId));
 }
 
+/** Set while the request is still new: how much of each item is ordered (ADR-106). */
+export async function setLineOrdered(tx: Tx, lineId: string, quantity: string): Promise<void> {
+  await tx
+    .update(purchaseRequestLine)
+    .set({ quantityOrdered: quantity })
+    .where(eq(purchaseRequestLine.id, lineId));
+}
+
 export interface RequestListRow {
   request: RequestRow;
   supplierName: string | null;

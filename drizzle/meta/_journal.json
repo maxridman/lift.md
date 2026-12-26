@@ -792,6 +792,13 @@
       "when": 1798236027674,
       "tag": "0112_assistant_core",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1798279891834,
+      "tag": "0113_procurement_quotes",
+      "breakpoints": true
     }
   ]
 }

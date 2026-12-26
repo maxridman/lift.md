@@ -1,0 +1,526 @@
+"use client";
+
+import { Banknote, Check, ListTree, Pencil, Percent, Plus, Trash2, Undo2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import type { ActionResult } from "@/platform/action";
+import { formatAmount, formatPercentBp } from "@/platform/money";
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  DataTable,
+  type DataTableColumn,
+  DateText,
+  defineTableState,
+  DescriptionList,
+  Drawer,
+  FinancialSummary,
+  MoneyText,
+  SchemaFormDrawer,
+  useActionRunner,
+  useTableUrlState,
+} from "@/ui";
+
+import { setImportRateSchema, setPaidAmountSchema } from "../schemas";
+import type { ImportRate, QuoteView } from "../service/quotes";
+import { QuoteForm, type QuoteItem } from "./quote-form";
+import { trimZeros } from "./view";
+
+type Action = (values: unknown) => Promise<ActionResult<unknown>>;
+
+export interface QuotesCardProps {
+  requestId: string;
+  /** The day in Chisinau, for new quotes and rates. */
+  today: string;
+  items: readonly QuoteItem[];
+  quotes: readonly QuoteView[];
+  paidBani: bigint | null;
+  rates: readonly ImportRate[];
+  suppliers: { value: string; label: string }[];
+  can: { edit: boolean; recordPaid: boolean; settings: boolean };
+  actions: {
+    create: Action;
+    update: Action;
+    withdraw: Action;
+    choose: Action;
+    paid: Action;
+    rate: Action;
+  };
+}
+
+const tableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: {},
+  pageSizes: [50],
+  defaultPageSize: 50,
+});
+
+type Open =
+  | null
+  | { kind: "new" | "paid" | "rates" }
+  | { kind: "edit" | "details" | "withdraw"; quote: QuoteView };
+
+/**
+ * Suppliers' quotes on a purchase request, compared by what they cost
+ * delivered (ADR-106). Rendered only for holders of procurement.quote.read;
+ * the services check again.
+ */
+export function QuotesCard(props: QuotesCardProps) {
+  const { requestId, today, items, quotes, paidBani, rates, suppliers, can, actions } = props;
+  const t = useTranslations("procurement.quotes");
+  const run = useActionRunner();
+  const [state, setState] = useTableUrlState(tableDef);
+  const [open, setOpen] = useState<Open>(null);
+  const [busy, setBusy] = useState(false);
+  const close = (o: boolean) => !o && setOpen(null);
+
+  const choose = async (quote: QuoteView, chosen: boolean) => {
+    setBusy(true);
+    try {
+      await run(
+        () => actions.choose({ id: quote.id, version: quote.version, chosen }),
+        t(chosen ? "chosenDone" : "releasedDone"),
+      );
+    } catch {
+      // The runner has shown the problem.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const columns: DataTableColumn<QuoteView>[] = [
+    {
+      id: "seller",
+      header: t("seller"),
+      card: "title",
+      hideable: false,
+      cell: (q) => (
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">{q.seller}</span>
+          {q.chosen ? <Badge tone="primary">{t("chosen")}</Badge> : null}
+          {q.cheapest ? <Badge tone="success">{t("cheapest")}</Badge> : null}
+          {q.validUntil && q.validUntil < today && can.edit ? (
+            <Badge tone="warning">{t("expired")}</Badge>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      id: "delivered",
+      header: t("delivered"),
+      align: "end",
+      hideable: false,
+      cell: (q) => <CostText quote={q} bani={q.cost.totalBani} />,
+    },
+    {
+      id: "net",
+      header: t("withoutVat"),
+      align: "end",
+      cell: (q) => <CostText quote={q} bani={q.cost.netBani} />,
+    },
+    {
+      id: "gaps",
+      header: t("notKnown"),
+      cell: (q) => {
+        const gaps = [
+          ...(q.coversAll ? [] : [t("notAllItems")]),
+          ...q.cost.missing.map((m) => t(`parts.${m}`)),
+        ];
+        return gaps.length > 0 ? <span className="whitespace-normal">{gaps.join(", ")}</span> : "—";
+      },
+    },
+    {
+      id: "days",
+      header: t("deliveryDays"),
+      align: "end",
+      cell: (q) => <span className="numeric">{q.deliveryDays ?? "—"}</span>,
+    },
+    {
+      id: "actions",
+      header: t("actions"),
+      align: "end",
+      cell: (q) => (
+        <span className="flex flex-wrap gap-1 max-md:flex-col max-md:items-start md:justify-end">
+          <Button
+            size="sm"
+            variant="ghost"
+            iconLeft={<ListTree />}
+            aria-label={`${t("details")}: ${q.seller}`}
+            onClick={() => setOpen({ kind: "details", quote: q })}
+          >
+            {t("details")}
+          </Button>
+          {can.edit && !q.chosen ? (
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                iconLeft={<Pencil />}
+                aria-label={`${t("edit")}: ${q.seller}`}
+                onClick={() => setOpen({ kind: "edit", quote: q })}
+              >
+                {t("edit")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                iconLeft={<Trash2 />}
+                aria-label={`${t("withdraw")}: ${q.seller}`}
+                onClick={() => setOpen({ kind: "withdraw", quote: q })}
+              >
+                {t("withdraw")}
+              </Button>
+            </>
+          ) : null}
+          {can.edit && q.chosen ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              iconLeft={<Undo2 />}
+              disabled={busy}
+              onClick={() => choose(q, false)}
+            >
+              {t("release")}
+            </Button>
+          ) : null}
+          {can.edit && !q.chosen && q.coversAll ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              iconLeft={<Check />}
+              disabled={busy}
+              aria-label={`${t("choose")}: ${q.seller}`}
+              onClick={() => choose(q, true)}
+            >
+              {t("choose")}
+            </Button>
+          ) : null}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <Card
+      title={t("title")}
+      description={t("description")}
+      actions={
+        <>
+          {can.settings ? (
+            <Button
+              variant="secondary"
+              iconLeft={<Percent />}
+              onClick={() => setOpen({ kind: "rates" })}
+            >
+              {t("rates.title")}
+            </Button>
+          ) : null}
+          {can.recordPaid ? (
+            <Button
+              variant="secondary"
+              iconLeft={<Banknote />}
+              onClick={() => setOpen({ kind: "paid" })}
+            >
+              {t("recordPaid")}
+            </Button>
+          ) : null}
+          {can.edit ? (
+            <Button
+              data-guide="quotes.add"
+              iconLeft={<Plus />}
+              onClick={() => setOpen({ kind: "new" })}
+            >
+              {t("add")}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {paidBani !== null ? (
+          <DescriptionList
+            items={[{ label: t("paidTotal"), value: <MoneyText bani={paidBani} /> }]}
+          />
+        ) : null}
+        <DataTable
+          tableId="procurement-quotes"
+          label={t("title")}
+          columns={columns}
+          page={{ items: [...quotes], nextCursor: null }}
+          getRowId={(q) => q.id}
+          state={state}
+          onStateChange={setState}
+          status="ready"
+          empty={{ title: t("empty"), description: can.edit ? t("emptyHint") : undefined }}
+        />
+      </div>
+
+      {open?.kind === "new" || open?.kind === "edit" ? (
+        <QuoteForm
+          onOpenChange={close}
+          requestId={requestId}
+          today={today}
+          items={items}
+          suppliers={suppliers}
+          quote={open.kind === "edit" ? open.quote : null}
+          action={open.kind === "edit" ? actions.update : actions.create}
+        />
+      ) : null}
+      {open?.kind === "details" ? (
+        <QuoteDetails quote={open.quote} items={items} onOpenChange={close} />
+      ) : null}
+      <ConfirmDialog
+        open={open?.kind === "withdraw"}
+        onOpenChange={close}
+        title={t("withdrawTitle")}
+        description={t("withdrawDescription")}
+        confirmLabel={t("withdraw")}
+        tone="danger"
+        onConfirm={async () => {
+          if (open?.kind !== "withdraw") return;
+          const { id, version } = open.quote;
+          await run(() => actions.withdraw({ id, version }), t("withdrawn"));
+          setOpen(null);
+        }}
+      />
+      {open?.kind === "paid" ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={close}
+          formId="request-paid"
+          title={t("recordPaid")}
+          intro={t("paidIntro")}
+          schema={setPaidAmountSchema}
+          defaults={{ requestId, paidBani }}
+          fields={[{ name: "paidBani", label: t("paidTotal"), kind: "money", required: true }]}
+          action={actions.paid}
+          success={t("paidSaved")}
+        />
+      ) : null}
+      {open?.kind === "rates" ? (
+        <RatesForm rates={rates} today={today} action={actions.rate} onOpenChange={close} />
+      ) : null}
+    </Card>
+  );
+}
+
+/** An amount, with "from" while some of the quote's costs aren't known. */
+function CostText({ quote, bani }: { quote: QuoteView; bani: bigint }) {
+  const t = useTranslations("procurement.quotes");
+  if (quote.cost.missing.length === 0) return <MoneyText bani={bani} />;
+  return (
+    <span>
+      {t("from")} <MoneyText bani={bani} />
+    </span>
+  );
+}
+
+/** How a quote's delivered cost is made up. */
+function QuoteDetails({
+  quote,
+  items,
+  onOpenChange,
+}: {
+  quote: QuoteView;
+  items: readonly QuoteItem[];
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useTranslations("procurement.quotes");
+  const { cost } = quote;
+  const imported = quote.supply === "import";
+  const known = (label: string, bani: bigint | null) => (bani === null ? [] : [{ label, bani }]);
+  /** A sum of costs: left out, not 0,00, when nothing of it is known. */
+  const sumOf = (label: string, bani: bigint, parts: readonly (typeof cost.missing)[number][]) =>
+    known(label, bani === 0n && parts.some((p) => cost.missing.includes(p)) ? null : bani);
+  return (
+    <Drawer open onOpenChange={onOpenChange} title={quote.seller} description={t("detailsTitle")}>
+      <div className="flex flex-col gap-6">
+        <FinancialSummary
+          rows={[
+            { label: t("parts.goods"), bani: cost.goodsBani },
+            ...(imported
+              ? [
+                  ...sumOf(t("parts.freight"), cost.customsBani - cost.goodsBani, [
+                    "toBorder",
+                    "insurance",
+                  ]),
+                  ...sumOf(t("parts.duty"), cost.dutyBani, ["duty"]),
+                  ...sumOf(t("parts.procedureFee"), cost.feeBani, ["procedureFee"]),
+                  ...known(t("parts.broker"), quote.brokerBani),
+                  ...known(t("parts.bank"), quote.bankBani),
+                ]
+              : []),
+            ...known(t("parts.inland"), quote.inlandBani),
+            { label: t("parts.vat"), bani: cost.vatBani },
+            {
+              label: t(cost.missing.length > 0 ? "deliveredAtLeast" : "delivered"),
+              bani: cost.totalBani,
+              emphasis: true,
+            },
+          ]}
+        />
+        {cost.missing.length > 0 ? (
+          <p className="text-body text-warning">
+            {t("missing", { parts: cost.missing.map((m) => t(`parts.${m}`)).join(", ") })}
+          </p>
+        ) : null}
+        <DescriptionList
+          items={[
+            {
+              label: t("fxRate"),
+              value: (
+                <span className="numeric">
+                  1 {quote.currency} = {trimZeros(quote.fxRate)} lei,{" "}
+                  <DateText value={quote.fxDate} />
+                </span>
+              ),
+            },
+            {
+              label: t("validUntil"),
+              value: quote.validUntil ? <DateText value={quote.validUntil} /> : "—",
+            },
+            ...(quote.link
+              ? [
+                  {
+                    label: t("link"),
+                    value: (
+                      <a
+                        href={quote.link}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="break-all text-primary hover:underline"
+                      >
+                        {quote.link}
+                      </a>
+                    ),
+                    wide: true,
+                  },
+                ]
+              : []),
+            ...(quote.note ? [{ label: t("note"), value: quote.note, wide: true }] : []),
+          ]}
+        />
+        {quote.lines.map((l) => {
+          const item = items.find((i) => i.id === l.requestLineId);
+          const each = cost.lines.find((c) => c.id === l.requestLineId);
+          if (!item) return null;
+          return (
+            <section key={l.requestLineId} className="flex flex-col gap-3">
+              <h3 className="text-label font-medium text-text">{item.name}</h3>
+              {l.unitPriceMinor === null || !each ? (
+                <p className="text-body text-text-muted">{t("notOffered")}</p>
+              ) : (
+                <DescriptionList
+                  items={[
+                    {
+                      label: t("unitPrice"),
+                      value: `${formatAmount(l.unitPriceMinor)} ${quote.currency}`,
+                    },
+                    { label: t("toBuy"), value: `${trimZeros(l.quantity)} ${item.unit}` },
+                    { label: t("perUnit"), value: <MoneyText bani={each.perUnitBani} /> },
+                    { label: t("condition"), value: t(`conditions.${l.condition}`) },
+                    ...(l.origin ? [{ label: t("origin"), value: t(`origins.${l.origin}`) }] : []),
+                    ...(imported
+                      ? [
+                          { label: t("tariffCode"), value: l.tariffCode ?? "—" },
+                          {
+                            label: t("duty"),
+                            value: l.dutyBp === null ? t("notSet") : formatPercentBp(l.dutyBp),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </Drawer>
+  );
+}
+
+/** The dated import rates, and a form to add or correct one. */
+function RatesForm({
+  rates,
+  today,
+  action,
+  onOpenChange,
+}: {
+  rates: readonly ImportRate[];
+  today: string;
+  action: Action;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useTranslations("procurement.quotes");
+  const isDuty = (v: Record<string, unknown>) => v.kind === "duty";
+  return (
+    <SchemaFormDrawer
+      open
+      onOpenChange={onOpenChange}
+      formId="import-rate"
+      title={t("rates.title")}
+      intro={t("rates.intro")}
+      schema={setImportRateSchema}
+      defaults={{ kind: "duty", tariffCode: "", origin: "", rate: "", effectiveFrom: today }}
+      lead={() => (
+        <DescriptionList
+          items={rates.map((r) => ({
+            label: [
+              t(`rates.kinds.${r.kind}`),
+              r.tariffCode,
+              r.origin ? t(`origins.${r.origin}`) : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            value: (
+              <>
+                {formatPercentBp(r.rateBp)} {t("rates.since")} <DateText value={r.effectiveFrom} />
+              </>
+            ),
+          }))}
+        />
+      )}
+      fields={[
+        {
+          name: "kind",
+          label: t("rates.kind"),
+          kind: "select",
+          required: true,
+          options: (["duty", "procedure_fee", "vat"] as const).map((k) => ({
+            value: k,
+            label: t(`rates.kinds.${k}`),
+          })),
+        },
+        {
+          name: "tariffCode",
+          label: t("tariffCode"),
+          hint: t("rates.tariffHint"),
+          required: true,
+          when: isDuty,
+        },
+        {
+          name: "origin",
+          label: t("origin"),
+          kind: "select",
+          when: isDuty,
+          options: [
+            { value: "", label: t("rates.anyOrigin") },
+            ...(["china", "eu", "turkey", "other"] as const).map((o) => ({
+              value: o,
+              label: t(`origins.${o}`),
+            })),
+          ],
+        },
+        { name: "rate", label: t("rates.rate"), required: true },
+        { name: "effectiveFrom", label: t("rates.from"), kind: "date", required: true },
+      ]}
+      action={action}
+      success={t("rates.saved")}
+    />
+  );
+}
