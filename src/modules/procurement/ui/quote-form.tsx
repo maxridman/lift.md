@@ -9,6 +9,7 @@ import { type FieldSpec, SchemaFormDrawer, sortByLabel } from "@/ui";
 
 import { CONDITIONS, CURRENCIES, ORIGINS, VAT_MODES } from "../engine/landed-cost";
 import { createQuoteSchema, updateQuoteSchema } from "../schemas";
+import type { OfferView } from "../service/part-search";
 import type { QuoteView } from "../service/quotes";
 import { trimZeros } from "./view";
 
@@ -18,6 +19,51 @@ export interface QuoteItem {
   name: string;
   quantity: string;
   unit: string;
+}
+
+/** An offer found on the web for one item, to be checked and saved by a person (ADR-108). */
+export interface QuoteDraft {
+  offer: OfferView;
+  lineId: string;
+  /** What the page said, kept with the quote. */
+  note: string;
+}
+
+const ORIGIN_NAMES: readonly (readonly [string, RegExp])[] = [
+  ["china", /china|hong ?kong|中国|кита/i],
+  ["turkey", /turkey|t[üu]rkiye|turcia|турци/i],
+];
+const originIn = (country: string | null) =>
+  ORIGIN_NAMES.find(([, name]) => country && name.test(country))?.[0] ?? "";
+
+/** Only what the page says is filled in: a price that isn't clear stays empty, not guessed. */
+function defaultsFrom(
+  draft: QuoteDraft,
+  requestId: string,
+  today: string,
+  items: readonly QuoteItem[],
+) {
+  const { offer, lineId, note } = draft;
+  const blank = defaultsOf(null, requestId, today, items);
+  const domestic = offer.price?.currency === "MDL";
+  return {
+    ...blank,
+    sellerName: offer.seller ?? offer.site,
+    link: offer.url,
+    note,
+    supply: domestic ? "domestic" : "import",
+    currency: offer.price?.currency ?? "USD",
+    lines: blank.lines.map((l) =>
+      l.requestLineId === lineId
+        ? {
+            ...l,
+            unitPrice: offer.price?.amount ?? "",
+            condition: offer.condition,
+            origin: originIn(offer.country),
+          }
+        : l,
+    ),
+  };
 }
 
 const amount = (minor: bigint | null) => (minor === null ? "" : formatAmount(minor));
@@ -98,6 +144,7 @@ export function QuoteForm({
   suppliers,
   rates,
   quote,
+  draft = null,
   action,
 }: {
   onOpenChange: (open: boolean) => void;
@@ -108,6 +155,8 @@ export function QuoteForm({
   /** The National Bank's latest rates. */
   rates: readonly OfficialRateView[];
   quote: QuoteView | null;
+  /** Fills in a new quote. */
+  draft?: QuoteDraft | null;
   action: (values: unknown) => Promise<ActionResult<unknown>>;
 }) {
   const t = useTranslations("procurement.quotes");
@@ -181,7 +230,11 @@ export function QuoteForm({
       title={quote ? t("editTitle", { seller: quote.seller }) : t("add")}
       intro={t("formIntro")}
       schema={quote ? updateQuoteSchema : createQuoteSchema}
-      defaults={defaultsOf(quote, requestId, today, items)}
+      defaults={
+        draft
+          ? defaultsFrom(draft, requestId, today, items)
+          : defaultsOf(quote, requestId, today, items)
+      }
       fields={[
         {
           name: "supplierId",

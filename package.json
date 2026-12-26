@@ -37,6 +37,7 @@
     "backup": "tsx --env-file-if-exists=.env scripts/backup.ts",
     "backup:fetch": "tsx --env-file-if-exists=.env scripts/backup-fetch.ts",
     "assistant:test": "tsx --env-file-if-exists=.env scripts/assistant-test.ts",
+    "parts:test": "tsx --env-file-if-exists=.env scripts/parts-test.ts",
     "billing:reproduce": "tsx --env-file-if-exists=.env scripts/billing-reproduce.ts",
     "bank:anonymize": "tsx scripts/bank-anonymize.ts",
     "bank:demo-statement": "tsx scripts/bank-demo-statement.ts",

@@ -54,6 +54,19 @@ export {
   removeCertificate,
   setSafetyKind,
 } from "./service/safety";
+export {
+  getPartSearch,
+  listPartSearches,
+  type OfferView,
+  PART_SEARCH_REQUESTED,
+  PART_SEARCH_SUBSCRIBER,
+  type PartSearchView,
+  runPartSearch,
+  startPartSearch,
+  sweepPartSearches,
+} from "./service/part-search";
+export { findOffers, type Pay } from "./service/find-offers";
+export type { PartFinder, PartSearchModels, PartSorter } from "./ports";
 export * from "./schemas";
 export { SAFETY_KINDS, type SafetyKind } from "./engine/safety";
 export {

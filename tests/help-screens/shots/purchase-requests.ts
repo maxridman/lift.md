@@ -106,4 +106,22 @@ export const purchaseRequestsShots: readonly ShotDefinition[] = [
     },
     markers: [{ n: 9, find: (c) => card(c, c.label("procurement.safety.title")) }],
   },
+  {
+    article: "purchase-requests",
+    id: "search",
+    path: () => "/procurement/requests?tab=new",
+    // The demo's search for that door, made with the fakes (scripts/seed/demo-projects.ts).
+    prepare: async (c) => {
+      await c.page
+        .locator("tr:visible, li:visible", { hasText: "Landing door 800" })
+        .locator("a[data-row-link]:visible")
+        .first()
+        .click();
+      await card(c, c.label("procurement.quotes.title"))
+        .getByRole("button", { name: c.label("procurement.partSearch.view") })
+        .click();
+      await c.page.getByRole("dialog").getByRole("link").first().waitFor();
+    },
+    markers: [{ n: 10, find: ({ page }) => page.getByRole("dialog") }],
+  },
 ];

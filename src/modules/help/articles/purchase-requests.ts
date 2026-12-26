@@ -7,7 +7,7 @@ export const purchaseRequests: HelpArticle = {
   routes: ["/procurement/requests", "/procurement/requests/[id]"],
   permissions: ["procurement.read"],
   related: ["projects", "parts", "tasks"],
-  screenshots: ["list", "request", "new", "quotes", "safety"],
+  screenshots: ["list", "request", "new", "quotes", "safety", "search"],
   guides: [
     {
       id: "new-purchase-request",
@@ -64,6 +64,19 @@ export const purchaseRequests: HelpArticle = {
         { textStep: 2, page: "/procurement/requests/[id]", target: "purchase-quote.submit" },
       ],
     },
+    {
+      id: "find-prices",
+      howTo: 5,
+      permissions: ["procurement.manage", "procurement.quote.read", "procurement.sourcing.use"],
+      steps: [
+        { textStep: 0, page: "/procurement/requests", target: "requests.tab.new" },
+        { textStep: 0, page: "/procurement/requests", target: "table.procurement-requests-new" },
+        { textStep: 0, page: "/procurement/requests/[id]", target: "quotes.search" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "part-search.partNumber" },
+        { textStep: 1, page: "/procurement/requests/[id]", target: "part-search.submit" },
+        { textStep: 2, page: "/procurement/requests/[id]", target: "part-search.results" },
+      ],
+    },
   ],
   text: {
     ru: {
@@ -74,6 +87,7 @@ export const purchaseRequests: HelpArticle = {
         "Форма «Новая Заявка»: позиции, срок, закупщик и примечание.",
         "Карточка «Предложения и Цены»: цена с доставкой в леях, что ещё неизвестно и какое предложение выбрано.",
         "Карточка «Детали Безопасности»: чем является каждая деталь и есть ли декларация.",
+        "Найденное в интернете: точный номер отдельно от замен, цена и ссылка на страницу.",
       ],
       purpose:
         "Здесь собираются все материалы и запчасти, которые нужно купить: для этапов проектов, для обслуживания лифтов и для офиса. Снабжение отмечает заказ у поставщика и приём товара, а тот, кто запросил, видит, когда товар пришёл.",
@@ -84,6 +98,7 @@ export const purchaseRequests: HelpArticle = {
         "Автор может сам отменить свою заявку, пока она «Новая».",
         "«Предложения и Цены» видят Закупки, Бухгалтерия, Руководство и администраторы. Добавляют и выбирают предложения Закупки и администраторы. «Ставки Импорта» меняют Бухгалтерия и администраторы.",
         "Декларации на детали безопасности открывают все, кто видит заявку. Добавляют и убирают их Закупки и администраторы.",
+        "«Найти Цены» пока есть только у Главного Администратора; право можно дать роли в «Роли».",
       ],
       screen: [
         {
@@ -121,6 +136,10 @@ export const purchaseRequests: HelpArticle = {
         {
           label: "Детали Безопасности",
           text: "Появляется, когда в заявке есть замок двери, ограничитель скорости, ловители, буфер или другая деталь безопасности. Показывает, что это за деталь и есть ли декларация соответствия ЕС. У каждой позиции можно ответить на вопрос «Деталь Безопасности?».",
+        },
+        {
+          label: "Найдено В Интернете",
+          text: "Открывается кнопкой «Найти Цены» или «Открыть» у прошлого поиска. Предложения разделены на «Точный Номер», «Совместимая Или Копия» и «Не Уверены»: цена, как она написана на странице, минимальный заказ, продавец и ссылка. Хранится 30 дней.",
         },
       ],
       howTo: [
@@ -170,6 +189,16 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "CRM узнаёт детали безопасности по названию. Если она не узнала деталь, всё равно укажите, что это. Декларацию видят все, кто видит заявку, поэтому не загружайте файл с ценами.",
         },
+        {
+          title: "Как найти цены на деталь в интернете",
+          steps: [
+            "Откройте новую заявку и в карточке «Предложения и Цены» нажмите «Найти Цены».",
+            "Проверьте номер детали, при желании добавьте марку, модель и уточнения и нажмите «Искать». Без номера нужны и марка, и модель.",
+            "Через минуту-две появятся предложения. Окно можно закрыть: результат останется в карточке. Откройте ссылку и сверьте номер, цену и состояние.",
+            "У подходящего нажмите «Добавить В Сравнение», впишите цену и доставку, которые подтвердил продавец, и сохраните.",
+          ],
+          note: "CRM ничего не заказывает и не пишет продавцам. Наружу уходят только поля этой формы, поэтому не пишите в них клиентов и адреса. На человека не больше 20 поисков в день; тот же номер в течение 7 дней показывает прошлый результат, «Искать Заново» ищет ещё раз.",
+        },
       ],
       statuses: [
         { label: "Новая", text: "Заявка отправлена, у поставщика ещё не заказана." },
@@ -195,6 +224,10 @@ export const purchaseRequests: HelpArticle = {
           problem: "Заявку нельзя отметить заказанной: не хватает ответа или декларации.",
           fix: "Откройте карточку «Детали Безопасности»: ответьте, что это за деталь, и добавьте декларацию соответствия ЕС. Без декларации деталь безопасности заказать нельзя.",
         },
+        {
+          problem: "Поиск ничего не нашёл или не запускается.",
+          fix: "Сверьте номер с самой деталью или добавьте марку и модель. Если израсходован лимит, его меняют в «Настройки», «ИИ-помощник».",
+        },
       ],
     },
     ro: {
@@ -205,6 +238,7 @@ export const purchaseRequests: HelpArticle = {
         "Formularul „Cerere Nouă”: pozițiile, termenul, cumpărătorul și nota.",
         "Cardul „Oferte și Prețuri”: costul cu livrare în lei, ce încă nu se știe și care ofertă e aleasă.",
         "Cardul „Piese De Siguranță”: ce este fiecare piesă și dacă are declarație.",
+        "Găsit pe internet: codul exact separat de înlocuitori, prețul și linkul paginii.",
       ],
       purpose:
         "Aici se adună toate materialele și piesele de cumpărat: pentru etapele proiectelor, pentru deservirea ascensoarelor și pentru oficiu. Aprovizionarea marchează comanda la furnizor și recepția bunurilor, iar cel care a cerut vede când au sosit.",
@@ -215,6 +249,7 @@ export const purchaseRequests: HelpArticle = {
         "Autorul își poate anula singur cererea cât timp e „Nouă”.",
         "„Oferte și Prețuri” văd Achizițiile, Contabilitatea, Conducerea și administratorii. Adaugă și aleg oferte Achizițiile și administratorii. „Taxe De Import” le schimbă Contabilitatea și administratorii.",
         "Declarațiile pieselor de siguranță le deschid toți cei care văd cererea. Le adaugă și le elimină Achizițiile și administratorii.",
+        "„Caută Prețuri” îl are deocamdată doar Administratorul Global; dreptul se poate da unui rol în „Roluri”.",
       ],
       screen: [
         {
@@ -252,6 +287,10 @@ export const purchaseRequests: HelpArticle = {
         {
           label: "Piese De Siguranță",
           text: "Apare când cererea are o încuietoare de ușă, un limitator de viteză, paracăzătoare, un tampon sau altă piesă de siguranță. Arată ce piesă este și dacă are declarația UE de conformitate. La fiecare poziție se poate răspunde la întrebarea „Piesă De Siguranță?”.",
+        },
+        {
+          label: "Găsit Pe Internet",
+          text: "Se deschide cu „Caută Prețuri” sau cu „Deschide” la o căutare anterioară. Ofertele sunt împărțite în „Cod Exact”, „Compatibilă Sau Copie” și „Nesigur”: prețul așa cum e scris pe pagină, comanda minimă, vânzătorul și linkul. Se păstrează 30 de zile.",
         },
       ],
       howTo: [
@@ -301,6 +340,16 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "CRM recunoaște piesele de siguranță după denumire. Dacă nu a recunoscut una, indicați totuși ce este. Declarația o văd toți cei care văd cererea, deci nu încărcați un fișier cu prețuri.",
         },
+        {
+          title: "Cum căutați pe internet prețul unei piese",
+          steps: [
+            "Deschideți o cerere nouă și în cardul „Oferte și Prețuri” apăsați „Caută Prețuri”.",
+            "Verificați codul piesei, la dorință adăugați marca, modelul și detalii, apoi apăsați „Caută”. Fără cod sunt necesare și marca, și modelul.",
+            "Într-un minut sau două apar ofertele. Puteți închide fereastra: rezultatul rămâne în card. Deschideți linkul și comparați codul, prețul și starea.",
+            "La cea potrivită apăsați „Adaugă La Comparație”, scrieți prețul și livrarea confirmate de vânzător și salvați.",
+          ],
+          note: "CRM nu comandă nimic și nu scrie vânzătorilor. În afară pleacă doar câmpurile acestui formular, deci nu scrieți în ele clienți sau adrese. O persoană poate face cel mult 20 de căutări pe zi; același cod arată timp de 7 zile rezultatul anterior, iar „Caută Din Nou” caută încă o dată.",
+        },
       ],
       statuses: [
         { label: "Nouă", text: "Cererea e trimisă, dar încă nu e comandată la furnizor." },
@@ -326,6 +375,10 @@ export const purchaseRequests: HelpArticle = {
           problem: "Cererea nu se poate marca drept comandată: lipsește un răspuns sau declarația.",
           fix: "Deschideți cardul „Piese De Siguranță”: răspundeți ce piesă este și adăugați declarația UE de conformitate. Fără declarație o piesă de siguranță nu se poate comanda.",
         },
+        {
+          problem: "Căutarea nu găsește nimic sau nu pornește.",
+          fix: "Comparați codul cu cel de pe piesă sau adăugați marca și modelul. Dacă bugetul s-a consumat, se schimbă în „Setări”, „Asistent AI”.",
+        },
       ],
     },
     en: {
@@ -336,6 +389,7 @@ export const purchaseRequests: HelpArticle = {
         "The New Request form: items, needed-by day, buyer and note.",
         "The Quotes and Prices card: the delivered cost in lei, what isn't known yet and which quote is chosen.",
         "The Safety Parts card: what each part is and whether it has a declaration.",
+        "Found on the web: the exact number apart from replacements, the price and the page's link.",
       ],
       purpose:
         "Here are all the materials and spare parts to buy: for project stages, for elevator servicing and for the office. Procurement records the order with the supplier and the goods received, and whoever asked sees when the goods arrived.",
@@ -346,6 +400,7 @@ export const purchaseRequests: HelpArticle = {
         "The person who asked may cancel their own request while it is New.",
         "Quotes and Prices is seen by Procurement, Accounting, Management and administrators. Procurement and administrators add and choose quotes. Accounting and administrators change Import Rates.",
         "Everyone who sees the request can open the declarations of its safety parts. Procurement and administrators add and remove them.",
+        "Find Prices is for now only for the Global Admin; the right can be given to a role in Roles.",
       ],
       screen: [
         {
@@ -383,6 +438,10 @@ export const purchaseRequests: HelpArticle = {
         {
           label: "Safety Parts",
           text: "Appears when the request holds a door lock, an overspeed governor, a safety gear, a buffer or another safety part. It shows what the part is and whether its EU declaration of conformity is there. Every item can be answered with “Safety Part?”.",
+        },
+        {
+          label: "Found on the Web",
+          text: "Opens with Find Prices, or with Open on an earlier search. Offers are split into Exact Number, Compatible or Copy and Not Sure: the price as the page writes it, the minimum order, the seller and the link. Kept for 30 days.",
         },
       ],
       howTo: [
@@ -432,6 +491,16 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "The CRM recognises safety parts by their name. If it missed one, still say what it is. Everyone who sees the request can open the declaration, so don't upload a file with prices.",
         },
+        {
+          title: "How to find a part's price on the web",
+          steps: [
+            "Open a new request and click “Find Prices” in the Quotes and Prices card.",
+            "Check the part number, optionally add the make, model and details, and click “Search”. Without a number both the make and the model are needed.",
+            "The offers appear in a minute or two. You can close the window: the result stays in the card. Open the link and compare the number, price and condition.",
+            "On the right one click “Add to Comparison”, type the price and delivery the seller confirmed, and save.",
+          ],
+          note: "The CRM orders nothing and writes to no seller. Only the fields of this form are sent out, so don't type clients or addresses there. A person can make up to 20 searches a day; the same number shows the earlier result for 7 days, and “Search Again” looks once more.",
+        },
       ],
       statuses: [
         { label: "New", text: "The request is sent but not yet ordered from a supplier." },
@@ -456,6 +525,10 @@ export const purchaseRequests: HelpArticle = {
         {
           problem: "The request can't be marked ordered: an answer or a declaration is missing.",
           fix: "Open the Safety Parts card: say what the part is and add its EU declaration of conformity. A safety part can't be ordered without one.",
+        },
+        {
+          problem: "The search finds nothing or does not start.",
+          fix: "Compare the number with the one on the part, or add the make and model. If the budget is spent, it is changed in Settings, AI Assistant.",
         },
       ],
     },

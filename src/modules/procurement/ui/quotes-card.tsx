@@ -1,6 +1,16 @@
 "use client";
 
-import { Banknote, Check, ListTree, Pencil, Percent, Plus, Trash2, Undo2 } from "lucide-react";
+import {
+  Banknote,
+  Check,
+  ListTree,
+  Pencil,
+  Percent,
+  Plus,
+  Search,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -27,8 +37,15 @@ import {
 } from "@/ui";
 
 import { setImportRateSchema, setPaidAmountSchema } from "../schemas";
+import type { OfferView, PartSearchView } from "../service/part-search";
 import type { ImportRate, PreviousPrice, QuoteView } from "../service/quotes";
-import { QuoteForm, type QuoteItem } from "./quote-form";
+import {
+  PartSearchForm,
+  PartSearchList,
+  type PartSearchProps,
+  PartSearchResults,
+} from "./part-search";
+import { QuoteForm, type QuoteDraft, type QuoteItem } from "./quote-form";
 import { trimZeros } from "./view";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
@@ -46,6 +63,8 @@ export interface QuotesCardProps {
   /** The National Bank's latest rates, for the quote form. */
   exchangeRates?: readonly OfficialRateView[];
   suppliers: { value: string; label: string }[];
+  /** Searching the web for a part, for whoever may (ADR-108). */
+  search?: PartSearchProps | null;
   can: { edit: boolean; recordPaid: boolean; settings: boolean };
   actions: {
     create: Action;
@@ -67,7 +86,10 @@ const tableDef = defineTableState({
 
 type Open =
   | null
-  | { kind: "new" | "paid" | "rates" }
+  | { kind: "paid" | "rates" }
+  | { kind: "new"; draft?: QuoteDraft }
+  | { kind: "search"; from: PartSearchView | null }
+  | { kind: "found"; search: PartSearchView }
   | { kind: "edit" | "details" | "withdraw"; quote: QuoteView };
 
 /**
@@ -79,7 +101,9 @@ export function QuotesCard(props: QuotesCardProps) {
   const { requestId, today, items, quotes, paidBani, rates, suppliers, can, actions } = props;
   const previous = props.previous ?? [];
   const exchangeRates = props.exchangeRates ?? [];
+  const search = props.search ?? null;
   const t = useTranslations("procurement.quotes");
+  const ts = useTranslations("procurement.partSearch");
   const run = useActionRunner();
   const [state, setState] = useTableUrlState(tableDef);
   const [open, setOpen] = useState<Open>(null);
@@ -99,6 +123,23 @@ export function QuotesCard(props: QuotesCardProps) {
       setBusy(false);
     }
   };
+
+  /** An offer becomes a quote only after a person looked at it and saved it. */
+  const toQuote = (offer: OfferView, lineId: string) =>
+    setOpen({
+      kind: "new",
+      draft: {
+        offer,
+        lineId,
+        note: [
+          ts("quoteNote", { title: offer.title }),
+          offer.priceText ? ts("quotePrice", { price: offer.priceText }) : "",
+          offer.minQuantity ? ts("minimum", { quantity: offer.minQuantity }) : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      },
+    });
 
   const columns: DataTableColumn<QuoteView>[] = [
     {
@@ -236,6 +277,16 @@ export function QuotesCard(props: QuotesCardProps) {
               {t("recordPaid")}
             </Button>
           ) : null}
+          {can.edit && search ? (
+            <Button
+              data-guide="quotes.search"
+              variant="secondary"
+              iconLeft={<Search />}
+              onClick={() => setOpen({ kind: "search", from: null })}
+            >
+              {ts("find")}
+            </Button>
+          ) : null}
           {can.edit ? (
             <Button
               data-guide="quotes.add"
@@ -266,6 +317,11 @@ export function QuotesCard(props: QuotesCardProps) {
           empty={{ title: t("empty"), description: can.edit ? t("emptyHint") : undefined }}
         />
         <PreviousPrices previous={previous} items={items} />
+        <PartSearchList
+          searches={search?.latest ?? []}
+          items={items}
+          onOpen={(s) => setOpen({ kind: "found", search: s })}
+        />
       </div>
 
       {open?.kind === "new" || open?.kind === "edit" ? (
@@ -277,7 +333,29 @@ export function QuotesCard(props: QuotesCardProps) {
           suppliers={suppliers}
           rates={exchangeRates}
           quote={open.kind === "edit" ? open.quote : null}
+          draft={open.kind === "new" ? open.draft : null}
           action={open.kind === "edit" ? actions.update : actions.create}
+        />
+      ) : null}
+      {open?.kind === "search" && search ? (
+        <PartSearchForm
+          requestId={requestId}
+          items={items}
+          search={search}
+          from={open.from}
+          onOpenChange={close}
+          onStarted={(s) => setOpen({ kind: "found", search: s })}
+        />
+      ) : null}
+      {open?.kind === "found" ? (
+        <PartSearchResults
+          key={open.search.id}
+          started={open.search}
+          item={items.find((i) => i.id === open.search.lineId)}
+          canAdd={can.edit}
+          onAdd={toQuote}
+          onAgain={(s) => setOpen({ kind: "search", from: s })}
+          onOpenChange={close}
         />
       ) : null}
       {open?.kind === "details" ? (

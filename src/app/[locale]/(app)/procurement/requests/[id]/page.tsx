@@ -6,10 +6,12 @@ import {
   getRequest,
   listBuyers,
   listImportRates,
+  listPartSearches,
   listSuppliers,
   type RequestStatus,
   type SafetyKind,
 } from "@/modules/procurement";
+import { getElevator } from "@/modules/register";
 import { QuotesCard } from "@/modules/procurement/ui/quotes-card";
 import { SafetyCard } from "@/modules/procurement/ui/safety-card";
 import { RequestScreen } from "@/modules/procurement/ui/request-screen";
@@ -32,6 +34,7 @@ import {
   setPaidAmountAction,
   setRequestBuyerAction,
   setSafetyKindAction,
+  startPartSearchAction,
   updateQuoteAction,
   withdrawQuoteAction,
 } from "../../actions";
@@ -59,16 +62,23 @@ export default async function RequestPage({
   const manage = can(actor, "procurement.manage");
   const open = r.status !== "received" && r.status !== "cancelled";
   const seesPrices = can(actor, "procurement.quote.read");
-  const [origins, names, suppliers, buyers, mail, comparison, rates, exchange] = await Promise.all([
-    originLabels(actor, locale, [r]),
-    procurementStaffNames(actor),
-    manage && r.status === "new" ? listSuppliers(db, actor, { limit: 500 }) : [],
-    manage && open ? listBuyers(db, actor) : [],
-    mailOrigins(db, actor, "purchase_request", [r.id]),
-    seesPrices ? getQuotes(db, actor, { id: r.id }) : null,
-    seesPrices ? listImportRates(db, actor) : [],
-    seesPrices && can(actor, "currency.read") ? currentRates(db, actor) : null,
-  ]);
+  const searches = manage && seesPrices && can(actor, "procurement.sourcing.use");
+  const [origins, names, suppliers, buyers, mail, comparison, rates, exchange, found, elevator] =
+    await Promise.all([
+      originLabels(actor, locale, [r]),
+      procurementStaffNames(actor),
+      manage && r.status === "new" ? listSuppliers(db, actor, { limit: 500 }) : [],
+      manage && open ? listBuyers(db, actor) : [],
+      mailOrigins(db, actor, "purchase_request", [r.id]),
+      seesPrices ? getQuotes(db, actor, { id: r.id }) : null,
+      seesPrices ? listImportRates(db, actor) : [],
+      seesPrices && can(actor, "currency.read") ? currentRates(db, actor) : null,
+      searches ? listPartSearches(db, actor, { id: r.id }) : [],
+      // Its make and model help the search; nothing else of it is sent.
+      searches && r.elevatorId && can(actor, "register.read")
+        ? getElevator(db, actor, r.elevatorId)
+        : null,
+    ]);
   const own = r.requestedBy === userOf(actor);
   const thread = mail.get(r.id);
   const supplierOptions = suppliers.map((s) => ({ value: s.id, label: s.name }));
@@ -88,6 +98,17 @@ export default async function RequestPage({
       rates={rates}
       exchangeRates={exchange?.official}
       suppliers={supplierOptions}
+      search={
+        searches
+          ? {
+              latest: found,
+              codes: Object.fromEntries(detail.lines.map((l) => [l.id, l.code])),
+              make: elevator?.manufacturer ?? null,
+              model: elevator?.model ?? null,
+              start: startPartSearchAction,
+            }
+          : null
+      }
       can={{
         edit: manage && r.status === "new",
         recordPaid: manage && r.status !== "new" && r.status !== "cancelled",

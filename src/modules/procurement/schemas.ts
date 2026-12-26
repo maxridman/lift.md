@@ -338,3 +338,23 @@ export const setPaidAmountSchema = z.object({
   requestId: z.uuid(),
   paidBani: baniSchema.refine((v) => v > 0n, "errors.amountPositive"),
 });
+
+/** What a web search for a part is given; the person sees every field before sending (ADR-108). */
+export const startPartSearchSchema = z.object({
+  requestId: z.uuid(),
+  lineId: z.uuid(),
+  partName: z.string().trim().min(1).max(200),
+  partNumber: z
+    .string()
+    .trim()
+    .max(100)
+    .regex(/^[\p{L}\p{N} ./\\_+*#:(),-]*$/u, "errors.partNumber")
+    .nullish()
+    .transform((v) => (v ? v : null)),
+  make: optText(100),
+  model: optText(100),
+  note: optText(300),
+  /** Search again although the same number was searched a few days ago. */
+  again: z.boolean().default(false),
+});
+export const partSearchIdSchema = z.object({ id: z.uuid() });

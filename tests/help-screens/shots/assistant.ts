@@ -25,6 +25,7 @@ export const assistantShots: readonly ShotDefinition[] = [
         find: ({ page }) => page.locator('main div:has(> [data-slot="kpi-card"])').first(),
       },
       { n: 7, find: ({ page }) => page.locator('main section[data-slot="card"]').first() },
+      { n: 8, find: ({ page }) => page.locator('main section[data-slot="card"]').nth(1) },
     ],
   },
   {

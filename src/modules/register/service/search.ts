@@ -5,6 +5,7 @@ import { todayInChisinau } from "@/platform/dates";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 
 import {
+  selectClientNames,
   selectClientPage,
   selectElevatorIdByCode,
   selectElevatorMatches,
@@ -13,6 +14,7 @@ import {
 } from "../db/register";
 import { liftCodesIn } from "../engine/elevator-code";
 import { matchWords } from "../engine/match-words";
+import { holdsName } from "../engine/names-in-text";
 import { type Deps, nowOf } from "./common";
 
 export interface RegisterHit {
@@ -54,6 +56,16 @@ export async function searchRegister(
       hint: e.clientName,
     })),
   ];
+}
+
+/** Whether a text that is about to leave the CRM names a client (ADR-108). */
+export async function mentionsClient(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { text: string },
+): Promise<boolean> {
+  authorize(ctx, "register.read");
+  return holdsName(input.text, await selectClientNames(db));
 }
 
 export interface ElevatorMatch {

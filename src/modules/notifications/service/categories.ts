@@ -50,6 +50,8 @@ export const TEMPLATE_CATEGORY: Record<NotificationTemplate, NoticeCategory> = {
   "backups.dump.downloaded": "technical",
   "assistant.budget.warning": "technical",
   "assistant.budget.reached": "technical",
+  "assistant.search_budget.warning": "technical",
+  "assistant.search_budget.reached": "technical",
 };
 
 /**

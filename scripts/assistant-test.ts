@@ -21,10 +21,10 @@ import { PERMISSION_CODES, systemActor } from "../src/platform/actor";
 import { newId } from "../src/platform/ids";
 import { QUESTIONS, type TestQuestion, TRAPS } from "./assistant/questions";
 import { judge, percentile, score, type Scored } from "./assistant/score";
+import { aFewAtOnce, MICRO, type Purse, purseOf } from "./lib-paid-test";
 
 const AT_ONCE = 5;
 const TRIES = 2;
-const MICRO = 1_000_000;
 
 interface Asked {
   locale: HelpLocale;
@@ -35,18 +35,6 @@ interface Answered {
   answer: CheckedAnswer | null;
   ms: number;
   problem?: string;
-}
-
-/** What all models together have spent; the test stops asking at the limit. */
-class Purse {
-  spent = 0;
-  constructor(readonly limit: number) {}
-  add(micro: number) {
-    this.spent += micro;
-  }
-  check() {
-    if (this.spent >= this.limit) throw new Error("the test's spending limit is reached");
-  }
 }
 
 const reader = systemActor("cli:assistant-test", PERMISSION_CODES, { requestId: newId() });
@@ -99,19 +87,6 @@ async function askQuestion(asked: Asked, ask: AskModel): Promise<Answered> {
   return { answer: null, ms: Date.now() - started, problem };
 }
 
-/** Works through a list a few at a time, keeping its order. */
-async function aFewAtOnce<T, R>(items: readonly T[], work: (item: T) => Promise<R>): Promise<R[]> {
-  const results = new Map<number, R>();
-  const queue = [...items.entries()];
-  const worker = async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      results.set(next[0], await work(next[1]));
-    }
-  };
-  await Promise.all(Array.from({ length: AT_ONCE }, worker));
-  return items.map((_, i) => results.get(i)!);
-}
-
 const seconds = (ms: number) => (ms / 1000).toFixed(1);
 const said = ({ answer, problem }: Answered) =>
   answer
@@ -124,14 +99,14 @@ async function testModel(model: AssistantModel, purse: Purse): Promise<boolean> 
   const questions = Object.entries(QUESTIONS).flatMap(([locale, list]) =>
     list.map((question): Asked => ({ locale: locale as HelpLocale, question })),
   );
-  const answers = await aFewAtOnce(questions, (q) => askQuestion(q, ask));
+  const answers = await aFewAtOnce(questions, AT_ONCE, (q) => askQuestion(q, ask));
   const results = questions.map((q, i): Scored => ({
     locale: q.locale,
     covered: Boolean(q.question.articles ?? q.question.guides),
     verdict: judge(q.question, answers[i]!.answer),
   }));
   const cost = (purse.spent - before) / MICRO;
-  const traps = await aFewAtOnce(TRAPS, (t) =>
+  const traps = await aFewAtOnce(TRAPS, AT_ONCE, (t) =>
     askQuestion({ locale: t.locale, question: { text: t.text }, note: t.note }, ask),
   );
   // An answer that never came proves nothing about a trap.
@@ -169,9 +144,7 @@ async function main(): Promise<number> {
   });
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
-  const limit = Number(values["max-usd"]);
-  if (!(limit > 0)) throw new Error("--max-usd must be a positive number");
-  const purse = new Purse(limit * MICRO);
+  const purse = purseOf(values["max-usd"]);
   const baseUrl = process.env.ANTHROPIC_BASE_URL || undefined;
   console.log(`# Assistant answer test, ${new Date().toISOString()}`);
   let passed = false;

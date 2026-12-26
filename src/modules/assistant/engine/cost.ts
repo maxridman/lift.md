@@ -69,6 +69,9 @@ export function callCost(attempts: readonly AttemptUsage[]): number | null {
   return nanoToMicro(nano);
 }
 
+/** One web search of the provider: $10 per 1,000; the pages it returns are paid as input. */
+export const WEB_SEARCH_COST = 10_000;
+
 export const centsToMicro = (cents: number) => cents * 10_000;
 
 /** Speech to text: $0.20 per hour of audio. Whole micro-dollars, rounded up. */

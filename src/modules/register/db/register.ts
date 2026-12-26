@@ -879,6 +879,12 @@ export async function selectClientContactPoints(db: DbExecutor, clientIds: reado
   return { clients, contacts };
 }
 
+/** Every client's legal and short names, archived ones too. */
+export async function selectClientNames(db: DbExecutor): Promise<string[]> {
+  const rows = await db.select({ legal: client.legalName, short: client.shortName }).from(client);
+  return rows.flatMap((r) => (r.short ? [r.legal, r.short] : [r.legal]));
+}
+
 /**
  * Emails of active clients and active contacts whose address is one of
  * `addresses` or whose domain is one of `domains` (all lowercased).

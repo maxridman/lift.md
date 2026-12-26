@@ -30,6 +30,8 @@ import {
   setRequestBuyerSchema,
   setSafetyKind,
   setSafetyKindSchema,
+  startPartSearch,
+  startPartSearchSchema,
   supplierIdSchema,
   updateQuote,
   updateQuoteSchema,
@@ -107,6 +109,14 @@ export async function createQuoteAction(raw: unknown) {
     ...PROCUREMENT,
     name: "procurement.createQuote",
     idempotency: { scope: "procurement.createQuote" },
+  });
+}
+
+/** Starts a web search for a part (ADR-108); the worker makes it. */
+export async function startPartSearchAction(raw: unknown) {
+  return runAction(raw, startPartSearchSchema, (ctx, i) => startPartSearch(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.startPartSearch",
   });
 }
 

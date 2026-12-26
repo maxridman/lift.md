@@ -6,6 +6,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgSchema,
   primaryKey,
@@ -26,6 +27,12 @@ import {
   VAT_MODES,
 } from "../engine/landed-cost";
 import { ORIGIN_TYPES, REQUEST_STATUSES } from "../engine/receipt";
+import {
+  MATCHES,
+  SEARCH_FAILURES,
+  SEARCH_STATUSES,
+  type SearchSource,
+} from "../engine/part-search";
 import { SAFETY_KINDS } from "../engine/safety";
 
 /**
@@ -33,7 +40,8 @@ import { SAFETY_KINDS } from "../engine/safety";
  * 9, ADR-058): minimal suppliers and purchase requests with their lines.
  * Ordering is a status step on the request (no purchase-order table until
  * M8). Cross-schema FKs, grants and guard triggers are in the hand-written
- * part of migration 0034. Nothing here is ever deleted.
+ * part of migration 0034. Nothing here is ever deleted, except what a web
+ * search found (`sourcing_candidate`), after 30 days.
  */
 export const procurementSchema = pgSchema("procurement");
 
@@ -414,4 +422,104 @@ export const purchaseCost = procurementSchema.table(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("purchase_cost_paid_ck", sql`${t.paidBani} > 0`)],
+);
+
+/* Searching the web for a part (ADR-108). User FKs and the DELETE grant: migration 0116. */
+
+/**
+ * One search for one item. The text columns are exactly what was sent out:
+ * the part's name, number, make, model and a note, never a client or an
+ * address (checked in service/part-search).
+ */
+export const sourcingSearch = procurementSchema.table(
+  "sourcing_search",
+  {
+    id: uuid().primaryKey(),
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => purchaseRequest.id),
+    requestLineId: uuid("request_line_id")
+      .notNull()
+      .references(() => purchaseRequestLine.id),
+    partName: text("part_name").notNull(),
+    partNumber: text("part_number"),
+    make: text(),
+    model: text(),
+    note: text(),
+    /** The number without its signs, or the item when there is no number: one running search for each. */
+    searchKey: text("search_key").notNull(),
+    status: text({ enum: SEARCH_STATUSES }).notNull().default("waiting"),
+    failure: text({ enum: SEARCH_FAILURES }),
+    attempts: smallint().notNull().default(0),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    /** Pages the paid search returned, kept only until they are sorted, so a retry doesn't pay again. */
+    found: jsonb().$type<SearchSource[]>(),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    check(
+      "sourcing_search_text_ck",
+      sql`length(${t.partName}) BETWEEN 1 AND 200 AND length(${t.partNumber}) BETWEEN 1 AND 100 AND length(${t.make}) BETWEEN 1 AND 100 AND length(${t.model}) BETWEEN 1 AND 100 AND length(${t.note}) BETWEEN 1 AND 300`,
+    ),
+    check(
+      "sourcing_search_what_ck",
+      sql`${t.partNumber} IS NOT NULL OR (${t.make} IS NOT NULL AND ${t.model} IS NOT NULL)`,
+    ),
+    check("sourcing_search_status_ck", sql.raw(`status IN (${list(SEARCH_STATUSES)})`)),
+    check(
+      "sourcing_search_failure_ck",
+      sql.raw(
+        `(status = 'failed') = (failure IS NOT NULL) AND (failure IS NULL OR failure IN (${list(SEARCH_FAILURES)}))`,
+      ),
+    ),
+    check(
+      "sourcing_search_finished_ck",
+      sql.raw("(status IN ('done','failed')) = (finished_at IS NOT NULL)"),
+    ),
+    uniqueIndex("sourcing_search_open_uq")
+      .on(t.searchKey)
+      .where(sql.raw("status IN ('waiting','working')")),
+    index("sourcing_search_key_idx").on(t.searchKey, t.createdAt),
+    index("sourcing_search_line_idx").on(t.requestLineId, t.createdAt),
+    index("sourcing_search_request_idx").on(t.requestId),
+    index("sourcing_search_author_idx").on(t.createdBy, t.createdAt),
+  ],
+);
+
+/** An offer found on the web, as its page writes it: not a quote until a person adds it. */
+export const sourcingCandidate = procurementSchema.table(
+  "sourcing_candidate",
+  {
+    searchId: uuid("search_id")
+      .notNull()
+      .references(() => sourcingSearch.id),
+    position: smallint().notNull(),
+    match: text({ enum: MATCHES }).notNull(),
+    url: text().notNull(),
+    site: text().notNull(),
+    title: text().notNull(),
+    seller: text(),
+    country: text(),
+    priceText: text("price_text"),
+    minQuantity: text("min_quantity"),
+    condition: text({ enum: CONDITIONS }).notNull(),
+    quote: text(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.searchId, t.position] }),
+    check("sourcing_candidate_match_ck", sql.raw(`match IN (${list(MATCHES)})`)),
+    check("sourcing_candidate_condition_ck", sql.raw(`condition IN (${list(CONDITIONS)})`)),
+    check(
+      "sourcing_candidate_url_ck",
+      sql`${t.url} ~ '^https://[^[:space:]]+$' AND length(${t.url}) <= 500`,
+    ),
+    check(
+      "sourcing_candidate_text_ck",
+      sql`length(${t.title}) BETWEEN 1 AND 200 AND length(${t.site}) <= 253 AND length(${t.seller}) <= 200 AND length(${t.country}) <= 200 AND length(${t.priceText}) <= 200 AND length(${t.minQuantity}) <= 200 AND length(${t.quote}) <= 600`,
+    ),
+    index("sourcing_candidate_created_idx").on(t.createdAt),
+  ],
 );

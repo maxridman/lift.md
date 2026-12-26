@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { MAX_BUDGET_CENTS, MAX_QUESTION } from "./engine/limits";
+import { LINES, MAX_BUDGET_CENTS, MAX_QUESTION } from "./engine/limits";
 
 /** Zod schemas for the assistant module's inputs (docs/API.md, ADR-105). */
 const placeSchema = z.object({
@@ -23,6 +23,8 @@ export const questionIdSchema = z.object({ id: z.uuid() });
 export const guideIdSchema = z.object({ guideId: z.string().regex(/^[a-z][a-z0-9-]{1,59}$/) });
 
 export const saveBudgetSchema = z.object({
+  /** Which budget: the assistant's, or the parts search's (ADR-108). */
+  line: z.enum(LINES).default("assistant"),
   /** Whole US dollars. */
   monthlyBudgetUsd: z.coerce
     .number()

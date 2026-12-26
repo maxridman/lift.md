@@ -135,6 +135,8 @@ describeWithDb("database roles", () => {
         "payroll.payroll_line",
         "platform.idempotency_key",
         "platform.outbox",
+        // What a web search for a part found, kept 30 days (0116, ADR-108).
+        "procurement.sourcing_candidate",
         "register.import_row",
         // Client elevator specification blocks (0078, ADR-079): the audit keeps a removed one.
         "sales.elevator_spec",
