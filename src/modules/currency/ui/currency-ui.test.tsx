@@ -44,7 +44,7 @@ describe("exchange rates (ADR-107)", () => {
   it("shows our bank's selling rate in the top bar", () => {
     renderWithIntl(<RatesButton rates={rates()} />);
     expect(screen.getByTestId("rates-open")).toHaveAccessibleName(
-      "Exchange Rates: FinComBank, EUR 20.2000, USD 18.9500",
+      /^Exchange Rates.*FinComBank ?EUR 20\.2000 ?USD 18\.9500$/,
     );
   });
 
@@ -52,7 +52,7 @@ describe("exchange rates (ADR-107)", () => {
     const old = rates().bank.map((r) => ({ ...r, day: "2026-12-25" }));
     renderWithIntl(<RatesButton rates={rates({ bank: old })} />);
     expect(screen.getByTestId("rates-open")).toHaveAccessibleName(
-      "Exchange Rates: NBM, EUR 20.0812, USD 18.8010",
+      /^Exchange Rates.*NBM ?EUR 20\.0812 ?USD 18\.8010$/,
     );
   });
 
@@ -64,7 +64,7 @@ describe("exchange rates (ADR-107)", () => {
     });
     renderWithIntl(<RatesButton rates={mixed} />);
     expect(screen.getByTestId("rates-open")).toHaveAccessibleName(
-      "Exchange Rates: NBM 25.12.2026, EUR 20.0812, USD 18.8010",
+      /^Exchange Rates.*NBM 25\.12\.2026 ?EUR 20\.0812 ?USD 18\.8010$/,
     );
     renderWithIntl(<RatesTable rates={mixed} />);
     expect(within(screen.getByRole("row", { name: /^EUR/ })).queryByText("26.12.2026")).toBeNull();
@@ -82,7 +82,7 @@ describe("exchange rates (ADR-107)", () => {
 
   it("keeps the button when there are no rates at all", async () => {
     renderWithIntl(<RatesButton rates={rates({ bank: [], official: [] })} />);
-    await userEvent.click(screen.getByRole("button", { name: "Exchange Rates" }));
+    await userEvent.click(screen.getByTestId("rates-open"));
     expect(await screen.findByText("No rates yet.")).toBeVisible();
   });
 

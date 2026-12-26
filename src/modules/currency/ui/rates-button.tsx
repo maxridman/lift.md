@@ -51,15 +51,15 @@ export function RatesButton({ rates }: { rates: CurrentRates }) {
       window.removeEventListener("focus", check);
     };
   }, [rates.today, refresh]);
-  const spoken = shown.map((r) => `${r.currency} ${r.text}`).join(", ");
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={shown.length > 0 ? `${t("title")}: ${source}, ${spoken}` : t("title")}
         title={t("title")}
         data-testid="rates-open"
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "shrink-0 gap-2 px-2")}
       >
+        {/* The name is the visible text with this before it: no aria-label, which must repeat it exactly. */}
+        <span className="sr-only">{t("title")}</span>
         {euro ? (
           <span className="tabular-nums lg:hidden">€{euro.short}</span>
         ) : (
@@ -72,7 +72,7 @@ export function RatesButton({ rates }: { rates: CurrentRates }) {
               {r.currency} {r.text}
             </span>
           ))}
-          {shown.length === 0 ? t("title") : null}
+          {shown.length === 0 ? <span aria-hidden>{t("title")}</span> : null}
         </span>
       </PopoverTrigger>
       <PopoverContent align="end" className="flex w-overlay max-w-md flex-col gap-4 p-4">
