@@ -6,6 +6,8 @@
 
 **Changed while building 1b:** an item without an answer stops the order only when its name looks like a safety part; certificates are read with `procurement.read`; files of supplier offers are left out until they are needed; National Bank rates wait for access to bnm.md.
 
+**Changed while building 3:** built without waiting for the test on 30 parts, which Max put off (it concerns the search only); the request is also written in Russian; it is made from fixed phrases, not by a model; answers are read on the search's budget and permission; savings are a page by year, counted on reading. Decision record: [ADR-109](../../docs/DECISIONS.md#adr-109).
+
 **Asked by Max (2026-12-25, in Russian):** a helper for orders that looks for parts online on different marketplaces and compares prices, to save money on spare parts. Mostly China. "Think how to do it correctly."
 
 ## 1. Short answer

@@ -40,6 +40,7 @@ import { sales } from "./sales";
 import { salesApprovals } from "./sales-approvals";
 import { salesContracts } from "./sales-contracts";
 import { opportunity } from "./opportunity";
+import { savings } from "./savings";
 import { suppliers } from "./suppliers";
 import { tenders } from "./tenders";
 import { tenderSettings } from "./tender-settings";
@@ -125,6 +126,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   salesContracts,
   opportunity,
   suppliers,
+  savings,
   tenders,
   tenderSettings,
   phoneScan,

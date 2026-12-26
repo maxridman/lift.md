@@ -16,6 +16,8 @@ describe("holdsName", () => {
     ["Casa Inaltavera", false],
     ["door drive 24V", false],
     ["door board", false],
+    ["for Drive S.R.L.", true],
+    ["SRL Drive", true],
     ["for Regia Nord", true],
     ["two pieces, Fast and Sure S.R.L.", true],
     ["for alba 12", true],

@@ -65,6 +65,16 @@ export {
   startPartSearch,
   sweepPartSearches,
 } from "./service/part-search";
+export {
+  ANSWER_PASTED,
+  READ_ANSWER_SUBSCRIBER,
+  getSupplierAnswer,
+  readSupplierAnswer,
+  runSupplierAnswer,
+  type SupplierAnswerView,
+  sweepSupplierAnswers,
+} from "./service/supplier-answer";
+export { getSavings, type SavingLine, type SavingsReport } from "./service/savings";
 export { findOffers, type Pay } from "./service/find-offers";
 export type { PartFinder, PartSearchModels, PartSorter } from "./ports";
 export * from "./schemas";

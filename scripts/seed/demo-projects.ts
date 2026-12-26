@@ -12,6 +12,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { createFakeAssistantModel } from "../../src/integrations/anthropic/assistant-fake";
 import { createFakeWebSearch } from "../../src/integrations/anthropic/web-search-fake";
 import {
+  chooseQuote,
   createQuote,
   createRequest,
   createSupplier,
@@ -252,13 +253,47 @@ export async function seedDemoProjects(
     lines: [{ lineId: ropeLines[0]!.id, quantity: "200" }],
   });
 
+  await seedSavings(db, actor, suppliers[0]!.id, today);
+
   return {
     skipped: false,
     projects: PROJECTS.length,
     tasks,
     suppliers: suppliers.length,
-    requests: 5,
+    requests: 7,
   };
+}
+
+/** The same made-up part ordered twice, the second time cheaper: what Savings shows (ADR-109). */
+async function seedSavings(
+  db: NodePgDatabase,
+  actor: ActorContext,
+  supplierId: string,
+  today: string,
+): Promise<void> {
+  for (const [quantity, unitPrice] of [
+    ["1", "3200"],
+    ["2", "2650"],
+  ] as const) {
+    const { id } = await createRequest(db, actor, {
+      origin: "manual",
+      lines: [{ name: "Encoder 1024 ppr", code: "ENC-1024", quantity, unit: "buc" }],
+    });
+    const [line] = (await getRequest(db, actor, { id })).lines;
+    const quoted = await createQuote(db, actor, {
+      requestId: id,
+      supplierId,
+      supply: "domestic",
+      vatMode: "included",
+      currency: "MDL",
+      fxDate: today,
+      inlandBani: 0n,
+      lines: [{ requestLineId: line!.id, quantity, unitPrice }],
+    });
+    await chooseQuote(db, actor, { id: quoted.id, version: 1, chosen: true });
+    const { version } = (await getRequest(db, actor, { id })).request;
+    await markOrdered(db, actor, { id, version, supplierId });
+  }
 }
 
 /** What "Find Prices" shows (ADR-108): made-up shops found by the fakes, so nothing is sent or paid. */
