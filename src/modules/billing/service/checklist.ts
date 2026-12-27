@@ -7,6 +7,7 @@ import type { DbExecutor } from "@/platform/db/transaction";
 
 import { countMonthStatements, selectPeriod } from "../db/statements";
 import { generatePeriodSchema } from "../schemas";
+import { listDueContracts } from "./due-contracts";
 
 /**
  * The month's blocking checklist and progress (docs/ARCHITECTURE.md section
@@ -26,12 +27,15 @@ export async function getPeriodChecklist(
   const servicing = await getMonthOpenItems(db, ctx, { month });
   const uncovered = await listUncoveredElevators(db, ctx, { month });
   const statements = await countMonthStatements(db, start);
+  const { later } = await listDueContracts(db, ctx, month);
   return {
     month,
     status: (period?.status ?? "open") as "open" | "review" | "closed",
     generatedAt: period?.generatedAt ?? null,
     servicing,
     uncoveredElevators: uncovered,
+    /** Billed by quarter, with its last month (ADR-113): not missing here. */
+    quarterlyLater: later.map((c) => ({ contractId: c.id, number: c.number })),
     statements,
     /** Nothing blocks approval of the drafts. */
     ready:

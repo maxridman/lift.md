@@ -500,6 +500,30 @@ export async function countMonthOpenItems(db: DbExecutor, start: string, end: st
   };
 }
 
+/** Which of the elevators have a stop or a part of [start, end) still to decide or price. */
+export async function selectElevatorsWithOpenItems(
+  db: DbExecutor,
+  elevatorIds: readonly string[],
+  start: string,
+  end: string,
+): Promise<string[]> {
+  if (elevatorIds.length === 0) return [];
+  const ids = sql.join(
+    elevatorIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  const { rows } = await db.execute<{ elevator_id: string }>(sql`
+    SELECT elevator_id FROM servicing.idle_period
+     WHERE elevator_id IN (${ids}) AND deleted_at IS NULL AND status = 'reported'
+       AND period && daterange(${start}::date, ${end}::date, '[)')
+    UNION
+    SELECT elevator_id FROM servicing.spare_part_charge
+     WHERE elevator_id IN (${ids}) AND deleted_at IS NULL AND billable
+       AND installed_on >= ${start}::date AND installed_on < ${end}::date
+       AND (status = 'requested' OR (status = 'approved' AND unit_price_bani IS NULL))`);
+  return rows.map((r) => r.elevator_id);
+}
+
 /**
  * Confirmed stops still open (no return day) that began on or before `upTo`,
  * with who reported each and who is assigned to its lift now (M5 phase 9).

@@ -53,6 +53,7 @@ const checklist = (over: Partial<MonthChecklist> = {}): MonthChecklist => ({
   generatedAt: null,
   servicing: { reportedIdle: 0, openEndedIdle: 0, requestedParts: 0, unpricedParts: 0 },
   uncoveredElevators: [],
+  quarterlyLater: [],
   statements: {
     statements: 2,
     drafts: 2,

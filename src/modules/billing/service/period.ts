@@ -2,14 +2,21 @@ import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize } from "@/platform/actor";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
 
 import { type CloseBlockers, closeBlocked } from "../close-blockers";
-import { closePeriodRow, reopenPeriodRow, selectCloseBlockers } from "../db/period";
+import {
+  closePeriodRow,
+  reopenPeriodRow,
+  selectBilledContracts,
+  selectCloseBlockers,
+  selectContractActs,
+} from "../db/period";
 import { lockPeriodsExclusive, selectPeriod, selectPeriodStatus } from "../db/statements";
 import { closePeriodSchema, reopenPeriodSchema } from "../schemas";
+import { listDueContracts } from "./due-contracts";
 import { actingUser } from "./generate";
 
 const CLOSE = "billing.period.close" as const;
@@ -21,8 +28,8 @@ export const PERIOD_REOPENED = "billing.period.reopened.v1";
 /**
  * Closes a generated month (ADR-025): from now on servicing and register
  * changes dated in it, and approvals, are refused with `period_locked`.
- * Allowed only when no draft or flagged statement is left and every live
- * statement and invoice was sent (e-Factura upload or manual export).
+ * Allowed only when every contract due in it has a statement, no draft or
+ * flagged statement is left and every live statement and invoice was sent (e-Factura upload or manual export).
  */
 export async function closePeriod(
   db: Db,
@@ -41,7 +48,7 @@ export async function closePeriod(
     if (status === undefined) throw new NotFound();
     if (status === "closed") throw new Conflict("already_closed");
     if (status === "open") throw new Conflict("period_not_generated");
-    const blockers = await selectCloseBlockers(tx, start);
+    const blockers = await closeBlockers(tx, ctx, month);
     if (closeBlocked(blockers)) throw new Conflict("period_not_closable");
     await closePeriodRow(tx, start, by, now);
     await recordAudit(tx, ctx, {
@@ -104,6 +111,37 @@ export async function reopenPeriod(
   });
 }
 
+/**
+ * The register's ContractActs port (ADR-113). No ActorContext, like
+ * `isLockedFrom`: the register's service has authorized its caller, and it
+ * learns only which months have a statement or work entered by hand.
+ */
+export async function contractActsFrom(
+  tx: Tx,
+  contractId: string,
+  day: string,
+): Promise<{ approved: string[]; byHand: string[] }> {
+  return selectContractActs(tx, contractId, `${day.slice(0, 7)}-01`);
+}
+
+/** Counts and due contracts of one month; reading contracts needs `billing.read`. */
+async function closeBlockers(
+  db: DbExecutor,
+  ctx: ActorContext,
+  month: string,
+): Promise<CloseBlockers> {
+  const start = `${month}-01`;
+  const counts = await selectCloseBlockers(db, start);
+  const billed = await selectBilledContracts(db, start);
+  const { due } = await listDueContracts(db, ctx, month);
+  return {
+    ...counts,
+    notBilled: due
+      .filter((c) => !billed.has(c.id))
+      .map((c) => ({ contractId: c.id, number: c.number })),
+  };
+}
+
 /** What still blocks closing the month, for the month page (billing.read). */
 export async function getCloseBlockers(
   db: Db,
@@ -112,5 +150,5 @@ export async function getCloseBlockers(
 ): Promise<CloseBlockers> {
   authorize(ctx, "billing.read");
   const { month } = closePeriodSchema.parse(input);
-  return selectCloseBlockers(db, `${month}-01`);
+  return closeBlockers(db, ctx, month);
 }

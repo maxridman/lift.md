@@ -247,6 +247,14 @@ export const setMonthlyFeeSchema = z.object({
   /** Kept in the audit row when the caller asks for one (billing, ADR-104). */
   reason: z.string().trim().min(5).max(500).optional(),
 });
+/** How often a contract gets a statement of works (ADR-113). */
+export const STATEMENT_CYCLES = ["month", "quarter"] as const;
+export const setStatementCycleSchema = z.object({
+  contractId: z.uuid(),
+  cycle: z.enum(STATEMENT_CYCLES),
+  /** The first month of the calendar quarter it applies from, "YYYY-MM". */
+  fromMonth: z.string().regex(/^\d{4}-(01|04|07|10)$/),
+});
 export const terminateContractSchema = z.object({
   contractId: z.uuid(),
   lastDay: isoDate,

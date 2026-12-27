@@ -97,6 +97,9 @@ export const inList = (ids: readonly string[]) =>
     sql`, `,
   );
 
+/** A version whose statement covers a quarter, not one month (ADR-113). */
+export const coversQuarter = (alias: string) => sql`(${sql.raw(alias)}.snapshot ? 'periodFrom')`;
+
 /** The month's statements with their draft and live versions, locked for update. */
 export async function selectMonthStatements(
   tx: Tx,

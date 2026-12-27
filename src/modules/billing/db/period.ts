@@ -13,7 +13,20 @@ import { billingPeriod } from "./schema";
 /** Statuses a document may have when its month closes (ARCHITECTURE 5.6 step 6). */
 export const CLOSABLE_STATUSES = ["uploaded", "exported", "signed", "delivered"] as const;
 
-export async function selectCloseBlockers(db: DbExecutor, month: string): Promise<CloseBlockers> {
+/** The contracts that have a statement in the month that was not cancelled. */
+export async function selectBilledContracts(db: DbExecutor, month: string): Promise<Set<string>> {
+  const { rows } = await db.execute<{ contract_id: string }>(sql`
+    SELECT DISTINCT s.contract_id FROM billing.statement s
+      JOIN billing.statement_version v ON v.statement_id = s.id
+     WHERE s.period_month = ${month}::date AND s.source = 'period'
+       AND v.status NOT IN ('superseded','cancelled')`);
+  return new Set(rows.map((r) => r.contract_id));
+}
+
+export async function selectCloseBlockers(
+  db: DbExecutor,
+  month: string,
+): Promise<Omit<CloseBlockers, "notBilled">> {
   const sent = sql.raw(CLOSABLE_STATUSES.map((s) => `'${s}'`).join(","));
   const { rows } = await db.execute<{
     drafts: number;
@@ -50,6 +63,36 @@ export async function selectCloseBlockers(db: DbExecutor, month: string): Promis
     draftInvoices: r.draft_invoices,
     invoicesNotSent: r.invoices_not_sent,
   };
+}
+
+/**
+ * Months from `from` on in which the contract has a statement that left draft
+ * (rejected by e-Factura counts: it was numbered), or active lines or amounts
+ * entered by hand. "YYYY-MM", oldest first.
+ */
+export async function selectContractActs(
+  db: DbExecutor,
+  contractId: string,
+  from: string,
+): Promise<{ approved: string[]; byHand: string[] }> {
+  const { rows } = await db.execute<{ kind: "approved" | "by_hand"; month: string }>(sql`
+    SELECT DISTINCT kind, to_char(period_month, 'YYYY-MM') AS month FROM (
+      SELECT 'approved' AS kind, s.period_month FROM billing.statement s
+        JOIN billing.statement_version v ON v.statement_id = s.id
+       WHERE s.contract_id = ${contractId}::uuid AND s.source = 'period'
+         AND s.period_month >= ${from}::date
+         AND v.status NOT IN ('draft','superseded','cancelled')
+      UNION ALL
+      SELECT 'by_hand', period_month FROM billing.manual_charge
+       WHERE contract_id = ${contractId}::uuid AND removed_at IS NULL
+         AND period_month >= ${from}::date
+      UNION ALL
+      SELECT 'by_hand', period_month FROM billing.fee_override
+       WHERE contract_id = ${contractId}::uuid AND removed_at IS NULL
+         AND period_month >= ${from}::date) m
+     ORDER BY 2`);
+  const months = (kind: string) => rows.filter((r) => r.kind === kind).map((r) => r.month);
+  return { approved: months("approved"), byHand: months("by_hand") };
 }
 
 export async function closePeriodRow(db: DbExecutor, month: string, by: string, at: Date) {

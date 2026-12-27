@@ -5,6 +5,7 @@ import type { DbExecutor } from "@/platform/db/transaction";
 
 import {
   selectBillableUnits,
+  selectCoveredContracts,
   selectDocumentParties,
   selectClientContactPoints,
   selectDocumentRecipients,
@@ -32,6 +33,8 @@ export interface BillableContract {
   paymentTermsDays: number;
   idleFeePolicy: string;
   idleFeeParams: Record<string, unknown>;
+  /** Billed by quarter in this month: one statement, with the quarter's last month (ADR-113). */
+  quarterly: boolean;
   units: BillableUnit[];
 }
 
@@ -67,6 +70,7 @@ export async function getBillableUnits(
         paymentTermsDays: row.paymentTermsDays,
         idleFeePolicy: row.idleFeePolicy,
         idleFeeParams: row.idleFeeParams,
+        quarterly: row.quarterly,
         units: [],
       };
       contracts.set(row.contractId, found);
@@ -82,6 +86,25 @@ export async function getBillableUnits(
     });
   }
   return [...contracts.values()];
+}
+
+export interface CoveredContract {
+  id: string;
+  number: string;
+  clientId: string;
+  quarterly: boolean;
+}
+
+/** The contracts that cover an elevator in the month, without fees (billing's checklist and close). */
+export async function listCoveredContracts(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { month: string },
+): Promise<CoveredContract[]> {
+  authorize(ctx, "billing.read");
+  const { month } = billableUnitsSchema.pick({ month: true }).parse(input);
+  const start = `${month}-01`;
+  return selectCoveredContracts(db, start, nextMonth(start));
 }
 
 /** Active elevators that no contract covers in the month (the billing checklist, at most 500). */

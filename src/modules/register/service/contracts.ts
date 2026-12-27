@@ -5,29 +5,40 @@ import { type ActorContext, authorize, type PermissionCode } from "@/platform/ac
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
-import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
+import { Conflict, type FieldError, NotFound, ValidationFailed } from "@/platform/problem";
 
 import {
   cancelContractUnit,
   insertContract,
   insertContractUnit,
   insertFee,
+  insertQuarterlyPeriod,
   selectContract,
   selectContractUnit,
   selectContractUnits,
   selectElevator,
   selectFees,
+  selectQuarterlyPeriods,
   setCoverage,
   updateContractRow,
   updateFeeRow,
+  updateQuarterlyPeriod,
 } from "../db/register";
-import { addDays, firstOfMonth, formatRange, parseRange, rangeText } from "../engine/periods";
+import {
+  addDays,
+  firstOfMonth,
+  formatRange,
+  parseRange,
+  type Range,
+  rangeText,
+} from "../engine/periods";
 import {
   attachElevatorSchema,
   cancelUnitSchema,
   createContractSchema,
   endCoverageSchema,
   setMonthlyFeeSchema,
+  setStatementCycleSchema,
   terminateContractSchema,
   updateContractSchema,
 } from "../schemas";
@@ -455,3 +466,113 @@ export async function setMonthlyFee(
     }),
   );
 }
+
+/**
+ * Bills the contract by quarter or by month from the start of a calendar
+ * quarter on, until changed again (ADR-113); a later change already entered is
+ * replaced. Refused in a closed month, once a statement from that month on was
+ * approved (its months would be billed twice or never), and while such a month
+ * has lines or amounts entered by hand, which would land on another statement.
+ */
+export async function setStatementCycle(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof setStatementCycleSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, CONTRACT);
+  const { contractId, cycle, fromMonth } = setStatementCycleSchema.parse(input);
+  if (!deps.contractActs) throw new Error("register needs deps.contractActs (composition)");
+  const { contractActs } = deps;
+  const by = actingUserId(ctx, CONTRACT);
+  const start = `${fromMonth}-01`;
+  const now = nowOf(deps);
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      await assertOpenFrom(tx, deps, start);
+      const contract = await openContract(tx, contractId);
+      if (contract.kind !== "servicing") throw new Conflict("contract_not_servicing");
+      const validity = parseRange(contract.validity);
+      if (validity.to !== null && start >= validity.to) {
+        throw new ValidationFailed([{ path: "fromMonth", code: "outside_contract" }]);
+      }
+      const periods = (await selectQuarterlyPeriods(tx, contractId)).map((p) => ({
+        id: p.id,
+        range: parseRange(p.effective),
+      }));
+      const later = periods.filter((p) => p.range.from >= start);
+      // The period in force on `start`, or one that ends right there.
+      const current = periods.find(
+        (p) => p.range.from < start && (p.range.to === null || p.range.to >= start),
+      );
+      const next = nextPeriods(cycle, start, periods);
+      const before = periods.map((p) => rangeText(p.range));
+      if (before.join() === next.join()) return;
+
+      const acts = await contractActs.from(tx, contractId, start);
+      if (acts.approved.length > 0) {
+        throw new Conflict(
+          "quarter_already_billed",
+          monthErrors(acts.approved, "quarter_already_billed"),
+        );
+      }
+      if (acts.byHand.length > 0) {
+        throw new Conflict(
+          "quarter_has_manual_lines",
+          monthErrors(acts.byHand, "quarter_has_manual_lines"),
+        );
+      }
+
+      for (const p of later) {
+        await updateQuarterlyPeriod(tx, p.id, { cancelledAt: now, cancelledBy: by });
+      }
+      if (current) {
+        const to = cycle === "quarter" ? null : start;
+        await updateQuarterlyPeriod(tx, current.id, {
+          effective: rangeText({ from: current.range.from, to }),
+        });
+      } else if (cycle === "quarter") {
+        await insertQuarterlyPeriod(tx, {
+          id: newId(),
+          contractId,
+          effective: rangeText({ from: start, to: null }),
+          createdAt: now,
+          createdBy: by,
+        });
+      }
+      await recordAudit(tx, ctx, {
+        action: "register.contract.statement_cycle",
+        entityType: "contract",
+        entityId: contractId,
+        before: { quarterly: before },
+        after: { cycle, from: start, quarterly: next },
+      });
+      await emit(tx, ctx, {
+        type: "register.contract.cycle_changed.v1",
+        aggregateType: "contract",
+        aggregateId: contractId,
+        payload: { contractId, fromMonth },
+      });
+    }),
+  );
+}
+
+/** The quarterly periods after billing by `cycle` from `start` on, as range texts. */
+function nextPeriods(
+  cycle: "month" | "quarter",
+  start: string,
+  periods: readonly { range: Range }[],
+): string[] {
+  const kept = periods.filter((p) => p.range.from < start).map((p) => p.range);
+  const last = kept.at(-1);
+  const reaches = last !== undefined && (last.to === null || last.to >= start);
+  const closed = reaches ? kept.slice(0, -1) : kept;
+  if (cycle === "month") {
+    return [...closed, ...(reaches ? [{ from: last.from, to: start }] : [])].map(rangeText);
+  }
+  return [...closed, { from: reaches ? last.from : start, to: null }].map(rangeText);
+}
+
+/** The months in the way, so the screen can name them. */
+const monthErrors = (months: readonly string[], code: string): FieldError[] =>
+  months.map((path) => ({ path, code }));

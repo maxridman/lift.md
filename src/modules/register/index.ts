@@ -55,6 +55,7 @@ export {
   createContract,
   endCoverage,
   setMonthlyFee,
+  setStatementCycle,
   terminateContract,
   updateContract,
 } from "./service/contracts";
@@ -92,6 +93,8 @@ export {
 export {
   type BillableContract,
   type BillableUnit,
+  type CoveredContract,
+  listCoveredContracts,
   type DocumentParties,
   type DocumentRecipients,
   getDocumentParties,
@@ -105,6 +108,7 @@ export {
 export * from "./schemas";
 export type {
   CompanyLookup,
+  ContractActs,
   GeocodeHit,
   GeocodePrecision,
   GeocodeQuery,

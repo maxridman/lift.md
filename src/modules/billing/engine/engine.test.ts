@@ -510,7 +510,10 @@ describe("billing engine edges", () => {
 describe("statements over a quarter (ADR-113)", () => {
   const MONTHS = ["2027-01-01", "2027-02-01", "2027-03-01"];
   const quarter = { periodFrom: { year: 2027, month: 1 }, period: { year: 2027, month: 3 } };
-  const quarterly = (u: Omit<StatementUnit, "monthlyFees">, fees = MONTHS.map(() => u.monthlyFeeBani)) => ({
+  const quarterly = (
+    u: Omit<StatementUnit, "monthlyFees">,
+    fees = MONTHS.map(() => u.monthlyFeeBani),
+  ) => ({
     ...u,
     monthlyFeeBani: fees[2]!,
     monthlyFees: MONTHS.map((month, i) => ({ month, feeBani: fees[i]! })),

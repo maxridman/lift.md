@@ -164,6 +164,8 @@ const NOT_SERVICES: Record<string, string> = {
   "projects.projectFromForm": "pure form mapping",
   "billing.isLockedFrom":
     "PeriodLock port for the register; reveals only whether months are closed",
+  "billing.contractActsFrom":
+    "ContractActs port for the register; reveals only which months have a statement or work by hand",
   "billing.projectWorkVatRule":
     "VatPolicy port for sales offers; reveals only the installation-work VAT rule",
   "billing.vatRuleBasis": "VatPolicy port for sales offers; a rule's printed legal wording",

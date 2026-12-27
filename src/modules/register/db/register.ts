@@ -16,6 +16,7 @@ import {
   clientBankAccount,
   clientContact,
   contract,
+  contractQuarterly,
   contractUnit,
   elevator,
   feeVersion,
@@ -537,6 +538,30 @@ export async function selectFees(db: DbExecutor, unitId: string) {
   }));
 }
 
+/** Contracts with an elevator covered in [start, end), and whether they are billed by quarter then. */
+export async function selectCoveredContracts(db: DbExecutor, start: string, end: string) {
+  const month = sql`daterange(${start}::date, ${end}::date, '[)')`;
+  const { rows } = await db.execute<{
+    id: string;
+    number: string;
+    client_id: string;
+    quarterly: boolean;
+  }>(sql`
+    SELECT c.id, c.number, c.client_id, ${quarterlyOn(start)} AS quarterly
+      FROM register.contract c
+     WHERE c.status <> 'draft' AND c.validity && ${month}
+       AND EXISTS (SELECT 1 FROM register.contract_unit u
+                    WHERE u.contract_id = c.id AND u.cancelled_at IS NULL
+                      AND u.coverage && ${month})
+     ORDER BY c.number, c.id`);
+  return rows.map((r) => ({
+    id: r.id,
+    number: r.number,
+    clientId: r.client_id,
+    quarterly: r.quarterly,
+  }));
+}
+
 export async function insertFee(db: DbExecutor, row: typeof feeVersion.$inferInsert) {
   await db.insert(feeVersion).values(row);
 }
@@ -547,6 +572,30 @@ export async function updateFeeRow(
   set: Partial<typeof feeVersion.$inferInsert>,
 ) {
   await db.update(feeVersion).set(set).where(eq(feeVersion.id, id));
+}
+
+/** The periods in which a contract is billed by quarter (ADR-113), oldest first; not the cancelled ones. */
+export async function selectQuarterlyPeriods(db: DbExecutor, contractId: string) {
+  const { rows } = await db.execute<{ id: string; effective: string }>(sql`
+    SELECT id, effective::text AS effective FROM register.contract_quarterly
+     WHERE contract_id = ${contractId}::uuid AND cancelled_at IS NULL
+     ORDER BY lower(effective)`);
+  return rows;
+}
+
+export async function insertQuarterlyPeriod(
+  db: DbExecutor,
+  row: typeof contractQuarterly.$inferInsert,
+) {
+  await db.insert(contractQuarterly).values(row);
+}
+
+export async function updateQuarterlyPeriod(
+  db: DbExecutor,
+  id: string,
+  set: Partial<typeof contractQuarterly.$inferInsert>,
+) {
+  await db.update(contractQuarterly).set(set).where(eq(contractQuarterly.id, id));
 }
 
 /** Labels of elevators for lists owned by other modules: code, address, client. */
@@ -648,7 +697,14 @@ export interface BillableUnitRow {
   descriptionRo: string;
   /** The fee version in force on the month's first day, or null when none. */
   monthlyFeeBani: bigint | null;
+  /** The contract is billed by quarter in this month (ADR-113). */
+  quarterly: boolean;
 }
+
+/** Whether contract `c` is billed by quarter on a month's first day (whole quarters, so all month). */
+const quarterlyOn = (start: string) => sql`EXISTS (
+  SELECT 1 FROM register.contract_quarterly q
+   WHERE q.contract_id = c.id AND q.cancelled_at IS NULL AND q.effective @> ${start}::date)`;
 
 /**
  * Units of non-draft contracts whose validity and coverage overlap
@@ -687,6 +743,7 @@ export async function selectBillableUnits(
     coverage: string;
     line_description_ro: string;
     monthly_fee_bani: string | null;
+    quarterly: boolean;
   }>(sql`
     SELECT c.id AS contract_id, c.client_id, c.number, c.validity::text AS validity,
            c.payment_terms_days, c.idle_fee_policy::text AS idle_fee_policy, c.idle_fee_params,
@@ -694,7 +751,8 @@ export async function selectBillableUnits(
            b.type::text AS building_type, concat_ws(', ', b.address_line, b.locality) AS address,
            u.coverage::text AS coverage, u.line_description_ro,
            (SELECT f.monthly_fee_bani::text FROM register.fee_version f
-             WHERE f.contract_unit_id = u.id AND f.effective @> ${start}::date) AS monthly_fee_bani
+             WHERE f.contract_unit_id = u.id AND f.effective @> ${start}::date) AS monthly_fee_bani,
+           ${quarterlyOn(start)} AS quarterly
       FROM register.contract c
       JOIN register.contract_unit u ON u.contract_id = c.id
       JOIN register.elevator e ON e.id = u.elevator_id
@@ -720,6 +778,7 @@ export async function selectBillableUnits(
     coverage: r.coverage,
     descriptionRo: r.line_description_ro,
     monthlyFeeBani: r.monthly_fee_bani === null ? null : BigInt(r.monthly_fee_bani),
+    quarterly: r.quarterly,
   }));
 }
 

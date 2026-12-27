@@ -2,8 +2,6 @@ import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { notifyPermissionHolders } from "@/modules/notifications";
-import { type BillableContract, getBillableUnits } from "@/modules/register";
-import { getBillingInputs } from "@/modules/servicing";
 import {
   actingUser as platformActingUser,
   type ActorContext,
@@ -12,13 +10,9 @@ import {
 } from "@/platform/actor";
 import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
-import { logger } from "@/platform/logger";
 import { emit } from "@/platform/outbox";
 import { Forbidden, PeriodLocked } from "@/platform/problem";
 
-import { selectVatRules } from "../db/billing";
-import { selectFeeOverrides } from "../db/fee-override";
-import { selectManualCharges } from "../db/manual";
 import {
   type AffectedKey,
   cancelDraftVersions,
@@ -34,16 +28,9 @@ import {
   setStatementFlags,
   updateDraftVersion,
 } from "../db/statements";
-import {
-  computeStatement,
-  ENGINE_VERSION,
-  type IdlePolicy,
-  type StatementInput,
-  type StatementResult,
-  type VatRuleInput,
-} from "../engine";
 import { canonicalJson } from "../engine/canonical";
 import { generatePeriodSchema } from "../schemas";
+import { type Computed, computeMonth, type FailedContract } from "./compute-month";
 
 /**
  * Month generation (docs/ARCHITECTURE.md section 5.6, step 2; ADR-049).
@@ -66,173 +53,10 @@ export interface GenerationResult {
   cancelled: number;
   stale: number;
   /** Contracts the engine refused (bad data, logged); their drafts are flagged. */
-  failed: { contractId: string; reason: string }[];
+  failed: FailedContract[];
 }
 
-const nextDay = (iso: string) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-};
 const monthStart = (month: string) => `${month}-01`;
-
-function idlePolicyOf(contract: BillableContract): IdlePolicy {
-  const params = contract.idleFeeParams;
-  switch (contract.idleFeePolicy) {
-    case "fixed_per_idle_day":
-      return { kind: "fixed_per_idle_day", perDayBani: BigInt(String(params.perDayBani)) };
-    case "waive_if_idle_at_least":
-      return { kind: "waive_if_idle_at_least", thresholdDays: Number(params.thresholdDays) };
-    case "no_adjustment":
-      return { kind: "no_adjustment" };
-    default:
-      return { kind: "pro_rata_calendar_days" };
-  }
-}
-
-export interface Computed {
-  contract: BillableContract;
-  input: StatementInput;
-  result: StatementResult;
-}
-
-/**
- * Loads and computes the month for all contracts or the listed ones. The
- * caller holds the period lock. A part goes to the contract covering its
- * install day (else the first contract covering the elevator), so an
- * elevator moved between contracts is never billed twice for one part.
- */
-export async function computeMonth(
-  tx: Tx,
-  ctx: ActorContext,
-  month: string,
-  contractIds?: string[],
-): Promise<{ computed: Computed[]; failed: GenerationResult["failed"] }> {
-  const [year, mon] = month.split("-").map(Number) as [number, number];
-  const contracts = await getBillableUnits(tx, ctx, { month, contractIds });
-  const elevatorIds = [...new Set(contracts.flatMap((c) => c.units.map((u) => u.elevatorId)))];
-  const { idlePeriods, parts } = await getBillingInputs(tx, ctx, { month, elevatorIds });
-  const allRules: VatRuleInput[] = (await selectVatRules(tx))
-    .filter((r) => ["service_fee", "spare_part", "manual"].includes(r.lineKind))
-    .map((r) => ({
-      id: r.id,
-      buildingType: r.buildingType as VatRuleInput["buildingType"],
-      lineKind: r.lineKind as VatRuleInput["lineKind"],
-      treatment: r.treatment as VatRuleInput["treatment"],
-      rateBp: r.rateBp,
-      effective: { from: r.from, to: r.until === null ? null : nextDay(r.until) },
-    }));
-  // Manual rules go only to statements with manual lines, so adding one
-  // never changes the inputs hash of the others.
-  const vatRules = allRules.filter((r) => r.lineKind !== "manual");
-  const manual = await selectManualCharges(
-    tx,
-    `${month}-01`,
-    contracts.map((c) => c.id),
-  );
-
-  const overrides = await selectFeeOverrides(
-    tx,
-    `${month}-01`,
-    contracts.map((c) => c.id),
-  );
-
-  const covers = (c: BillableContract, elevatorId: string, day: string) =>
-    c.units.some(
-      (u) =>
-        u.elevatorId === elevatorId &&
-        u.coverage.from <= day &&
-        (u.coverage.to === null || day < u.coverage.to),
-    );
-  // The owner is chosen among all contracts, also when only some are computed:
-  // else recomputing one of two contracts would bill the other's part again.
-  const candidates =
-    contractIds && parts.length > 0 ? await getBillableUnits(tx, ctx, { month }) : contracts;
-  const partOwner = new Map<string, string>();
-  for (const part of parts) {
-    const holders = candidates.filter((c) => c.units.some((u) => u.elevatorId === part.elevatorId));
-    const owner = holders.find((c) => covers(c, part.elevatorId, part.installedOn)) ?? holders[0];
-    if (owner) partOwner.set(part.id, owner.id);
-  }
-
-  const computed: Computed[] = [];
-  const failed: GenerationResult["failed"] = [];
-  for (const contract of contracts) {
-    const own = new Set(contract.units.map((u) => u.elevatorId));
-    const input: StatementInput = {
-      engineVersion: ENGINE_VERSION,
-      period: { year, month: mon },
-      contract: {
-        id: contract.id,
-        number: contract.number,
-        validity: contract.validity,
-        idlePolicy: idlePolicyOf(contract),
-      },
-      units: contract.units.map((u) => ({
-        contractUnitId: u.contractUnitId,
-        elevatorId: u.elevatorId,
-        elevatorCode: u.elevatorCode,
-        building: u.building,
-        coverage: u.coverage,
-        // A unit without a fee bills 0 and shows ZERO_FEE (and on the checklist).
-        monthlyFeeBani: u.monthlyFeeBani ?? 0n,
-        descriptionRo: u.descriptionRo,
-      })),
-      idlePeriods: idlePeriods
-        .filter((p) => own.has(p.elevatorId))
-        .map((p) => ({ id: p.id, elevatorId: p.elevatorId, range: { from: p.from, to: p.until } })),
-      spareParts: parts
-        .filter((p) => partOwner.get(p.id) === contract.id)
-        .map((p) => ({
-          id: p.id,
-          elevatorId: p.elevatorId,
-          installedOn: p.installedOn,
-          // Approved after its own month closed: bills in this one (servicing's bill_in_month).
-          ...(p.billInMonth ? { billedIn: p.billInMonth } : {}),
-          name: p.partCode ? `${p.partName} (${p.partCode})` : p.partName,
-          quantity: p.quantity,
-          unit: p.unit,
-          unitPriceBani: p.unitPriceBani,
-        })),
-      vatRules,
-    };
-    const charges = manual.filter((m) => m.contractId === contract.id);
-    if (charges.length > 0) {
-      input.manualCharges = charges.map((m) => ({
-        id: m.id,
-        elevatorId: m.elevatorId,
-        description: m.description,
-        quantity: m.quantity,
-        unit: m.unit,
-        unitPriceBani: m.unitPriceBani,
-      }));
-      input.vatRules = allRules;
-    }
-    // A unit that left the month since keeps its row but no longer bills.
-    const onContract = new Set(contract.units.map((u) => u.contractUnitId));
-    const amounts = overrides.filter((o) => onContract.has(o.contractUnitId));
-    if (amounts.length > 0) {
-      input.feeOverrides = amounts.map((o) => ({
-        id: o.id,
-        contractUnitId: o.contractUnitId,
-        amountBani: o.amountBani,
-      }));
-    }
-    try {
-      computed.push({ contract, input, result: computeStatement(input) });
-    } catch (error) {
-      // The engine throws only on data the register should not allow (for
-      // example one elevator on two units): skip this contract, keep the run.
-      const reason = error instanceof Error ? error.message : "engine_error";
-      logger().warn(
-        { contractId: contract.id, month, reason },
-        "billing engine refused a contract",
-      );
-      failed.push({ contractId: contract.id, reason });
-    }
-  }
-  return { computed, failed };
-}
 
 export function versionValues(c: Computed) {
   return {

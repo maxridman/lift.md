@@ -15,7 +15,8 @@ import {
   setStatementFlags,
 } from "../db/statements";
 import { discardDraftsSchema } from "../schemas";
-import { actingUser, computeMonth } from "./generate";
+import { computeMonth } from "./compute-month";
+import { actingUser } from "./generate";
 
 const GENERATE = "billing.statement.generate" as const;
 

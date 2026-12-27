@@ -49,6 +49,7 @@ export { issueMilestoneStatement, type MilestoneIssueResult } from "./service/mi
 export { type CloseBlockers, closeBlocked } from "./close-blockers";
 export {
   closePeriod,
+  contractActsFrom,
   getCloseBlockers,
   PERIOD_CLOSED,
   PERIOD_REOPENED,

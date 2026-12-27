@@ -29,6 +29,7 @@ import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
 import type { StatementFileParser } from "@/modules/bank";
 import type { PartSearchModels } from "@/modules/procurement";
 import {
+  contractActsFrom,
   documentSupplier,
   type EFacturaGatewayFactory,
   isLockedFrom,
@@ -49,6 +50,7 @@ import type { ClientAddressBook, ConnectDeps, MailboxGateway, StaffContacts } fr
 import type { Mailer, SmsGatewayFactory } from "@/modules/notifications";
 import {
   type CompanyLookup,
+  type ContractActs,
   type Geocoder,
   type MapTileStore,
   matchClientsByAddress,
@@ -188,6 +190,9 @@ export function appPdfRenderer(): PdfRenderer {
 
 /** Billing's month lock for the register's fee changes (ADR-025): register may not import billing. */
 export const periodLock: PeriodLock = { isLockedFrom };
+
+/** What billing holds for a contract, for the register's change of its statement cycle (ADR-113). */
+export const contractActs: ContractActs = { from: contractActsFrom };
 
 /**
  * The state register for the client screens (ADR-062): register may not read

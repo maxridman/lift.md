@@ -1,7 +1,7 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { getBillableUnits, setMonthlyFee } from "@/modules/register";
+import { setMonthlyFee } from "@/modules/register";
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -11,6 +11,7 @@ import { insertFeeOverride, removeFeeOverride } from "../db/fee-override";
 import { selectCorrectionTarget } from "../db/period";
 import { lockPeriodsExclusive, selectPeriodStatus } from "../db/statements";
 import { changeLineAmountSchema, resetLineAmountSchema } from "../schemas";
+import { dueContract } from "./compute-month";
 import { actingUser, generatePeriod } from "./generate";
 import { isLockedFrom } from "./vat-rules";
 
@@ -30,6 +31,9 @@ type Deps = { now?: () => Date };
  *   also needs `register.fee.write`. An amount set by hand for this month is
  *   dropped, and stopped days reduce the new fee as usual.
  *
+ * A quarter's statement (ADR-113) takes only the first: its amount covers three
+ * months, while the contract's fee is monthly.
+ *
  * The statement is recomputed in the same transaction; other statements of
  * the month are left alone. An approved statement needs a correction first.
  */
@@ -47,6 +51,8 @@ export async function changeLineAmount(
   const now = (deps.now ?? (() => new Date()))();
   return db.transaction(async (tx) => {
     const line = await lockDraftLine(tx, ctx, data);
+    // The line is a quarter's amount, the contract's fee a month's: change that on the contract.
+    if (line.quarterly && data.scope === "onward") throw new Conflict("quarterly_statement");
     const removed = await removeFeeOverride(
       tx,
       { contractUnitId: data.contractUnitId, monthStart: line.periodMonth },
@@ -138,6 +144,8 @@ interface DraftLine {
   month: string;
   elevatorCode: string;
   monthlyFeeBani: bigint | null;
+  /** The statement covers a quarter, so the amount is the quarter's (ADR-113). */
+  quarterly: boolean;
 }
 
 /** The unit behind a fee line of an open month's draft, under the exclusive period lock. */
@@ -153,7 +161,7 @@ async function lockDraftLine(
   if ((await selectPeriodStatus(tx, target.periodMonth)) === "closed") throw new PeriodLocked();
   if (!target.hasDraft) throw new Conflict("not_draft");
   const month = target.periodMonth.slice(0, 7);
-  const [contract] = await getBillableUnits(tx, ctx, { month, contractIds: [target.contractId] });
+  const contract = await dueContract(tx, ctx, month, target.contractId);
   const unit = contract?.units.find((u) => u.contractUnitId === key.contractUnitId);
   if (!unit) throw new Conflict("elevator_not_on_contract");
   return {
@@ -162,6 +170,7 @@ async function lockDraftLine(
     month,
     elevatorCode: unit.elevatorCode,
     monthlyFeeBani: unit.monthlyFeeBani,
+    quarterly: contract!.quarterly,
   };
 }
 
