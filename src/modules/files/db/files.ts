@@ -1,6 +1,6 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 
-import type { DbExecutor } from "@/platform/db/transaction";
+import { type DbExecutor, likeEscape } from "@/platform/db/transaction";
 
 import type { Level, Space } from "../engine/access";
 import { entry, folder, folderAccess } from "./schema";
@@ -57,6 +57,102 @@ export async function selectFolders(db: DbExecutor, p: Place): Promise<FolderRow
       ),
     )
     .orderBy(asc(sql`lower(${folder.name})`));
+}
+
+/** Which of these folders hold live folders (the tree's arrows). */
+export async function selectParents(db: DbExecutor, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .selectDistinct({ id: folder.parentId })
+    .from(folder)
+    .where(and(inArray(folder.parentId, ids), isNull(folder.deletedAt)));
+  return new Set(rows.flatMap((r) => (r.id ? [r.id] : [])));
+}
+
+/** Everyone who keeps something in My Files now; binned items don't count. */
+export async function selectPrivateOwners(db: DbExecutor): Promise<string[]> {
+  const { rows } = await db.execute<{ owner_id: string }>(sql`
+    SELECT owner_id FROM files.folder WHERE space = 'private' AND deleted_at IS NULL
+    UNION
+    SELECT owner_id FROM files.entry WHERE space = 'private' AND deleted_at IS NULL`);
+  return rows.map((r) => r.owner_id);
+}
+
+/** Whose items a search covers. */
+export interface SearchScope {
+  userId: string;
+  ownFiles: boolean;
+  shared: "granted" | "all" | "none";
+}
+
+/** Live shared top folders the search covers, as a subquery over root ids. */
+const grantedRoots = (userId: string) =>
+  sql`(SELECT folder_id FROM files.folder_access WHERE user_id = ${userId})`;
+
+/** Live files in the scope. A binned folder bins its files too, so `entry` alone decides. */
+export async function selectEntriesInScope(db: DbExecutor, scope: SearchScope) {
+  return db
+    .select({
+      id: entry.id,
+      fileId: entry.fileId,
+      createdAt: entry.createdAt,
+      space: entry.space,
+      folderId: entry.folderId,
+      folderName: folder.name,
+    })
+    .from(entry)
+    .leftJoin(folder, eq(folder.id, entry.folderId))
+    .where(
+      and(
+        isNull(entry.deletedAt),
+        or(
+          scope.ownFiles
+            ? and(eq(entry.space, "private"), eq(entry.ownerId, scope.userId))
+            : sql`false`,
+          scope.shared === "all"
+            ? eq(entry.space, "shared")
+            : scope.shared === "granted"
+              ? and(
+                  eq(entry.space, "shared"),
+                  sql`${folder.rootId} IN ${grantedRoots(scope.userId)}`,
+                )
+              : sql`false`,
+        ),
+      ),
+    );
+}
+
+/** Live folders in the scope with `query` in the name, by name. */
+export async function searchFolders(
+  db: DbExecutor,
+  scope: SearchScope,
+  query: string,
+  limit: number,
+): Promise<FolderRow[]> {
+  return db
+    .select()
+    .from(folder)
+    .where(
+      and(
+        isNull(folder.deletedAt),
+        ilike(folder.name, `%${likeEscape(query)}%`),
+        or(
+          scope.ownFiles
+            ? and(eq(folder.space, "private"), eq(folder.ownerId, scope.userId))
+            : sql`false`,
+          scope.shared === "all"
+            ? eq(folder.space, "shared")
+            : scope.shared === "granted"
+              ? and(
+                  eq(folder.space, "shared"),
+                  sql`${folder.rootId} IN ${grantedRoots(scope.userId)}`,
+                )
+              : sql`false`,
+        ),
+      ),
+    )
+    .orderBy(asc(sql`lower(${folder.name})`), asc(folder.id))
+    .limit(limit);
 }
 
 export async function selectEntries(db: DbExecutor, p: Place): Promise<EntryRow[]> {

@@ -9,6 +9,8 @@ import {
   deleteFolder,
   deleteFolderSchema,
   entrySchema,
+  listSubfolders,
+  placeSchema,
   removeRight,
   removeRightSchema,
   renameFolder,
@@ -97,4 +99,11 @@ export async function removeRightAction(raw: unknown) {
     },
     { ...FILES, name: "files.right.remove" },
   );
+}
+
+/** One level of the folder tree, when its arrow is pressed. */
+export async function loadFoldersAction(raw: unknown) {
+  return runAction(raw, placeSchema, async (ctx, i) => listSubfolders(getDb(), ctx, i), {
+    name: "files.listSubfolders",
+  });
 }

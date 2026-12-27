@@ -1,19 +1,18 @@
 import { setRequestLocale } from "next-intl/server";
 
-import { FilesPage } from "../_lib";
+import { FilesPage, type FilesSearchParams } from "../_lib";
 
 export const dynamic = "force-dynamic";
 
-/** My Files: the user's own folders, seen by no one else (M9, ADR-070). */
+/** My Files: the user's own folders; another person's with `?owner=` for the Global Admin (ADR-111). */
 export default async function MyFilesPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ folder?: string }>;
+  searchParams: Promise<FilesSearchParams>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { folder } = await searchParams;
-  return <FilesPage space="private" folder={folder} />;
+  return <FilesPage space="private" params={await searchParams} />;
 }

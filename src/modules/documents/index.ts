@@ -34,6 +34,7 @@ export {
   fileDownloadUrl,
   fileIdSchema,
   getUpload,
+  searchFileNames,
   sweepStaleUploads,
   transferFiles,
   transferFilesSchema,

@@ -117,6 +117,7 @@ export const PERMISSION_CODES = [
   "files.private",
   "files.shared",
   "files.manage",
+  "files.private.read_all",
   "printing.printers.manage",
   "tasks.work",
   "tasks.manage",

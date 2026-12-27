@@ -223,7 +223,7 @@
 @utility max-h-overlay {
   max-height: calc(100dvh - 2rem);
 }
-/* A photo or video in the media viewer: the screen less the dialog's header and footer. */
+/* A photo or video in the media viewer, or the folder tree beside the list in Files: the screen less the bars around it. */
 @utility max-h-media {
   max-height: calc(100dvh - 12rem);
 }

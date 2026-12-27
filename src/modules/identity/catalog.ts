@@ -40,6 +40,7 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "mail.signature.manage",
   "mail.erase",
   "files.manage",
+  "files.private.read_all",
   "backups.download",
 ];
 
@@ -58,6 +59,20 @@ export const EXPLICIT_ONLY_PERMISSIONS: readonly PermissionCode[] = [
 
 export function isExplicitOnly(code: string): boolean {
   return (EXPLICIT_ONLY_PERMISSIONS as readonly string[]).includes(code);
+}
+
+/**
+ * Permissions only a holder of identity.role.manage (the Global Admin) hands
+ * to a person: a plain user manager could otherwise give them to a second
+ * account of their own. Role defaults and role editing are guarded already.
+ */
+const ROLE_MANAGER_GRANTS: readonly PermissionCode[] = [
+  "identity.role.manage",
+  "files.private.read_all",
+];
+
+export function isRoleManagerGrant(code: string): boolean {
+  return (ROLE_MANAGER_GRANTS as readonly string[]).includes(code);
 }
 
 /** Every staff role gets these. */

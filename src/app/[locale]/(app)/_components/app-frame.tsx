@@ -196,7 +196,7 @@ export function AppFrame({
             label: t("files"),
             href: "/files",
             icon: FolderOpen,
-            permission: ["files.private", "files.shared", "files.manage"],
+            permission: ["files.private", "files.private.read_all", "files.shared", "files.manage"],
           },
           {
             // The help centre (ADR-100); every window also has its own Help tab.

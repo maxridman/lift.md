@@ -6,6 +6,7 @@ import { pathnameRef } from "../../../../tests/utils/navigation-mock";
 import { renderWithIntl } from "../../../../tests/utils/render";
 import { elevatorBoard } from "../articles/elevator-board";
 import type { HelpArticleView } from "../engine/article";
+import { HelpButton } from "./help-button";
 import { HelpTabs, type LoadHelp } from "./help-tabs";
 
 const search = { current: new URLSearchParams() };
@@ -106,5 +107,25 @@ describe("HelpTabs", () => {
     renderTabs(vi.fn<LoadHelp>());
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.getByText("the window itself")).toBeTruthy();
+  });
+
+  it("shows no tabs in Files: its own button opens the help, and a button leads back", async () => {
+    pathnameRef.current = "/files/shared";
+    window.history.replaceState(null, "", "/en/files/shared?folder=f1");
+    const load = vi.fn<LoadHelp>().mockResolvedValue({ ok: true, data: view });
+    renderWithIntl(
+      <HelpTabs windowLabel="Files" load={load}>
+        <HelpButton />
+      </HelpTabs>,
+    );
+    expect(screen.queryByRole("tab")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Help" }));
+    expect(window.location.search).toBe("?folder=f1&help=1");
+    cleanup();
+    search.current = new URLSearchParams("folder=f1&help=1");
+    renderTabs(load, "Files");
+    expect(await screen.findByText("What is on the screen")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Back to Files" }));
+    expect(window.location.search).toBe("?folder=f1");
   });
 });

@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
-import { FilesPage } from "../_lib";
+import { FilesPage, type FilesSearchParams } from "../_lib";
 
 export const dynamic = "force-dynamic";
 
@@ -10,10 +10,9 @@ export default async function SharedFilesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ folder?: string }>;
+  searchParams: Promise<FilesSearchParams>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { folder } = await searchParams;
-  return <FilesPage space="shared" folder={folder} />;
+  return <FilesPage space="shared" params={await searchParams} />;
 }

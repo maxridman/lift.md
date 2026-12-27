@@ -10,17 +10,35 @@ const viewer = (over: Partial<FolderAccessInput["viewer"]> = {}): FolderAccessIn
   canPrivate: true,
   canShared: true,
   canManage: false,
+  canReadPrivate: false,
   ...over,
 });
 
 describe("effectiveLevel (Files rights, ADR-070)", () => {
-  it("gives private storage to its owner only, never to the Global Admin", () => {
+  it("gives private storage to its owner, and to nobody through files.manage", () => {
     const space = { space: "private" as const, ownerId: owner, grant: null };
     expect(effectiveLevel({ ...space, viewer: viewer({ userId: owner }) })).toBe("manage");
     expect(effectiveLevel({ ...space, viewer: viewer() })).toBeNull();
     expect(effectiveLevel({ ...space, viewer: viewer({ canManage: true }) })).toBeNull();
     expect(
       effectiveLevel({ ...space, viewer: viewer({ userId: owner, canPrivate: false }) }),
+    ).toBeNull();
+  });
+
+  it("lets files.private.read_all read other people's private storage, and only read (ADR-111)", () => {
+    const space = { space: "private" as const, ownerId: owner, grant: null };
+    expect(effectiveLevel({ ...space, viewer: viewer({ canReadPrivate: true }) })).toBe("read");
+    expect(
+      effectiveLevel({ ...space, viewer: viewer({ userId: owner, canReadPrivate: true }) }),
+    ).toBe("manage");
+    // It says nothing about shared folders.
+    expect(
+      effectiveLevel({
+        space: "shared",
+        ownerId: null,
+        grant: null,
+        viewer: viewer({ canReadPrivate: true }),
+      }),
     ).toBeNull();
   });
 

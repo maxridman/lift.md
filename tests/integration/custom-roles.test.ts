@@ -229,6 +229,14 @@ describeWithDb("custom roles", () => {
         effect: "grant",
       }),
     ).rejects.toMatchObject(locked);
+    // Other people's My Files are opened by the Global Admin alone (ADR-111).
+    await expect(
+      setPermissionOverride(db, admin, {
+        userId,
+        permission: "files.private.read_all",
+        effect: "grant",
+      }),
+    ).rejects.toMatchObject({ code: "global_admin_grants" });
     await expect(
       setUserRole(db, admin, { userId: global.userId, role: "sales" }),
     ).rejects.toMatchObject(locked);

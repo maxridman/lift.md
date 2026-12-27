@@ -18,7 +18,13 @@ import { Conflict, Forbidden, NotFound, ValidationFailed } from "@/platform/prob
 
 import type { Auth } from "../auth/config";
 import { issueResetPasswordLink, issueSetPasswordLink } from "../auth/set-password";
-import { GLOBAL_ADMIN, isExplicitOnly, roleDefaults, SENSITIVE_PERMISSIONS } from "../catalog";
+import {
+  GLOBAL_ADMIN,
+  isExplicitOnly,
+  isRoleManagerGrant,
+  roleDefaults,
+  SENSITIVE_PERMISSIONS,
+} from "../catalog";
 import { selectRolePermissions } from "../db/actor";
 import {
   countGlobalAdmins,
@@ -199,7 +205,7 @@ async function holdsMoreThan(
   const { effective } = await getUser(tx, ctx, target.id, { now: () => now });
   return (
     target.role === GLOBAL_ADMIN ||
-    effective.some((code) => code === MANAGE_ROLES || isExplicitOnly(code))
+    effective.some((code) => isRoleManagerGrant(code) || isExplicitOnly(code))
   );
 }
 
@@ -417,8 +423,8 @@ export async function setPermissionOverride(
   authorize(ctx, MANAGE);
   const data = overrideSchema.parse(input);
   if (data.effect === "grant") refuseSelf(ctx, data.userId);
-  if (data.permission === MANAGE_ROLES && !can(ctx, MANAGE_ROLES)) {
-    throw new Conflict("role_locked");
+  if (isRoleManagerGrant(data.permission) && !can(ctx, MANAGE_ROLES)) {
+    throw new Conflict(data.permission === MANAGE_ROLES ? "role_locked" : "global_admin_grants");
   }
   const explicitOnly = isExplicitOnly(data.permission);
   // Explicit-only permissions (ADR-061) are granted by a role manager only, to
@@ -482,8 +488,8 @@ export async function removePermissionOverride(
 ): Promise<void> {
   authorize(ctx, MANAGE);
   const data = removeOverrideSchema.parse(input);
-  if (data.permission === MANAGE_ROLES && !can(ctx, MANAGE_ROLES)) {
-    throw new Conflict("role_locked");
+  if (isRoleManagerGrant(data.permission) && !can(ctx, MANAGE_ROLES)) {
+    throw new Conflict(data.permission === MANAGE_ROLES ? "role_locked" : "global_admin_grants");
   }
   const now = deps.now?.() ?? new Date();
   await db.transaction(async (tx) => {
@@ -634,14 +640,15 @@ export async function sendPasswordReset(
 
 /**
  * Names of the people in an audit history (`audit.read`: whoever may read the
- * history may see who did what). Unknown ids are left out.
+ * history may see who did what) or of the owners of other people's My Files
+ * (`files.private.read_all`; leavers included). Unknown ids are left out.
  */
 export async function userNames(
   db: Db,
   ctx: ActorContext,
   ids: readonly string[],
 ): Promise<Map<string, string>> {
-  authorize(ctx, "audit.read");
+  if (!can(ctx, "files.private.read_all")) authorize(ctx, "audit.read");
   const valid = [...new Set(ids)].filter((id) => z.uuid().safeParse(id).success).slice(0, 200);
   return new Map((await selectUserNames(db, valid)).map((u) => [u.id, u.name]));
 }
