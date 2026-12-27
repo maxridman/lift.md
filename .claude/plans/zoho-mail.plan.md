@@ -22,14 +22,14 @@
 | Not in Lite | Retention and eDiscovery, S/MIME. No file storage. | [pricing](https://www.zoho.com/mail/zohomail-pricing.html) |
 | Sending | 50 to 500 external messages an **hour** per user, set by Zoho dynamically; 150 external recipients a message on paid plans. No daily figure is given. | [limits](https://www.zoho.com/mail/help/adminconsole/rates-and-limits.html) |
 | Size | Attachments up to 30 MB on Lite; incoming messages up to 40 MB. The CRM's own limits are lower (18 MB of files, 25 MB a message). | pricing, limits |
-| IMAP | 100 connections per account; 1 GB per 15 minutes. The Free plan has no IMAP. That Lite has it is stated by a [review](https://webpickr.com/zoho-mail-lite-review/), while Zoho's own page only gives servers for paid users with their own domain: `imappro.zoho.com:993`, `smtppro.zoho.com:465/587`. | limits, [IMAP](https://www.zoho.com/mail/help/imap-access.html) |
+| IMAP | 100 connections per account; 1 GB per 15 minutes. The Free plan has no IMAP. **Lite includes IMAP and POP**: Zoho's [subscription page](https://www.zoho.com/mail/help/adminconsole/subscription.html) says so for the 5 and 10 GB plans. SMTP is not named per plan; Zoho gives its server to all paid users with their own domain. IMAP is switched on per account, and one Lite customer reports not finding the switch ([forum](https://help.zoho.com/portal/en/community/topic/cannot-find-imap-smtp-enable-toggle-in-new-mail-admin-ui-mail-lite-plan), no answer shown). Servers: `imappro.zoho.com:993`, `smtppro.zoho.com:465/587`. | limits, subscription, [IMAP](https://www.zoho.com/mail/help/imap-access.html) |
 | SMTP | Sender must be the account's address or alias. Zoho files a copy in Sent by itself. | [SMTP](https://www.zoho.com/mail/help/zoho-smtp.html) |
 | Web API | 30 requests a minute; the page doesn't say per what. Listing, search, raw message, move and flags exist. No change feed is documented in the pages read. Sending takes fields (from, to, subject, content): no raw message, own headers or Message-ID documented. Plan availability not confirmed. | limits, [API](https://www.zoho.com/mail/help/api/email-api.html), [send](https://www.zoho.com/mail/help/api/post-send-an-email.html) |
 | Sign-in for programs | App-specific passwords for IMAP and SMTP are documented. OAuth for IMAP is not described on the Zoho pages read; two uses by the same third party report that it works ([1](https://mcpemails.com/connect/zoho), [2](https://github.com/Albretsen/MCPEmails/pull/631)). OAuth for SMTP: not confirmed. | IMAP, SMTP pages |
 | EU | The data centre is chosen by IP address at sign-up. **Moldova is not in Zoho's list**, and moving later means asking Zoho or starting again. EU server names (`*.zoho.eu`) are not on the Zoho pages read: the account shows its own. | [data centres](https://help.zoho.com/portal/en/kb/accounts/manage-your-zoho-account/articles/data-center-for-zoho-account) |
 | Shared mailbox | Zoho's own "shared mailbox" (20 per organization) is a kind of group that members see in their account. IMAP access to it is not confirmed. | [shared mailbox](https://www.zoho.com/mail/help/adminconsole/collaborative-inbox-settings.html), limits |
 | Migration | Zoho's console copies mail, contacts and calendars from Google Workspace with a super admin and a service account key. Drive is not included. **A Gmail label becomes a folder, and a message with several labels is copied into each**, so the mailbox grows. The second pass ("Sync") must be enabled by writing to support@zohomail.com. Lite includes the tool. | [migration](https://www.zoho.com/mail/help/adminconsole/gsuite-to-zoho-mail-migration.html), [comparison](https://www.zoho.com/workplace/plan-comparison.html) |
-| Running both | Split delivery lets some people be on Zoho and others on Google under one domain. Plans that include it: not confirmed. | [coexistence](https://www.zoho.com/mail/help/adminconsole/coexistence-with-gsuite.html) |
+| Running both | Split delivery lets some people be on Zoho and others on Google under one domain. Zoho's subscription page lists Email Routing as a feature of paid plans, without naming Lite. | [coexistence](https://www.zoho.com/mail/help/adminconsole/coexistence-with-gsuite.html) |
 | Stability | An EU IMAP outage of about 7 hours on 2026-12-02 is reported by one third party, with replies that left out the folder's UIDVALIDITY. | [report](https://github.com/planetaryescape/mxr/pull/1081) |
 | Railway | Outgoing SMTP works only on the Pro plan, which we have (ADR-064). | [Railway docs](https://docs.railway.com/networking/outbound-networking#email-delivery) |
 
@@ -107,7 +107,7 @@ The Gmail adapter stays. Z1 to Z3 are one PR each into `main`, test-first, with 
 
 Must-have:
 1. The account is in the EU (`mail.zoho.eu`).
-2. IMAP and SMTP are included in **Lite**, not only in the Premium trial: Zoho's written answer, since Lite can't be bought for a month.
+2. IMAP can be switched on and SMTP accepts a message from a test mailbox. (That Lite includes IMAP is settled by Zoho's subscription page, 2026-12-27.)
 3. Our Message-ID and `X-Lift-Message-Id` survive sending and can be searched in Sent.
 4. A message moved in Zoho's webmail shows up correctly over IMAP.
 5. The worker on Railway reaches both servers.
@@ -160,7 +160,7 @@ Saves about USD 630 a year only once Google is cancelled. Each mailbox on Premiu
 | Risk | Answer |
 |---|---|
 | Account created outside the EU | Checked first in Z0, before the domain is tied to it |
-| Lite lacks something the Premium trial had | Must-have 2 |
+| Lite lacks something the Premium trial had | IMAP is confirmed by Zoho in writing; a mailbox can move to Premium if something else is missing |
 | Zoho blocks an account for "unusual sending" (users report it in Zoho's forum) | People's mail only; the CRM's own email goes through ZeptoMail |
 | Email sent twice, or lost silently | "Not confirmed" state, send-once test, no automatic second send |
 | Hidden recipients shown to others | Header never sent; own test |
