@@ -65,7 +65,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [068](#adr-068) | 2FA by a code emailed to the work address for Global Admin, Admin, Accounting and Management; trusted device 30 days; admin "Sign out everywhere"; SMS via sms.md later as an optional channel; amends ADR-036 | Accepted (Max, 2026-12-13) |
 | [069](#adr-069) | Sign-in codes by SMS through sms.md as an optional per-user channel after the user confirms their phone with a code; email stays default and fallback ("send by email instead"); token sealed under Admin, SMS; amends ADR-068 | Accepted (Max, 2026-12-13) |
 | [070](#adr-070) | Styling helpers `class-variance-authority`, `tailwind-merge`, `tw-animate-css` recorded (added in M0 without an ADR) | Proposed (ECC audit 2026-12-13); awaiting Max |
-| [070](#adr-070) | Files: My Files seen only by their owner (no admin, Global Admin included); Shared Files rights per top folder (read, write, manage), set by its creator or managers, `files.manage` edits any; delete moves to a 30-day bin; own download route | Accepted (Max, 2026-12-13) |
+| [070](#adr-070) | Files: My Files seen only by their owner (no admin, Global Admin included); Shared Files rights per top folder (read, write, manage), set by its creator or managers, `files.manage` edits any; delete moves to a 30-day bin; own download route | Accepted (Max, 2026-12-13); rights and My Files changed by [111](#adr-111) |
 | [071](#adr-071) | Elevator map: pins on buildings (no approval step, grey until checked), MapLibre with a self-hosted Moldova map (OpenFreeMap fallback), Nominatim lookup in the worker, phone location on tap; permissions `register.map.read`, `register.location.write` | Accepted (Max, 2026-12-14) |
 | [072](#adr-072) | QR stickers printed in the office on a Zebra ZD421t (thermal transfer, white polyester 70 x 32 mm, resin ribbon); "Send to Printer" through Zebra Cloud Connect (Weblink) to a new `print-gateway` service and `printing` module; ZPL download as fallback; amends ADR-048 | Accepted 2026-12-14 (Max); built with a demo printer, gateway inside the worker |
 | [074](#adr-074) | CRM revision 1: client and lift agreement types derived from contracts; parts approved without price; per-stop billing exclusion; one Resolved per query card; one managed list of receivable and payment types | Accepted (Max, 2026-12-14) |
@@ -82,6 +82,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [093](#adr-093) | Telegram bot v2, tasks: Take it on (in progress), Reassign from Telegram, a task to oneself by @mention | Accepted (Max, 2026-12-18) |
 | [098](#adr-098) | Own mail server: Stalwart on an EU VPS (Hetzner), the CRM Mail module as the company webmail through JMAP, leaving Google Workspace mail | Parked (Max, 2026-12-20): stay on Google Workspace |
 | [105](#adr-105) | AI assistant in the CRM: answers from the help by text or voice and plays tested guides on the real screen; never presses for the person | Accepted (2026-12-25); steps 1 to 5 built |
+| [111](#adr-111) | Files: folder tree, a delete right apart from edit, a bin, external links with a password and an expiry date; the Global Admin opens everyone's My Files (changes ADR-070) | Accepted (Max, 2026-12-27) |
 
 ---
 
@@ -1068,6 +1069,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Guards.** The answer must be of FinComBank, in lei, of branch no. 3 and of the day asked; a rate over 5 % away from the National Bank's, or with none to compare to, is left out and the job fails visibly. 5 % also catches a euro written as a dollar. A newest board over four days old fails the job too.
 - **Cost.** At most about 300 requests a month out of the 5,000 of the Small plan (EUR 4.99 a month, paid by Max); the free plan forbids use in a company.
 - **Rejected:** going around the bank site's block; other rate sites (curs.md, valutar.md, cursbnm.md), whose terms forbid copying or which have no branch rate; averaging the day's boards.
+
+### ADR-111
+
+**Files get a folder tree, a delete right of their own, a bin and external links; the Global Admin sees My Files.** Accepted 2026-12-27: Max chose the tree on the left as in Windows, asked for read, edit and delete rights per person and for download links with a password and an expiry date, and answered the plan's card with "Build, the admin sees everything". Changes [ADR-070](#adr-070). Plan: [files-explorer.plan.md](../.claude/plans/files-explorer.plan.md).
+
+- **My Files.** The Global Admin alone (not the Administrator, who also holds `files.manage`) will open and download everyone's My Files; each such download is audited. What its owner deleted stays hidden from the Global Admin, in the bin too, as staff are told. Staff were promised the opposite, so the page, the help and a CRM update tell them first, and the access opens in a later release.
+- **Rights.** `read`, `write` (edit), `delete`, `manage`. Until now `write` included deleting. The change takes two releases: the first understands `delete` and still lets `write` delete; the second turns existing `write` rights into `delete`, so nobody loses anything, and offers the new level. A rollback of the second release then meets data the first one understands.
+- **Names.** The audit row of an upload to Files no longer carries the file's name; ADR-070 said so, but the upload policies didn't. Older rows stay.
+- **External links, the bin and the tree** are described in the plan and recorded here as they are built.
 
 ## Open decisions
 

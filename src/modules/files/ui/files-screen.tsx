@@ -45,7 +45,7 @@ import {
   useToast,
 } from "@/ui";
 
-import { allows, type Level, LEVELS, type Space } from "../engine/access";
+import { allows, GRANTABLE_LEVELS, type Level, type Space } from "../engine/access";
 import type { FilesAction, FilesScreenView } from "./types";
 import { useFilesAction } from "./use-files-action";
 
@@ -557,7 +557,11 @@ function RightsDialog({
   const [person, setPerson] = useState<string | null>(null);
   const [level, setLevel] = useState<Level>("read");
   const nameOf = new Map(staff.map((s) => [s.id, s.name]));
-  const levels = LEVELS.map((l) => ({ value: l, label: t(`level.${l}`) }));
+  const option = (l: Level) => ({ value: l, label: t(`level.${l}`) });
+  const levels = GRANTABLE_LEVELS.map(option);
+  // A level that can't be given yet still shows its name on the person who has it.
+  const levelsFor = (l: Level) =>
+    levels.some((o) => o.value === l) ? levels : [...levels, option(l)];
   const candidates = staff
     .filter((s) => !rights.some((r) => r.userId === s.id))
     .map((s) => ({ value: s.id, label: s.name }));
@@ -578,7 +582,7 @@ function RightsDialog({
               </span>
               <Select
                 aria-label={t("levelFor", { name: nameOf.get(r.userId) ?? t("formerUser") })}
-                options={levels}
+                options={levelsFor(r.level)}
                 value={r.level}
                 disabled={busy}
                 onChange={(v) => v && v !== r.level && void set(r.userId, v)}

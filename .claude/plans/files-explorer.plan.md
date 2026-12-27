@@ -1,6 +1,6 @@
 # Plan: Files with a folder tree, clearer rights and external links
 
-**Status:** proposed 2026-12-27, awaiting Max's confirmation. Decision record when confirmed: ADR-111 (proposed), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
+**Status:** confirmed by Max 2026-12-27 (card option "Build, the admin sees everything"); step 1a built. Decision record: [ADR-111](../../docs/DECISIONS.md#adr-111), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
 
 **Asked by Max (2026-12-27, in Russian):** remove the stacked tabs; sections on the left as in Windows, showing the main shared folders; whoever creates a folder in the shared section gives single people the right to read, edit or delete; the Global Admin sees everything; links with a password and an expiry date to share downloads with outside organisations.
 
@@ -42,7 +42,7 @@
 - The creator gets `manage`, as today. A top folder keeps one manager, as today.
 
 ### 3.3 Global Admin
-Sees and manages all shared folders, all links to shared files and the shared bin. This comes from `files.manage`, which the Administrator role holds too. **My Files: open question 1.** Default until answered: stay private, as Max decided on 2026-12-13 and as the page promises.
+Sees and manages all shared folders, all links to shared files and the shared bin. This comes from `files.manage`, which the Administrator role holds too. **My Files: the Global Admin sees them too (Max, 2026-12-27).** A new permission `files.private.read_all`, given to the Global Admin role only, lists and downloads any person's My Files; it can't change them and never sees what the owner deleted, in the bin or outside it. Each download is audited (who, whose, entry id). The page, the help and a CRM update announce it one release before it opens.
 
 ### 3.4 Bin
 - Bin page: what the person deleted or may restore (their own My Files; shared folders where they hold `delete`; all shared for `files.manage`).
@@ -69,7 +69,7 @@ Sees and manages all shared folders, all links to shared files and the shared bi
 - New `files.link_attempt`: link_id, hashed address, window start, count; deleted with the same job after a day.
 
 ## 5. Steps (one PR each; tests first)
-1. **Rights, in two releases:** 1a the code understands `delete`, `privateName` on both Files policies; 1b converts the grants and offers the level. Unit matrix of level by action; integration test that old `write` keeps deleting after the migration and a new `write` can't.
+1. **Rights, in two releases:** 1a the code understands `delete`, `privateName` on both Files policies; 1b converts the grants and offers the level, and opens My Files to the Global Admin. 1a also carries the notice to staff. Unit matrix of level by action; integration test that old `write` keeps deleting after the migration and a new `write` can't.
 2. **Layout:** tree, breadcrumb row, `?`, search, list/grid. Component tests for loading, empty and error; e2e ro; phone.
 3. **Bin:** page, restore, purge job. Integration tests on the 30-day edge, a missing parent, a name clash.
 4. **Links:** service, public page, My Links. The link service checks the author's current rights itself. E2e: a signed-out visitor in ro, ru and en. Tests in section 6; `security-reviewer` before merge.
@@ -80,6 +80,7 @@ Each step updates its help article (ro, ru, en) and screenshots, and adds a CRM 
 ## 6. Acceptance criteria
 - [ ] One row above the list in Files; no tab rows. Existing `/files/...` links open the same folder.
 - [ ] Each of the four levels can do exactly what the table in 3.2 says (test matrix), and a person without a right gets 404.
+- [ ] Only the Global Admin opens another person's My Files, can't change them, doesn't see deleted items there, and each download leaves an audit row; an Administrator gets 404.
 - [ ] A binned item comes back within 30 days and is gone, object included, after 30, also when the first storage delete fails. Purging a linked file works.
 - [ ] Wrong password, expired, closed, binned target, deactivated author, author without the right: no download and no name shown (one integration test each).
 - [ ] After 5 wrong passwords from one address in 15 minutes a correct one from it is refused, and works after the window; also with parallel attempts.
@@ -102,5 +103,5 @@ Each step updates its help article (ro, ru, en) and screenshots, and adds a CRM 
 6. A folder template for a new installation project.
 
 ## 9. Open questions
-1. Does "the Global Admin sees everything" include personal My Files? Default: no.
+1. Answered by Max 2026-12-27: the Global Admin also sees personal My Files (3.3).
 2. Who may make external links? Default: folder managers, and owners for their own files, in office roles.
