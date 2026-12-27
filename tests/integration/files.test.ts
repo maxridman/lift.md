@@ -2,8 +2,10 @@ import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { ZodError } from "zod";
 
 import { createFakeStorage } from "../../src/integrations/s3/fake";
+import { beginUpload } from "../../src/modules/documents";
 import {
   addFiles,
   createFolder,
@@ -12,9 +14,11 @@ import {
   entryDownload,
   listFolder,
   listRights,
+  PRIVATE_FILES,
   removeRight,
   renameFolder,
   setRight,
+  SHARED_FILES,
 } from "../../src/modules/files";
 import { syncCatalog } from "../../src/modules/identity";
 import { type PermissionCode, type UserActor } from "../../src/platform/actor";
@@ -172,6 +176,56 @@ describeWithDb("files", () => {
     await expect(listFolder(db, dan, { space: "private", folderId: sub })).rejects.toThrow(
       NotFound,
     );
+  });
+
+  it("already works with the delete right of the next release, without offering it (ADR-111)", async () => {
+    const { id: top } = await createFolder(db, ana, { space: "shared", name: "Next release" });
+    await expect(
+      setRight(db, ana, { folderId: top, userId: dan.userId, level: "delete" as "write" }),
+    ).rejects.toThrow(ZodError);
+    // As the next release stores it, seen by this one beside it or after a rollback.
+    await db.execute(sql`
+      INSERT INTO files.folder_access (folder_id, user_id, level, granted_by)
+      VALUES (${top}, ${dan.userId}, 'delete', ${ana.userId})`);
+    const { ids } = await addFiles(db, dan, {
+      space: "shared",
+      folderId: top,
+      fileIds: [await upload(dan)],
+    });
+    expect((await listFolder(db, dan, { space: "shared", folderId: top })).level).toBe("delete");
+    expect((await entryDownload(db, dan, storage, { entryId: ids[0]! })).url).toBeTruthy();
+    await deleteEntry(db, dan, { entryId: ids[0]! });
+    await expect(listRights(db, dan, { folderId: top })).rejects.toThrow(Forbidden);
+  });
+
+  it("still lets an edit right delete files and subfolders (until the next release, ADR-111)", async () => {
+    const { id: top } = await createFolder(db, ana, { space: "shared", name: "Edit deletes" });
+    await setRight(db, ana, { folderId: top, userId: dan.userId, level: "write" });
+    const { id: sub } = await createFolder(db, ana, { space: "shared", parentId: top, name: "In" });
+    const { ids } = await addFiles(db, ana, {
+      space: "shared",
+      folderId: top,
+      fileIds: [await upload(ana)],
+    });
+    await deleteEntry(db, dan, { entryId: ids[0]! });
+    await deleteFolder(db, dan, { space: "shared", folderId: sub });
+    const left = await listFolder(db, ana, { space: "shared", folderId: top });
+    expect([left.entries, left.folders]).toEqual([[], []]);
+  });
+
+  it("audits an upload to Files without the file's name", async () => {
+    for (const policy of [PRIVATE_FILES, SHARED_FILES]) {
+      const { fileId } = await beginUpload(
+        db,
+        ana,
+        storage,
+        { originalName: "Diagnosis Rusu.pdf", sizeBytes: 10, sha256: "d".repeat(64) },
+        policy,
+      );
+      const rows = await audit(fileId);
+      expect(rows.map((r) => r.action)).toEqual(["documents.file.upload"]);
+      expect(JSON.stringify(rows)).not.toContain("Rusu");
+    }
   });
 
   it("lets files.manage change the rights of any shared folder (Max: the Global Admin edits any)", async () => {

@@ -38,7 +38,7 @@ export const files: HelpArticle = {
       purpose:
         "Здесь хранятся рабочие документы, фото и видео в папках, как на обычном диске. Пункт меню «Файлы» открывает одно окно с двумя вкладками: «Мои Файлы» — ваши личные папки, «Общие Файлы» — папки команды, к которым доступ дают по людям.",
       access: [
-        "«Мои Файлы» есть у каждого сотрудника. Их не видит никто другой, даже Главный Администратор.",
+        "«Мои Файлы» есть у каждого сотрудника. Коллеги их не видят. Скоро Главный Администратор сможет их открывать, поэтому не храните там личное, не связанное с работой.",
         "«Общие Файлы» есть у офисных ролей (у Техника и Монтажа их по умолчанию нет). Вы видите только те общие папки, к которым вам дали доступ.",
         "Доступ задаётся на верхней папке и действует на всё внутри: «Просмотр» — открывать и скачивать, «Редактирование» — ещё загружать, создавать папки, переименовывать и удалять, «Управление» — ещё менять доступ.",
         "Кто создал верхнюю общую папку, тот получает «Управление». Администратор и Главный Администратор управляют всеми общими папками.",
@@ -115,7 +115,7 @@ export const files: HelpArticle = {
       purpose:
         "Aici păstrați documentele de lucru, fotografiile și video-urile în dosare, ca pe un disc obișnuit. Punctul de meniu „Fișiere” deschide o singură fereastră cu două file: „Fișierele Mele” sunt dosarele dvs. personale, iar „Fișiere Comune” sunt dosarele echipei, la care accesul se dă pe persoane.",
       access: [
-        "„Fișierele Mele” le are fiecare angajat. Nimeni altcineva nu le vede, nici Administratorul Global.",
+        "„Fișierele Mele” le are fiecare angajat. Colegii nu le văd. În curând Administratorul Global le va putea deschide, deci nu păstrați acolo lucruri personale, fără legătură cu serviciul.",
         "„Fișiere Comune” le au rolurile de birou (Tehnicianul și Montajul nu le au implicit). Vedeți doar dosarele comune la care vi s-a dat acces.",
         "Accesul se setează pe dosarul de sus și se aplică la tot ce e înăuntru: „Poate vedea” deschide și descarcă, „Poate edita” mai încarcă, creează dosare, redenumește și șterge, „Poate gestiona” mai schimbă și accesul.",
         "Cine creează un dosar comun de sus primește „Poate gestiona”. Administratorul și Administratorul Global gestionează toate dosarele comune.",
@@ -192,7 +192,7 @@ export const files: HelpArticle = {
       purpose:
         "Here you keep work documents, photos and videos in folders, like on an ordinary drive. The Files menu item opens one window with two tabs: My Files are your own private folders; Shared Files are the team's folders, opened to people one by one.",
       access: [
-        "Every staff member has My Files. No one else sees them, not even the Global Admin.",
+        "Every staff member has My Files. Colleagues don't see them. Soon the Global Admin will be able to open them, so don't keep personal things there that aren't about work.",
         "Office roles have Shared Files (Technician and Installation don't by default). You see only the shared folders you were given access to.",
         "Access is set on the top folder and holds for everything inside it: “Can view” opens and downloads, “Can edit” also uploads, makes folders, renames and deletes, “Can manage” also changes who has access.",
         "Whoever creates a shared top folder gets “Can manage” on it. The Administrator and the Global Admin manage every shared folder.",

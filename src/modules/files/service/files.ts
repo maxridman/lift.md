@@ -17,7 +17,14 @@ import { newId } from "@/platform/ids";
 import { Conflict, Forbidden, NotFound } from "@/platform/problem";
 
 import * as q from "../db/files";
-import { allows, effectiveLevel, type Level, LEVELS, type Space, SPACES } from "../engine/access";
+import {
+  allows,
+  effectiveLevel,
+  GRANTABLE_LEVELS,
+  type Level,
+  type Space,
+  SPACES,
+} from "../engine/access";
 
 /**
  * Files (M9, ADR-070): My Files (private, the owner's alone) and Shared
@@ -45,11 +52,13 @@ export const PRIVATE_FILES: UploadPolicy = {
   ownerModule: "files",
   permission: "files.private",
   allowedTypes: FILE_TYPES,
+  privateName: true,
 };
 export const SHARED_FILES: UploadPolicy = {
   ownerModule: "files",
   permission: "files.shared",
   allowedTypes: FILE_TYPES,
+  privateName: true,
 };
 
 /** Who may download files kept in Files (the folder check comes first, in `entryDownload`). */
@@ -512,7 +521,7 @@ function keepAManager(
 export const setRightSchema = z.object({
   folderId: z.uuid(),
   userId: z.uuid(),
-  level: z.enum(LEVELS),
+  level: z.enum(GRANTABLE_LEVELS),
 });
 
 /** Gives a user read, write or manage on a shared top folder and everything in it. */

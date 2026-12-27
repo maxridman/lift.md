@@ -5488,7 +5488,7 @@
   },
   "files": {
     "private": {
-      "description": "Dosarele și fișierele dvs. Nimeni altcineva nu le vede, nici administratorii."
+      "description": "Dosarele și fișierele dvs. Colegii nu le văd. În curând Administratorul Global le va putea deschide."
     },
     "shared": {
       "description": "Dosare comune ale echipei. Cine creează un dosar decide cine îl poate vedea sau modifica.",
@@ -5530,6 +5530,7 @@
     "level": {
       "read": "Poate vedea",
       "write": "Poate edita",
+      "delete": "Poate șterge",
       "manage": "Poate gestiona"
     },
     "uploadTo": "Încarcă în {name}",

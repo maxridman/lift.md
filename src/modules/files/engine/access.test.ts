@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { allows, effectiveLevel, type FolderAccessInput } from "./access";
+import { allows, effectiveLevel, type FolderAccessInput, GRANTABLE_LEVELS } from "./access";
 
 const owner = "u-owner";
 const other = "u-other";
@@ -52,12 +52,24 @@ describe("effectiveLevel (Files rights, ADR-070)", () => {
 });
 
 describe("allows", () => {
-  it("orders read < write < manage", () => {
+  it("orders read < write < delete < manage", () => {
     expect(allows("read", "read")).toBe(true);
     expect(allows("read", "write")).toBe(false);
     expect(allows("write", "read")).toBe(true);
     expect(allows("write", "manage")).toBe(false);
     expect(allows("manage", "write")).toBe(true);
     expect(allows(null, "read")).toBe(false);
+  });
+
+  it("already understands the delete level, so the next release can run beside this one", () => {
+    expect(allows("delete", "read")).toBe(true);
+    expect(allows("delete", "write")).toBe(true);
+    expect(allows("delete", "manage")).toBe(false);
+    expect(allows("manage", "delete")).toBe(true);
+    expect(allows("write", "delete")).toBe(false);
+  });
+
+  it("does not let a manager give the delete level yet", () => {
+    expect(GRANTABLE_LEVELS).toEqual(["read", "write", "manage"]);
   });
 });

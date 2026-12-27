@@ -5488,7 +5488,7 @@
   },
   "files": {
     "private": {
-      "description": "Your own folders and files. No one else sees them, not even administrators."
+      "description": "Your own folders and files. Colleagues don't see them. Soon the Global Admin will be able to open them."
     },
     "shared": {
       "description": "Folders shared with the team. Whoever creates a folder decides who can read or change it.",
@@ -5530,6 +5530,7 @@
     "level": {
       "read": "Can view",
       "write": "Can edit",
+      "delete": "Can delete",
       "manage": "Can manage"
     },
     "uploadTo": "Upload to {name}",

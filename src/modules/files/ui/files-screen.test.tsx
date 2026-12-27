@@ -6,6 +6,7 @@ import { ToastProvider, type UploadTransport } from "@/ui";
 
 import { dropFiles } from "../../../../tests/utils/drop-files";
 import { renderWithIntl } from "../../../../tests/utils/render";
+import type { Level } from "../engine/access";
 import { type FilesActions, FilesScreen } from "./files-screen";
 import type { FilesScreenView } from "./types";
 
@@ -49,7 +50,7 @@ const view = (over: Partial<FilesScreenView> = {}): FilesScreenView => ({
   ...over,
 });
 
-const MANAGER = [{ userId: ANA, level: "manage" as const }];
+const MANAGER: { userId: string; level: Level }[] = [{ userId: ANA, level: "manage" }];
 
 /** Uploads that pass at once, numbering the file ids. */
 function okTransport(): UploadTransport {
@@ -144,6 +145,17 @@ describe("FilesScreen", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Ion Popa" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Add person" }));
     expect(a.setRight).toHaveBeenCalledWith({ folderId: TOP, userId: ION, level: "read" });
+  });
+
+  it("names a delete right someone already has, without offering it to others", async () => {
+    render(view(), actions(), [...MANAGER, { userId: ION, level: "delete" }]);
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    const dialog = await screen.findByRole("dialog");
+    const ion = within(dialog).getByRole("combobox", { name: /Ion Popa/ });
+    expect(ion.textContent).toContain("Can delete");
+    await userEvent.click(within(dialog).getByRole("combobox", { name: /Ana Rusu/ }));
+    expect(await screen.findByRole("option", { name: "Can manage" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Can delete" })).toBeNull();
   });
 
   it("asks before deleting a folder and its contents", async () => {
