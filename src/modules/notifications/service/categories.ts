@@ -40,6 +40,8 @@ export const TEMPLATE_CATEGORY: Record<NotificationTemplate, NoticeCategory> = {
   "mail.thread.assigned": "mail",
   "mail.thread.answered": "mail",
   "mail.inbox.received": "mail",
+  "files.link.downloaded": "files",
+  "files.link.locked": "files",
   "telegram.chat.pending": "field",
   "telegram.visit.auto_closed": "field",
   "printing.job.failed": "field",

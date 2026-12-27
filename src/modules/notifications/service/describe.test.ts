@@ -61,6 +61,8 @@ const SAMPLE: Record<string, Record<string, string | number>> = {
   "mail.send.failed": { mailboxId: ID, threadId: ID },
   "mail.thread.assigned": { threadId: ID },
   "mail.thread.answered": { threadId: ID },
+  "files.link.downloaded": { recipient: "Notary" },
+  "files.link.locked": { recipient: "Notary" },
   "mail.inbox.received": { mailboxId: ID, count: 3 },
   "tasks.task.assigned": { taskId: ID, title: "Check the door" },
   "tasks.task.done": { taskId: ID, title: "Check the door" },

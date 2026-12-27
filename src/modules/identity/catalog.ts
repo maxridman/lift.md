@@ -41,6 +41,7 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "mail.erase",
   "files.manage",
   "files.private.read_all",
+  "files.link.create",
   "backups.download",
 ];
 
@@ -99,6 +100,7 @@ const OFFICE_TOOLS: readonly PermissionCode[] = [
   "mail.inbox.read",
   "mail.inbox.work",
   "files.shared",
+  "files.link.create",
   // Contract files (ADR-101): office roles read them; field roles see only their assigned lifts.
   "register.contract.files.read",
 ];

@@ -227,6 +227,13 @@ const NOT_SERVICES: Record<string, string> = {
     "worker handler for a visit a technician closed; writes the extra status with that technician's own permissions (bot v2)",
   "telegram.structureMessage":
     "worker handler for a kept report; writes suggestions that change nothing until reviewed",
+  "files.linkCookieName": "pure helper (a cookie's name)",
+  "files.visitorAddress": "pure helper (which addresses count as one visitor)",
+  "files.openLink":
+    "a visitor without an account; the link's address and password decide (ADR-111)",
+  "files.viewLink": "a visitor without an account; reads with the link author's current rights",
+  "files.downloadFromLink":
+    "a visitor without an account; reads with the link author's current rights",
   "identity.effectivePermissions": "pure engine",
   "identity.roleDefaults": "pure catalog",
   "identity.syncCatalog": "migration-time seed, no actor",

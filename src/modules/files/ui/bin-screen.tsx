@@ -72,7 +72,7 @@ export function BinScreen({
   return (
     <div className="flex items-start gap-6">
       <TreePane
-        view={null}
+        view="bin"
         tree={tree}
         load={loadFolders}
         open={treeOpen}

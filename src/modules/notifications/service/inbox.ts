@@ -59,6 +59,8 @@ const REQUEST_DATA = z.strictObject({
   number: z.string().regex(/^CA-[0-9]{4,}$/),
 });
 
+const LINK_DATA = z.strictObject({ recipient: z.string().min(1).max(200) });
+
 const TEMPLATES = {
   "billing.statements.stale": {
     permission: "billing.statement.generate",
@@ -243,6 +245,10 @@ const TEMPLATES = {
     permission: "servicing.idle.confirm",
     data: z.strictObject({ lift: z.string().min(1).max(255) }),
   },
+  // External links (ADR-111), to the link's author: the first download, and a link that closed
+  // itself after too many wrong passwords. Only whom the link was for, never a file name.
+  "files.link.downloaded": { permission: "files.link.create", data: LINK_DATA },
+  "files.link.locked": { permission: "files.link.create", data: LINK_DATA },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

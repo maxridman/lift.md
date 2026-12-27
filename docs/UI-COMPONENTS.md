@@ -22,7 +22,7 @@
 | `Label` | lift.md | plain `<label>` props; used inside `Field` and on its own for compact controls (`src/ui/primitives/field.tsx`) | Phase 2 | built (M0) |
 | `Separator` | lift.md | `orientation` (`horizontal`, `vertical`), `className`; renders `role="separator"` | Phase 2 | built (M0) |
 | `Spinner` | lift.md over Lucide | `label` (when set: `role="status"` with that name; when omitted: decorative), `className`; stops spinning under reduced motion | Phase 2 | built (M0) |
-| `Dialog` | TailAdmin (modal) | `open`, `onOpenChange`, `title`, `description`, `size` | Phase 2 | built (M0) |
+| `Dialog` | TailAdmin (modal) | `open`, `onOpenChange`, `title`, `description`, `size`, `keepOnOutsideClick` (it shows something that can't be shown again) | Phase 2 | built (M0) |
 | `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `left` for a navigation panel on phones, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | built (M0) |
 | `DropdownMenu` (with `DropdownMenuLinkItem` for entries that navigate, the app `Link` passed through `render`, and `DropdownMenuSub` + `DropdownMenuSubTrigger` for one row that opens its choices beside it, `value` showing the current one), `Popover`, `Tooltip` | TailAdmin | base-ui props | Phase 2 | built (M0) |
 | `Tabs` | TailAdmin | `items`, `value`, `onValueChange`, `guideId?` (names each tab `<guideId>.<value>` for on-screen guides, ADR-105); URL-synced variant. Active tab: 2 px `primary` line under a semibold label (ADR-050) | Phase 2 | built (M0) |

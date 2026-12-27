@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-import { freshFirstAdmin, setPasswordFromLink, signIn } from "./support/auth-db";
+import { addPrivateFile, freshFirstAdmin, setPasswordFromLink, signIn } from "./support/auth-db";
 
 /**
  * Files with the folder tree (ADR-111), in Romanian: one row above the list
@@ -99,6 +99,73 @@ test("a deleted folder comes back from the bin", async ({ page }) => {
   await expect(
     page.getByRole("list", { name: "Dosare și fișiere" }).getByRole("link", { name }),
   ).toBeVisible();
+});
+
+test("an external link opens with its password only, in three languages, until it is closed", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, email);
+  await page.goto("/ro/files/my");
+  const name = `Desene ${stamp}`;
+  await newFolder(page, name);
+  await addPrivateFile(email, name, `plan-${stamp}.pdf`);
+  await page.getByRole("button", { name: `Acțiuni pentru ${name}` }).click();
+  await page.getByRole("menuitem", { name: "Link Extern" }).click();
+  const form = page.getByRole("dialog", { name: `Link către ${name}` });
+  await form.getByLabel(/^Pentru Cine/).fill("Notar");
+  await axe(page);
+  await form.getByRole("button", { name: "Creează Linkul" }).click();
+  const ready = page.getByRole("dialog", { name: "Linkul este gata" });
+  const address = await ready.getByRole("textbox", { name: "Link", exact: true }).inputValue();
+  const password = await ready.getByRole("textbox", { name: "Parola" }).inputValue();
+  await axe(page);
+  await ready.getByRole("link", { name: "Linkurile Mele" }).click();
+  const links = page.getByRole("list", { name: "Linkuri", exact: true });
+  await expect(links.getByRole("listitem").filter({ hasText: name })).toContainText("Funcționează");
+  await axe(page);
+
+  const languages = [
+    { code: "ro", open: "Deschide", wrong: "Parola este greșită", download: "Descarcă" },
+    { code: "ru", open: "Открыть", wrong: "Неверный пароль", download: "Скачать" },
+    { code: "en", open: "Open", wrong: "The password is wrong", download: "Download" },
+  ];
+  const visitor = await (await browser.newContext()).newPage();
+  for (const l of languages) {
+    await visitor.context().clearCookies();
+    const path = new URL(address).pathname.replace(/^\/ro\//, `/${l.code}/`);
+    const response = await visitor.goto(path);
+    expect(response!.headers()["referrer-policy"]).toBe("no-referrer");
+    expect(response!.headers()["x-robots-tag"]).toContain("noindex");
+    // Still here: no sign-in page, and nothing said about what is behind the password.
+    expect(new URL(visitor.url()).pathname).toBe(path);
+    expect(await visitor.content()).not.toContain(name);
+    const field = visitor.locator('input[name="password"]');
+    await field.fill("not the password");
+    await visitor.getByRole("button", { name: l.open, exact: true }).click();
+    await expect(visitor.getByText(l.wrong)).toBeVisible();
+    await axe(visitor);
+    await field.fill(password);
+    await visitor.getByRole("button", { name: l.open, exact: true }).click();
+    await expect(visitor.getByRole("heading", { level: 1, name })).toBeVisible();
+    await axe(visitor);
+    const file = visitor.getByRole("link", { name: `${l.download} plan-${stamp}.pdf` });
+    const download = await visitor.request.get((await file.getAttribute("href"))!, {
+      maxRedirects: 0,
+    });
+    expect(download.status()).toBe(303);
+    expect(download.headers()["location"]).toContain("X-Amz-Expires=300");
+  }
+
+  await page.reload();
+  const row = links.getByRole("listitem").filter({ hasText: name });
+  await expect(row).toContainText("3 descărcări");
+  await row.getByRole("button", { name: `Închide linkul către ${name}` }).click();
+  await page.getByRole("button", { name: "Închide Linkul" }).click();
+  await expect(row).toContainText("Închis");
+  await visitor.reload();
+  await expect(visitor.getByText("This link doesn't work")).toBeVisible();
+  await visitor.context().close();
 });
 
 test("on a phone the tree opens in a drawer and closes on the chosen folder", async ({ page }) => {

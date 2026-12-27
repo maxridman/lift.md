@@ -59,6 +59,8 @@ const dialogSizes = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl" } as const
 
 export interface DialogProps extends OverlayBaseProps {
   size?: keyof typeof dialogSizes;
+  /** A click outside doesn't close it: it shows something that can't be shown again. */
+  keepOnOutsideClick?: boolean;
 }
 
 export function Dialog({
@@ -72,12 +74,14 @@ export function Dialog({
   children,
   size = "md",
   onBeforeClose,
+  keepOnOutsideClick = false,
   className,
 }: DialogProps) {
   return (
     <DialogPrimitive.Root
       open={open}
       defaultOpen={defaultOpen}
+      disablePointerDismissal={keepOnOutsideClick}
       onOpenChange={useCloseGuard(onOpenChange, onBeforeClose)}
     >
       {trigger ? <DialogPrimitive.Trigger render={trigger as React.ReactElement} /> : null}

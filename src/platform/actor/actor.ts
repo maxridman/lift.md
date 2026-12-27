@@ -118,6 +118,8 @@ export const PERMISSION_CODES = [
   "files.shared",
   "files.manage",
   "files.private.read_all",
+  // Links for people outside the company (ADR-111, step 4).
+  "files.link.create",
   "printing.printers.manage",
   "tasks.work",
   "tasks.manage",

@@ -323,6 +323,16 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
     expect(await sendAll(p.userId, new Date("2026-12-21T21:00:00Z"))).toEqual(["sent"]);
   });
 
+  it("saves a choice for every kind of notice", async () => {
+    const p = await person();
+    const all = { ...p.self, permissions: new Set(PERMISSION_CODES) };
+    const settings = await getMyNoticeSettings(db, all);
+    expect(settings.categories.map((c) => c.category)).toContain("files");
+    const off = settings.categories.map((c) => ({ ...c, bell: false }));
+    const saved = await saveMyNoticeSettings(db, all, { ...settings, categories: off });
+    expect(saved.categories.every((c) => !c.bell)).toBe(true);
+  });
+
   it("drops a held notice when the person loses the right overnight", async () => {
     const p = await person();
     await holdAtNight(p);

@@ -71,3 +71,6 @@ export const qrLimiter = createRateLimiter({ perMinute: 30 });
 
 /** The `anonymous` class: 20 requests a minute per client address (Telegram sign-in, ADR-066). */
 export const anonymousLimiter = createRateLimiter({ perMinute: 20 });
+
+/** The `link` class: 60 requests a minute per client address to external links (ADR-111). */
+export const linkLimiter = createRateLimiter({ perMinute: 60 });

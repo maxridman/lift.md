@@ -262,3 +262,22 @@ export async function grantPermissions(email: string, codes: readonly string[]):
     }
   });
 }
+
+/**
+ * A checked file in a folder of someone's My Files, without its bytes: enough
+ * for the list, and for a download up to the redirect to the storage.
+ */
+export async function addPrivateFile(email: string, folder: string, name: string): Promise<void> {
+  const fileId = crypto.randomUUID();
+  await withDb(async (db) => {
+    await db.execute(sql`
+      INSERT INTO documents.file (id, bucket, object_key, original_name, mime_type, size_bytes, sha256, owner_module, uploaded_by, upload_status, scan_status)
+      SELECT ${fileId}, 'files', ${`files/${fileId}`}, ${name}, 'application/pdf', 2048, ${"c".repeat(64)}, 'files', id, 'verified', 'clean'
+      FROM identity."user" WHERE email = ${email}`);
+    await db.execute(sql`
+      INSERT INTO files.entry (id, space, owner_id, folder_id, file_id, created_by)
+      SELECT ${crypto.randomUUID()}, 'private', u.id, f.id, ${fileId}, u.id
+      FROM identity."user" u JOIN files.folder f ON f.owner_id = u.id AND f.name = ${folder}
+      WHERE u.email = ${email}`);
+  });
+}

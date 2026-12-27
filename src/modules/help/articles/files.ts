@@ -4,10 +4,10 @@ import type { HelpArticle } from "../engine/article";
 export const files: HelpArticle = {
   id: "files",
   section: "overview",
-  routes: ["/files", "/files/my", "/files/shared", "/files/bin"],
+  routes: ["/files", "/files/my", "/files/shared", "/files/links", "/files/bin"],
   permissions: ["files.private", "files.private.read_all", "files.shared", "files.manage"],
   related: ["mail", "home"],
-  screenshots: ["my", "upload", "shared", "bin"],
+  screenshots: ["my", "upload", "shared", "bin", "links"],
   guides: [
     {
       id: "upload-files",
@@ -37,6 +37,12 @@ export const files: HelpArticle = {
       permissions: ["files.private"],
       steps: [{ textStep: 1, page: "/files/bin", target: "files.bin" }],
     },
+    {
+      id: "close-external-link",
+      howTo: 5,
+      permissions: ["files.link.create"],
+      steps: [{ textStep: 1, page: "/files/links", target: "files.links" }],
+    },
   ],
   text: {
     ru: {
@@ -48,6 +54,7 @@ export const files: HelpArticle = {
         "«Общие Файлы» есть у офисных ролей (у Техника и Монтажа их по умолчанию нет). Вы видите только те общие папки, к которым вам дали доступ.",
         "Доступ задаётся на верхней папке и действует на всё внутри: «Просмотр» — открывать и скачивать, «Редактирование» — ещё загружать, создавать папки и переименовывать, «Удаление» — ещё и удалять, «Управление» — ещё менять доступ, переименовывать и удалять саму верхнюю папку.",
         "Кто создал верхнюю общую папку, тот получает «Управление». Администратор и Главный Администратор управляют всеми общими папками.",
+        "«Внешняя Ссылка» и «Мои Ссылки» по умолчанию есть у офисных ролей. Ссылку можно создать на свой файл или папку, а в «Общих Файлах» — там, где у вас «Управление».",
       ],
       screen: [
         {
@@ -64,7 +71,7 @@ export const files: HelpArticle = {
         },
         {
           label: "Папки и файлы",
-          text: "Сначала папки, потом файлы, с размером и датой. Фото и видео открываются прямо здесь, остальные файлы скачиваются. Кнопка ⋮: у папки «Переименовать» и «Удалить», у файла «Скачать» и «Удалить» (в «Общих Файлах» — если доступ позволяет). В «Общих Файлах» у верхних папок виден ваш доступ. Список сам обновляется каждые 10 секунд, пока страница открыта.",
+          text: "Сначала папки, потом файлы, с размером и датой. Фото и видео открываются прямо здесь, остальные файлы скачиваются. Кнопка ⋮: у папки «Переименовать» и «Удалить», у файла «Скачать» и «Удалить» (в «Общих Файлах» — если доступ позволяет), а у того, кто может давать ссылки, ещё «Внешняя Ссылка». В «Общих Файлах» у верхних папок виден ваш доступ. Список сам обновляется каждые 10 секунд, пока страница открыта.",
         },
         {
           label: "Загрузить (окно)",
@@ -81,6 +88,10 @@ export const files: HelpArticle = {
         {
           label: "Корзина",
           text: "Внизу дерева. Здесь 30 дней лежит то, что вы можете вернуть: удалённое вами из «Моих Файлов» и удалённое кем угодно из общих папок, где у вас есть «Удаление» или «Управление». Видно, откуда это, когда удалено (в общих папках и кем) и сколько дней осталось. Потом всё удаляется навсегда. Содержимое удалённой папки отдельно не показано: оно вернётся вместе с ней.",
+        },
+        {
+          label: "Мои Ссылки",
+          text: "Внизу дерева, над «Корзиной». Ссылки, которые вы дали людям вне компании: на что, для кого, до какой даты, работает ли и сколько раз скачивали. Закончившиеся видны ещё 30 дней. Администратор и Главный Администратор видят здесь и ссылки коллег на общие папки и файлы.",
         },
       ],
       howTo: [
@@ -120,6 +131,24 @@ export const files: HelpArticle = {
           ],
           note: "Всё возвращается на прежнее место. Если той папки уже нет, то в ближайшую папку выше, а в «Моих Файлах» на верхний уровень. Если такое название папки уже занято, к нему добавится номер. Верхнюю общую папку и то, что лежало в удалённой, возвращает тот, у кого «Управление».",
         },
+        {
+          title: "Как отправить файл или папку человеку вне компании",
+          steps: [
+            "Нажмите ⋮ у файла или папки и выберите «Внешняя Ссылка».",
+            "Напишите, для кого ссылка, выберите срок (от 1 до 90 дней) и нажмите «Создать Ссылку». Пароль уже придуман, его можно заменить своим, не короче 10 символов.",
+            "Скопируйте ссылку и пароль: они показываются только один раз.",
+            "Отправьте ссылку письмом или сообщением, а пароль отдельно, например по телефону.",
+          ],
+          note: "Получателю не нужна учётная запись, он может только скачивать. Ссылка на папку открывает всё, что в ней есть и что добавят позже. О первом скачивании придёт уведомление.",
+        },
+        {
+          title: "Как закрыть внешнюю ссылку",
+          steps: [
+            "Нажмите «Мои Ссылки» внизу дерева папок (на телефоне сначала «Папки»).",
+            "Найдите ссылку и нажмите «Закрыть», затем подтвердите.",
+          ],
+          note: "Ссылка сразу перестаёт открываться. Уже скачанные файлы остаются у получателя. Ссылка перестаёт работать и сама: когда вышел срок, файл удалён или у того, кто её создал, больше нет прав. Если файл восстановить из «Корзины» до конца срока, ссылка снова заработает, поэтому ненужную лучше закрыть.",
+        },
       ],
       mistakes: [
         {
@@ -138,12 +167,25 @@ export const files: HelpArticle = {
           problem: "В «Корзине» нет того, что удалили.",
           fix: "Прошло больше 30 дней, или в этой общей папке у вас нет «Удаления». Проверьте, не удалили ли файл вместе с папкой: тогда в «Корзине» видна только папка.",
         },
+        {
+          problem: "В меню ⋮ нет «Внешняя Ссылка».",
+          fix: "В этой общей папке у вас нет «Управления», или ваша роль не даёт создавать ссылки. Попросите того, у кого «Управление», или администратора.",
+        },
+        {
+          problem: "Получатель пишет, что ссылка не работает.",
+          fix: "Посмотрите её в «Моих Ссылках»: срок истёк, её закрыли или после 20 неверных паролей она закрылась сама. Создайте новую. После 5 неверных паролей подряд нужно подождать 15 минут.",
+        },
+        {
+          problem: "Потерян пароль или сама ссылка.",
+          fix: "Посмотреть их снова нельзя. Закройте эту ссылку и создайте новую.",
+        },
       ],
       captions: [
         "«Мои Файлы»: дерево папок, название, кнопки, поиск и список.",
         "Окно загрузки файлов в открытую папку.",
         "«Общие Файлы»: верхние папки команды с вашим доступом.",
         "«Корзина»: что можно вернуть, откуда оно и сколько дней осталось.",
+        "«Мои Ссылки»: на что ссылка, для кого, до какой даты и сколько раз скачали.",
       ],
     },
     ro: {
@@ -155,6 +197,7 @@ export const files: HelpArticle = {
         "„Fișiere Comune” le au rolurile de birou (Tehnicianul și Montajul nu le au implicit). Vedeți doar dosarele comune la care vi s-a dat acces.",
         "Accesul se setează pe dosarul de sus și se aplică la tot ce e înăuntru: „Poate vedea” deschide și descarcă, „Poate edita” mai încarcă, creează dosare și redenumește, „Poate șterge” mai și șterge, „Poate gestiona” mai schimbă accesul și redenumește sau șterge dosarul de sus.",
         "Cine creează un dosar comun de sus primește „Poate gestiona”. Administratorul și Administratorul Global gestionează toate dosarele comune.",
+        "„Link Extern” și „Linkurile Mele” le au implicit rolurile de birou. Puteți crea un link către fișierul sau dosarul dvs., iar în „Fișiere Comune” acolo unde aveți „Poate gestiona”.",
       ],
       screen: [
         {
@@ -171,7 +214,7 @@ export const files: HelpArticle = {
         },
         {
           label: "Dosare și fișiere",
-          text: "Întâi dosarele, apoi fișierele, cu mărime și dată. Fotografiile și video-urile se deschid aici, celelalte fișiere se descarcă. Butonul ⋮: la dosar „Redenumește” și „Șterge”, la fișier „Descarcă” și „Șterge” (în „Fișiere Comune”, dacă accesul permite). În „Fișiere Comune” dosarele de sus arată accesul dvs. Lista se actualizează singură la fiecare 10 secunde cât pagina e deschisă.",
+          text: "Întâi dosarele, apoi fișierele, cu mărime și dată. Fotografiile și video-urile se deschid aici, celelalte fișiere se descarcă. Butonul ⋮: la dosar „Redenumește” și „Șterge”, la fișier „Descarcă” și „Șterge” (în „Fișiere Comune”, dacă accesul permite), iar la cine poate da linkuri și „Link Extern”. În „Fișiere Comune” dosarele de sus arată accesul dvs. Lista se actualizează singură la fiecare 10 secunde cât pagina e deschisă.",
         },
         {
           label: "Încarcă (fereastra)",
@@ -188,6 +231,10 @@ export const files: HelpArticle = {
         {
           label: "Coș",
           text: "În partea de jos a arborelui. Aici rămâne 30 de zile ce puteți aduce înapoi: ce ați șters din „Fișierele Mele” și ce a șters oricine din dosarele comune unde aveți „Poate șterge” sau „Poate gestiona”. Se vede de unde este, când a fost șters (în dosarele comune și de cine) și câte zile au rămas. Apoi totul se șterge definitiv. Conținutul unui dosar șters nu apare separat: revine împreună cu el.",
+        },
+        {
+          label: "Linkurile Mele",
+          text: "În partea de jos a arborelui, deasupra „Coșului”. Linkurile date persoanelor din afara companiei: către ce, pentru cine, până când, dacă funcționează și de câte ori s-a descărcat. Cele încheiate se mai văd 30 de zile. Administratorul și Administratorul Global văd aici și linkurile colegilor către dosarele și fișierele comune.",
         },
       ],
       howTo: [
@@ -227,6 +274,24 @@ export const files: HelpArticle = {
           ],
           note: "Totul revine la locul lui. Dacă dosarul acela nu mai există, ajunge în cel mai apropiat dosar de deasupra, iar în „Fișierele Mele” la nivelul de sus. Dacă numele dosarului e deja ocupat, primește un număr. Un dosar comun de sus și ce era într-unul șters le restabilește cine are „Poate gestiona”.",
         },
+        {
+          title: "Cum trimiteți un fișier sau un dosar în afara companiei",
+          steps: [
+            "Apăsați ⋮ la fișier sau dosar și alegeți „Link Extern”.",
+            "Scrieți pentru cine este, alegeți cât e valabil (de la 1 la 90 de zile) și apăsați „Creează Linkul”. Parola este deja propusă; o puteți înlocui cu alta, de cel puțin 10 caractere.",
+            "Copiați linkul și parola: se arată o singură dată.",
+            "Trimiteți linkul prin e-mail sau mesaj, iar parola separat, de exemplu prin telefon.",
+          ],
+          note: "Destinatarul nu are nevoie de cont și poate doar descărca. Linkul către un dosar deschide tot ce este în el și ce se adaugă mai târziu. La prima descărcare primiți o notificare.",
+        },
+        {
+          title: "Cum închideți un link extern",
+          steps: [
+            "Apăsați „Linkurile Mele” în partea de jos a arborelui de dosare (pe telefon întâi „Dosare”).",
+            "Găsiți linkul și apăsați „Închide”, apoi confirmați.",
+          ],
+          note: "Linkul nu se mai deschide imediat. Fișierele deja descărcate rămân la destinatar. Linkul se oprește și singur: când expiră, când fișierul e șters sau când cel care l-a creat nu mai are drepturi. Dacă fișierul este restabilit din „Coș” înainte de termen, linkul funcționează din nou, deci închideți ce nu mai trebuie.",
+        },
       ],
       mistakes: [
         {
@@ -245,12 +310,25 @@ export const files: HelpArticle = {
           problem: "În „Coș” lipsește ce s-a șters.",
           fix: "Au trecut mai mult de 30 de zile sau nu aveți „Poate șterge” în acel dosar comun. Verificați dacă fișierul nu a fost șters împreună cu dosarul: atunci în „Coș” apare doar dosarul.",
         },
+        {
+          problem: "În meniul ⋮ lipsește „Link Extern”.",
+          fix: "Nu aveți „Poate gestiona” în acel dosar comun sau rolul dvs. nu permite linkuri. Cereți celui care are „Poate gestiona” sau administratorului.",
+        },
+        {
+          problem: "Destinatarul spune că linkul nu funcționează.",
+          fix: "Căutați-l în „Linkurile Mele”: a expirat, a fost închis sau s-a închis singur după 20 de parole greșite. Creați altul. După 5 parole greșite la rând trebuie așteptate 15 minute.",
+        },
+        {
+          problem: "S-a pierdut parola sau linkul.",
+          fix: "Nu se pot vedea din nou. Închideți linkul și creați altul.",
+        },
       ],
       captions: [
         "„Fișierele Mele”: arborele de dosare, numele, butoanele, căutarea și lista.",
         "Fereastra de încărcare a fișierelor în dosarul deschis.",
         "„Fișiere Comune”: dosarele de sus ale echipei, cu accesul dvs.",
         "„Coș”: ce se poate restabili, de unde este și câte zile au rămas.",
+        "„Linkurile Mele”: către ce este linkul, pentru cine, până când și de câte ori s-a descărcat.",
       ],
     },
     en: {
@@ -262,6 +340,7 @@ export const files: HelpArticle = {
         "Office roles have Shared Files (Technician and Installation don't by default). You see only the shared folders you were given access to.",
         "Access is set on the top folder and holds for everything inside it: “Can view” opens and downloads, “Can edit” also uploads, makes folders and renames, “Can delete” also deletes, “Can manage” also changes who has access and renames or deletes the top folder itself.",
         "Whoever creates a shared top folder gets “Can manage” on it. The Administrator and the Global Admin manage every shared folder.",
+        "Office roles have “External Link” and “My Links” by default. You can make a link to your own file or folder, and in Shared Files where you have “Can manage”.",
       ],
       screen: [
         {
@@ -278,7 +357,7 @@ export const files: HelpArticle = {
         },
         {
           label: "Folders and files",
-          text: "Folders first, then files, with size and date. Photos and videos open right here; other files download. The ⋮ button: “Rename” and “Delete” for a folder, “Download” and “Delete” for a file (in Shared Files, if your access allows it). In Shared Files the top folders show your access. The list refreshes itself every 10 seconds while the page is open.",
+          text: "Folders first, then files, with size and date. Photos and videos open right here; other files download. The ⋮ button: “Rename” and “Delete” for a folder, “Download” and “Delete” for a file (in Shared Files, if your access allows it), and “External Link” for those who may give links. In Shared Files the top folders show your access. The list refreshes itself every 10 seconds while the page is open.",
         },
         {
           label: "Upload (window)",
@@ -295,6 +374,10 @@ export const files: HelpArticle = {
         {
           label: "Bin",
           text: "At the bottom of the tree. What you may bring back stays here for 30 days: what you deleted from My Files, and what anyone deleted from shared folders where you have “Can delete” or “Can manage”. It shows where the item was, when it was deleted (in shared folders also by whom) and how many days are left. Then it is deleted for good. What was inside a deleted folder isn't listed separately: it comes back with the folder.",
+        },
+        {
+          label: "My Links",
+          text: "At the bottom of the tree, above the Bin. The links you gave to people outside the company: to what, for whom, until when, whether it works and how many times it was downloaded. Ended ones stay visible for 30 days. The Administrator and the Global Admin also see colleagues' links to shared folders and files here.",
         },
       ],
       howTo: [
@@ -334,6 +417,24 @@ export const files: HelpArticle = {
           ],
           note: "Everything goes back to its place. If that folder is gone, it goes to the nearest folder above, and in My Files to the top. If the folder's name is taken by now, it gets a number. A shared top folder, and what was in a deleted one, is restored by someone who can manage it.",
         },
+        {
+          title: "How to send a file or folder outside the company",
+          steps: [
+            "Press ⋮ on the file or folder and choose “External Link”.",
+            "Write who it is for, choose how long it is valid (1 to 90 days) and press “Create Link”. A password is already filled in; you can type your own, at least 10 characters.",
+            "Copy the link and the password: they are shown only once.",
+            "Send the link by email or message, and the password separately, for example by phone.",
+          ],
+          note: "The recipient needs no account and can only download. A link to a folder opens everything in it, also what is added later. You get a notification at the first download.",
+        },
+        {
+          title: "How to close an external link",
+          steps: [
+            "Press “My Links” at the bottom of the folder tree (on a phone, “Folders” first).",
+            "Find the link and press “Close”, then confirm.",
+          ],
+          note: "The link stops opening at once. Files already downloaded stay with the recipient. A link also stops by itself: when it expires, when the file is deleted, or when the person who made it loses the rights. If the file is restored from the Bin before the end date, the link works again, so close the ones you no longer need.",
+        },
       ],
       mistakes: [
         {
@@ -352,12 +453,25 @@ export const files: HelpArticle = {
           problem: "Something deleted is not in the Bin.",
           fix: "More than 30 days have passed, or you don't have “Can delete” in that shared folder. Check whether the file was deleted together with its folder: then the Bin shows only the folder.",
         },
+        {
+          problem: "The ⋮ menu has no “External Link”.",
+          fix: "You don't have “Can manage” in that shared folder, or your role doesn't allow links. Ask someone with “Can manage” or an administrator.",
+        },
+        {
+          problem: "The recipient says the link doesn't work.",
+          fix: "Look at it in My Links: it expired, was closed, or closed itself after 20 wrong passwords. Make a new one. After 5 wrong passwords in a row they must wait 15 minutes.",
+        },
+        {
+          problem: "The password or the link is lost.",
+          fix: "They can't be shown again. Close that link and make a new one.",
+        },
       ],
       captions: [
         "My Files: the folder tree, the title, the buttons, the search and the list.",
         "The window that uploads files into the open folder.",
         "Shared Files: the team's top folders, with your access.",
         "Bin: what can be restored, where it was and how many days are left.",
+        "My Links: what the link opens, for whom, until when and how many times it was downloaded.",
       ],
     },
   },

@@ -1249,7 +1249,8 @@
     "assistant_manage": "See the AI assistant's cost and set its monthly budget",
     "procurement_quote_read": "View quotes and purchase prices",
     "procurement_sourcing_settings": "Set import rates",
-    "procurement_sourcing_use": "Search the web for part prices"
+    "procurement_sourcing_use": "Search the web for part prices",
+    "files_link_create": "Make links for people outside the company"
   },
   "permissionGroups": {
     "currency": "Exchange Rates",
@@ -3143,6 +3144,14 @@
       "searchBudgetReached": {
         "title": "Part Price Search Has Stopped",
         "body": "This month's ${budget} budget is spent. It works again next month, or after the budget is raised."
+      },
+      "filesLinkDownloaded": {
+        "title": "Your link was used",
+        "body": "The first file was downloaded by the link for \"{recipient}\"."
+      },
+      "filesLinkLocked": {
+        "title": "A link closed itself",
+        "body": "There were too many wrong passwords on the link for \"{recipient}\". Make a new one if it is still needed."
       }
     },
     "clientTemplates": {
@@ -5581,6 +5590,75 @@
       "whereFolder": "Shared folder",
       "noFolders": "There is no shared folder you can edit. Create one in Shared Files first.",
       "more": "Only the newest 200 folders and 200 files are shown."
+    },
+    "links": {
+      "title": "My Links",
+      "description": "Links you made for people outside the company. Each one opens one file or folder with a password, until its date.",
+      "menu": "External Link",
+      "make": "Link to {name}",
+      "fileHint": "The person opens it without an account, with the password, and can only download this file.",
+      "folderHint": "The person opens it without an account, with the password, and can download everything in this folder, also what is added later.",
+      "recipient": "For Whom",
+      "recipientHint": "A person or company, so you can tell your links apart. They don't see it.",
+      "recipientMissing": "Say who the link is for",
+      "password": "Password",
+      "passwordHint": "At least {min} characters.",
+      "passwordShort": "At least {min} characters",
+      "newPassword": "New password",
+      "days": "Valid For",
+      "dayCount": "{count, plural, one {# day} other {# days}}",
+      "create": "Create Link",
+      "ready": "The link is ready",
+      "once": "Copy both now",
+      "onceHint": "They are shown only once. Send the password separately from the link, for example by phone.",
+      "address": "Link",
+      "until": "Valid until",
+      "untilShort": "until",
+      "done": "Done",
+      "copy": "Copy",
+      "copyWhat": "Copy: {what}",
+      "copied": "Copied: {what}",
+      "copyFailed": "Couldn't copy. Select the text and copy it by hand.",
+      "items": "Links",
+      "empty": "You have no links",
+      "emptyHint": "Open the ⋮ menu of a file or folder and choose External Link.",
+      "noFile": "File not available",
+      "noFolder": "Folder not available",
+      "by": "made by {name}",
+      "state": {
+        "active": "Works",
+        "expired": "Expired",
+        "closed": "Closed",
+        "locked": "Closed: wrong passwords",
+        "stopped": "Doesn't open"
+      },
+      "downloads": "{count, plural, =0 {No downloads} one {# download} other {# downloads}}",
+      "last": "last",
+      "close": "Close",
+      "closeItem": "Close the link to {name}",
+      "closeTitle": "Close the link to {name}?",
+      "closeConfirm": "Close Link",
+      "closeHint": "It stops opening at once and can't be opened again. You can make a new one.",
+      "more": "Only the newest 100 links are shown.",
+      "for": "For: {recipient}"
+    },
+    "public": {
+      "title": "Shared files",
+      "intro": "Enter the password you got from the sender.",
+      "password": "Password",
+      "open": "Open",
+      "wrong": "The password is wrong",
+      "wait": "Too many wrong passwords. Try again in 15 minutes.",
+      "failed": "Something went wrong. Try again.",
+      "file": "This file isn't available now",
+      "gone": "This link doesn't work",
+      "goneHint": "It has expired or was closed. Ask the sender for a new one.",
+      "until": "Available until",
+      "path": "Folders",
+      "contents": "Folders and files",
+      "empty": "This folder is empty",
+      "download": "Download",
+      "downloadFile": "Download {name}"
     }
   },
   "printers": {
@@ -6018,6 +6096,10 @@
       "news": {
         "label": "Company news",
         "hint": "Important company news; for publishers, proposals waiting for approval; for authors, the decision"
+      },
+      "files": {
+        "label": "Files",
+        "hint": "The first download by a link you made, a link closed after wrong passwords"
       }
     },
     "quiet": {
