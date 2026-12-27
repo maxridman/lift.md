@@ -40,7 +40,7 @@ export const files: HelpArticle = {
       access: [
         "«Мои Файлы» есть у каждого сотрудника. Коллеги их не видят. Скоро Главный Администратор сможет их открывать, поэтому не храните там личное, не связанное с работой.",
         "«Общие Файлы» есть у офисных ролей (у Техника и Монтажа их по умолчанию нет). Вы видите только те общие папки, к которым вам дали доступ.",
-        "Доступ задаётся на верхней папке и действует на всё внутри: «Просмотр» — открывать и скачивать, «Редактирование» — ещё загружать, создавать папки, переименовывать и удалять, «Управление» — ещё менять доступ.",
+        "Доступ задаётся на верхней папке и действует на всё внутри: «Просмотр» — открывать и скачивать, «Редактирование» — ещё загружать, создавать папки и переименовывать, «Удаление» — ещё и удалять, «Управление» — ещё менять доступ, переименовывать и удалять саму верхнюю папку.",
         "Кто создал верхнюю общую папку, тот получает «Управление». Администратор и Главный Администратор управляют всеми общими папками.",
       ],
       screen: [
@@ -58,7 +58,7 @@ export const files: HelpArticle = {
         },
         {
           label: "Папки и файлы",
-          text: "Сначала папки, потом файлы, с размером и датой. Фото и видео открываются прямо здесь, остальные файлы скачиваются. Кнопка ⋮ в конце строки: у папки «Переименовать» и «Удалить», у файла «Скачать» и «Удалить». В «Общих Файлах» у верхних папок виден ваш доступ. Список сам обновляется каждые 10 секунд, пока страница открыта.",
+          text: "Сначала папки, потом файлы, с размером и датой. Фото и видео открываются прямо здесь, остальные файлы скачиваются. Кнопка ⋮ в конце строки: у папки «Переименовать» и «Удалить», у файла «Скачать» и «Удалить» (в «Общих Файлах» — если доступ позволяет). В «Общих Файлах» у верхних папок виден ваш доступ. Список сам обновляется каждые 10 секунд, пока страница открыта.",
         },
         {
           label: "Загрузить (окно)",
@@ -80,7 +80,7 @@ export const files: HelpArticle = {
           steps: [
             "В «Общих Файлах» нажмите «Новая Папка» и создайте верхнюю папку. Вы получите в ней «Управление».",
             "Откройте эту папку и нажмите «Доступ».",
-            "Выберите человека, уровень доступа («Просмотр», «Редактирование» или «Управление») и нажмите «Добавить».",
+            "Выберите человека, уровень доступа («Просмотр», «Редактирование», «Удаление» или «Управление») и нажмите «Добавить».",
             "Чтобы изменить доступ, выберите другой уровень у человека в списке; чтобы забрать, нажмите «Убрать доступ».",
           ],
           note: "У общей папки всегда должен остаться хотя бы один человек с «Управлением».",
@@ -100,6 +100,10 @@ export const files: HelpArticle = {
           fix: "На верхнем уровне файлы класть нельзя: откройте папку или создайте новую. Если кнопки нет и внутри папки, у вас доступ только «Просмотр».",
         },
         {
+          problem: "В меню ⋮ нет «Удалить».",
+          fix: "У вас «Просмотр» или «Редактирование». Попросите того, у кого «Управление», дать вам «Удаление». Верхнюю общую папку удаляет только тот, у кого «Управление».",
+        },
+        {
           problem: "Коллега не видит общую папку.",
           fix: "Ему не дали доступ. Тот, у кого «Управление», открывает папку, нажимает «Доступ» и добавляет его.",
         },
@@ -117,7 +121,7 @@ export const files: HelpArticle = {
       access: [
         "„Fișierele Mele” le are fiecare angajat. Colegii nu le văd. În curând Administratorul Global le va putea deschide, deci nu păstrați acolo lucruri personale, fără legătură cu serviciul.",
         "„Fișiere Comune” le au rolurile de birou (Tehnicianul și Montajul nu le au implicit). Vedeți doar dosarele comune la care vi s-a dat acces.",
-        "Accesul se setează pe dosarul de sus și se aplică la tot ce e înăuntru: „Poate vedea” deschide și descarcă, „Poate edita” mai încarcă, creează dosare, redenumește și șterge, „Poate gestiona” mai schimbă și accesul.",
+        "Accesul se setează pe dosarul de sus și se aplică la tot ce e înăuntru: „Poate vedea” deschide și descarcă, „Poate edita” mai încarcă, creează dosare și redenumește, „Poate șterge” mai și șterge, „Poate gestiona” mai schimbă accesul și redenumește sau șterge dosarul de sus.",
         "Cine creează un dosar comun de sus primește „Poate gestiona”. Administratorul și Administratorul Global gestionează toate dosarele comune.",
       ],
       screen: [
@@ -135,7 +139,7 @@ export const files: HelpArticle = {
         },
         {
           label: "Dosare și fișiere",
-          text: "Întâi dosarele, apoi fișierele, cu mărime și dată. Fotografiile și video-urile se deschid aici, celelalte fișiere se descarcă. Butonul ⋮ de la capătul rândului: la dosar „Redenumește” și „Șterge”, la fișier „Descarcă” și „Șterge”. În „Fișiere Comune” dosarele de sus arată accesul dvs. Lista se actualizează singură la fiecare 10 secunde cât pagina e deschisă.",
+          text: "Întâi dosarele, apoi fișierele, cu mărime și dată. Fotografiile și video-urile se deschid aici, celelalte fișiere se descarcă. Butonul ⋮ de la capătul rândului: la dosar „Redenumește” și „Șterge”, la fișier „Descarcă” și „Șterge” (în „Fișiere Comune”, dacă accesul permite). În „Fișiere Comune” dosarele de sus arată accesul dvs. Lista se actualizează singură la fiecare 10 secunde cât pagina e deschisă.",
         },
         {
           label: "Încarcă (fereastra)",
@@ -157,7 +161,7 @@ export const files: HelpArticle = {
           steps: [
             "În „Fișiere Comune” apăsați „Dosar Nou” și creați un dosar de sus. Primiți „Poate gestiona” în el.",
             "Deschideți dosarul și apăsați „Partajează”.",
-            "Alegeți persoana, nivelul de acces („Poate vedea”, „Poate edita” sau „Poate gestiona”) și apăsați „Adaugă persoană”.",
+            "Alegeți persoana, nivelul de acces („Poate vedea”, „Poate edita”, „Poate șterge” sau „Poate gestiona”) și apăsați „Adaugă persoană”.",
             "Ca să schimbați accesul, alegeți alt nivel lângă persoană în listă; ca să-l luați, apăsați „Elimină accesul”.",
           ],
           note: "Un dosar comun trebuie să aibă mereu cel puțin o persoană cu „Poate gestiona”.",
@@ -177,6 +181,10 @@ export const files: HelpArticle = {
           fix: "La nivelul de sus nu se pun fișiere: deschideți un dosar sau creați unul nou. Dacă butonul lipsește și în dosar, aveți doar „Poate vedea”.",
         },
         {
+          problem: "În meniul ⋮ lipsește „Șterge”.",
+          fix: "Aveți „Poate vedea” sau „Poate edita”. Cereți „Poate șterge” celui care are „Poate gestiona”. Un dosar comun de sus îl șterge doar cine are „Poate gestiona”.",
+        },
+        {
           problem: "Un coleg nu vede dosarul comun.",
           fix: "Nu i s-a dat acces. Cine are „Poate gestiona” deschide dosarul, apasă „Partajează” și îl adaugă.",
         },
@@ -194,7 +202,7 @@ export const files: HelpArticle = {
       access: [
         "Every staff member has My Files. Colleagues don't see them. Soon the Global Admin will be able to open them, so don't keep personal things there that aren't about work.",
         "Office roles have Shared Files (Technician and Installation don't by default). You see only the shared folders you were given access to.",
-        "Access is set on the top folder and holds for everything inside it: “Can view” opens and downloads, “Can edit” also uploads, makes folders, renames and deletes, “Can manage” also changes who has access.",
+        "Access is set on the top folder and holds for everything inside it: “Can view” opens and downloads, “Can edit” also uploads, makes folders and renames, “Can delete” also deletes, “Can manage” also changes who has access and renames or deletes the top folder itself.",
         "Whoever creates a shared top folder gets “Can manage” on it. The Administrator and the Global Admin manage every shared folder.",
       ],
       screen: [
@@ -212,7 +220,7 @@ export const files: HelpArticle = {
         },
         {
           label: "Folders and files",
-          text: "Folders first, then files, with size and date. Photos and videos open right here; other files download. The ⋮ button at the end of a row: “Rename” and “Delete” for a folder, “Download” and “Delete” for a file. In Shared Files the top folders show your access. The list refreshes itself every 10 seconds while the page is open.",
+          text: "Folders first, then files, with size and date. Photos and videos open right here; other files download. The ⋮ button at the end of a row: “Rename” and “Delete” for a folder, “Download” and “Delete” for a file (in Shared Files, if your access allows it). In Shared Files the top folders show your access. The list refreshes itself every 10 seconds while the page is open.",
         },
         {
           label: "Upload (window)",
@@ -234,7 +242,7 @@ export const files: HelpArticle = {
           steps: [
             "In Shared Files press “New Folder” and make a top folder. You get “Can manage” on it.",
             "Open the folder and press “Share”.",
-            "Choose a person and an access level (“Can view”, “Can edit” or “Can manage”), then press “Add person”.",
+            "Choose a person and an access level (“Can view”, “Can edit”, “Can delete” or “Can manage”), then press “Add person”.",
             "To change someone's access, pick another level next to their name; to take it away, press “Remove access”.",
           ],
           note: "A shared folder always keeps at least one person who can manage it.",
@@ -252,6 +260,10 @@ export const files: HelpArticle = {
         {
           problem: "There is no “Upload” button in Shared Files.",
           fix: "Files can't go at the top level: open a folder or make a new one. If the button is missing inside a folder too, you only have “Can view”.",
+        },
+        {
+          problem: "The ⋮ menu has no “Delete”.",
+          fix: "You have “Can view” or “Can edit”. Ask someone with “Can manage” to give you “Can delete”. Only someone with “Can manage” can delete a shared top folder.",
         },
         {
           problem: "A colleague can't see a shared folder.",

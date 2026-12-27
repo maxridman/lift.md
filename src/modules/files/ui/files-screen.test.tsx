@@ -147,15 +147,49 @@ describe("FilesScreen", () => {
     expect(a.setRight).toHaveBeenCalledWith({ folderId: TOP, userId: ION, level: "read" });
   });
 
-  it("names a delete right someone already has, without offering it to others", async () => {
-    render(view(), actions(), [...MANAGER, { userId: ION, level: "delete" }]);
+  it("offers the delete right in the Share dialog", async () => {
+    const a = actions();
+    render(view(), a, [...MANAGER, { userId: ION, level: "write" }]);
     await userEvent.click(screen.getByRole("button", { name: "Share" }));
     const dialog = await screen.findByRole("dialog");
-    const ion = within(dialog).getByRole("combobox", { name: /Ion Popa/ });
-    expect(ion.textContent).toContain("Can delete");
-    await userEvent.click(within(dialog).getByRole("combobox", { name: /Ana Rusu/ }));
-    expect(await screen.findByRole("option", { name: "Can manage" })).toBeTruthy();
-    expect(screen.queryByRole("option", { name: "Can delete" })).toBeNull();
+    await userEvent.click(within(dialog).getByRole("combobox", { name: /Ion Popa/ }));
+    const names = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(names).toEqual(["Can view", "Can edit", "Can delete", "Can manage"]);
+    await userEvent.click(screen.getByRole("option", { name: "Can delete" }));
+    expect(a.setRight).toHaveBeenCalledWith({ folderId: TOP, userId: ION, level: "delete" });
+  });
+
+  it.each([
+    ["write", false],
+    ["delete", true],
+  ] as const)("offers deleting to %s: %s", async (level, offered) => {
+    render(view({ level }), actions(), []);
+    await userEvent.click(screen.getByRole("button", { name: "Actions for Botanica" }));
+    expect(await screen.findByRole("menuitem", { name: "Rename" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Delete" }) !== null).toBe(offered);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Actions for plan.pdf" }));
+    expect(await screen.findByRole("menuitem", { name: "Download" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Delete" }) !== null).toBe(offered);
+  });
+
+  it("offers deleting a shared top folder to its manager only", async () => {
+    const createdAt = "2026-12-13T10:00:00Z";
+    render(
+      view({
+        folder: null,
+        path: [],
+        level: "write",
+        folders: [
+          { id: TOP, name: "Projects 2026", createdAt, level: "manage" },
+          { id: "t2", name: "Service 2026", createdAt, level: "delete" },
+        ],
+        entries: [],
+      }),
+    );
+    expect(screen.queryByRole("button", { name: "Actions for Service 2026" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Actions for Projects 2026" }));
+    expect(await screen.findByRole("menuitem", { name: "Delete" })).toBeTruthy();
   });
 
   it("asks before deleting a folder and its contents", async () => {

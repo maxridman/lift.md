@@ -1,6 +1,6 @@
 # Plan: Files with a folder tree, clearer rights and external links
 
-**Status:** confirmed by Max 2026-12-27 (card option "Build, the admin sees everything"); step 1a built. Decision record: [ADR-111](../../docs/DECISIONS.md#adr-111), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
+**Status:** confirmed by Max 2026-12-27 (card option "Build, the admin sees everything"); step 1a live (#196), step 1b built. Decision record: [ADR-111](../../docs/DECISIONS.md#adr-111), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
 
 **Asked by Max (2026-12-27, in Russian):** remove the stacked tabs; sections on the left as in Windows, showing the main shared folders; whoever creates a folder in the shared section gives single people the right to read, edit or delete; the Global Admin sees everything; links with a password and an expiry date to share downloads with outside organisations.
 
@@ -69,8 +69,8 @@ Sees and manages all shared folders, all links to shared files and the shared bi
 - New `files.link_attempt`: link_id, hashed address, window start, count; deleted with the same job after a day.
 
 ## 5. Steps (one PR each; tests first)
-1. **Rights, in two releases:** 1a the code understands `delete`, `privateName` on both Files policies; 1b converts the grants and offers the level, and opens My Files to the Global Admin. 1a also carries the notice to staff. Unit matrix of level by action; integration test that old `write` keeps deleting after the migration and a new `write` can't.
-2. **Layout:** tree, breadcrumb row, `?`, search, list/grid. Component tests for loading, empty and error; e2e ro; phone.
+1. **Rights, in two releases:** 1a the code understands `delete`, `privateName` on both Files policies; 1b converts the grants and offers the level. My Files opens to the Global Admin with step 2 instead (changed 2026-12-27): staff get time to read the notice, and the owner picker is built once, in the tree. 1a also carries the notice to staff. Unit matrix of level by action; integration test that old `write` keeps deleting after the migration and a new `write` can't.
+2. **Layout:** the Global Admin's access to My Files (3.3), tree, breadcrumb row, `?`, search, list/grid. Component tests for loading, empty and error; e2e ro; phone.
 3. **Bin:** page, restore, purge job. Integration tests on the 30-day edge, a missing parent, a name clash.
 4. **Links:** service, public page, My Links. The link service checks the author's current rights itself. E2e: a signed-out visitor in ro, ru and en. Tests in section 6; `security-reviewer` before merge.
 5. **Gates:** verification loop, audit in `docs/audits/`, docs.

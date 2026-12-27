@@ -17,14 +17,7 @@ import { newId } from "@/platform/ids";
 import { Conflict, Forbidden, NotFound } from "@/platform/problem";
 
 import * as q from "../db/files";
-import {
-  allows,
-  effectiveLevel,
-  GRANTABLE_LEVELS,
-  type Level,
-  type Space,
-  SPACES,
-} from "../engine/access";
+import { allows, effectiveLevel, type Level, LEVELS, type Space, SPACES } from "../engine/access";
 
 /**
  * Files (M9, ADR-070): My Files (private, the owner's alone) and Shared
@@ -332,7 +325,7 @@ export async function renameFolder(
 
 export const deleteFolderSchema = z.object({ space: spaceSchema, folderId: z.uuid() });
 
-/** Moves a folder and everything in it to the bin (kept 30 days). */
+/** Moves a folder and everything in it to the bin (kept 30 days); a shared top folder needs its manager. */
 export async function deleteFolder(
   db: Db,
   ctx: ActorContext,
@@ -344,7 +337,7 @@ export async function deleteFolder(
   const data = deleteFolderSchema.parse(input);
   await db.transaction(async (tx) => {
     const r = await resolve(tx, ctx, userId, data.space, data.folderId);
-    need(r, isSharedTop(r) ? "manage" : "write");
+    need(r, isSharedTop(r) ? "manage" : "delete");
     await q.lockTree(tx, data.folderId);
     const binned = await q.binFolder(tx, data.folderId, userId, now);
     if (binned === 0) throw new NotFound();
@@ -453,7 +446,7 @@ export async function deleteEntry(
   const { entryId } = entrySchema.parse(input);
   await db.transaction(async (tx) => {
     const { r } = await resolveEntry(tx, ctx, userId, entryId);
-    need(r, "write");
+    need(r, "delete");
     if (!(await q.binEntry(tx, entryId, userId, now))) throw new NotFound();
     await recordAudit(tx, ctx, {
       action: "files.entry.delete",
@@ -521,10 +514,10 @@ function keepAManager(
 export const setRightSchema = z.object({
   folderId: z.uuid(),
   userId: z.uuid(),
-  level: z.enum(GRANTABLE_LEVELS),
+  level: z.enum(LEVELS),
 });
 
-/** Gives a user read, write or manage on a shared top folder and everything in it. */
+/** Gives a user a level on a shared top folder and everything in it. */
 export async function setRight(
   db: Db,
   ctx: ActorContext,

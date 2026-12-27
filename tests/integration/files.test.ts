@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
+
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { ZodError } from "zod";
 
 import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { beginUpload } from "../../src/modules/documents";
@@ -30,7 +31,8 @@ import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db"
 /*
  * Files (M9, ADR-070): My Files is the owner's alone (the Global Admin
  * included gets 404), shared folders follow the rights on their top folder
- * (read lists and downloads, write uploads and deletes, manage sets rights),
+ * (read lists and downloads, write uploads and renames, delete also bins,
+ * manage sets rights),
  * files.manage manages every shared folder, and every change is audited
  * without names.
  */
@@ -178,39 +180,60 @@ describeWithDb("files", () => {
     );
   });
 
-  it("already works with the delete right of the next release, without offering it (ADR-111)", async () => {
-    const { id: top } = await createFolder(db, ana, { space: "shared", name: "Next release" });
-    await expect(
-      setRight(db, ana, { folderId: top, userId: dan.userId, level: "delete" as "write" }),
-    ).rejects.toThrow(ZodError);
-    // As the next release stores it, seen by this one beside it or after a rollback.
-    await db.execute(sql`
-      INSERT INTO files.folder_access (folder_id, user_id, level, granted_by)
-      VALUES (${top}, ${dan.userId}, 'delete', ${ana.userId})`);
-    const { ids } = await addFiles(db, dan, {
-      space: "shared",
-      folderId: top,
-      fileIds: [await upload(dan)],
-    });
-    expect((await listFolder(db, dan, { space: "shared", folderId: top })).level).toBe("delete");
-    expect((await entryDownload(db, dan, storage, { entryId: ids[0]! })).url).toBeTruthy();
-    await deleteEntry(db, dan, { entryId: ids[0]! });
-    await expect(listRights(db, dan, { folderId: top })).rejects.toThrow(Forbidden);
-  });
+  it("lets an edit right change but not delete, and a delete right do both (ADR-111)", async () => {
+    const { id: top } = await createFolder(db, ana, { space: "shared", name: "Split rights" });
+    await setRight(db, ana, { folderId: top, userId: ion.userId, level: "write" });
+    await setRight(db, ana, { folderId: top, userId: dan.userId, level: "delete" });
 
-  it("still lets an edit right delete files and subfolders (until the next release, ADR-111)", async () => {
-    const { id: top } = await createFolder(db, ana, { space: "shared", name: "Edit deletes" });
-    await setRight(db, ana, { folderId: top, userId: dan.userId, level: "write" });
-    const { id: sub } = await createFolder(db, ana, { space: "shared", parentId: top, name: "In" });
-    const { ids } = await addFiles(db, ana, {
+    const { id: sub } = await createFolder(db, ion, { space: "shared", parentId: top, name: "In" });
+    await renameFolder(db, ion, { space: "shared", folderId: sub, name: "Inside" });
+    // Not even what they made or uploaded themselves.
+    const { ids } = await addFiles(db, ion, {
       space: "shared",
       folderId: top,
-      fileIds: [await upload(ana)],
+      fileIds: [await upload(ion)],
     });
+    await expect(deleteEntry(db, ion, { entryId: ids[0]! })).rejects.toThrow(Forbidden);
+    await expect(deleteFolder(db, ion, { space: "shared", folderId: sub })).rejects.toThrow(
+      Forbidden,
+    );
+
     await deleteEntry(db, dan, { entryId: ids[0]! });
     await deleteFolder(db, dan, { space: "shared", folderId: sub });
     const left = await listFolder(db, ana, { space: "shared", folderId: top });
     expect([left.entries, left.folders]).toEqual([[], []]);
+
+    // The top folder and the rights stay with its managers.
+    await expect(deleteFolder(db, dan, { space: "shared", folderId: top })).rejects.toThrow(
+      Forbidden,
+    );
+    await expect(listRights(db, dan, { folderId: top })).rejects.toThrow(Forbidden);
+    await deleteFolder(db, ana, { space: "shared", folderId: top });
+    await expect(listFolder(db, dan, { space: "shared", folderId: top })).rejects.toThrow(NotFound);
+  });
+
+  it("keeps deleting for everyone who could edit before the split (migration 0120)", async () => {
+    const { id: top } = await createFolder(db, ana, { space: "shared", name: "Before split" });
+    await setRight(db, ana, { folderId: top, userId: dan.userId, level: "write" });
+    await setRight(db, ana, { folderId: top, userId: ion.userId, level: "read" });
+    const statement = readFileSync("drizzle/0120_files_split_delete_right.sql", "utf8");
+    await db.execute(sql.raw(statement));
+    const levels = new Map(
+      (await listRights(db, ana, { folderId: top })).map((g) => [g.userId, g.level]),
+    );
+    expect([ana, dan, ion].map((u) => levels.get(u.userId))).toEqual(["manage", "delete", "read"]);
+    // The folder's history says why the right changed.
+    const { rows } = await db.execute(
+      sql`SELECT actor_type, before, after FROM audit.audit_log
+           WHERE entity_id = ${top} AND action = 'files.right.set' AND actor_type = 'system'`,
+    );
+    expect(rows).toEqual([
+      {
+        actor_type: "system",
+        before: { userId: dan.userId, level: "write" },
+        after: { userId: dan.userId, level: "delete" },
+      },
+    ]);
   });
 
   it("audits an upload to Files without the file's name", async () => {

@@ -45,7 +45,7 @@ import {
   useToast,
 } from "@/ui";
 
-import { allows, GRANTABLE_LEVELS, type Level, type Space } from "../engine/access";
+import { allows, type Level, LEVELS, type Space } from "../engine/access";
 import type { FilesAction, FilesScreenView } from "./types";
 import { useFilesAction } from "./use-files-action";
 
@@ -140,6 +140,7 @@ export function FilesScreen({
   const base = space === "private" ? "/files/my" : "/files/shared";
   const title = space === "private" ? tn("myFiles") : tn("sharedFiles");
   const canWrite = allows(view.level, "write");
+  const canDelete = allows(view.level, "delete");
   const atSharedTop = space === "shared" && folderId === null;
   const canUpload = canWrite && !atSharedTop;
   const folderHref = (id: string | null) => (id ? `${base}?folder=${id}` : base);
@@ -267,7 +268,8 @@ export function FilesScreen({
               className="divide-y divide-border"
             >
               {view.folders.map((f) => {
-                const manageable = atSharedTop ? f.level === "manage" : canWrite;
+                const renamable = atSharedTop ? f.level === "manage" : canWrite;
+                const deletable = atSharedTop ? f.level === "manage" : canDelete;
                 const writable = atSharedTop
                   ? f.level !== null && allows(f.level, "write")
                   : canWrite;
@@ -289,23 +291,25 @@ export function FilesScreen({
                     meta={atSharedTop && f.level ? t(`level.${f.level}`) : t("folder")}
                     date={f.createdAt}
                     menu={
-                      manageable ? (
+                      renamable ? (
                         <RowMenu label={t("folderActions", { name: f.name })}>
                           <DropdownMenuItem
                             onClick={() => setDialog({ kind: "rename", id: f.id, name: f.name })}
                           >
                             {t("rename")}
                           </DropdownMenuItem>
-                          <DropdownMenuItem
-                            tone="danger"
-                            onClick={() => {
-                              const d = { kind: "deleteFolder", id: f.id, name: f.name } as const;
-                              setDoomed(d);
-                              setDialog(d);
-                            }}
-                          >
-                            {t("delete")}
-                          </DropdownMenuItem>
+                          {deletable ? (
+                            <DropdownMenuItem
+                              tone="danger"
+                              onClick={() => {
+                                const d = { kind: "deleteFolder", id: f.id, name: f.name } as const;
+                                setDoomed(d);
+                                setDialog(d);
+                              }}
+                            >
+                              {t("delete")}
+                            </DropdownMenuItem>
+                          ) : null}
                         </RowMenu>
                       ) : null
                     }
@@ -351,7 +355,7 @@ export function FilesScreen({
                           <DropdownMenuItem render={<a href={entryHref(e.id)} download />}>
                             {t("download")}
                           </DropdownMenuItem>
-                          {canWrite ? (
+                          {canDelete ? (
                             <DropdownMenuItem
                               tone="danger"
                               onClick={() => {
@@ -557,11 +561,7 @@ function RightsDialog({
   const [person, setPerson] = useState<string | null>(null);
   const [level, setLevel] = useState<Level>("read");
   const nameOf = new Map(staff.map((s) => [s.id, s.name]));
-  const option = (l: Level) => ({ value: l, label: t(`level.${l}`) });
-  const levels = GRANTABLE_LEVELS.map(option);
-  // A level that can't be given yet still shows its name on the person who has it.
-  const levelsFor = (l: Level) =>
-    levels.some((o) => o.value === l) ? levels : [...levels, option(l)];
+  const levels = LEVELS.map((l) => ({ value: l, label: t(`level.${l}`) }));
   const candidates = staff
     .filter((s) => !rights.some((r) => r.userId === s.id))
     .map((s) => ({ value: s.id, label: s.name }));
@@ -582,7 +582,7 @@ function RightsDialog({
               </span>
               <Select
                 aria-label={t("levelFor", { name: nameOf.get(r.userId) ?? t("formerUser") })}
-                options={levelsFor(r.level)}
+                options={levels}
                 value={r.level}
                 disabled={busy}
                 onChange={(v) => v && v !== r.level && void set(r.userId, v)}
