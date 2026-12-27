@@ -1,7 +1,7 @@
 # Company mail from Google Workspace to Zoho Mail
 
-**Status:** proposed 2026-12-27, awaiting Max. Nothing is bought, no DNS record is changed, no CRM code is written.
-**Decision:** [ADR-112](../../docs/DECISIONS.md#adr-112) (proposed). **Roadmap:** [Zoho Mail](../../docs/ROADMAP.md#zoho-mail-instead-of-google-workspace-adr-112).
+**Status:** confirmed by Max 2026-12-27 ("пусть будет и google и zoho, переходим на zoho немедленно"): company mail switches to Zoho first and the CRM connector follows; Google stays alongside, and the CRM supports both. Nothing is bought yet, no DNS record is changed, no CRM code is written.
+**Decision:** [ADR-112](../../docs/DECISIONS.md#adr-112) (accepted). **Roadmap:** [Zoho Mail](../../docs/ROADMAP.md#zoho-mail-instead-of-google-workspace-adr-112).
 
 **Asked by Max, 2026-12-27:** Google Workspace costs too much (about USD 65 a month for 10 mailboxes); after comparing Migadu, Purelymail, Fastmail and Namecheap, "okay lets go with zoho".
 
@@ -9,7 +9,7 @@
 
 - **Buy:** Zoho Mail Lite 10 GB, EU data centre, one licence per mailbox: about USD 150 a year for 10, against about USD 780 today.
 - **Connect the CRM over IMAP and SMTP, not over Zoho's web API.** The API allows 30 requests a minute and documents no way to send a message we built ourselves (section 3). IMAP needs one new dependency, `imapflow`.
-- **Order:** prove it on a free trial, build the connector, copy the mail, switch everyone on one weekend, keep Google 30 more days.
+- **Order (Max):** free trial, switch everyone, copy the old mail, pay; the CRM connector is built after that. Google stays until Max himself cancels it. Until the connector is live, staff use Zoho's website and phone app, and the CRM's Mail page has no Zoho mail.
 - **Don't connect Gmail to the CRM in the meantime.** Our notes show no real Gmail mailbox connected so far (Max confirms in Z0). If it stays so, there is nothing in the CRM to convert.
 
 ## 2. Facts checked 2026-12-27
@@ -47,7 +47,7 @@
 ## 4. Design
 
 ### Port
-`MailboxGateway` (`src/modules/mail/ports.ts`) is Gmail-shaped: history ids, labels, Gmail search strings, a consent URL. It becomes provider-neutral, and Gmail's adapter moves behind the new shape with its tests kept. `MAIL_GATEWAY` gains `zoho`. **One provider per environment**, not one per mailbox: everyone switches at once.
+`MailboxGateway` (`src/modules/mail/ports.ts`) is Gmail-shaped: history ids, labels, Gmail search strings, a consent URL. It becomes provider-neutral, and Gmail's adapter moves behind the new shape with its tests kept. **The provider is set per mailbox** (`gmail` or `zoho`), because Max wants both side by side; `MAIL_GATEWAY` then lists which ones are on. An address is connected to one of them at a time.
 
 **Errors.** Today only an error named `GmailError` counts as the provider's fault; any other is taken for one bad message, which is skipped for good. The new adapter must turn every connection fault into a provider error under a neutral name, or a dropped connection would lose mail. Test: the connection breaks in the middle of a message, and the next run imports it.
 
@@ -95,14 +95,13 @@ The switch then also needs: the same mailbox row kept, its sync restarted, queue
 
 | Phase | What | Done when |
 |---|---|---|
-| **Z0 Trial** | Max opens the 15-day trial in the EU data centre with a test subdomain and two test mailboxes. A throwaway script, not merged, checks section 6. | Every line of section 6 has an answer written here. **A failed must-have stops the project before anything is paid.** |
+| **Z0 Trial and switch** | Section 7: Max opens the 15-day trial in the EU data centre with `lift.md`, mail switches, old mail is copied. A throwaway script, not merged, checks section 6 on a test mailbox. | Mail works for everyone and section 6 has its answers written here **before Zoho is paid**. A failed must-have means going back to Google (section 7) or choosing Premium. |
 | **Z1 Neutral port** | Port, errors, fixed key, `message_location` migration, conversation rule; Gmail adapter moved over. | All existing mail tests pass; database review done. |
 | **Z2 Adapter** | IMAP and SMTP adapter in `src/integrations`, a fake, contract tests in CI against a real IMAP server in a container. | Move, copy, delete, flag, UIDVALIDITY and broken-connection tests pass. |
 | **Z3 Connect and send** | Connect screen, sending, Help articles in three languages, release note. | Bcc and send-once tests pass; security review done. |
-| **Z4 Copy and switch** | Section 7. | ROADMAP criteria. |
-| **Z5 After 30 days** | Gmail adapter and Google settings removed; Workspace cancelled by Max. | Delete-zone emptied. |
+| **Z4 Connect** | `MAIL_GATEWAY` includes `zoho`; staff and shared inboxes connect. | ROADMAP criteria. |
 
-Z1 to Z3 and Z5 are one PR each into `main`, test-first, with the project's quality gates. Z1 is the largest: it changes how every stored message is identified.
+The Gmail adapter stays. Z1 to Z3 are one PR each into `main`, test-first, with the project's quality gates. Z1 is the largest: it changes how every stored message is identified.
 
 ## 6. What the trial must answer
 
@@ -115,17 +114,20 @@ Must-have:
 
 Good to know: whether a real Gmail mailbox is connected in the CRM (Max looks at Mail Accounts and Shared Inboxes; if so, the extra phase of section 4 is added); OAuth for IMAP and for SMTP; how fast Sent fills; CONDSTORE; folder names in Romanian and Russian accounts; whether the server strips Bcc; IMAP on a shared mailbox; whether split delivery is in Lite; ZeptoMail's attachment limit and price.
 
-## 7. Copy and switch
+## 7. Switch and copy
+
+Zoho's own order for coming from Google is: domain, users, MX, then the copy. Switching MX before copying also means that one copy is enough and the "Sync" pass isn't needed.
 
 1. **Count first (Max, Google Admin):** size of each mailbox, list of aliases and groups, who uses Drive, Calendar and Meet, and which outside services sign in "with Google" on an `@lift.md` address. A mailbox over about 8 GB takes Premium (USD 4), because labels grow on copying. Plans can be mixed.
-2. **Buy** the licences and create every mailbox, alias and group.
-3. **Ask Zoho support** to enable the second pass (Sync), about two weeks ahead.
-4. **First copy** with Zoho's tool, leaving out "Important". Google keeps receiving; nothing changes for staff.
-5. **Two days ahead:** lower the MX record's TTL to 300.
-6. **Switch on a weekend, never on days 1 to 3 of a month:** MX to Zoho, second copy, `MAIL_GATEWAY=zoho`, everyone signs in to Zoho, connects in CRM Mail and sets up their phone.
-7. **For 30 days** Google stays paid. Mail still arriving there is copied over.
-8. **Way back:** MX to Google again takes minutes. Mail received by Zoho meanwhile must then be copied back, so the decision is made in the first days.
-9. **Before cancelling Google:** Drive files exported, services from step 1 given another sign-in, message counts compared per mailbox. Whatever was not exported should be treated as lost after cancelling.
+2. **Trial** in the EU; add `lift.md` and verify it with a TXT record; create every mailbox, alias and group. An address missing in Zoho would lose its mail after the switch.
+3. **DNS before the switch:** DKIM, the joint SPF record, and the MX record's TTL at 300.
+4. **Test** between two Zoho mailboxes and outwards to Gmail.
+5. **Switch MX** in the evening or at a weekend, **not on days 1 to 3 of a month** (billing close): by 2026-12-30, or from 2027-01-04. Test mail in from outside at once.
+6. **If the console offers it, turn on Dual Delivery to Google**, so Google keeps getting a copy of everything. That is "both" in practice and makes going back safe.
+7. **Copy the old mail** with Zoho's tool a day later, leaving out "Important". Old mail stays readable in Google meanwhile.
+8. **Pay** before the 15 days end, once section 6 is answered.
+9. **Way back:** MX to Google again. Without Dual Delivery, mail received by Zoho meanwhile must be copied back.
+10. **If Max ever cancels Google:** Drive files exported, services from step 1 given another sign-in, message counts compared per mailbox. Whatever was not exported should be treated as lost after cancelling. Until then Google is still paid, so the saving hasn't started.
 
 ### DNS, by Max in Cloudflare ("DNS only")
 
@@ -133,11 +135,11 @@ The exact values come from Zoho's Admin Console for the account; the ones below 
 
 | Record | Value | When |
 |---|---|---|
-| TXT `lift.md` | Zoho's verification code | after buying |
-| TXT `zoho._domainkey` (name may differ) | key from Zoho | after buying |
-| TXT `lift.md`, SPF | both services in **one** record: `v=spf1 include:_spf.google.com include:<Zoho EU value> ~all`; Google's part removed after 30 days | before the switch |
+| TXT `lift.md` | Zoho's verification code | trial, step 2 |
+| TXT `zoho._domainkey` (name may differ) | key from Zoho | before the switch |
+| TXT `lift.md`, SPF | both services in **one** record: `v=spf1 include:_spf.google.com include:<Zoho EU value> ~all`; Google's part stays while Google is in use | before the switch |
 | MX `lift.md` | Zoho's three servers (priorities 10, 20, 50) instead of Google's | the switch |
-| TXT `_dmarc` | `p=none` with reports, then `quarantine` after 2 clean weeks, then `reject` | before the switch |
+| TXT `_dmarc` | an existing record stays as it is; else `p=none` with reports, then `quarantine` after 2 clean weeks, then `reject` | before the switch |
 | `notify.lift.md` | ZeptoMail's records | with the CRM's sender |
 
 Records of the website, `crm`, `staging` and `qr` are not touched. Today's records are listed before any change; this session could not read them.
@@ -149,9 +151,9 @@ Records of the website, `crm`, `staging` and `qr` are not touched. Today's recor
 | Google Workspace today | about USD 780 (Max's figure of 65 a month) |
 | Zoho Mail Lite 10 GB, 10 mailboxes | USD 150 before tax |
 | ZeptoMail | first 10,000 emails free |
-| Google during the change | the months until the switch, plus one |
+| Google alongside | about USD 65 a month until Max cancels or reduces it |
 
-Saves about USD 630 a year once Google is cancelled. Each mailbox on Premium adds USD 33 a year.
+Saves about USD 630 a year only once Google is cancelled. Each mailbox on Premium adds USD 33 a year.
 
 ## 9. Risks
 
@@ -170,12 +172,12 @@ Saves about USD 630 a year once Google is cancelled. Each mailbox on Premium add
 
 ## 10. What Max does himself
 
-1. Confirms this plan, `imapflow` included.
-2. Opens the trial through `zoho.eu`, checks that the address bar shows `mail.zoho.eu`, and adds the test subdomain's records.
-3. Collects the counts in section 7, step 1.
-4. Pays Zoho, only after Z0 has passed.
-5. Changes DNS, following exact steps he gets at each point.
-6. Cancels Google, only after the comparison in section 7, step 9.
+1. Confirmed this plan, `imapflow` included (2026-12-27).
+2. Opens the trial and checks that the address bar shows `mail.zoho.eu`.
+3. Collects the counts in section 7, step 1, and creates the mailboxes.
+4. Changes DNS, following exact steps he gets at each point.
+5. Pays Zoho once section 6 is answered.
+6. Decides if and when Google is cancelled.
 
 ## 11. Gates
 

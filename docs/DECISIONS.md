@@ -83,7 +83,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [098](#adr-098) | Own mail server: Stalwart on an EU VPS (Hetzner), the CRM Mail module as the company webmail through JMAP, leaving Google Workspace mail | Parked (Max, 2026-12-20): stay on Google Workspace |
 | [105](#adr-105) | AI assistant in the CRM: answers from the help by text or voice and plays tested guides on the real screen; never presses for the person | Accepted (2026-12-25); steps 1 to 5 built |
 | [111](#adr-111) | Files: folder tree, a delete right apart from edit, a bin, external links with a password and an expiry date; the Global Admin opens everyone's My Files (changes ADR-070) | Accepted (Max, 2026-12-27) |
-| [112](#adr-112) | Company mail on Zoho Mail Lite (EU) instead of Google Workspace; CRM Mail reaches it over IMAP and SMTP | Proposed (2026-12-27), awaiting Max |
+| [112](#adr-112) | Company mail on Zoho Mail Lite (EU) instead of Google Workspace; CRM Mail reaches it over IMAP and SMTP; Google stays alongside | Accepted (Max, 2026-12-27) |
 
 ---
 
@@ -1085,16 +1085,17 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-112
 
-**Company mail moves from Google Workspace to Zoho Mail Lite (EU); CRM Mail reaches it over IMAP and SMTP.** Proposed 2026-12-27. Max chose Zoho that day for its price ("okay lets go with zoho"); the way it is done awaits his yes. Plan: [zoho-mail.plan.md](../.claude/plans/zoho-mail.plan.md). Once accepted it replaces the Gmail part of [ADR-065](#adr-065) and the mail part of [ADR-064](#adr-064) (Workspace SMTP relay), and closes the parked [ADR-098](#adr-098).
+**Company mail moves from Google Workspace to Zoho Mail Lite (EU); CRM Mail reaches it over IMAP and SMTP.** Accepted 2026-12-27: Max chose Zoho for its price ("okay lets go with zoho") and answered the plan's card with "пусть будет и google и zoho, переходим на zoho немедленно": switch at once, build the connector after, keep both. Plan: [zoho-mail.plan.md](../.claude/plans/zoho-mail.plan.md). Adds to [ADR-065](#adr-065), whose Gmail connector stays; replaces the Workspace SMTP relay planned for the platform's mail; closes the parked [ADR-098](#adr-098).
 
 - **Plan and place.** Mail Lite 10 GB, billed yearly, about USD 150 a year for 10 mailboxes against about USD 780; Premium for a mailbox that doesn't fit. The account must be in the EU data centre: Zoho picks it by IP address, and Moldova is not in its list.
-- **IMAP and SMTP, not Zoho's web API.** The API allows 30 requests a minute and documents no raw message, own header or Message-ID when sending, so the "send once" check could not work. New dependency: `imapflow` (needs Max's approval); `nodemailer` is already here.
+- **IMAP and SMTP, not Zoho's web API.** The API allows 30 requests a minute and documents no raw message, own header or Message-ID when sending, so the "send once" check could not work. New dependency: `imapflow` (approved with the plan); `nodemailer` is already here.
 - **Message identity.** A message has a fixed key; the folders and numbers of its copies are kept apart, because IMAP renumbers a moved message and the migration copies one message into several folders. It is deleted only when no folder has it, twice in a row.
 - **Sending.** Hidden recipients never stand in the message. When the server's answer is lost and Sent doesn't show the message, the writer is asked to check; the CRM doesn't send it again.
 - **Signing in.** OAuth if a trial proves it for IMAP and SMTP, else an app-specific password, sealed like today's token. The CRM can't revoke such a password; the person deletes it in Zoho.
 - **The CRM's own email** goes through ZeptoMail (EU) from `notify.lift.md`, not through a person's mailbox, whose hourly limit moves.
-- **Order.** A free trial must answer the open points before anything is paid; then the connector, the copy, one switch for everyone on a weekend outside days 1 to 3, and 30 more days of Google.
-- **Rejected:** staying on Google (price); Zoho's web API, alone or for sending only; one provider per mailbox (everyone switches at once); Zoho's group-like shared mailbox for `office@` and `service@` until IMAP access to it is proven.
+- **Order.** Trial, one switch for everyone outside days 1 to 3 of a month, copy of the old mail, payment once the open points are answered, then the connector. Until it is live the CRM's Mail page has no Zoho mail. Google stays until Max cancels it.
+- **Both providers.** The provider is set per mailbox; an address is connected to one at a time.
+- **Rejected:** staying on Google (price); Zoho's web API, alone or for sending only; Zoho's group-like shared mailbox for `office@` and `service@` until IMAP access to it is proven.
 
 ## Open decisions
 
