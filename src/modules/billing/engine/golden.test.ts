@@ -32,7 +32,7 @@ const files = readdirSync(DIR)
 
 describe("billing engine golden set", () => {
   it("has every case TESTING.md section 3 requires", () => {
-    expect(files.length).toBeGreaterThanOrEqual(16);
+    expect(files.length).toBeGreaterThanOrEqual(19);
   });
 
   it.each(files)("%s", (file) => {

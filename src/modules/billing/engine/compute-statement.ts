@@ -14,21 +14,25 @@ import {
 import {
   type Bani,
   ENGINE_VERSION,
+  type FeeMonth,
   type IdlePolicy,
   type LineKind,
   type StatementFeeOverride,
+  type StatementIdlePeriod,
   type StatementInput,
   type StatementLineDraft,
   type StatementResult,
+  type StatementUnit,
   type VatRuleInput,
   type WarningCode,
 } from "./types";
 
 /**
- * One contract's statement for one month (docs/ARCHITECTURE.md sections
- * 5.2 to 5.4): a fee line per covered elevator, pro-rated by the contract's
- * idle policy, then a line per approved part; VAT per line by the rule in
- * force on the month's last day. Pure, total and deterministic: it throws
+ * One contract's statement for one month, or for the months from `periodFrom`
+ * to `period` (docs/ARCHITECTURE.md sections 5.2 to 5.4, ADR-113): a fee line
+ * per covered elevator, pro-rated month by month by the contract's idle
+ * policy and summed, then a line per approved part; VAT once per line, by the
+ * rule in force on the last day. Pure, total and deterministic: it throws
  * only on programmer errors, never on business states (those become
  * warnings). The service guarantees what it throws on: one unit per
  * elevator, parts of this contract's elevators billed in this month, VAT
@@ -38,16 +42,10 @@ export function computeStatement(input: StatementInput): StatementResult {
   if (input.engineVersion !== ENGINE_VERSION) {
     throw new RangeError(`engine ${ENGINE_VERSION} can't compute ${input.engineVersion}`);
   }
-  const { year, month } = input.period;
-  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
-    throw new RangeError(`bad period ${year}-${month}`);
-  }
-  const days = daysInMonth(year, month);
-  const monthSpan: Span = {
-    start: fromCivil(year, month, 1),
-    end: fromCivil(year, month, 1) + days,
-  };
-  const taxPoint = toIso(monthSpan.end - 1);
+  const months = statementMonths(input);
+  const several = input.periodFrom !== undefined;
+  const period: Span = { start: months[0]!.span.start, end: months.at(-1)!.span.end };
+  const taxPoint = toIso(period.end - 1);
   const validity = span(input.contract.validity);
   const warnings: StatementResult["warnings"] = [];
   const warn = (code: WarningCode, ref: string) => warnings.push({ code, ref });
@@ -82,49 +80,43 @@ export function computeStatement(input: StatementInput): StatementResult {
     };
   };
 
-  const unitsByElevator = new Map(input.units.map((u) => [u.elevatorId, u]));
-  if (unitsByElevator.size !== input.units.length)
-    throw new RangeError("an elevator is on two units");
+  const unitsByElevator = groupUnits(input, several);
 
   const overrides = overridesByUnit(input);
+
+  for (const units of unitsByElevator.values()) {
+    const covered = units.flatMap((u) => intersect(span(u.coverage), validity) ?? []);
+    for (const p of input.idlePeriods.filter((i) => i.elevatorId === units[0]!.elevatorId)) {
+      const here = intersect(span(p.range), period);
+      if (!here) continue;
+      const inside = unionLength(covered.flatMap((c) => intersect(c, here) ?? []));
+      if (length(here) > inside) warn("IDLE_OUTSIDE_COVERAGE", p.id);
+    }
+  }
 
   const feeLines: Omit<StatementLineDraft, "lineNo">[] = [];
   for (const unit of [...input.units].sort(
     (a, b) =>
       compare(a.elevatorCode, b.elevatorCode) || compare(a.contractUnitId, b.contractUnitId),
   )) {
-    if (unit.monthlyFeeBani < 0n) throw new RangeError("negative fee");
-    const contractMonth = intersect(monthSpan, validity);
-    const covered = contractMonth ? intersect(contractMonth, span(unit.coverage)) : null;
+    const coverage = intersect(span(unit.coverage), validity);
     const idleHere = input.idlePeriods
       .filter((p) => p.elevatorId === unit.elevatorId)
       .sort((a, b) => compare(a.id, b.id));
-    for (const p of idleHere) {
-      const inMonth = intersect(span(p.range), monthSpan);
-      if (!inMonth) continue;
-      const inside = covered ? intersect(inMonth, covered) : null;
-      if (length(inMonth) > (inside ? length(inside) : 0)) warn("IDLE_OUTSIDE_COVERAGE", p.id);
-    }
-    if (!covered) continue;
-    const idleSpans = idleHere.flatMap((p) => {
-      const s = intersect(span(p.range), covered);
-      return s ? [{ id: p.id, s }] : [];
+    const fees = months.flatMap((m) => {
+      const covered = coverage ? intersect(m.span, coverage) : null;
+      return covered
+        ? [monthFee(input.contract.idlePolicy, m, covered, feeIn(unit, m, several), idleHere)]
+        : [];
     });
-    const coveredDays = length(covered);
-    const idleDays = unionLength(idleSpans.map((i) => i.s));
-    const billableDays = coveredDays - idleDays;
-    const fee = unit.monthlyFeeBani;
-    const base = roundDiv(fee * BigInt(coveredDays), BigInt(days));
-    const computed = applyPolicy(input.contract.idlePolicy, {
-      fee,
-      base,
-      days,
-      billableDays,
-      idleDays,
-    });
+    if (fees.length === 0) continue;
+    const total = (pick: (f: MonthFee) => number) => fees.reduce((acc, f) => acc + pick(f), 0);
+    const totalBani = (pick: (f: MonthFee) => Bani) => fees.reduce((acc, f) => acc + pick(f), 0n);
+    const billableDays = total((f) => f.billableDays);
+    const computed = totalBani((f) => f.net);
     const override = overrides.get(unit.contractUnitId);
     const net = override ? override.amountBani : computed;
-    if (fee === 0n && !override) warn("ZERO_FEE", unit.contractUnitId);
+    if (!override && fees.some((f) => f.fee === 0n)) warn("ZERO_FEE", unit.contractUnitId);
     if (billableDays === 0) warn("FULLY_IDLE", unit.contractUnitId);
     const rule = vat(unit.building.type, "service_fee", unit.contractUnitId);
     feeLines.push({
@@ -136,25 +128,24 @@ export function computeStatement(input: StatementInput): StatementResult {
       buildingId: unit.building.id,
       description: unit.descriptionRo,
       quantity: "1.000",
-      unit: "lună",
+      unit: several ? "trimestru" : "lună",
       unitPriceBani: net,
       netBani: net,
       ...priced(net, rule),
       calculation: {
         kind: "service_fee",
-        daysInMonth: days,
-        coveredDays,
-        idleDays,
+        daysInMonth: length(period),
+        coveredDays: total((f) => f.coveredDays),
+        idleDays: total((f) => f.idleDays),
         billableDays,
-        monthlyFeeBani: fee.toString(),
-        baseFeeBani: base.toString(),
+        monthlyFeeBani: fees.at(-1)!.fee.toString(),
+        baseFeeBani: totalBani((f) => f.base).toString(),
         policy: input.contract.idlePolicy.kind,
-        idle: idleSpans.map(({ id, s }) => ({
-          id,
-          from: toIso(s.start),
-          to: toIso(s.end),
-          days: length(s),
-        })),
+        idle: idleHere.flatMap(({ id, range }) => {
+          const s = intersect(span(range), intersect(coverage!, period)!);
+          return s ? [{ id, from: toIso(s.start), to: toIso(s.end), days: length(s) }] : [];
+        }),
+        ...(several ? { months: fees.map(feeMonth) } : {}),
         ...(override ? { override: { id: override.id, computedBani: computed.toString() } } : {}),
       },
     });
@@ -163,11 +154,11 @@ export function computeStatement(input: StatementInput): StatementResult {
   const partLines: Omit<StatementLineDraft, "lineNo">[] = [...input.spareParts]
     .sort((a, b) => compare(a.installedOn, b.installedOn) || compare(a.id, b.id))
     .map((part) => {
-      const unit = unitsByElevator.get(part.elevatorId);
+      const unit = unitsByElevator.get(part.elevatorId)?.[0];
       if (!unit) throw new RangeError(`part ${part.id} is for an elevator not on this contract`);
       if (part.unitPriceBani < 0n) throw new RangeError("negative part price");
-      const installed = dayNumber(part.installedOn);
-      if (installed < monthSpan.start || installed >= monthSpan.end) {
+      const billed = dayNumber(part.billedIn ?? part.installedOn);
+      if (billed < period.start || billed >= period.end) {
         throw new RangeError(`part ${part.id} is not billed in this month`);
       }
       const milli = quantityMilli(part.quantity);
@@ -193,7 +184,7 @@ export function computeStatement(input: StatementInput): StatementResult {
   const manualLines: Omit<StatementLineDraft, "lineNo">[] = [...(input.manualCharges ?? [])]
     .sort((a, b) => compare(a.id, b.id))
     .map((charge) => {
-      const unit = unitsByElevator.get(charge.elevatorId);
+      const unit = unitsByElevator.get(charge.elevatorId)?.[0];
       if (!unit) {
         throw new RangeError(`manual line ${charge.id} is for an elevator not on this contract`);
       }
@@ -234,6 +225,99 @@ export function computeStatement(input: StatementInput): StatementResult {
     warnings: warnings.sort((a, b) => compare(a.code, b.code) || compare(a.ref, b.ref)),
   };
 }
+
+interface StatementMonth {
+  span: Span;
+  days: number;
+}
+
+/** The months the statement covers, in order: one, or `periodFrom` to `period`. */
+function statementMonths(input: StatementInput): StatementMonth[] {
+  const last = input.period;
+  const first = input.periodFrom ?? last;
+  for (const { year, month } of [first, last]) {
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+      throw new RangeError(`bad period ${year}-${month}`);
+    }
+  }
+  const count = (last.year - first.year) * 12 + last.month - first.month + 1;
+  if (count < 1 || (input.periodFrom && count === 1) || count > 12) {
+    throw new RangeError(`bad period of ${count} months`);
+  }
+  return Array.from({ length: count }, (_, i) => {
+    const index = first.month - 1 + i;
+    const year = first.year + Math.floor(index / 12);
+    const month = (index % 12) + 1;
+    const start = fromCivil(year, month, 1);
+    const days = daysInMonth(year, month);
+    return { span: { start, end: start + days }, days };
+  });
+}
+
+/**
+ * The units by elevator. Within one month an elevator has one unit; over
+ * several it may leave the contract and come back, with periods that don't
+ * overlap (a database exclusion constraint).
+ */
+function groupUnits(input: StatementInput, several: boolean): Map<string, StatementUnit[]> {
+  const byElevator = new Map<string, StatementUnit[]>();
+  for (const unit of input.units) {
+    const others = byElevator.get(unit.elevatorId) ?? [];
+    if (others.some((o) => !several || intersect(span(o.coverage), span(unit.coverage)))) {
+      throw new RangeError("an elevator is on two units");
+    }
+    byElevator.set(unit.elevatorId, [...others, unit]);
+  }
+  return byElevator;
+}
+
+function feeIn(unit: StatementUnit, month: StatementMonth, several: boolean): Bani {
+  const first = toIso(month.span.start);
+  const fee = several
+    ? unit.monthlyFees?.find((f) => f.month === first)?.feeBani
+    : unit.monthlyFeeBani;
+  if (fee === undefined) throw new RangeError(`unit ${unit.contractUnitId} has no fee in ${first}`);
+  if (fee < 0n) throw new RangeError("negative fee");
+  return fee;
+}
+
+interface MonthFee {
+  month: StatementMonth;
+  fee: Bani;
+  base: Bani;
+  net: Bani;
+  coveredDays: number;
+  idleDays: number;
+  billableDays: number;
+}
+
+/** One unit's fee for the days it is covered in one month, after its stops. */
+function monthFee(
+  policy: IdlePolicy,
+  month: StatementMonth,
+  covered: Span,
+  fee: Bani,
+  idle: readonly StatementIdlePeriod[],
+): MonthFee {
+  const { days } = month;
+  const coveredDays = length(covered);
+  const idleDays = unionLength(idle.flatMap((p) => intersect(span(p.range), covered) ?? []));
+  const billableDays = coveredDays - idleDays;
+  const base = roundDiv(fee * BigInt(coveredDays), BigInt(days));
+  const net = applyPolicy(policy, { fee, base, days, billableDays, idleDays });
+  return { month, fee, base, net, coveredDays, idleDays, billableDays };
+}
+
+const feeMonth = (f: MonthFee): FeeMonth => ({
+  month: toIso(f.month.span.start),
+  daysInMonth: f.month.days,
+  coveredDays: f.coveredDays,
+  idleDays: f.idleDays,
+  billableDays: f.billableDays,
+  monthlyFeeBani: f.fee.toString(),
+  baseFeeBani: f.base.toString(),
+  netBani: f.net.toString(),
+});
 
 /** The amounts set by hand, by contract unit; throws on what the service must not pass. */
 function overridesByUnit(input: StatementInput): Map<string, StatementFeeOverride> {

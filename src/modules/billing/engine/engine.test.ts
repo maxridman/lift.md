@@ -11,6 +11,7 @@ import {
   inputsHash,
   type StatementInput,
   type StatementResult,
+  type StatementUnit,
   type VatRuleInput,
 } from "./index";
 
@@ -503,6 +504,155 @@ describe("billing engine edges", () => {
         }),
       ),
     ).toThrow(/negative part/);
+  });
+});
+
+describe("statements over a quarter (ADR-113)", () => {
+  const MONTHS = ["2027-01-01", "2027-02-01", "2027-03-01"];
+  const quarter = { periodFrom: { year: 2027, month: 1 }, period: { year: 2027, month: 3 } };
+  const quarterly = (u: Omit<StatementUnit, "monthlyFees">, fees = MONTHS.map(() => u.monthlyFeeBani)) => ({
+    ...u,
+    monthlyFeeBani: fees[2]!,
+    monthlyFees: MONTHS.map((month, i) => ({ month, feeBani: fees[i]! })),
+  });
+
+  it("bills the sum of its months' own statements, with VAT once on the sum", () => {
+    const q = fc.integer({ min: 0, max: 89 });
+    const iso = (n: number) => toIso(dayNumber("2027-01-01") + n);
+    fc.assert(
+      fc.property(
+        fc.tuple(q, q),
+        fc.tuple(q, q),
+        policyArb,
+        fc.array(fc.bigInt({ min: 0n, max: 10_000_000n }), { minLength: 3, maxLength: 3 }),
+        (cover, idle, policy, fees) => {
+          const range = ([a, b]: [number, number]) => ({
+            from: iso(Math.min(a, b)),
+            to: iso(Math.max(a, b) + 1),
+          });
+          const u = { ...unit(1, "commercial", 0n), coverage: range(cover) };
+          const shared = {
+            contract: { ...input().contract, idlePolicy: policy },
+            idlePeriods: [{ id: uuid(500), elevatorId: u.elevatorId, range: range(idle) }],
+          };
+          const whole = computeStatement(
+            input({ ...shared, ...quarter, units: [quarterly(u, fees)] }),
+          );
+          const months = fees.map((fee, i) =>
+            computeStatement(
+              input({
+                ...shared,
+                period: { year: 2027, month: i + 1 },
+                units: [{ ...u, monthlyFeeBani: fee }],
+              }),
+            ),
+          );
+          const net = months.reduce((sum, m) => sum + m.netBani, 0n);
+          expect(whole.netBani).toBe(net);
+          expect(whole.vatBani).toBe(roundDiv(net * 2000n, 10_000n));
+          expect(whole.lines).toHaveLength(1);
+          const calc = whole.lines[0]!.calculation;
+          if (calc.kind !== "service_fee") throw new Error("not a fee");
+          expect(calc.months!.map((m) => m.netBani)).toEqual(
+            months.flatMap((m) => m.lines.map((l) => String(l.netBani))),
+          );
+        },
+      ),
+    );
+  });
+
+  it("keeps an elevator that left and came back as two lines, and refuses overlapping units", () => {
+    const u = quarterly(unit(1, "commercial", 90_000n));
+    const first = { ...u, coverage: { from: "2026-01-01", to: "2027-02-01" } };
+    const again = { ...u, contractUnitId: uuid(150) };
+    const back = { ...again, coverage: { from: "2027-03-01", to: null } };
+    // A stop over both spells is inside the coverage only for the covered days.
+    const idle = (from: string, to: string) => ({
+      idlePeriods: [{ id: uuid(500), elevatorId: u.elevatorId, range: { from, to } }],
+    });
+    const r = computeStatement(
+      input({ ...quarter, units: [back, first], ...idle("2027-01-01", "2027-02-01") }),
+    );
+    expect(r.lines.map((l) => [l.sourceId, l.netBani])).toEqual([
+      [u.contractUnitId, 0n],
+      [back.contractUnitId, 90_000n],
+    ]);
+    expect(r.warnings).toEqual([{ code: "FULLY_IDLE", ref: u.contractUnitId }]);
+    expect(
+      computeStatement(
+        input({ ...quarter, units: [first, back], ...idle("2027-01-20", "2027-02-05") }),
+      ).warnings,
+    ).toEqual([{ code: "IDLE_OUTSIDE_COVERAGE", ref: uuid(500) }]);
+    expect(() => computeStatement(input({ ...quarter, units: [first, again] }))).toThrow(
+      /two units/,
+    );
+  });
+
+  it("uses the VAT rule in force on the quarter's last day", () => {
+    const rules = [
+      { ...RULES[0]!, effective: { from: "2020-01-01", to: "2027-03-01" } },
+      {
+        ...RULES[0]!,
+        id: uuid(911),
+        rateBp: 1000,
+        effective: { from: "2027-03-01", to: null },
+      },
+    ];
+    const r = computeStatement(
+      input({ ...quarter, vatRules: rules, units: [quarterly(unit(1, "commercial", 10_000n))] }),
+    );
+    expect(r).toMatchObject({ netBani: 30_000n, vatBani: 3_000n });
+  });
+
+  it("replaces the whole quarter's amount by hand and warns of a month without a fee", () => {
+    const u = quarterly(unit(1, "commercial", 0n), [10_000n, 0n, 10_000n]);
+    expect(computeStatement(input({ ...quarter, units: [u] })).warnings).toEqual([
+      { code: "ZERO_FEE", ref: u.contractUnitId },
+    ]);
+    const byHand = computeStatement(
+      input({
+        ...quarter,
+        units: [u],
+        feeOverrides: [{ id: uuid(800), contractUnitId: u.contractUnitId, amountBani: 25_000n }],
+      }),
+    );
+    expect(byHand).toMatchObject({ netBani: 25_000n, warnings: [] });
+    expect(byHand.lines[0]!.calculation).toMatchObject({
+      override: { computedBani: "20000" },
+    });
+  });
+
+  it("refuses a covered month without its fee and a period that is not several months", () => {
+    const u = quarterly(unit(1, "commercial", 1n));
+    const missing = { ...u, monthlyFees: u.monthlyFees.slice(1) };
+    expect(() => computeStatement(input({ ...quarter, units: [missing] }))).toThrow(/no fee/);
+    for (const month of [3, 4, 13]) {
+      expect(() =>
+        computeStatement(input({ ...quarter, periodFrom: { year: 2027, month }, units: [u] })),
+      ).toThrow(/bad period/);
+    }
+  });
+
+  it("takes a part carried from a closed month by the month it bills in", () => {
+    const u = unit(1, "commercial", 0n);
+    const part = {
+      id: uuid(700),
+      elevatorId: u.elevatorId,
+      installedOn: "2026-11-05",
+      name: "Releu",
+      quantity: "1",
+      unit: "buc",
+      unitPriceBani: 5_000n,
+    };
+    const carried = { ...part, billedIn: "2027-03-01" };
+    expect(computeStatement(input({ units: [u], spareParts: [carried] })).netBani).toBe(5_000n);
+    expect(() => computeStatement(input({ units: [u], spareParts: [part] }))).toThrow(
+      /not billed in this month/,
+    );
+    const elsewhere = { ...part, installedOn: "2027-03-05", billedIn: "2027-04-01" };
+    expect(() => computeStatement(input({ units: [u], spareParts: [elsewhere] }))).toThrow(
+      /not billed in this month/,
+    );
   });
 });
 

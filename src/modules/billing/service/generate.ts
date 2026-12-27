@@ -187,6 +187,8 @@ export async function computeMonth(
           id: p.id,
           elevatorId: p.elevatorId,
           installedOn: p.installedOn,
+          // Approved after its own month closed: bills in this one (servicing's bill_in_month).
+          ...(p.billInMonth ? { billedIn: p.billInMonth } : {}),
           name: p.partCode ? `${p.partName} (${p.partCode})` : p.partName,
           quantity: p.quantity,
           unit: p.unit,

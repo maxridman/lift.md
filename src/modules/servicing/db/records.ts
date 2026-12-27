@@ -172,6 +172,7 @@ export async function selectBillableParts(
       id: sparePartCharge.id,
       elevatorId: sparePartCharge.elevatorId,
       installedOn: sparePartCharge.installedOn,
+      billInMonth: sparePartCharge.billInMonth,
       partName: sparePartCharge.partName,
       partCode: sparePartCharge.partCode,
       quantity: sparePartCharge.quantity,
