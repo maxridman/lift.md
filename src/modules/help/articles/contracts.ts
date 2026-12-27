@@ -66,6 +66,20 @@ export const contracts: HelpArticle = {
         { textStep: 1, page: "/register/contracts/[id]", target: "end-coverage.submit" },
       ],
     },
+    {
+      id: "quarterly-statement",
+      howTo: 4,
+      permissions: ["register.contract.write"],
+      steps: [
+        { textStep: 0, page: "/register/clients", target: "table.register-clients" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.tab.contracts" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.contract" },
+        { textStep: 1, page: "/register/contracts/[id]", target: "contracts.cycle" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "statement-cycle.cycle" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "statement-cycle.fromMonth" },
+        { textStep: 2, page: "/register/contracts/[id]", target: "statement-cycle.submit" },
+      ],
+    },
   ],
   text: {
     ru: {
@@ -75,7 +89,7 @@ export const contracts: HelpArticle = {
         "Внизу страницы договора: история изменений.",
       ],
       purpose:
-        "Страница договора показывает, какие лифты клиента он покрывает, с какого по какой день и какая ежемесячная оплата действует в каждом периоде. Из этих данных строятся ежемесячные акты, поэтому изменения здесь сразу влияют на счета.",
+        "Страница договора показывает, какие лифты клиента он покрывает, с какого по какой день и какая ежемесячная оплата действует в каждом периоде. Из этих данных строятся акты, ежемесячные или квартальные, поэтому изменения здесь сразу влияют на счета.",
       access: [
         "Страницу видят все сотрудники. Открыть её можно со страницы клиента (вкладка «Договоры») или со страницы лифта.",
         "Менять договор, добавлять и убирать лифты, завершать обслуживание и расторгать договор могут Бухгалтерия, Юрист и Главный Администратор.",
@@ -92,7 +106,7 @@ export const contracts: HelpArticle = {
         },
         {
           label: "Данные договора",
-          text: "Клиент, дата подписания, срок оплаты в днях и «Оплата во время простоя»: как простой лифта уменьшает ежемесячную оплату.",
+          text: "Клиент, дата подписания, срок оплаты в днях и «Оплата во время простоя»: как простой лифта уменьшает ежемесячную оплату. «Акт выполненных работ» показывает, каждый месяц или раз в квартал делается акт; «Изменить» меняет это.",
         },
         {
           label: "Добавить лифт",
@@ -150,6 +164,16 @@ export const contracts: HelpArticle = {
           ],
           note: "«Удалить» только для ошибочно добавленного лифта: такая запись не учитывается нигде, ни в обслуживании, ни в оплате.",
         },
+        {
+          title: "Как выставлять акт раз в квартал",
+          steps: [
+            "Откройте договор: в «Клиентах» выберите клиента и на вкладке «Договоры» нажмите номер договора.",
+            "В карточке данных договора, в строке «Акт выполненных работ», нажмите «Изменить».",
+            "Выберите «Раз в Квартал» и квартал, с которого это действует, и сохраните.",
+            "Первые два месяца квартала акта по договору не будет. Один акт и один счёт за три месяца появятся с последним месяцем: март, июнь, сентябрь или декабрь.",
+          ],
+          note: "Ежемесячная оплата не меняется. Черновики за месяцы этого квартала удаляются сами. Вернуть ежемесячные акты можно так же, с начала следующего квартала.",
+        },
       ],
       statuses: [
         {
@@ -175,6 +199,10 @@ export const contracts: HelpArticle = {
           problem: "Лифт не добавляется: он уже обслуживается по другому договору.",
           fix: "Завершите обслуживание лифта в старом договоре или выберите даты, которые не пересекаются.",
         },
+        {
+          problem: "Периодичность актов не сохраняется: «уже есть утверждённый акт».",
+          fix: "В этом квартале уже утверждён акт по договору. Выберите следующий квартал.",
+        },
       ],
     },
     ro: {
@@ -184,7 +212,7 @@ export const contracts: HelpArticle = {
         "Jos pe pagina contractului: istoricul schimbărilor.",
       ],
       purpose:
-        "Pagina contractului arată ce ascensoare ale clientului acoperă, din ce zi până în ce zi și ce plată lunară se aplică în fiecare perioadă. Din aceste date se fac actele lunare, așa că orice schimbare aici ajunge direct în facturi.",
+        "Pagina contractului arată ce ascensoare ale clientului acoperă, din ce zi până în ce zi și ce plată lunară se aplică în fiecare perioadă. Din aceste date se fac actele, lunare sau trimestriale, așa că orice schimbare aici ajunge direct în facturi.",
       access: [
         "Pagina o văd toți angajații. Se deschide de pe pagina clientului (fila „Contracte”) sau de pe pagina ascensorului.",
         "Contractul îl modifică, adaugă și scot ascensoare, încheie acoperirea și reziliază Contabilitate, Juridic și Administratorul Global.",
@@ -201,7 +229,7 @@ export const contracts: HelpArticle = {
         },
         {
           label: "Datele contractului",
-          text: "Clientul, data semnării, termenul de plată în zile și „Plata cât ascensorul stă”: cum reduce oprirea ascensorului plata lunară.",
+          text: "Clientul, data semnării, termenul de plată în zile și „Plata cât ascensorul stă”: cum reduce oprirea ascensorului plata lunară. „Act de lucrări” arată dacă actul se face în fiecare lună sau o dată pe trimestru; „Schimbă” modifică acest lucru.",
         },
         {
           label: "Adaugă ascensor",
@@ -262,6 +290,16 @@ export const contracts: HelpArticle = {
           ],
           note: "„Elimină” e doar pentru un ascensor adăugat din greșeală: o astfel de înregistrare nu mai contează nicăieri, nici la deservire, nici la plată.",
         },
+        {
+          title: "Cum faceți actul o dată pe trimestru",
+          steps: [
+            "Deschideți contractul: în „Clienți” alegeți clientul, apoi în fila „Contracte” apăsați numărul contractului.",
+            "În cardul cu datele contractului, la „Act de lucrări”, apăsați „Schimbă”.",
+            "Alegeți „O Dată pe Trimestru” și trimestrul din care se aplică, apoi salvați.",
+            "În primele două luni ale trimestrului contractul nu are act. Un act și o factură pentru trei luni apar cu ultima lună: martie, iunie, septembrie sau decembrie.",
+          ],
+          note: "Plata lunară nu se schimbă. Ciornele din lunile acestui trimestru se șterg singure. La acte lunare se revine la fel, de la începutul unui trimestru.",
+        },
       ],
       statuses: [
         {
@@ -287,6 +325,10 @@ export const contracts: HelpArticle = {
           problem: "Ascensorul nu se adaugă: e deja acoperit de alt contract.",
           fix: "Încheiați acoperirea în contractul vechi sau alegeți date care nu se suprapun.",
         },
+        {
+          problem: "Periodicitatea actelor nu se salvează: „există deja un act aprobat”.",
+          fix: "În acest trimestru există deja un act aprobat al contractului. Alegeți trimestrul următor.",
+        },
       ],
     },
     en: {
@@ -296,7 +338,7 @@ export const contracts: HelpArticle = {
         "At the bottom of a contract's page: the history of changes.",
       ],
       purpose:
-        "A contract's page shows which of the client's elevators it covers, from which day to which day, and the monthly fee in force in each period. The monthly statements are built from this data, so a change here reaches the invoices directly.",
+        "A contract's page shows which of the client's elevators it covers, from which day to which day, and the monthly fee in force in each period. The statements, monthly or quarterly, are built from this data, so a change here reaches the invoices directly.",
       access: [
         "Every staff member sees the page. It opens from the client's page (Contracts tab) or from an elevator's page.",
         "Accounting, Legal and the Global Admin change the contract, add and remove elevators, end coverage and terminate it.",
@@ -313,7 +355,7 @@ export const contracts: HelpArticle = {
         },
         {
           label: "Contract details",
-          text: "Client, signing date, payment terms in days and “Fee while an elevator is stopped”: how a stop reduces the monthly fee.",
+          text: "Client, signing date, payment terms in days and “Fee while an elevator is stopped”: how a stop reduces the monthly fee. “Statement of works” says whether a statement is made every month or once a quarter; “Change” changes it.",
         },
         {
           label: "Add elevator",
@@ -371,6 +413,16 @@ export const contracts: HelpArticle = {
           ],
           note: "Remove is only for an elevator added by mistake: that entry then counts nowhere, neither in coverage nor in fees.",
         },
+        {
+          title: "How to make the statement once a quarter",
+          steps: [
+            "Open the contract: pick the client in Clients, then click the contract's number on the Contracts tab.",
+            "In Contract details, on the “Statement of works” line, click “Change”.",
+            "Choose “Once a Quarter” and the quarter it starts from, then save.",
+            "The contract has no statement in the quarter's first two months. One statement and one invoice for the three months come with the last one: March, June, September or December.",
+          ],
+          note: "The monthly fee stays the same. Drafts for the months of that quarter are removed by themselves. Go back to monthly statements the same way, from the start of a quarter.",
+        },
       ],
       statuses: [
         {
@@ -395,6 +447,10 @@ export const contracts: HelpArticle = {
         {
           problem: "The elevator can't be added: another contract already covers it.",
           fix: "End its coverage in the old contract, or choose dates that don't overlap.",
+        },
+        {
+          problem: "The statement cycle is not saved: “a statement is already approved”.",
+          fix: "A statement of this contract is already approved in that quarter. Choose the next quarter.",
         },
       ],
     },

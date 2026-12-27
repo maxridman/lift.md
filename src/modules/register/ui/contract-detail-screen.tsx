@@ -31,6 +31,7 @@ import {
 } from "../schemas";
 import type { ContractDetail } from "../service/queries";
 import { contractFields } from "./client-fields";
+import { StatementCycleItem } from "./statement-cycle-item";
 
 type Unit = ContractDetail["units"][number];
 type Open =
@@ -61,6 +62,7 @@ export interface ContractActions {
   endCoverage: Action<void>;
   cancelUnit: Action<void>;
   terminateContract: Action<void>;
+  setStatementCycle: Action<void>;
 }
 
 /** A contract with its covered elevators and their monthly fee periods. */
@@ -149,6 +151,21 @@ export function ContractDetailScreen({
               label: t("contract.paymentTermsDays"),
               value: t("contract.days", { count: k.paymentTermsDays }),
             },
+            ...(k.kind === "servicing"
+              ? [
+                  {
+                    label: t("contract.cycle.title"),
+                    value: (
+                      <StatementCycleItem
+                        contractId={k.id}
+                        periods={k.quarterlyPeriods}
+                        today={today}
+                        change={canWrite ? actions.setStatementCycle : undefined}
+                      />
+                    ),
+                  },
+                ]
+              : []),
             {
               label: t("contract.idleFeePolicy"),
               value: (

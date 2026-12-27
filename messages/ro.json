@@ -1041,7 +1041,11 @@
     "supplier_answer_running": "Un alt răspuns al dvs. încă se citește. Așteptați un minut.",
     "supplier_answer_daily_limit": "Ați atins limita de 40 de răspunsuri pe zi. Continuați mâine sau adăugați oferta manual.",
     "global_admin_grants": "Doar Administratorul Global poate acorda această permisiune.",
-    "restore_folder_required": "Alegeți un dosar comun în care să restabiliți"
+    "restore_folder_required": "Alegeți un dosar comun în care să restabiliți",
+    "quarter_already_billed": "Din acest trimestru există deja un act aprobat. Alegeți un trimestru ulterior.",
+    "quarter_has_manual_lines": "O ciornă din acest trimestru are rânduri sau sume introduse manual. Eliminați-le întâi, apoi schimbați periodicitatea actelor.",
+    "quarterly_statement": "Într-un act trimestrial suma se schimbă doar pentru el. Plata lunară se schimbă în contract.",
+    "statement_cycle_changed": "Altcineva a schimbat în același timp periodicitatea actelor acestui contract. Reîncărcați pagina și încercați din nou."
   },
   "users": {
     "title": "Utilizatori",
@@ -1497,7 +1501,24 @@
       "terminated": "Contract reziliat",
       "created": "Contract creat",
       "saved": "Contract salvat",
-      "empty": "Niciun contract"
+      "empty": "Niciun contract",
+      "cycle": {
+        "title": "Act de lucrări",
+        "label": "Cât de des",
+        "change": "Schimbă",
+        "options": {
+          "month": "În Fiecare Lună",
+          "quarter": "O Dată pe Trimestru"
+        },
+        "next": {
+          "month": "{month}: din nou în fiecare lună",
+          "quarter": "{month}: o dată pe trimestru"
+        },
+        "intro": "O dată pe trimestru: un act și o factură pentru trei luni, făcute cu ultima lună a trimestrului (martie, iunie, septembrie, decembrie). Plățile lunare rămân aceleași; opririle și piesele celor trei luni sunt incluse.",
+        "from": "Din trimestrul",
+        "fromHint": "Un trimestru cu un act deja aprobat nu mai poate fi schimbat.",
+        "saved": "Periodicitatea actelor a fost salvată"
+      }
     },
     "fee": {
       "monthly": "Plata lunară",
@@ -2133,7 +2154,8 @@
       "procurement_request_paid": "Suma plătită înregistrată",
       "procurement_request_safety": "Indicat dacă e piesă de siguranță",
       "procurement_certificate_add": "Declarație de conformitate adăugată",
-      "procurement_certificate_remove": "Declarație de conformitate eliminată"
+      "procurement_certificate_remove": "Declarație de conformitate eliminată",
+      "register_contract_statement_cycle": "Periodicitatea actelor schimbată"
     },
     "page": {
       "title": "Audit",

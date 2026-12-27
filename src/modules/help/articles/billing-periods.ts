@@ -109,7 +109,7 @@ export const billingPeriods: HelpArticle = {
         "Акт выполненных работ: кнопки, сводка и строки акта.",
       ],
       purpose:
-        "Здесь бухгалтерия каждый месяц формирует акты выполненных работ по договорам обслуживания, проверяет их, утверждает и отправляет счета в e-Factura. Акт считается по тарифам лифтов, подтверждённым простоям и одобренным запчастям. Суммы показаны в леях.",
+        "Здесь бухгалтерия формирует акты выполненных работ по договорам обслуживания (каждый месяц или раз в квартал, как указано в договоре), проверяет их, утверждает и отправляет счета в e-Factura. Акт считается по тарифам лифтов, подтверждённым простоям и одобренным запчастям. Суммы показаны в леях.",
       access: [
         "Окно видят бухгалтерия, руководство и главный администратор.",
         "Формировать, утверждать, исправлять акты, добавлять строки вручную, выставлять счета, отправлять их в e-Factura и клиентам по e-mail и закрывать месяц может бухгалтерия.",
@@ -127,11 +127,11 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Перед утверждением",
-          text: "Что нужно решить до утверждения. «Блокирует» мешает утвердить (простои на подтверждение, запчасти на одобрение или без цены, черновики, которые нужно сформировать заново, строки без правила НДС). «Проверить» стоит посмотреть (простои без даты окончания, лифты без договора, лифты без тарифа, утверждённые акты с изменёнными данными). Черновик с лифтом без тарифа («Нет Тарифа») при утверждении всё равно не утверждается. «OK» в порядке. Нажмите на строку, чтобы открыть нужное окно.",
+          text: "Что нужно решить до утверждения. «Блокирует» мешает утвердить (простои на подтверждение, запчасти на одобрение или без цены, черновики, которые нужно сформировать заново, строки без правила НДС). «Проверить» стоит посмотреть (простои без даты окончания, лифты без договора, лифты без тарифа, утверждённые акты с изменёнными данными). Черновик с лифтом без тарифа («Нет Тарифа») при утверждении всё равно не утверждается. «OK» в порядке. «Позже» называет договоры, по которым акт квартальный, и месяц, с которым он будет. Нажмите на строку, чтобы открыть нужное окно.",
         },
         {
           label: "Список актов",
-          text: "Акт каждого договора: клиент, договор, статус, лифты, дни простоя (синим, с суммой, снятой за простой), запчасти, итого, разница с прошлым месяцем и предупреждения. Поиск по клиенту или договору и фильтр «Показать». Отметьте строки и нажмите «Сформировать для выбранных», чтобы пересчитать только их, или «Удалить выбранные черновики». Нажмите на строку, чтобы открыть акт.",
+          text: "Акт каждого договора: клиент, договор, статус, лифты, дни простоя (синим, с суммой, снятой за простой), запчасти, итого, разница с прошлым актом и предупреждения. «Квартальный» отмечает акт за три месяца; он сравнивается с прошлым кварталом. Поиск по клиенту или договору и фильтр «Показать». Отметьте строки и нажмите «Сформировать для выбранных», чтобы пересчитать только их, или «Удалить выбранные черновики». Нажмите на строку, чтобы открыть акт.",
         },
         {
           label: "Счета-фактуры",
@@ -151,7 +151,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Строки акта",
-          text: "Абонентская плата по каждому лифту (оплаченные дни из дней месяца и дни простоя), затем запчасти и строки, добавленные вручную. В черновике карандаш у цены меняет сумму лифта; у суммы, заданной вручную, есть отметка «Вручную», сумма по расчёту и стрелка, которая её возвращает. Ниже список версий акта.",
+          text: "Абонентская плата по каждому лифту (оплаченные дни из дней месяца и дни простоя), затем запчасти и строки, добавленные вручную. В черновике карандаш у цены меняет сумму лифта; у суммы, заданной вручную, есть отметка «Вручную», сумма по расчёту и стрелка, которая её возвращает. В квартальном акте под лифтом показан каждый из трёх месяцев, а сумма, заданная вручную, действует за весь квартал. Ниже список версий акта.",
         },
       ],
       howTo: [
@@ -167,7 +167,7 @@ export const billingPeriods: HelpArticle = {
           title: "Как утвердить акты месяца",
           steps: [
             "Откройте «Биллинг» > «Месяцы Биллинга» и нажмите на месяц со сформированными актами.",
-            "Проверьте акты: фильтр «Показать» > «С Предупреждениями» и «Изменились К Прошлому Месяцу».",
+            "Проверьте акты: фильтр «Показать» > «С Предупреждениями» и «Изменились К Прошлому Периоду».",
             "Нажмите «Утвердить N черновиков» и подтвердите. Акты получат номера, дату выставления (последний день месяца) и срок оплаты по договору; PDF делается при утверждении.",
           ],
           note: "Черновики, которые нужно сформировать заново, черновики с изменёнными данными и черновики с предупреждением «Нет Правила НДС» или «Нет Тарифа» не утверждаются; сформируйте месяц заново или исправьте причину.",
@@ -256,7 +256,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           problem: "Кнопка «Закрыть месяц» не нажимается.",
-          fix: "Остались черновики актов, акты с изменёнными данными или на повторное формирование, невыставленные счета, счета, не отправленные в e-Factura и не выгруженные, или акт, который отклонила e-Factura (его нужно исправить).",
+          fix: "Остались черновики актов, акты с изменёнными данными или на повторное формирование, невыставленные счета, счета, не отправленные в e-Factura и не выгруженные, акт, который отклонила e-Factura (его нужно исправить), или договор, по которому в этом месяце нужен акт, а его нет (сформируйте месяц).",
         },
         {
           problem: "У утверждённого акта отметка «Данные Изменились».",
@@ -272,7 +272,7 @@ export const billingPeriods: HelpArticle = {
         "Actul de lucrări: butoanele, rezumatul și rândurile actului.",
       ],
       purpose:
-        "Aici contabilitatea generează în fiecare lună actele de lucrări pentru contractele de deservire, le verifică, le aprobă și trimite facturile în e-Factura. Actul se calculează din tarifele ascensoarelor, opririle confirmate și piesele aprobate. Sumele sunt în lei.",
+        "Aici contabilitatea generează actele de lucrări pentru contractele de deservire (în fiecare lună sau o dată pe trimestru, după contract), le verifică, le aprobă și trimite facturile în e-Factura. Actul se calculează din tarifele ascensoarelor, opririle confirmate și piesele aprobate. Sumele sunt în lei.",
       access: [
         "Fereastra o văd contabilitatea, conducerea și Administratorul Global.",
         "Contabilitatea generează, aprobă și corectează actele, adaugă rânduri manuale, emite facturile, le trimite în e-Factura și clienților prin e-mail și închide luna.",
@@ -290,11 +290,11 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Înainte de aprobare",
-          text: "Ce trebuie rezolvat înainte de aprobare. „Blochează” oprește aprobarea (opriri de confirmat, piese de aprobat sau fără preț, ciorne de generat din nou, rânduri fără regulă TVA). „Verifică” merită privit (opriri fără dată de sfârșit, ascensoare fără contract, ascensoare fără tarif, acte aprobate cu date schimbate). O ciornă cu un ascensor fără tarif („Fără Tarif”) tot nu se aprobă. „OK” e în regulă. Apăsați rândul pentru a deschide fereastra potrivită.",
+          text: "Ce trebuie rezolvat înainte de aprobare. „Blochează” oprește aprobarea (opriri de confirmat, piese de aprobat sau fără preț, ciorne de generat din nou, rânduri fără regulă TVA). „Verifică” merită privit (opriri fără dată de sfârșit, ascensoare fără contract, ascensoare fără tarif, acte aprobate cu date schimbate). O ciornă cu un ascensor fără tarif („Fără Tarif”) tot nu se aprobă. „OK” e în regulă. „Mai târziu” numește contractele cu act trimestrial și luna cu care se face. Apăsați rândul pentru a deschide fereastra potrivită.",
         },
         {
           label: "Lista actelor",
-          text: "Actul fiecărui contract: client, contract, stare, ascensoare, zile de oprire (cu albastru, cu suma scăzută pentru oprire), piese, total, diferența față de luna trecută și avertismente. Căutare după client sau contract și filtrul „Arată”. Bifați rânduri și apăsați „Generează pentru selectați” ca să le recalculați doar pe ele sau „Șterge ciornele selectate”. Apăsați rândul pentru a deschide actul.",
+          text: "Actul fiecărui contract: client, contract, stare, ascensoare, zile de oprire (cu albastru, cu suma scăzută pentru oprire), piese, total, diferența față de actul precedent și avertismente. „Trimestrial” arată un act pentru trei luni; el se compară cu trimestrul precedent. Căutare după client sau contract și filtrul „Arată”. Bifați rânduri și apăsați „Generează pentru selectați” ca să le recalculați doar pe ele sau „Șterge ciornele selectate”. Apăsați rândul pentru a deschide actul.",
         },
         {
           label: "Facturi",
@@ -314,7 +314,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Rândurile actului",
-          text: "Abonamentul fiecărui ascensor (zilele facturate din zilele lunii și zilele de oprire), apoi piesele și rândurile manuale. Într-o ciornă, creionul de lângă preț schimbă suma ascensorului; o sumă pusă manual are eticheta „Manual”, suma calculată și o săgeată care o readuce. Dedesubt, lista versiunilor actului.",
+          text: "Abonamentul fiecărui ascensor (zilele facturate din zilele lunii și zilele de oprire), apoi piesele și rândurile manuale. Într-o ciornă, creionul de lângă preț schimbă suma ascensorului; o sumă pusă manual are eticheta „Manual”, suma calculată și o săgeată care o readuce. Într-un act trimestrial, sub ascensor apare fiecare dintre cele trei luni, iar suma pusă manual este pentru tot trimestrul. Dedesubt, lista versiunilor actului.",
         },
       ],
       howTo: [
@@ -330,7 +330,7 @@ export const billingPeriods: HelpArticle = {
           title: "Cum aprobați actele lunii",
           steps: [
             "Deschideți „Facturare” > „Luni De Facturare” și apăsați luna cu acte generate.",
-            "Verificați actele: filtrul „Arată” > „Cu Avertismente” și „Schimbate Față De Luna Trecută”.",
+            "Verificați actele: filtrul „Arată” > „Cu Avertismente” și „Schimbate Față De Perioada Trecută”.",
             "Apăsați „Aprobă N ciorne” și confirmați. Actele primesc numere, data emiterii (ultima zi a lunii) și scadența din contract; PDF-ul se face la aprobare.",
           ],
           note: "Ciornele de generat din nou, ciornele cu date schimbate și ciornele cu avertismentul „Fără Regulă TVA” ori „Fără Tarif” nu se aprobă; generați luna din nou sau rezolvați cauza.",
@@ -422,7 +422,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           problem: "Butonul „Închide luna” nu se apasă.",
-          fix: "Au rămas ciorne de acte, acte cu date schimbate sau de generat din nou, facturi neemise, facturi netrimise în e-Factura și neexportate, sau un act respins de e-Factura (trebuie corectat).",
+          fix: "Au rămas ciorne de acte, acte cu date schimbate sau de generat din nou, facturi neemise, facturi netrimise în e-Factura și neexportate, un act respins de e-Factura (trebuie corectat) sau un contract care trebuie să aibă act în această lună și nu are (generați luna).",
         },
         {
           problem: "Un act aprobat are eticheta „Date Schimbate”.",
@@ -438,7 +438,7 @@ export const billingPeriods: HelpArticle = {
         "A statement of works: its buttons, the summary and the statement lines.",
       ],
       purpose:
-        "Here Accounting generates the monthly statements of works for the maintenance contracts, reviews them, approves them and sends the invoices to e-Factura. A statement is computed from the elevators' fees, the confirmed stops and the approved spare parts. Amounts are in lei.",
+        "Here Accounting generates the statements of works for the maintenance contracts (every month, or once a quarter where the contract says so), reviews them, approves them and sends the invoices to e-Factura. A statement is computed from the elevators' fees, the confirmed stops and the approved spare parts. Amounts are in lei.",
       access: [
         "Accounting, Management and the Global Admin see this window.",
         "Accounting generates, approves and corrects statements, adds manual lines, issues invoices, sends them to e-Factura and to clients by email, and closes the month.",
@@ -456,11 +456,11 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Before approval",
-          text: "What must be settled before approval. “Blocks” stops approval (stops waiting for confirmation, parts waiting for approval or without a price, drafts to generate again, lines without a VAT rule). “Check” is worth a look (stops without an end date, elevators without a contract, elevators without a fee, approved statements whose inputs changed). A draft with an elevator without a fee (“No Fee”) is still refused on approval. “OK” is fine. Click a line to open the window that settles it.",
+          text: "What must be settled before approval. “Blocks” stops approval (stops waiting for confirmation, parts waiting for approval or without a price, drafts to generate again, lines without a VAT rule). “Check” is worth a look (stops without an end date, elevators without a contract, elevators without a fee, approved statements whose inputs changed). A draft with an elevator without a fee (“No Fee”) is still refused on approval. “OK” is fine. “Later” names the contracts that get a quarterly statement, and with which month. Click a line to open the window that settles it.",
         },
         {
           label: "Statements list",
-          text: "One statement per contract: client, contract, status, elevators, idle days (in blue, with the amount taken off for the stop), parts, total, change vs last month and warnings. Search by client or contract and the “Show” filter. Tick rows and click “Generate for selected” to recompute only those, or “Delete selected drafts”. Click a row to open the statement.",
+          text: "One statement per contract: client, contract, status, elevators, idle days (in blue, with the amount taken off for the stop), parts, total, change vs the previous statement and warnings. “Quarterly” marks a statement for three months; it is compared with the quarter before. Search by client or contract and the “Show” filter. Tick rows and click “Generate for selected” to recompute only those, or “Delete selected drafts”. Click a row to open the statement.",
         },
         {
           label: "Invoices",
@@ -480,7 +480,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Statement lines",
-          text: "The service fee of each elevator (billed days out of the month's days, and idle days), then spare parts and manual lines. On a draft, the pencil by the price changes the elevator's amount; an amount set by hand shows a “Manual” badge, the computed amount and an arrow that brings it back. Below them, the statement's versions.",
+          text: "The service fee of each elevator (billed days out of the month's days, and idle days), then spare parts and manual lines. On a draft, the pencil by the price changes the elevator's amount; an amount set by hand shows a “Manual” badge, the computed amount and an arrow that brings it back. On a quarterly statement each of the three months is listed under the elevator, and an amount set by hand is for the whole quarter. Below them, the statement's versions.",
         },
       ],
       howTo: [
@@ -496,7 +496,7 @@ export const billingPeriods: HelpArticle = {
           title: "How to approve a month's statements",
           steps: [
             "Open Billing > Billing Months and click a month whose statements are generated.",
-            "Review the statements: the “Show” filter > “With Warnings” and “Changed Vs Last Month”.",
+            "Review the statements: the “Show” filter > “With Warnings” and “Changed Vs Previous”.",
             "Click “Approve N drafts” and confirm. The statements get numbers, the issue date (the month's last day) and the due date from the contract's payment terms; the PDF is made on approval.",
           ],
           note: "Drafts to generate again, drafts with changed inputs and drafts with a “No VAT Rule” or “No Fee” warning are not approved; generate the month again or fix the cause.",
@@ -594,7 +594,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           problem: "“Close month” can't be clicked.",
-          fix: "Draft statements, statements with changed inputs or to generate again, invoices not issued yet, invoices not sent to e-Factura and not exported, or a statement e-Factura rejected (it needs a correction) are left.",
+          fix: "Draft statements, statements with changed inputs or to generate again, invoices not issued yet, invoices not sent to e-Factura and not exported, a statement e-Factura rejected (it needs a correction) or a contract that should have a statement this month and has none (generate the month) are left.",
         },
         {
           problem: "An approved statement shows “Inputs Changed”.",

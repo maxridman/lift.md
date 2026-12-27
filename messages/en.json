@@ -1041,7 +1041,11 @@
     "supplier_answer_running": "Another answer of yours is still being read. Wait a minute.",
     "supplier_answer_daily_limit": "You have reached today's 40 answers. Continue tomorrow, or add the quote by hand.",
     "global_admin_grants": "Only the Global Admin can give this permission.",
-    "restore_folder_required": "Choose a shared folder to restore this into"
+    "restore_folder_required": "Choose a shared folder to restore this into",
+    "quarter_already_billed": "A statement from that quarter on is already approved. Choose a later quarter.",
+    "quarter_has_manual_lines": "A draft from that quarter on has lines or amounts entered by hand. Remove them first, then change how often statements are made.",
+    "quarterly_statement": "A quarter's statement takes an amount only for itself. Change the monthly fee on the contract.",
+    "statement_cycle_changed": "Someone changed how often this contract gets statements at the same time. Reload the page and try again."
   },
   "users": {
     "title": "Users",
@@ -1497,7 +1501,24 @@
       "terminated": "Contract terminated",
       "created": "Contract created",
       "saved": "Contract saved",
-      "empty": "No contracts yet"
+      "empty": "No contracts yet",
+      "cycle": {
+        "title": "Statement of works",
+        "label": "How often",
+        "change": "Change",
+        "options": {
+          "month": "Every Month",
+          "quarter": "Once a Quarter"
+        },
+        "next": {
+          "month": "every month from {month}",
+          "quarter": "once a quarter from {month}"
+        },
+        "intro": "Once a quarter: one statement and one invoice for three months, made with the quarter's last month (March, June, September, December). The monthly fees stay as they are; stops and parts of the three months are counted in.",
+        "from": "From quarter",
+        "fromHint": "A quarter with an approved statement can no longer be changed.",
+        "saved": "Statement cycle saved"
+      }
     },
     "fee": {
       "monthly": "Monthly fee",
@@ -2133,7 +2154,8 @@
       "procurement_request_paid": "Amount paid recorded",
       "procurement_request_safety": "Safety part answered",
       "procurement_certificate_add": "Declaration of conformity added",
-      "procurement_certificate_remove": "Declaration of conformity removed"
+      "procurement_certificate_remove": "Declaration of conformity removed",
+      "register_contract_statement_cycle": "Statement cycle changed"
     },
     "page": {
       "title": "Audit",
