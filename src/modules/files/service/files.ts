@@ -21,6 +21,7 @@ import { effectiveLevel, type Level, LEVELS, type Space, SPACES } from "../engin
 import {
   authorizeFiles,
   describe,
+  DOWNLOAD_ACCESS,
   ENTRY,
   FILE_PERMISSIONS,
   FOLDER,
@@ -28,6 +29,7 @@ import {
   MAX_DEPTH,
   need,
   resolve,
+  resolveEntry,
   userOf,
   viewer,
 } from "./place";
@@ -66,11 +68,6 @@ export const SHARED_FILES: UploadPolicy = {
   allowedTypes: FILE_TYPES,
   privateName: true,
 };
-
-/** Who may download files kept in Files (the folder check comes first, in `entryDownload`). */
-const DOWNLOAD_ACCESS = {
-  files: ["files.private", "files.shared", "files.manage", "files.private.read_all"],
-} as const;
 
 const spaceSchema = z.enum(SPACES);
 const nameSchema = z
@@ -462,14 +459,6 @@ export async function addFiles(
 }
 
 export const entrySchema = z.object({ entryId: z.uuid() });
-
-async function resolveEntry(db: DbExecutor, ctx: ActorContext, userId: string, entryId: string) {
-  const row = await q.selectLiveEntry(db, entryId);
-  if (!row) throw new NotFound();
-  const space = row.space as Space;
-  const r = await resolve(db, ctx, userId, space, row.folderId, row.ownerId ?? userId);
-  return { row, r };
-}
 
 /** A 10-minute download URL of a checked file the viewer may read; from someone else's My Files it is audited. */
 export async function entryDownload(

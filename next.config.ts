@@ -26,7 +26,17 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // External links (ADR-111): the address is a secret, so it is never sent on or indexed.
+      ...["/s/:path*", "/:locale/s/:path*", "/api/v1/public/links/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      })),
+    ];
   },
   experimental: {
     // The register import accepts workbooks up to 10 MB (IMPORT_LIMITS); multipart adds a little.

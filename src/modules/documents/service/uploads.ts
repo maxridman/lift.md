@@ -514,7 +514,14 @@ export async function fileDownloadUrl(
   storage: ObjectStorage,
   input: z.input<typeof fileIdSchema>,
   access: FileAccess,
-  options: { preview?: boolean } = {},
+  options: {
+    preview?: boolean;
+    /** Never opens in place. */
+    download?: boolean;
+    /** Refuses a file the malware scan has not passed (a skipped one too). */
+    requireClean?: boolean;
+    expiresInSeconds?: number;
+  } = {},
 ): Promise<{ url: string; mimeType: string; originalName: string }> {
   const readable = Object.entries(access)
     .filter(([, permission]) =>
@@ -526,13 +533,14 @@ export async function fileDownloadUrl(
   if (readable.length === 0) throw new Forbidden();
   const { fileId } = fileIdSchema.parse(input);
   const row = await selectVerifiedIn(db, fileId, readable);
-  if (!row) throw new NotFound();
+  if (!row || (options.requireClean && row.scanStatus !== "clean")) throw new NotFound();
   // Media always plays in place; a PDF opens in place only when asked (the CRM's preview).
   const inline =
-    /^(image|video|audio)\//.test(row.mimeType) ||
-    (options.preview === true && row.mimeType === "application/pdf");
+    !options.download &&
+    (/^(image|video|audio)\//.test(row.mimeType) ||
+      (options.preview === true && row.mimeType === "application/pdf"));
   const url = await storage.presignGet(row.objectKey, {
-    expiresInSeconds: GET_EXPIRY_SECONDS,
+    expiresInSeconds: options.expiresInSeconds ?? GET_EXPIRY_SECONDS,
     contentType: row.mimeType,
     contentDisposition: contentDisposition(inline ? "inline" : "attachment", row.originalName),
   });

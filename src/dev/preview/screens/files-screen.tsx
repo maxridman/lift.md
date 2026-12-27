@@ -15,6 +15,10 @@ const actions = {
   addFiles: done,
   deleteEntry: done,
   setRight: done,
+  createLink: async () => ({
+    ok: true as const,
+    data: { token: "x".repeat(43), expiresAt: "2027-01-05T10:00:00Z" },
+  }),
   removeRight: done,
 };
 
@@ -33,6 +37,7 @@ const tree: FilesTreeData = {
   ],
   owners: staff,
   bin: true,
+  links: true,
   levels: {
     "folder:f1": [
       { id: "f4", name: "Anexe", hasFolders: false },

@@ -230,6 +230,16 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
       href: mailboxId ? `/mail?mailbox=${mailboxId}` : "/mail",
     };
   },
+  "files.link.downloaded": (data, t) => ({
+    title: t("filesLinkDownloaded.title"),
+    body: t("filesLinkDownloaded.body", { recipient: str(data.recipient) }),
+    href: "/files/links",
+  }),
+  "files.link.locked": (data, t) => ({
+    title: t("filesLinkLocked.title"),
+    body: t("filesLinkLocked.body", { recipient: str(data.recipient) }),
+    href: "/files/links",
+  }),
   "reporting.refresh.failed": (data, t) => ({
     title: t("reportingRefreshFailed.title"),
     body: t("reportingRefreshFailed.body", { code: str(data.errorCode) }),

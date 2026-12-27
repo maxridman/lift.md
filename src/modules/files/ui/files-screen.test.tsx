@@ -32,6 +32,7 @@ const actions = (): FilesActions => ({
   deleteEntry: vi.fn().mockResolvedValue({ ok: true, data: null }),
   setRight: vi.fn().mockResolvedValue({ ok: true, data: null }),
   removeRight: vi.fn().mockResolvedValue({ ok: true, data: null }),
+  createLink: vi.fn(),
 });
 
 const view = (over: Partial<FilesScreenView> = {}): FilesScreenView => ({
@@ -85,6 +86,7 @@ const TREE: FilesTreeData = {
   ],
   owners: null,
   bin: true,
+  links: true,
   levels: { [`folder:${TOP}`]: [{ id: "f2", name: "Botanica", hasFolders: false }] },
 };
 const noFolders: LoadFolders = async () => ({ ok: true, data: [] });
@@ -93,7 +95,11 @@ const render = (
   v: FilesScreenView,
   a = actions(),
   rights = MANAGER,
-  { tree = TREE, load = noFolders }: { tree?: FilesTreeData; load?: LoadFolders } = {},
+  {
+    tree = TREE,
+    load = noFolders,
+    mayLink = false,
+  }: { tree?: FilesTreeData; load?: LoadFolders; mayLink?: boolean } = {},
 ) =>
   renderWithIntl(
     <ToastProvider>
@@ -102,6 +108,7 @@ const render = (
         tree={tree}
         loadFolders={load}
         rights={rights}
+        mayLink={mayLink}
         staff={[
           { id: ANA, name: "Ana Rusu" },
           { id: ION, name: "Ion Popa" },
@@ -485,5 +492,18 @@ describe("FilesScreen", () => {
     load.mockResolvedValue({ ok: true, data: [{ id: "f2", name: "Ciocana", hasFolders: false }] });
     rerender(screenAt(view({ folder: null, path: [] }), { ...TREE, levels: {} }));
     expect(await within(nav()).findByRole("link", { name: "Ciocana" })).toBeTruthy();
+  });
+
+  it("offers an external link to whoever manages the folder and may make links", async () => {
+    const offered = async (v: FilesScreenView, mayLink: boolean) => {
+      cleanup();
+      render(v, actions(), MANAGER, { mayLink });
+      await userEvent.click(screen.getByRole("button", { name: "Actions for plan.pdf" }));
+      await screen.findByRole("menuitem", { name: "Download" });
+      return screen.queryByRole("menuitem", { name: "External Link" }) !== null;
+    };
+    expect(await offered(view(), true)).toBe(true);
+    expect(await offered(view(), false)).toBe(false);
+    expect(await offered(view({ level: "delete" }), true)).toBe(false);
   });
 });

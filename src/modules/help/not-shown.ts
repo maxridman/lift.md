@@ -40,6 +40,7 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   "purchase-requests.4": LATER,
   "savings.0": READING,
   "files.2": SMALL_CONTROL,
+  "files.4": SMALL_CONTROL,
   "mail.1": LATER,
   "mail.2": LATER,
   "mail.3": LATER,

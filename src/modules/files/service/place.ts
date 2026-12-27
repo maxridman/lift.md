@@ -14,6 +14,11 @@ export const FILE_PERMISSIONS: readonly PermissionCode[] = [
   "files.private.read_all",
 ];
 
+/** Who may download files kept in Files (the folder check comes first). */
+export const DOWNLOAD_ACCESS = {
+  files: ["files.private", "files.shared", "files.manage", "files.private.read_all"],
+} as const;
+
 export const FOLDER = "files_folder";
 export const ENTRY = "files_entry";
 
@@ -80,6 +85,20 @@ export async function resolve(
   const level = effectiveLevel({ space, ownerId: row.ownerId, grant, viewer: who });
   if (!level) throw new NotFound();
   return { space, ownerId: row.ownerId, folder: row, level };
+}
+
+/** A live file and the viewer's level where it lies, or 404. */
+export async function resolveEntry(
+  db: DbExecutor,
+  ctx: ActorContext,
+  userId: string,
+  entryId: string,
+) {
+  const row = await q.selectLiveEntry(db, entryId);
+  if (!row) throw new NotFound();
+  const space = row.space as Space;
+  const r = await resolve(db, ctx, userId, space, row.folderId, row.ownerId ?? userId);
+  return { row, r };
 }
 
 export function need(r: Resolved, level: Level): void {

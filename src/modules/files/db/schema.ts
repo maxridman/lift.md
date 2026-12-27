@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  index,
+  integer,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { LEVELS, SPACES } from "../engine/access";
 
@@ -95,5 +105,81 @@ export const entry = filesSchema.table(
     index("entry_bin_idx")
       .on(t.deletedAt)
       .where(sql`${t.deletedAt} IS NOT NULL`),
+  ],
+);
+
+/**
+ * A link for someone outside the company (ADR-111): one file or one folder,
+ * a password and a date. The address itself is never kept, only its SHA-256.
+ * The target has no foreign key: the purge deletes it freely, and a link
+ * whose target is gone doesn't open.
+ */
+export const link = filesSchema.table(
+  "link",
+  {
+    id: uuid().primaryKey(),
+    /** SHA-256 of the token in the address, hex. */
+    tokenHash: text("token_hash").notNull(),
+    /** scrypt, with its salt. */
+    passwordHash: text("password_hash").notNull(),
+    entryId: uuid("entry_id"),
+    folderId: uuid("folder_id"),
+    /** For whom, in the author's words. */
+    recipient: text().notNull(),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+    expiresAt: at("expires_at").notNull(),
+    closedAt: at("closed_at"),
+    /** Null with `closedAt` set: closed itself after too many wrong passwords. */
+    closedBy: uuid("closed_by"),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("link_token_uq").on(t.tokenHash),
+    check("link_target_ck", sql`num_nonnulls(${t.entryId}, ${t.folderId}) = 1`),
+    check("link_recipient_ck", sql`length(${t.recipient}) BETWEEN 1 AND 200`),
+    check("link_closed_ck", sql`${t.closedBy} IS NULL OR ${t.closedAt} IS NOT NULL`),
+    index("link_author_idx").on(t.createdBy),
+    index("link_expires_idx").on(t.expiresAt),
+  ],
+);
+
+export const LINK_EVENTS = ["opened", "downloaded"] as const;
+
+/** What was done with a link and when; never who by or from where. */
+export const linkEvent = filesSchema.table(
+  "link_event",
+  {
+    id: uuid().primaryKey(),
+    linkId: uuid("link_id")
+      .notNull()
+      .references(() => link.id, { onDelete: "cascade" }),
+    kind: text().notNull(),
+    /** The file, for a download. */
+    entryId: uuid("entry_id"),
+    at: at("at").notNull(),
+  },
+  (t) => [
+    check("link_event_kind_ck", sql.raw(`kind IN (${list(LINK_EVENTS)})`)),
+    index("link_event_link_idx").on(t.linkId, t.at),
+    index("link_event_at_idx").on(t.at),
+  ],
+);
+
+/** Password tries of one visitor in the current window; kept for a day. */
+export const linkAttempt = filesSchema.table(
+  "link_attempt",
+  {
+    linkId: uuid("link_id")
+      .notNull()
+      .references(() => link.id, { onDelete: "cascade" }),
+    /** Keyed hash of the address, different for each link. */
+    addressHash: text("address_hash").notNull(),
+    windowStart: at("window_start").notNull(),
+    count: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.linkId, t.addressHash] }),
+    index("link_attempt_window_idx").on(t.windowStart),
   ],
 );
