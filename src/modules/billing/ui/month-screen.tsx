@@ -393,6 +393,13 @@ export function MonthScreen({
             {closeBlockers.flagged + notSent > 0 ? (
               <p>{t("close.notReadyHint", { flagged: closeBlockers.flagged, notSent })}</p>
             ) : null}
+            {closeBlockers.undecided.length > 0 ? (
+              <p>
+                {t("close.undecided", {
+                  contracts: closeBlockers.undecided.map((c) => c.number).join(", "),
+                })}
+              </p>
+            ) : null}
             {closeBlockers.notBilled.length > 0 ? (
               <p>
                 {t("close.notBilled", {

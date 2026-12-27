@@ -7,10 +7,19 @@ export interface CloseBlockers {
   invoicesNotSent: number;
   /** Contracts due this month without a statement: closing would leave them unbilled (ADR-113). */
   notBilled: { contractId: string; number: string }[];
+  /** Quarterly contracts with a stop or part of this month still to decide (ADR-113). */
+  undecided: { contractId: string; number: string }[];
 }
 
 export function closeBlocked(b: CloseBlockers): boolean {
   return (
-    b.drafts + b.flagged + b.notSent + b.draftInvoices + b.invoicesNotSent + b.notBilled.length > 0
+    b.drafts +
+      b.flagged +
+      b.notSent +
+      b.draftInvoices +
+      b.invoicesNotSent +
+      b.notBilled.length +
+      b.undecided.length >
+    0
   );
 }

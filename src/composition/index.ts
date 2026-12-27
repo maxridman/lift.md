@@ -33,6 +33,7 @@ import {
   documentSupplier,
   type EFacturaGatewayFactory,
   isLockedFrom,
+  lateBillingMonth,
   projectWorkVatRule,
   statementPaidAmounts,
   vatRuleBasis,
@@ -56,6 +57,7 @@ import {
   matchClientsByAddress,
   type PeriodLock,
 } from "@/modules/register";
+import type { ServicingPeriodLock } from "@/modules/servicing";
 import {
   CLOUD_FILE_LIMIT,
   type FieldReportStructurer,
@@ -188,8 +190,11 @@ export function appPdfRenderer(): PdfRenderer {
   return webRenderer;
 }
 
-/** Billing's month lock for the register's fee changes (ADR-025): register may not import billing. */
-export const periodLock: PeriodLock = { isLockedFrom };
+/** Billing's month lock for register and servicing changes (ADR-025): neither may import billing. */
+export const periodLock: Required<ServicingPeriodLock> & PeriodLock = {
+  isLockedFrom,
+  lateBillingMonth,
+};
 
 /** What billing holds for a contract, for the register's change of its statement cycle (ADR-113). */
 export const contractActs: ContractActs = { from: contractActsFrom };

@@ -8,6 +8,15 @@ import type { Tx } from "@/platform/db/transaction";
 export interface PeriodLock {
   /** True when the billing month containing `day`, or any later month, is closed (ADR-025). */
   isLockedFrom(tx: Tx, day: string): Promise<boolean>;
+  /**
+   * For a part whose own month is closed: an earlier month than `currentMonth`
+   * whose statement can still take it (a quarterly one, ADR-113), as its first
+   * day; null when it bills in the current month. Composition always wires it.
+   */
+  lateBillingMonth?(
+    tx: Tx,
+    part: { elevatorId: string; installedOn: string; currentMonth: string },
+  ): Promise<string | null>;
 }
 
 /**

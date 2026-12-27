@@ -2633,7 +2633,8 @@
       "done": "Luna a fost închisă",
       "notReady": "Luna nu se poate închide încă",
       "notReadyHint": "Se așteaptă: {flagged, plural, =0 {} one {# act cu date schimbate, } few {# acte cu date schimbate, } other {# de acte cu date schimbate, }}{notSent, plural, =0 {nimic altceva} one {# document netrimis în e-Factura sau neexportat} few {# documente netrimise în e-Factura sau neexportate} other {# de documente netrimise în e-Factura sau neexportate}}.",
-      "notBilled": "Încă nu există act pentru contractele: {contracts}. Generează actele lunii."
+      "notBilled": "Încă nu există act pentru contractele: {contracts}. Generează actele lunii.",
+      "undecided": "Contracte trimestriale cu o oprire sau o piesă de decis în această lună: {contracts}. Rezolvați-le întâi în Deservire."
     },
     "reopen": {
       "action": "Redeschide luna",

@@ -9,6 +9,7 @@ import {
   changeLineAmount,
   closePeriod,
   contractActsFrom,
+  lateBillingMonth,
   createCorrection,
   createVatRule,
   discardDrafts,
@@ -342,6 +343,53 @@ describeWithDb("quarterly statements", () => {
       expect((await march(q.contractId)).current.netBani).toBe(98_000n);
     });
 
+    it("bills a January part approved in April on March's open statement, not in June", async () => {
+      const q = await contractWith([93_000]);
+      await endCoverage(
+        db,
+        accountant,
+        { contractUnitId: q.units[0]!, lastDay: "2027-01-31" },
+        deps,
+      );
+      await generate("2027-03", q.contractId);
+      await setPeriod("2027-01", "closed");
+      await createVatRule(db, accountant, {
+        buildingType: "commercial",
+        lineKind: "spare_part",
+        treatment: "standard",
+        rateBp: 2_000,
+        legalBasis: "test",
+        effectiveFrom: "2027-02-01",
+      });
+      const april = { ...deps, periodLock: { isLockedFrom, lateBillingMonth } };
+      const approve = async () => {
+        const { id } = await recordSparePart(
+          db,
+          accountant,
+          {
+            elevatorId: q.elevators[0]!,
+            installedOn: "2027-01-20",
+            partName: "Relay",
+            quantity: "1",
+          },
+          april,
+        );
+        return approveSparePart(db, accountant, { sparePartId: id, unitPriceBani: 5_000 }, april);
+      };
+      expect(await approve()).toEqual({ billInMonth: "2027-03-01" });
+      const s = await march(q.contractId);
+      expect(s.current.netBani).toBe(98_000n);
+      // Once March is approved, a later part waits for the current month as for any contract.
+      const done = await approveStatements(
+        db,
+        accountant,
+        { month: "2027-03", statementIds: [s.id] },
+        deps,
+      );
+      expect(done).toMatchObject({ refused: [], approved: [{ statementId: s.id }] });
+      expect(await approve()).toEqual({ billInMonth: "2027-04-01" });
+    });
+
     it("takes the VAT rule in force on the quarter's last day, for the whole quarter", async () => {
       const q = await contractWith([100_000]);
       const rule = (await listVatRules(db, accountant)).find(
@@ -488,6 +536,17 @@ describeWithDb("quarterly statements", () => {
           [false, null],
         ]),
       );
+    });
+
+    it("keeps January open while a quarterly contract has a stop to decide in it", async () => {
+      const q = await contractWith([100_000]);
+      await contractWith([100_000], "month");
+      const id = await stop(q.elevators[0]!, "2027-01-10", "2027-01-20", false);
+      const undecided = async () =>
+        (await getCloseBlockers(db, accountant, { month: "2027-01" })).undecided;
+      expect(await undecided()).toEqual([{ contractId: q.contractId, number: expect.any(String) }]);
+      await confirmIdlePeriod(db, accountant, { idlePeriodId: id }, deps);
+      expect(await undecided()).toEqual([]);
     });
 
     it("keeps a month open while a due contract has no statement", async () => {

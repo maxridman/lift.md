@@ -51,6 +51,7 @@ export {
   closePeriod,
   contractActsFrom,
   getCloseBlockers,
+  lateBillingMonth,
   PERIOD_CLOSED,
   PERIOD_REOPENED,
   reopenPeriod,

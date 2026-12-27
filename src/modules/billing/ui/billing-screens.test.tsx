@@ -314,11 +314,13 @@ describe("MonthScreen", () => {
             draftInvoices: 0,
             invoicesNotSent: 0,
             notBilled: [{ contractId: "c9", number: "SRV-009" }],
+            undecided: [{ contractId: "c8", number: "SRV-008" }],
           }}
         />
       </ToastProvider>,
     );
     expect(screen.getByText(/No statement yet for contracts: SRV-009/)).toBeInTheDocument();
+    expect(screen.getByText(/stop or part to decide.*SRV-008/i)).toBeInTheDocument();
     expect(screen.queryByText(/nothing else/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close month" })).toBeDisabled();
   });

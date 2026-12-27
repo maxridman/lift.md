@@ -6,6 +6,7 @@ import type { DbExecutor } from "@/platform/db/transaction";
 import {
   selectBillableUnits,
   selectCoveredContracts,
+  selectQuarterlyContractOn,
   selectDocumentParties,
   selectClientContactPoints,
   selectDocumentRecipients,
@@ -93,6 +94,8 @@ export interface CoveredContract {
   number: string;
   clientId: string;
   quarterly: boolean;
+  /** Its elevators covered in the month. */
+  elevatorIds: string[];
 }
 
 /** The contracts that cover an elevator in the month, without fees (billing's checklist and close). */
@@ -105,6 +108,18 @@ export async function listCoveredContracts(
   const { month } = billableUnitsSchema.pick({ month: true }).parse(input);
   const start = `${month}-01`;
   return selectCoveredContracts(db, start, nextMonth(start));
+}
+
+/**
+ * The quarterly contract covering an elevator on a day, for billing's
+ * `lateBillingMonth` port. No ActorContext: the servicing service that asks
+ * has authorized its caller, and only an id comes back.
+ */
+export async function quarterlyContractOn(
+  db: DbExecutor,
+  input: { elevatorId: string; day: string },
+): Promise<string | undefined> {
+  return selectQuarterlyContractOn(db, input.elevatorId, input.day);
 }
 
 /** Active elevators that no contract covers in the month (the billing checklist, at most 500). */

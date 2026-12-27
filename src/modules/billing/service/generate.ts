@@ -8,10 +8,10 @@ import {
   authorize,
   type PermissionCode,
 } from "@/platform/actor";
-import type { Db, Tx } from "@/platform/db/transaction";
+import type { Db } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
-import { Forbidden, PeriodLocked } from "@/platform/problem";
+import { PeriodLocked } from "@/platform/problem";
 
 import {
   type AffectedKey,

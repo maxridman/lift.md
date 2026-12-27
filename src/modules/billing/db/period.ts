@@ -26,7 +26,7 @@ export async function selectBilledContracts(db: DbExecutor, month: string): Prom
 export async function selectCloseBlockers(
   db: DbExecutor,
   month: string,
-): Promise<Omit<CloseBlockers, "notBilled">> {
+): Promise<Omit<CloseBlockers, "notBilled" | "undecided">> {
   const sent = sql.raw(CLOSABLE_STATUSES.map((s) => `'${s}'`).join(","));
   const { rows } = await db.execute<{
     drafts: number;

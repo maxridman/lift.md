@@ -215,7 +215,8 @@ type PartRow = NonNullable<Awaited<ReturnType<typeof selectSparePart>>>;
 
 /**
  * The month an approved, priced billable part bills in: its install month,
- * or the current one when that is closed already (never a closed month).
+ * or when that is closed the quarterly statement still open over it, else the
+ * current month (never a closed month).
  */
 async function billingMonth(tx: Tx, deps: Deps, part: PartRow): Promise<string | null> {
   try {
@@ -224,6 +225,12 @@ async function billingMonth(tx: Tx, deps: Deps, part: PartRow): Promise<string |
   } catch (error) {
     if (!(error instanceof PeriodLocked)) throw error;
     const now = monthOf(todayInChisinau(nowOf(deps)));
+    const late = await deps.periodLock?.lateBillingMonth?.(tx, {
+      elevatorId: part.elevatorId,
+      installedOn: part.installedOn,
+      currentMonth: now,
+    });
+    if (late) return late;
     await assertOpenFrom(tx, deps, now);
     return now;
   }

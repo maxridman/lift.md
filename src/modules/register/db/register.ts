@@ -546,20 +546,38 @@ export async function selectCoveredContracts(db: DbExecutor, start: string, end:
     number: string;
     client_id: string;
     quarterly: boolean;
+    elevator_ids: string[];
   }>(sql`
-    SELECT c.id, c.number, c.client_id, ${quarterlyOn(start)} AS quarterly
+    SELECT c.id, c.number, c.client_id, ${quarterlyOn(start)} AS quarterly, e.elevator_ids
       FROM register.contract c
+      JOIN LATERAL (SELECT array_agg(DISTINCT u.elevator_id::text) AS elevator_ids
+                      FROM register.contract_unit u
+                     WHERE u.contract_id = c.id AND u.cancelled_at IS NULL
+                       AND u.coverage && ${month}) e ON e.elevator_ids IS NOT NULL
      WHERE c.status <> 'draft' AND c.validity && ${month}
-       AND EXISTS (SELECT 1 FROM register.contract_unit u
-                    WHERE u.contract_id = c.id AND u.cancelled_at IS NULL
-                      AND u.coverage && ${month})
      ORDER BY c.number, c.id`);
   return rows.map((r) => ({
     id: r.id,
     number: r.number,
     clientId: r.client_id,
     quarterly: r.quarterly,
+    elevatorIds: r.elevator_ids,
   }));
+}
+
+/** The contract billed by quarter on `day` that covers the elevator then, if any. */
+export async function selectQuarterlyContractOn(
+  db: DbExecutor,
+  elevatorId: string,
+  day: string,
+): Promise<string | undefined> {
+  const { rows } = await db.execute<{ id: string }>(sql`
+    SELECT c.id FROM register.contract c JOIN register.contract_unit u ON u.contract_id = c.id
+     WHERE u.elevator_id = ${elevatorId}::uuid AND u.cancelled_at IS NULL
+       AND u.coverage @> ${day}::date AND c.validity @> ${day}::date
+       AND c.status <> 'draft' AND ${quarterlyOn(day)}
+     LIMIT 1`);
+  return rows[0]?.id;
 }
 
 export async function insertFee(db: DbExecutor, row: typeof feeVersion.$inferInsert) {

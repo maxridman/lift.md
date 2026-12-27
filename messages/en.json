@@ -2633,7 +2633,8 @@
       "done": "Month closed",
       "notReady": "This month can't close yet",
       "notReadyHint": "Waiting on: {flagged, plural, =0 {} one {# statement with changed inputs, } other {# statements with changed inputs, }}{notSent, plural, =0 {nothing else} one {# document not sent to e-Factura or exported} other {# documents not sent to e-Factura or exported}}.",
-      "notBilled": "No statement yet for contracts: {contracts}. Generate the month's statements."
+      "notBilled": "No statement yet for contracts: {contracts}. Generate the month's statements.",
+      "undecided": "Quarterly contracts with a stop or part to decide in this month: {contracts}. Settle them in Servicing first."
     },
     "reopen": {
       "action": "Reopen month",

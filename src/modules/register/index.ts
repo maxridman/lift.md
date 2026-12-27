@@ -95,6 +95,7 @@ export {
   type BillableUnit,
   type CoveredContract,
   listCoveredContracts,
+  quarterlyContractOn,
   type DocumentParties,
   type DocumentRecipients,
   getDocumentParties,
