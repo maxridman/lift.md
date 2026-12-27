@@ -1088,6 +1088,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
   - **Files** are always sent as downloads, through a storage address good for five minutes. In production only files that passed the malware scan; the demo server runs without the scanner (ADR-063).
   - **Host logs.** Our logs never hold the address, the password or a file name. Railway's own HTTP log records request paths, so it holds link addresses, visible to members of the Railway project only; the address alone opens nothing without the password.
 
+### ADR-113
+
+**Quarterly statements of works for some contracts.** Proposed 2026-12-27, awaiting Max (he asked that day: several clients want one act per quarter). Plan: [quarterly-statements.plan.md](../.claude/plans/quarterly-statements.plan.md). ADR-112 is reserved by the Zoho Mail plan.
+
+- **Context.** ADR-049 makes one statement per contract and month. Accounting's acts for the last quarter of 2026 hold two contracts with one act for October to December.
+- **Proposal.** A dated setting per contract, changed only at the start of a calendar quarter. The act belongs to the quarter's last month, so its number, invoice, due date and payments follow the existing rules. Its amount is the sum of the three months, each computed as today; VAT is computed once on the quarter's line, as accounting prints it (three monthly VAT amounts differ by 0,01).
+- **Engine.** A second, separate entry point; `billing-engine@1` and every stored hash stay as they are.
+- **Rejected:** three monthly acts printed as one (three numbers and debts for one document, and VAT off by a ban); the quarter's sum entered as a monthly fee (bills three times too much in the other months); an act in the month a contract ends (it could fall due in a month already closed); a table of billed months (the unique index, the period lock and quarter-start changes already cover it).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
