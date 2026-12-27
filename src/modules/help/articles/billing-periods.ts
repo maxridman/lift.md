@@ -211,7 +211,7 @@ export const billingPeriods: HelpArticle = {
         {
           title: "Как закрыть месяц",
           steps: [
-            "Убедитесь, что не осталось черновиков актов, актов с изменёнными данными или на повторное формирование, что все счета выставлены («Выставить N счетов») и отправлены в e-Factura или отмечены выгруженными. Акт, последнюю версию которого e-Factura отклонила, сначала исправьте.",
+            "Убедитесь, что не осталось черновиков актов, актов с изменёнными данными или на повторное формирование, что все счета выставлены («Выставить N счетов») и отправлены в e-Factura или отмечены выгруженными. Акт, последнюю версию которого e-Factura отклонила, сначала исправьте. По каждому договору, которому в этом месяце положен акт, акт должен быть, а простои и запчасти квартальных договоров за месяц решены.",
             "Нажмите «Закрыть месяц» и подтвердите. После этого обслуживание, тарифы и покрытие за этот месяц не меняются.",
           ],
           note: "Страница клиента с его актами и платежами открывается из окна «Задолженность».",
@@ -256,7 +256,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           problem: "Кнопка «Закрыть месяц» не нажимается.",
-          fix: "Остались черновики актов, акты с изменёнными данными или на повторное формирование, невыставленные счета, счета, не отправленные в e-Factura и не выгруженные, акт, который отклонила e-Factura (его нужно исправить), или договор, по которому в этом месяце нужен акт, а его нет (сформируйте месяц).",
+          fix: "Остались черновики актов, акты с изменёнными данными или на повторное формирование, невыставленные счета, счета, не отправленные в e-Factura и не выгруженные, акт, который отклонила e-Factura (его нужно исправить), или договор, по которому в этом месяце нужен акт, а его нет (сформируйте месяц), либо не решён простой или запчасть квартального договора.",
         },
         {
           problem: "У утверждённого акта отметка «Данные Изменились».",
@@ -374,7 +374,7 @@ export const billingPeriods: HelpArticle = {
         {
           title: "Cum închideți luna",
           steps: [
-            "Verificați că nu au rămas ciorne de acte, acte cu date schimbate sau de generat din nou, că toate facturile sunt emise („Emite N facturi”) și trimise în e-Factura sau marcate exportate. Un act a cărui ultimă versiune a fost respinsă de e-Factura trebuie întâi corectat.",
+            "Verificați că nu au rămas ciorne de acte, acte cu date schimbate sau de generat din nou, că toate facturile sunt emise („Emite N facturi”) și trimise în e-Factura sau marcate exportate. Un act a cărui ultimă versiune a fost respinsă de e-Factura trebuie întâi corectat. Fiecare contract căruia i se cuvine act în această lună trebuie să îl aibă, iar opririle și piesele lunii la contractele trimestriale trebuie decise.",
             "Apăsați „Închide luna” și confirmați. După aceasta deservirea, tarifele și acoperirea din această lună nu se mai schimbă.",
           ],
           note: "Pagina clientului, cu actele și plățile lui, se deschide din fereastra „Creanțe”.",
@@ -422,7 +422,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           problem: "Butonul „Închide luna” nu se apasă.",
-          fix: "Au rămas ciorne de acte, acte cu date schimbate sau de generat din nou, facturi neemise, facturi netrimise în e-Factura și neexportate, un act respins de e-Factura (trebuie corectat) sau un contract care trebuie să aibă act în această lună și nu are (generați luna).",
+          fix: "Au rămas ciorne de acte, acte cu date schimbate sau de generat din nou, facturi neemise, facturi netrimise în e-Factura și neexportate, un act respins de e-Factura (trebuie corectat) sau un contract care trebuie să aibă act în această lună și nu are (generați luna), sau o oprire ori o piesă nedecisă la un contract trimestrial.",
         },
         {
           problem: "Un act aprobat are eticheta „Date Schimbate”.",
@@ -540,7 +540,7 @@ export const billingPeriods: HelpArticle = {
         {
           title: "How to close a month",
           steps: [
-            "Make sure no draft statements, statements with changed inputs or drafts to generate again are left, and that every invoice was issued (“Issue N invoices”) and sent to e-Factura or marked exported. A statement whose latest version e-Factura rejected must be corrected first.",
+            "Make sure no draft statements, statements with changed inputs or drafts to generate again are left, and that every invoice was issued (“Issue N invoices”) and sent to e-Factura or marked exported. A statement whose latest version e-Factura rejected must be corrected first. Every contract that is due this month must have its statement, and the month's stops and parts of quarterly contracts must be decided.",
             "Click “Close month” and confirm. From then on servicing records, fees and coverage dated in that month can't change.",
           ],
           note: "A client's page with their statements and payments opens from the Receivables window.",
@@ -594,7 +594,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           problem: "“Close month” can't be clicked.",
-          fix: "Draft statements, statements with changed inputs or to generate again, invoices not issued yet, invoices not sent to e-Factura and not exported, a statement e-Factura rejected (it needs a correction) or a contract that should have a statement this month and has none (generate the month) are left.",
+          fix: "Draft statements, statements with changed inputs or to generate again, invoices not issued yet, invoices not sent to e-Factura and not exported, a statement e-Factura rejected (it needs a correction) a contract that should have a statement this month and has none (generate the month), or a stop or part of a quarterly contract still to decide are left.",
         },
         {
           problem: "An approved statement shows “Inputs Changed”.",

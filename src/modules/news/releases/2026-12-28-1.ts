@@ -19,9 +19,9 @@ export const v20261228_1: Release = {
       id: "late-parts",
       section: "finance",
       text: {
-        ro: "Facturare: o piesă aprobată după închiderea lunii ei nu mai blochează actul contractului; ea intră în următoarea lună deschisă.",
-        ru: "Биллинг: запчасть, одобренная после закрытия её месяца, больше не мешает сформировать акт по договору; она попадает в следующий открытый месяц.",
-        en: "Billing: a part approved after its month was closed no longer stops the contract's statement; it is billed in the next open month.",
+        ro: "Facturare: o piesă aprobată după închiderea lunii ei nu mai blochează actul contractului; ea intră în luna curentă, iar la un contract trimestrial în actul trimestrului, cât este ciornă.",
+        ru: "Биллинг: запчасть, одобренная после закрытия её месяца, больше не мешает сформировать акт по договору; она попадает в текущий месяц, а у квартального договора в акт за квартал, пока он в черновике.",
+        en: "Billing: a part approved after its month was closed no longer stops the contract's statement; it is billed in the current month, or on the quarter's statement of a quarterly contract while that is a draft.",
       },
       help: "billing-periods",
     },

@@ -261,6 +261,7 @@ Design decisions: `register.contract` also has `UNIQUE (id, client_id)` so billi
 **Built in M1 phase 8** (migrations `0010` generated, `0011` hand-written: exclusion constraints and the `created_by`/`updated_by` FKs to `identity."user"`, which have no indexes since nothing looks rows up by author). Additions to the DDL above:
 - `contract.validity` and `contract_unit.coverage` also refuse an open lower bound (`NOT lower_inf`); `contract` has `contract_kind_ck`, `contract_status_ck` and `UNIQUE (id, client_id)` (`contract_id_client_uq`).
 - `elevator.internal_code` is set once at creation as the kind's letter (L elevator, P platform, E escalator, T travelator, X other) and the next value of `register.elevator_no_seq` (from 10001), never changed ([ADR-102](DECISIONS.md#adr-102), migration `0107_elevator_ids`; `elevator_code_ck`: `^[LEPTX][1-9][0-9]{4}$`; `code_sort` is the number). Migration `0107` dropped `register.code_area`, `building.code_area`, `code_no`, `next_elevator_no` and `building_code_seq` of ADR-094 (migrations `0095`, `0096`), before any real elevator existed.
+- **Statement cycle (migration `0123_contract_quarterly`, [ADR-113](DECISIONS.md#adr-113)):** `register.contract_quarterly(id, contract_id, effective daterange, created_at, created_by, cancelled_at, cancelled_by)`: the quarters in which a contract gets one statement for three months; no row means monthly. Both ends lie on the first day of a calendar quarter (`contract_quarterly_effective_ck`, the end may be open), ranges of one contract don't overlap (`contract_quarterly_no_overlap`, cancelled rows left out), and a range given up is cancelled, never deleted. The quarter's statement has `period_month` = its last month.
 - Indexes on every FK column (`client_bank_account_client_idx`, `client_contact_client_idx`, `contract_unit_elevator_idx`, `fee_version_unit_idx`).
 - `contract.idle_fee_params` keeps `perDayBani` as a digit string (JSON can't hold a bigint).
 - IBANs are unique across archived rows too: an IBAN once recorded stays with its client.
@@ -1289,6 +1290,7 @@ Delete moves a folder, its subfolders and their entries to the bin with one time
 | `servicing.v_public_open_item` | kind (`idle_reported`, `part_requested`), n | counts waiting for the office |
 | `register.v_public_client` | id, name (short or legal), archived | clients |
 | `register.v_public_fee` | fee_version_id, contract_id, client_id, building_type, from_day, until_day, monthly_fee_bani | fees of units on active servicing contracts, for the days fee, coverage and contract all hold |
+| `register.v_public_quarterly` | contract_id, from_day, until_day | ranges in which a contract is billed by quarter, not cancelled (`0124`, ADR-113) |
 | `bank.v_public_transaction` | id, booking_date, direction, amount_bani, status, category_code | bank lines with their live category |
 | `projects.v_public_project` | id, current_stage, status, created_at | projects |
 | `projects.v_public_open_task` | project_id, stage, due_on | open tasks of active or on-hold projects |

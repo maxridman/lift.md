@@ -1,6 +1,6 @@
 # Plan: quarterly statements of works
 
-**Status:** proposed 2026-12-27, awaiting Max. Asked by Max on 2026-12-27: several clients want one act per quarter instead of one per month. Decision record: [ADR-113](../../docs/DECISIONS.md#adr-113) (proposed). No code before Max confirms.
+**Status:** confirmed by Max 2026-12-27 ("Акт и счёт раз в квартал"), built in PR #203. Asked by Max the same day: several clients want one act per quarter instead of one per month. Decision record: [ADR-113](../../docs/DECISIONS.md#adr-113); where the build differs from the design below, the ADR's "As built" is right.
 
 ## What accounting does today
 
@@ -8,7 +8,6 @@ Read in accounting's own acts for November and December 2026. Contract numbers a
 
 - **Two contracts are quarterly**, both by calendar quarter (October to December, one act in December): one without VAT, one with. The sum is three monthly fees.
 - One more contract had a single act over three months because it started late; since December its acts are monthly.
-- One contract's act is twice the monthly fee, but for December alone: a question about the price, already with accounting.
 
 VAT is taken on the whole quarter's sum. With a made-up fee of 1 000,01: the quarter is 3 000,03 and its VAT 600,01, while three monthly VAT amounts add up to 600,00. So VAT is computed on the quarter's line, not per month.
 

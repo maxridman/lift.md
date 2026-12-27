@@ -599,3 +599,23 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 10. Standard gate green; reviews, verification loop and ECC audit recorded. *([PARTS-PRICE-ASSISTANT.md](audits/PARTS-PRICE-ASSISTANT.md), 2026-12-26)*
 - [x] 11. A figure that isn't in the supplier's answer never reaches the draft, no contact or bank detail leaves the CRM, and nothing is saved without a person. *(`supplier-answer.test.ts` unit and integration, `supplier-messages.test.tsx`, 2026-12-26)*
 - [x] 12. Savings count only items with a full cost and a reference. *(`savings.test.ts`, integration `procurement-savings.test.ts`, 2026-12-26)*
+
+## Quarterly statements of works (ADR-113)
+
+**Outcome:** a contract whose client asks for it gets one statement and one invoice per calendar quarter; the others stay monthly.
+
+**Plan:** [quarterly-statements.plan.md](../.claude/plans/quarterly-statements.plan.md), confirmed by Max 2026-12-27.
+
+**Acceptance criteria:**
+- [x] 1. Three fees of 1 000,01 make 3 000,03, and 600,01 of VAT on it. *(golden 17, 18)*
+- [ ] 2. Existing versions reproduce with 0 mismatches. *(`billing-close.test.ts`, `billing-quarterly.test.ts`; still to run on a copy of the live data, `pnpm billing:reproduce`)*
+- [x] 3. January and February make no act for a quarterly contract and name it as billed later; March makes one. *(`billing-quarterly.test.ts`)*
+- [x] 4. To the ban: a stop, a fee change, an elevator added, gone or moved, a part of January, a changed VAT rule. *(golden 19, `billing-quarterly.test.ts`)*
+- [x] 5. A contract ended in February is billed in March. *(`billing-quarterly.test.ts`)*
+- [x] 6. A month with a due contract and no act, or with a quarterly contract's undecided stop, can't close. *(`billing-quarterly.test.ts`)*
+- [x] 7. The setting is refused inside a quarter, without permission, in a closed month and over an approved act; drafts are flagged. *(`billing-quarterly.test.ts`, `permission-coverage.test.ts`)*
+- [x] 8. A part of a closed month approved after the quarter goes on the quarter's act while it is a draft. *(`billing-quarterly.test.ts`)*
+- [x] 9. PDF, invoice line and email name the three months; a client with both kinds gets one invoice. *(`forma2` unit, `billing-quarterly.test.ts`)*
+- [x] 10. The forecast expects the money after the quarter. *(`forecast` unit)*
+- [ ] 11. Standard gate green; reviews, verification loop and ECC audit recorded. *([QUARTERLY-STATEMENTS.md](audits/QUARTERLY-STATEMENTS.md))*
+- [ ] 12. The accountant checks the first quarterly PDF and confirms one tax invoice per quarter for contracts with VAT. *(sign-off)*
