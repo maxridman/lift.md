@@ -436,7 +436,7 @@ flowchart LR
 - [x] 8. A photographed QR sticker names its lift *(PR A: `integrations/zxing/qr.test.ts` decodes a real QR image; `telegram-picker.test.ts` "reads a photographed QR sticker as the lift and answers the question", "leaves the question when a photo's code is a replaced sticker or no sticker")*.
 - [x] 9. An installation report on a project with two elevators asks "which lift?" with both; the three buttons create progress, problem and materials suggestions. *(PR E: `telegram-picker.test.ts` "asks which lift of an installation project, and offers the three buttons", "applies project reports and materials under Installation Queries"; `engine/actions.test.ts`)*
 - [x] 10. Взять в работу sets `in_progress`; Переназначить by the creator moves the task and messages the new assignee; a self-mention creates a task. *(PR F: `telegram-mention-tasks.test.ts` "takes a task on, reassigns it from Telegram, and gives a task to oneself"; `service/mentions.test.ts`. In progress is stored as `started_at` on an open task, ADR-093)*
-- [ ] 11. Standard gate green on each PR; code, security and database reviews recorded; verification loop and ECC compliance audit saved. *(Done except Max's live check after merge: [TELEGRAM-BOT-V2.md](audits/TELEGRAM-BOT-V2.md))*
+- [x] 11. Standard gate green on each PR; code, security and database reviews recorded; verification loop and ECC compliance audit saved. *(Done except Max's live check after merge: [TELEGRAM-BOT-V2.md](audits/TELEGRAM-BOT-V2.md))*
 
 ## MTender tenders (public procurement, ADR-095)
 
@@ -617,5 +617,5 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 8. A part of a closed month approved after the quarter goes on the quarter's act while it is a draft. *(`billing-quarterly.test.ts`)*
 - [x] 9. PDF, invoice line and email name the three months; a client with both kinds gets one invoice. *(`forma2` unit, `billing-quarterly.test.ts`)*
 - [x] 10. The forecast expects the money after the quarter. *(`forecast` unit)*
-- [ ] 11. Standard gate green; reviews, verification loop and ECC audit recorded. *([QUARTERLY-STATEMENTS.md](audits/QUARTERLY-STATEMENTS.md))*
+- [x] 11. Standard gate green; reviews, verification loop and ECC audit recorded. *([QUARTERLY-STATEMENTS.md](audits/QUARTERLY-STATEMENTS.md))*
 - [ ] 12. The accountant checks the first quarterly PDF and confirms one tax invoice per quarter for contracts with VAT. *(sign-off)*
