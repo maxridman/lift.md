@@ -1,17 +1,18 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { listPermissionHolders } from "@/modules/identity";
+import { listPermissionHolders, userNames } from "@/modules/identity";
 import {
   assertAttachable,
   describeFiles,
   fileDownloadUrl,
   type FileSummary,
   type ObjectStorage,
+  searchFileNames,
   type UploadPolicy,
   type UploadType,
 } from "@/modules/documents";
-import { type ActorContext, can, type PermissionCode } from "@/platform/actor";
+import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
 import { type Db, type DbExecutor, postgresError } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { Conflict, Forbidden, NotFound } from "@/platform/problem";
@@ -20,8 +21,8 @@ import * as q from "../db/files";
 import { allows, effectiveLevel, type Level, LEVELS, type Space, SPACES } from "../engine/access";
 
 /**
- * Files (M9, ADR-070): My Files (private, the owner's alone) and Shared
- * Files (folders whose rights are set on the top folder). The bytes go
+ * Files (M9, ADR-070, ADR-111): My Files (private; the Global Admin may read
+ * them) and Shared Files (folders whose rights are set on the top folder). The bytes go
  * through the documents module: direct upload, verification and malware
  * scan, then a short-lived download URL. Every change writes an audit row
  * without names (a file or folder name can be personal data).
@@ -55,11 +56,14 @@ export const SHARED_FILES: UploadPolicy = {
 };
 
 /** Who may download files kept in Files (the folder check comes first, in `entryDownload`). */
-const DOWNLOAD_ACCESS = { files: ["files.private", "files.shared", "files.manage"] } as const;
+const DOWNLOAD_ACCESS = {
+  files: ["files.private", "files.shared", "files.manage", "files.private.read_all"],
+} as const;
 const FILE_PERMISSIONS: readonly PermissionCode[] = [
   "files.private",
   "files.shared",
   "files.manage",
+  "files.private.read_all",
 ];
 
 const FOLDER = "files_folder";
@@ -94,6 +98,7 @@ function viewer(ctx: ActorContext, userId: string) {
     canPrivate: can(ctx, "files.private"),
     canShared: can(ctx, "files.shared"),
     canManage: can(ctx, "files.manage"),
+    canReadPrivate: can(ctx, "files.private.read_all"),
   };
 }
 
@@ -117,13 +122,15 @@ async function resolve(
   userId: string,
   space: Space,
   folderId: string | null,
+  /** Whose My Files, at its top; a folder knows its own owner. */
+  ownerId: string = userId,
 ): Promise<Resolved> {
   const who = viewer(ctx, userId);
   if (folderId === null) {
     if (space === "private") {
-      const level = effectiveLevel({ space, ownerId: userId, grant: null, viewer: who });
+      const level = effectiveLevel({ space, ownerId, grant: null, viewer: who });
       if (!level) throw new NotFound();
-      return { space, ownerId: userId, folder: null, level };
+      return { space, ownerId, folder: null, level };
     }
     // The top of Shared Files: files.shared holders create top folders there.
     if (!who.canShared && !who.canManage) throw new NotFound();
@@ -142,7 +149,12 @@ function need(r: Resolved, level: Level): void {
   if (!allows(r.level, level)) throw new Forbidden();
 }
 
-const placeSchema = z.object({ space: spaceSchema, folderId: z.uuid().nullable().default(null) });
+export const placeSchema = z.object({
+  space: spaceSchema,
+  folderId: z.uuid().nullable().default(null),
+  /** The top of someone else's My Files (files.private.read_all). */
+  ownerId: z.uuid().nullable().default(null),
+});
 
 export interface FolderItem {
   id: string;
@@ -163,6 +175,8 @@ export interface EntryItem {
 
 export interface FolderView {
   space: Space;
+  /** Whose My Files these are, when not the viewer's own. */
+  owner: { id: string; name: string | null } | null;
   folder: { id: string; name: string; isTop: boolean } | null;
   path: { id: string; name: string }[];
   level: Level;
@@ -178,14 +192,15 @@ export async function listFolder(
 ): Promise<FolderView> {
   authorizeFiles(ctx);
   const userId = userOf(ctx);
-  const { space, folderId } = placeSchema.parse(input);
-  const r = await resolve(db, ctx, userId, space, folderId);
+  const { space, folderId, ownerId } = placeSchema.parse(input);
+  const r = await resolve(db, ctx, userId, space, folderId, ownerId ?? userId);
 
   if (space === "shared" && folderId === null) {
     const who = viewer(ctx, userId);
     const tops = await q.selectSharedTops(db, userId, who.canManage);
     return {
       space,
+      owner: null,
       folder: null,
       path: [],
       level: r.level,
@@ -208,8 +223,11 @@ export async function listFolder(
     ctx,
     entries.map((e) => e.fileId),
   );
+  const other = r.ownerId !== null && r.ownerId !== userId ? r.ownerId : null;
+  const names = other ? await userNames(db, ctx, [other]) : null;
   return {
     space,
+    owner: other ? { id: other, name: names?.get(other) ?? null } : null,
     folder: r.folder ? { id: r.folder.id, name: r.folder.name, isTop: isSharedTop(r) } : null,
     path,
     level: r.level,
@@ -224,6 +242,9 @@ export async function listFolder(
   };
 }
 
+/** `describeFiles` takes at most this many ids. */
+const DESCRIBE_BATCH = 500;
+
 async function describe(
   db: DbExecutor,
   ctx: ActorContext,
@@ -231,8 +252,127 @@ async function describe(
 ): Promise<Map<string, FileSummary>> {
   const permission = FILE_PERMISSIONS.find((p) => can(ctx, p));
   if (fileIds.length === 0 || !permission) return new Map();
-  const rows = await describeFiles(db, ctx, { fileIds }, { ownerModule: "files", permission });
-  return new Map(rows.map((f) => [f.id, f]));
+  const found = new Map<string, FileSummary>();
+  for (let i = 0; i < fileIds.length; i += DESCRIBE_BATCH) {
+    const batch = fileIds.slice(i, i + DESCRIBE_BATCH);
+    const rows = await describeFiles(
+      db,
+      ctx,
+      { fileIds: batch },
+      { ownerModule: "files", permission },
+    );
+    for (const f of rows) found.set(f.id, f);
+  }
+  return found;
+}
+
+export interface SubfolderItem {
+  id: string;
+  name: string;
+  hasFolders: boolean;
+}
+
+/** One level of the folder tree: the folders directly in a place the viewer may read. */
+export async function listSubfolders(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof placeSchema>,
+): Promise<SubfolderItem[]> {
+  authorizeFiles(ctx);
+  const userId = userOf(ctx);
+  const { space, folderId, ownerId } = placeSchema.parse(input);
+  const r = await resolve(db, ctx, userId, space, folderId, ownerId ?? userId);
+  const folders =
+    space === "shared" && folderId === null
+      ? // files.shared gone, the grants say nothing (engine/access.ts).
+        await q.selectSharedTops(db, userId, can(ctx, "files.manage"))
+      : await q.selectFolders(db, { space, ownerId: r.ownerId, folderId });
+  const parents = await q.selectParents(
+    db,
+    folders.map((f) => f.id),
+  );
+  return folders.map((f) => ({ id: f.id, name: f.name, hasFolders: parents.has(f.id) }));
+}
+
+/** Whose My Files hold something, the viewer's own aside (files.private.read_all; leavers too). */
+export async function listPrivateOwners(
+  db: Db,
+  ctx: ActorContext,
+): Promise<{ id: string; name: string | null }[]> {
+  authorize(ctx, "files.private.read_all");
+  const me = userOf(ctx);
+  const ids = (await q.selectPrivateOwners(db)).filter((id) => id !== me);
+  const names = await userNames(db, ctx, ids);
+  return ids
+    .map((id) => ({ id, name: names.get(id) ?? null }))
+    .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+}
+
+/** The most files, and the most folders, one search shows. */
+const SEARCH_LIMIT = 100;
+
+export const searchFilesSchema = z.object({ query: z.string().trim().min(1).max(100) });
+
+export interface FoundPlace {
+  space: Space;
+  folder: { id: string; name: string } | null;
+}
+
+export interface FilesFound {
+  folders: { id: string; name: string; createdAt: Date; space: Space }[];
+  entries: { id: string; createdAt: Date; file: FileSummary; place: FoundPlace }[];
+  /** There are more matches than shown. */
+  more: boolean;
+}
+
+/**
+ * Folders and files by name, in the viewer's own My Files and the shared
+ * folders they may open. Other people's My Files are not searched, for the
+ * Global Admin either: those are opened one person at a time.
+ */
+export async function searchFiles(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof searchFilesSchema>,
+): Promise<FilesFound> {
+  authorizeFiles(ctx);
+  const userId = userOf(ctx);
+  const { query } = searchFilesSchema.parse(input);
+  const who = viewer(ctx, userId);
+  const scope: q.SearchScope = {
+    userId,
+    ownFiles: who.canPrivate,
+    shared: who.canManage ? "all" : who.canShared ? "granted" : "none",
+  };
+  const [folders, inScope] = await Promise.all([
+    q.searchFolders(db, scope, query, SEARCH_LIMIT + 1),
+    q.selectEntriesInScope(db, scope),
+  ]);
+  const byFile = new Map(inScope.map((e) => [e.fileId, e]));
+  const files = await searchFileNames(
+    db,
+    ctx,
+    { fileIds: [...byFile.keys()], query, limit: SEARCH_LIMIT + 1 },
+    { ownerModule: "files", permission: FILE_PERMISSIONS.find((p) => can(ctx, p))! },
+  );
+  return {
+    folders: folders.slice(0, SEARCH_LIMIT).map((f) => ({
+      id: f.id,
+      name: f.name,
+      createdAt: f.createdAt,
+      space: f.space as Space,
+    })),
+    entries: files.slice(0, SEARCH_LIMIT).flatMap((file) => {
+      const e = byFile.get(file.id);
+      if (!e) return [];
+      const folder =
+        e.folderId && e.folderName !== null ? { id: e.folderId, name: e.folderName } : null;
+      return [
+        { id: e.id, createdAt: e.createdAt, file, place: { space: e.space as Space, folder } },
+      ];
+    }),
+    more: folders.length > SEARCH_LIMIT || files.length > SEARCH_LIMIT,
+  };
 }
 
 function rethrowDuplicate(error: unknown): never {
@@ -414,12 +554,12 @@ export const entrySchema = z.object({ entryId: z.uuid() });
 async function resolveEntry(db: DbExecutor, ctx: ActorContext, userId: string, entryId: string) {
   const row = await q.selectLiveEntry(db, entryId);
   if (!row) throw new NotFound();
-  if (row.space === "private" && row.ownerId !== userId) throw new NotFound();
-  const r = await resolve(db, ctx, userId, row.space as Space, row.folderId);
+  const space = row.space as Space;
+  const r = await resolve(db, ctx, userId, space, row.folderId, row.ownerId ?? userId);
   return { row, r };
 }
 
-/** A 10-minute download URL of a checked file the viewer may read. */
+/** A 10-minute download URL of a checked file the viewer may read; from someone else's My Files it is audited. */
 export async function entryDownload(
   db: Db,
   ctx: ActorContext,
@@ -431,7 +571,18 @@ export async function entryDownload(
   const { entryId } = entrySchema.parse(input);
   const { row, r } = await resolveEntry(db, ctx, userId, entryId);
   need(r, "read");
-  return fileDownloadUrl(db, ctx, storage, { fileId: row.fileId }, DOWNLOAD_ACCESS);
+  const link = await fileDownloadUrl(db, ctx, storage, { fileId: row.fileId }, DOWNLOAD_ACCESS);
+  if (row.ownerId !== null && row.ownerId !== userId) {
+    // Before the URL is handed out: no row, no file.
+    await recordAudit(db, ctx, {
+      action: "files.private.download",
+      entityType: ENTRY,
+      entityId: entryId,
+      before: null,
+      after: { ownerId: row.ownerId },
+    });
+  }
+  return link;
 }
 
 /** Moves a file to the bin (kept 30 days). */

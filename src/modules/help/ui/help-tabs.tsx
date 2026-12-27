@@ -1,17 +1,27 @@
 "use client";
 
-import { Bug, Lightbulb } from "lucide-react";
+import { ArrowLeft, Bug, Lightbulb } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Link, usePathname } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
-import { buttonVariants, callAction, Card, EmptyState, ErrorState, Skeleton, Tabs } from "@/ui";
+import {
+  Button,
+  buttonVariants,
+  callAction,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  Tabs,
+} from "@/ui";
 
 import type { HelpArticleView } from "../engine/article";
 import { CompanyNotes, type CompanyNotesActions } from "./company-notes";
 import { HelpArticle } from "./help-article";
+import { hasHelpButton } from "./help-button";
 import { HELP_PARAM, setHelpTab } from "./help-param";
 
 type Loaded =
@@ -24,7 +34,8 @@ export type LoadHelp = (input: { path: string }) => Promise<ActionResult<HelpArt
  * panel): the window itself and Help. Help shows the window's article in
  * place of the window, which stays mounted underneath, so going back is
  * instant and keeps what was typed. The choice lives in `?help=1`, changed
- * with the History API, so the page is not loaded again.
+ * with the History API, so the page is not loaded again. Files opens the same
+ * help with a `?` button in its own header instead of the tabs (ADR-111).
  */
 export function HelpTabs({
   windowLabel,
@@ -79,6 +90,17 @@ export function HelpTabs({
       return rest;
     });
 
+  // The pressed button leaves the screen with its side, so focus moves to the one that leads back.
+  const byButton = hasHelpButton(pathname);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    if (!byButton) return;
+    (open ? backRef.current : document.querySelector<HTMLElement>("[data-help-button]"))?.focus();
+  }, [open, byButton]);
+
   // The help centre is help itself.
   if (pathname === "/help" || pathname.startsWith("/help/")) return <>{children}</>;
 
@@ -86,16 +108,30 @@ export function HelpTabs({
 
   return (
     <>
-      <Tabs
-        className="-mt-2"
-        panels={false}
-        value={open ? "help" : "window"}
-        onValueChange={choose}
-        items={[
-          { value: "window", label: windowLabel ?? t("tabWindow") },
-          { value: "help", label: t("tabHelp") },
-        ]}
-      />
+      {byButton ? (
+        open ? (
+          <Button
+            ref={backRef}
+            className="self-start"
+            variant="secondary"
+            iconLeft={<ArrowLeft />}
+            onClick={() => choose("window")}
+          >
+            {t("back", { window: windowLabel ?? t("tabWindow") })}
+          </Button>
+        ) : null
+      ) : (
+        <Tabs
+          className="-mt-2"
+          panels={false}
+          value={open ? "help" : "window"}
+          onValueChange={choose}
+          items={[
+            { value: "window", label: windowLabel ?? t("tabWindow") },
+            { value: "help", label: t("tabHelp") },
+          ]}
+        />
+      )}
       {/* Kept mounted so going back keeps what was typed; inert while hidden, so nothing in it takes focus. */}
       <div className={open ? "hidden" : "contents"} inert={open}>
         {children}

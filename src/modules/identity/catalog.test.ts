@@ -107,6 +107,11 @@ describe("identity catalog", () => {
         "global_admin",
       ]);
     }
+    // Other people's My Files: the Global Admin alone, not the Administrator (ADR-111).
+    expect(SENSITIVE_PERMISSIONS).toContain("files.private.read_all");
+    expect(ROLE_CODES.filter((r) => roleDefaults(r).includes("files.private.read_all"))).toEqual([
+      "global_admin",
+    ]);
     expect(SENSITIVE_PERMISSIONS).toContain("mail.signature.manage");
     expect(ROLE_CODES.filter((r) => roleDefaults(r).includes("mail.signature.manage"))).toEqual([
       "global_admin",

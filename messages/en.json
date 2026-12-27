@@ -675,7 +675,6 @@
     "files": "Files",
     "myFiles": "My Files",
     "sharedFiles": "Shared Files",
-    "filesTabs": "Files sections",
     "printers": "Printers",
     "receivableTypes": "Receivable Types",
     "tasks": "Tasks",
@@ -1040,7 +1039,8 @@
     "part_search_daily_limit": "You have reached today's 20 searches. Continue tomorrow.",
     "supplier_answer_private": "This looks like a client, an address or an elevator ID. Remove it: this text leaves the company.",
     "supplier_answer_running": "Another answer of yours is still being read. Wait a minute.",
-    "supplier_answer_daily_limit": "You have reached today's 40 answers. Continue tomorrow, or add the quote by hand."
+    "supplier_answer_daily_limit": "You have reached today's 40 answers. Continue tomorrow, or add the quote by hand.",
+    "global_admin_grants": "Only the Global Admin can give this permission."
   },
   "users": {
     "title": "Users",
@@ -1217,6 +1217,7 @@
     "files_private": "Use My Files",
     "files_shared": "Use Shared Files",
     "files_manage": "Manage all folders and rights",
+    "files_private_read_all": "Read everyone's My Files",
     "printing_printers_manage": "Manage label printers",
     "tasks_work": "Give and close tasks",
     "tasks_manage": "Manage everyone's tasks",
@@ -5488,7 +5489,7 @@
   },
   "files": {
     "private": {
-      "description": "Your own folders and files. Colleagues don't see them. Soon the Global Admin will be able to open them."
+      "description": "Your own folders and files. Colleagues don't see them; the Global Admin can open them."
     },
     "shared": {
       "description": "Folders shared with the team. Whoever creates a folder decides who can read or change it.",
@@ -5538,7 +5539,28 @@
     "dropHint": "You can also drag files here from your computer, or onto a folder.",
     "dropFolders": "{count, plural, one {A folder can’t be dropped} other {Folders can’t be dropped}}",
     "dropFoldersHint": "Create the folder here, open it and drop its files into it.",
-    "dropTooMany": "Only the first {max} files are uploaded. Drop the rest afterwards."
+    "dropTooMany": "Only the first {max} files are uploaded. Drop the rest afterwards.",
+    "tree": "Folders",
+    "loading": "Loading…",
+    "owners": "Employees' Files",
+    "ownerNotice": "Another person's My Files. You can open and download, not change; every download is recorded.",
+    "search": "Find in files",
+    "searchTitle": "Search: {query}",
+    "searchNone": "Nothing found",
+    "searchNoneHint": "Try another part of the name.",
+    "searchMore": "Only the first 100 folders and 100 files are shown. Type more of the name.",
+    "kindLabel": "Type of files",
+    "kind": {
+      "all": "All types",
+      "documents": "Documents",
+      "photos": "Photos",
+      "videos": "Videos"
+    },
+    "emptyKind": "No files of this type here",
+    "layout": "View",
+    "layoutList": "List",
+    "layoutGrid": "Tiles",
+    "treeFolders": "Folders in {name}"
   },
   "printers": {
     "title": "Printers",
@@ -6070,7 +6092,8 @@
       "missing": "This is not on the screen now. There may be no records, or its window was closed.",
       "keys": "F6 goes between the guide and the window, Esc stops the guide.",
       "left": "You left this step's page."
-    }
+    },
+    "back": "Back to {window}"
   },
   "suggestions": {
     "pageTitle": "Suggestions",

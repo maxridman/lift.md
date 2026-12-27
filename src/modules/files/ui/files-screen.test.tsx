@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, type UploadTransport } from "@/ui";
 
 import { dropFiles } from "../../../../tests/utils/drop-files";
+import { routerMock } from "../../../../tests/utils/navigation-mock";
 import { renderWithIntl } from "../../../../tests/utils/render";
 import type { Level } from "../engine/access";
 import { type FilesActions, FilesScreen } from "./files-screen";
-import type { FilesScreenView } from "./types";
+import type { FilesScreenView, FilesTreeData, LoadFolders } from "./types";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -35,6 +36,8 @@ const actions = (): FilesActions => ({
 
 const view = (over: Partial<FilesScreenView> = {}): FilesScreenView => ({
   space: "shared",
+  owner: null,
+  search: null,
   folder: { id: TOP, name: "Projects 2026", isTop: true },
   path: [{ id: TOP, name: "Projects 2026" }],
   level: "manage",
@@ -74,11 +77,29 @@ function okTransport(): UploadTransport {
 
 const pdf = (name: string) => new File(["%PDF"], name, { type: "application/pdf" });
 
-const render = (v: FilesScreenView, a = actions(), rights = MANAGER) =>
+const TREE: FilesTreeData = {
+  own: [{ id: "p1", name: "Leave", hasFolders: false }],
+  shared: [
+    { id: TOP, name: "Projects 2026", hasFolders: true },
+    { id: "t2", name: "Service 2026", hasFolders: true },
+  ],
+  owners: null,
+  levels: { [`folder:${TOP}`]: [{ id: "f2", name: "Botanica", hasFolders: false }] },
+};
+const noFolders: LoadFolders = async () => ({ ok: true, data: [] });
+
+const render = (
+  v: FilesScreenView,
+  a = actions(),
+  rights = MANAGER,
+  { tree = TREE, load = noFolders }: { tree?: FilesTreeData; load?: LoadFolders } = {},
+) =>
   renderWithIntl(
     <ToastProvider>
       <FilesScreen
         view={v}
+        tree={tree}
+        loadFolders={load}
         rights={rights}
         staff={[
           { id: ANA, name: "Ana Rusu" },
@@ -91,7 +112,13 @@ const render = (v: FilesScreenView, a = actions(), rights = MANAGER) =>
   );
 
 describe("FilesScreen", () => {
-  beforeEach(cleanup);
+  beforeEach(() => {
+    cleanup();
+    routerMock.push.mockClear();
+    window.localStorage.clear();
+  });
+  const list = () => screen.getByRole("list", { name: "Folders and files" });
+  const nav = () => screen.getByRole("navigation", { name: "Folders" });
 
   it("lists folders before files, downloads through Files, and shows a file being checked", () => {
     render(view());
@@ -221,7 +248,7 @@ describe("FilesScreen", () => {
   it("uploads files dropped on a folder row into that folder", async () => {
     const a = actions();
     render(view(), a);
-    const row = screen.getByRole("link", { name: "Botanica" }).closest("li")!;
+    const row = within(list()).getByRole("link", { name: "Botanica" }).closest("li")!;
     dropFiles(row, [pdf("plan.pdf")]);
     expect(await screen.findByRole("dialog", { name: "Upload to Botanica" })).toBeTruthy();
     await waitFor(() =>
@@ -240,7 +267,9 @@ describe("FilesScreen", () => {
     const a = actions();
     render(view({ level: "read" }), a, []);
     dropFiles(screen.getByTestId("files-drop-zone"), [pdf("x.pdf")]);
-    dropFiles(screen.getByRole("link", { name: "Botanica" }).closest("li")!, [pdf("y.pdf")]);
+    dropFiles(within(list()).getByRole("link", { name: "Botanica" }).closest("li")!, [
+      pdf("y.pdf"),
+    ]);
     expect(screen.queryByRole("dialog")).toBeNull();
     cleanup();
     render(
@@ -256,9 +285,202 @@ describe("FilesScreen", () => {
       }),
     );
     dropFiles(screen.getByTestId("files-drop-zone"), [pdf("x.pdf")]);
-    dropFiles(screen.getByRole("link", { name: "Projects 2026" }).closest("li")!, [pdf("y.pdf")]);
+    dropFiles(within(list()).getByRole("link", { name: "Projects 2026" }).closest("li")!, [
+      pdf("y.pdf"),
+    ]);
     expect(screen.queryByRole("dialog")).toBeNull();
-    dropFiles(screen.getByRole("link", { name: "Service 2026" }).closest("li")!, [pdf("z.pdf")]);
+    dropFiles(within(list()).getByRole("link", { name: "Service 2026" }).closest("li")!, [
+      pdf("z.pdf"),
+    ]);
     expect(screen.getByRole("dialog", { name: "Upload to Service 2026" })).toBeTruthy();
+  });
+
+  it("opens the tree down to the open folder and marks it", () => {
+    render(view());
+    const current = within(nav()).getByRole("link", { current: "page" });
+    expect(current.textContent).toBe("Projects 2026");
+    expect(within(nav()).getByRole("link", { name: "Botanica" }).getAttribute("href")).toBe(
+      "/files/shared?folder=f2",
+    );
+    // My Files is closed until its arrow is pressed, and a folder without folders has none.
+    expect(within(nav()).queryByRole("link", { name: "Leave" })).toBeNull();
+    expect(within(nav()).queryByRole("button", { name: "Folders in Botanica" })).toBeNull();
+  });
+
+  it("loads the folders of another branch when its arrow is pressed", async () => {
+    const load = vi.fn<LoadFolders>().mockResolvedValue({
+      ok: true,
+      data: [{ id: "s1", name: "Riscani", hasFolders: false }],
+    });
+    render(view(), actions(), MANAGER, { load });
+    const arrow = within(nav()).getByRole("button", { name: "Folders in Service 2026" });
+    expect(arrow.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(arrow);
+    expect(load).toHaveBeenCalledWith({ space: "shared", folderId: "t2", ownerId: null });
+    expect(await within(nav()).findByRole("link", { name: "Riscani" })).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(1);
+    await userEvent.click(within(nav()).getByRole("button", { name: "Folders in Service 2026" }));
+    expect(within(nav()).queryByRole("link", { name: "Riscani" })).toBeNull();
+  });
+
+  it("closes the branch again and says so when its folders can't be loaded", async () => {
+    const load = vi.fn<LoadFolders>().mockResolvedValue({
+      ok: false,
+      problem: { type: "about:blank", title: "x", status: 500, code: "internal", requestId: "r1" },
+    });
+    render(view(), actions(), MANAGER, { load });
+    await userEvent.click(within(nav()).getByRole("button", { name: "Folders in Service 2026" }));
+    expect((await screen.findAllByText(/r1/)).length).toBeGreaterThan(0);
+    expect(
+      within(nav())
+        .getByRole("button", { name: "Folders in Service 2026" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+  });
+
+  it("shows another person's My Files to the Global Admin as read only", () => {
+    render(
+      view({
+        space: "private",
+        owner: { id: ION, name: "Ion Popa" },
+        folder: null,
+        path: [],
+        level: "read",
+      }),
+      actions(),
+      [],
+      {
+        tree: {
+          ...TREE,
+          owners: [
+            { id: ION, name: "Ion Popa" },
+            { id: ANA, name: null },
+          ],
+          levels: { [`owner:${ION}`]: [] },
+        },
+      },
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Ion Popa" })).toBeTruthy();
+    expect(screen.getByText(/every download is recorded/)).toBeTruthy();
+    expect(within(nav()).getByRole("link", { current: "page" }).getAttribute("href")).toBe(
+      `/files/my?owner=${ION}`,
+    );
+    expect(within(nav()).getByRole("link", { name: "Former user" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Upload" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New Folder" })).toBeNull();
+    expect(screen.queryByRole("search")).toBeNull();
+  });
+
+  it("searches from the box above the list", async () => {
+    render(view());
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Find in files" }),
+      " act & 5 {Enter}",
+    );
+    expect(routerMock.push).toHaveBeenCalledWith("/files/shared?q=act%20%26%205");
+  });
+
+  it("shows search results with their place and no changes", async () => {
+    const createdAt = "2026-12-13T10:00:00Z";
+    render(
+      view({
+        folder: null,
+        path: [],
+        level: "read",
+        search: { query: "act", more: true },
+        folders: [{ id: "p1", name: "Acts", createdAt, level: null, space: "private" }],
+        entries: [
+          {
+            id: "e1",
+            createdAt,
+            file: { name: "act.pdf", mimeType: "application/pdf", sizeBytes: 1 },
+            place: { space: "shared", folder: { id: "f2", name: "Botanica" } },
+          },
+        ],
+      }),
+      actions(),
+      [],
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Search: act" })).toBeTruthy();
+    expect(within(list()).getByRole("link", { name: "Acts" }).getAttribute("href")).toBe(
+      "/files/my?folder=p1",
+    );
+    expect(within(list()).getByRole("link", { name: "Botanica" }).getAttribute("href")).toBe(
+      "/files/shared?folder=f2",
+    );
+    expect(screen.getByText(/Only the first 100/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Actions for act.pdf" }));
+    expect(await screen.findByRole("menuitem", { name: "Download" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
+  });
+
+  it("says when a search finds nothing", () => {
+    render(
+      view({
+        folder: null,
+        path: [],
+        search: { query: "zz", more: false },
+        folders: [],
+        entries: [],
+      }),
+    );
+    expect(screen.getByText("Nothing found")).toBeTruthy();
+  });
+
+  it("narrows the list to one type of files", async () => {
+    render(view());
+    await userEvent.click(screen.getByRole("combobox", { name: "Type of files" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Documents" }));
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("combobox", { name: "Type of files" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Videos" }));
+    expect(screen.getByText("No files of this type here")).toBeTruthy();
+  });
+
+  it("remembers tiles in this browser", async () => {
+    render(view());
+    await userEvent.click(screen.getByRole("button", { name: "Tiles" }));
+    expect(screen.getByRole("button", { name: "Tiles" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(3);
+    cleanup();
+    render(view());
+    expect(screen.getByRole("button", { name: "Tiles" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("opens the tree in a drawer on a narrow screen", async () => {
+    render(view());
+    await userEvent.click(screen.getByRole("button", { name: "Folders" }));
+    const drawer = await screen.findByRole("dialog", { name: "Folders" });
+    await userEvent.click(within(drawer).getByRole("link", { name: "Projects 2026" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps an open branch fresh, and reads it when the server stops sending it", async () => {
+    const load = vi
+      .fn<LoadFolders>()
+      .mockResolvedValue({ ok: true, data: [{ id: "f2", name: "Riscani", hasFolders: false }] });
+    const screenAt = (v: FilesScreenView, tree: FilesTreeData) => (
+      <ToastProvider>
+        <FilesScreen
+          view={v}
+          tree={tree}
+          loadFolders={load}
+          rights={null}
+          staff={[]}
+          actions={actions()}
+        />
+      </ToastProvider>
+    );
+    const { rerender } = renderWithIntl(screenAt(view(), TREE));
+    const arrow = () => within(nav()).getByRole("button", { name: "Folders in Projects 2026" });
+    await userEvent.click(arrow());
+    await userEvent.click(arrow());
+    expect(load).not.toHaveBeenCalled();
+    // To the top of Shared Files: the level is no longer sent, the branch stays open.
+    rerender(screenAt(view({ folder: null, path: [] }), { ...TREE, levels: {} }));
+    expect(await within(nav()).findByRole("link", { name: "Riscani" })).toBeTruthy();
+    load.mockResolvedValue({ ok: true, data: [{ id: "f2", name: "Ciocana", hasFolders: false }] });
+    rerender(screenAt(view({ folder: null, path: [] }), { ...TREE, levels: {} }));
+    expect(await within(nav()).findByRole("link", { name: "Ciocana" })).toBeTruthy();
   });
 });

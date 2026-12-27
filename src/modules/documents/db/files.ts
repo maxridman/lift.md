@@ -1,6 +1,6 @@
-import { and, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, ilike, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 
-import type { DbExecutor } from "@/platform/db/transaction";
+import { type DbExecutor, likeEscape } from "@/platform/db/transaction";
 
 import { file } from "./schema";
 
@@ -171,6 +171,35 @@ export async function selectVerifiedMany(
         isNull(file.deletedAt),
       ),
     );
+}
+
+/** Servable files among `ids` with `query` in the name, by name. */
+export async function selectVerifiedByName(
+  tx: DbExecutor,
+  input: { ids: readonly string[]; ownerModule: string; query: string; limit: number },
+): Promise<{ id: string; name: string; mimeType: string; sizeBytes: number }[]> {
+  if (input.ids.length === 0) return [];
+  return tx
+    .select({
+      id: file.id,
+      name: file.originalName,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+    })
+    .from(file)
+    .where(
+      and(
+        // One array parameter: a long id list must not hit the parameter limit.
+        sql`${file.id} = ANY(${sql.param([...input.ids])}::uuid[])`,
+        ilike(file.originalName, `%${likeEscape(input.query)}%`),
+        eq(file.ownerModule, input.ownerModule),
+        eq(file.uploadStatus, "verified"),
+        inArray(file.scanStatus, SERVABLE),
+        isNull(file.deletedAt),
+      ),
+    )
+    .orderBy(sql`lower(${file.originalName})`, file.id)
+    .limit(input.limit);
 }
 
 /** Locks a verified file for its scan result. */

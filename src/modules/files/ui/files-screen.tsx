@@ -6,37 +6,34 @@ import {
   FileVideo,
   Folder,
   FolderPlus,
-  MoreVertical,
+  FolderTree as TreeIcon,
+  LayoutGrid,
+  List,
+  Search,
   Share2,
   Upload,
-  UserMinus,
-  UserPlus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { z } from "zod";
 
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import {
   Button,
   Card,
   cn,
   ConfirmDialog,
-  DateText,
   Dialog,
-  DropdownMenu,
-  DropdownMenuContent,
+  Drawer,
   DropdownMenuItem,
-  DropdownMenuTrigger,
   type DroppedFiles,
   EmptyState,
   FileUploader,
   formatBytes,
   IconButton,
+  Input,
   MediaViewer,
-  PageHeader,
   SchemaFormDrawer,
-  SearchableSelect,
   Select,
   type StoredFileItem,
   type UploadTransport,
@@ -45,9 +42,14 @@ import {
   useToast,
 } from "@/ui";
 
-import { allows, type Level, LEVELS, type Space } from "../engine/access";
-import type { FilesAction, FilesScreenView } from "./types";
+import { allows, type Level, type Space } from "../engine/access";
+import { FilesHeader } from "./files-header";
+import { FilesItem, ItemMenu } from "./files-items";
+import { FolderTree, placeHref } from "./folder-tree";
+import { RightsDialog } from "./rights-dialog";
+import type { FilesAction, FilesScreenView, FilesTreeData, LoadFolders } from "./types";
 import { useFilesAction } from "./use-files-action";
+import { useFilesLayout } from "./use-files-layout";
 
 export const FILES_ACCEPT =
   "application/pdf,image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime," +
@@ -73,6 +75,14 @@ export interface FilesActions {
 const entryHref = (id: string) => `/api/v1/files/entries/${encodeURIComponent(id)}`;
 const isMedia = (mime: string) => mime.startsWith("image/") || mime.startsWith("video/");
 
+/** The kinds the list can be narrowed to. */
+const KINDS = ["all", "documents", "photos", "videos"] as const;
+type Kind = (typeof KINDS)[number];
+function kindOf(mime: string): Kind {
+  if (mime.startsWith("image/")) return "photos";
+  return mime.startsWith("video/") ? "videos" : "documents";
+}
+
 /** Where an upload goes: the open folder, or a folder row files were dropped on. */
 interface UploadTarget {
   folderId: string | null;
@@ -94,28 +104,40 @@ type Dialogs =
   | { kind: "deleteFile"; id: string; name: string };
 
 /**
- * My Files and Shared Files (M9, ADR-070): a folder list like a file drive.
- * Folders first, then files; images and videos open in place. Rights are set
+ * My Files and Shared Files (M9, ADR-070, ADR-111): the folder tree on the
+ * left, the open folder (or a search) on the right. Folders first, then files; images and videos open in place. Rights are set
  * on a shared top folder and cover everything in it.
  */
 export function FilesScreen({
   view,
+  tree,
+  loadFolders,
   staff,
   rights,
   actions,
+  help,
   uploadTransport,
 }: {
   view: FilesScreenView;
+  tree: FilesTreeData;
+  loadFolders: LoadFolders;
   /** People who may use Shared Files, for the rights dialog. */
   staff: { id: string; name: string }[];
   /** The rights on this shared top folder, when the viewer manages it. */
   rights: { userId: string; level: Level }[] | null;
   actions: FilesActions;
+  /** The button that opens this window's help (Files has no Help tab, ADR-111). */
+  help?: ReactNode;
   uploadTransport?: UploadTransport;
 }) {
   const t = useTranslations("files");
   const tn = useTranslations("nav");
+  const router = useRouter();
   const { busy, run } = useFilesAction();
+  const [layout, setLayout] = useFilesLayout();
+  // The type filter holds for the folder it was chosen in.
+  const [filter, setFilter] = useState<{ at: string; kind: Kind } | null>(null);
+  const [treeOpen, setTreeOpen] = useState(false);
   const [dialog, setDialog] = useState<Dialogs | null>(null);
   const toast = useToast();
   const [upload, setUpload] = useState<{ fileIds: string[]; busy: boolean; failed: number }>({
@@ -137,13 +159,17 @@ export function FilesScreen({
 
   const space: Space = view.space;
   const folderId = view.folder?.id ?? null;
-  const base = space === "private" ? "/files/my" : "/files/shared";
+  const base = placeHref({ space, folderId: null, ownerId: null });
+  const searching = view.search !== null;
+  const here = `${space}:${view.owner?.id ?? ""}:${folderId ?? ""}:${view.search?.query ?? ""}`;
+  const kind = filter?.at === here ? filter.kind : "all";
   const title = space === "private" ? tn("myFiles") : tn("sharedFiles");
-  const canWrite = allows(view.level, "write");
-  const canDelete = allows(view.level, "delete");
-  const atSharedTop = space === "shared" && folderId === null;
+  const canWrite = !searching && allows(view.level, "write");
+  const canDelete = !searching && allows(view.level, "delete");
+  const atSharedTop = !searching && space === "shared" && folderId === null;
   const canUpload = canWrite && !atSharedTop;
-  const folderHref = (id: string | null) => (id ? `${base}?folder=${id}` : base);
+  const folderHref = (id: string, inSpace: Space = space) =>
+    placeHref({ space: inSpace, folderId: id, ownerId: null });
   const close = () => {
     autoAdd.current = false;
     setDialog(null);
@@ -155,6 +181,8 @@ export function FilesScreen({
     );
 
   const openUpload = (target: UploadTarget, drop?: DroppedFiles) => {
+    // What is added must show, whatever its type.
+    setFilter(null);
     // An upload dialog already open keeps its files; the dialog takes drops itself.
     if (dialog?.kind === "upload") return;
     if (drop) {
@@ -176,210 +204,348 @@ export function FilesScreen({
     setDialog({ kind: "upload", target, dropped: drop?.files.slice(0, FILES_PER_UPLOAD) });
   };
 
-  const here: UploadTarget = { folderId, name: null };
-  const pageDrop = useFileDrop((drop) => openUpload(here, drop), { enabled: canUpload });
+  const thisFolder: UploadTarget = { folderId, name: null };
+  const pageDrop = useFileDrop((drop) => openUpload(thisFolder, drop), { enabled: canUpload });
 
-  const media: StoredFileItem[] = view.entries.flatMap((e) =>
+  // A narrowed list shows files of that kind only.
+  const folders = kind === "all" ? view.folders : [];
+  const entries =
+    kind === "all"
+      ? view.entries
+      : view.entries.filter((e) => e.file && kindOf(e.file.mimeType) === kind);
+  const media: StoredFileItem[] = entries.flatMap((e) =>
     e.file && isMedia(e.file.mimeType)
       ? [{ id: e.id, name: e.file.name, mimeType: e.file.mimeType, href: entryHref(e.id) }]
       : [],
   );
 
-  const breadcrumbs = [
-    { label: tn("groupOverview") },
-    { label: title, href: folderId ? base : undefined },
-    ...view.path.map((p, i) => ({
-      label: p.name,
-      href: i < view.path.length - 1 ? folderHref(p.id) : undefined,
-    })),
-  ];
+  const rootTitle = view.owner ? (view.owner.name ?? t("formerUser")) : title;
+  const parents = searching
+    ? []
+    : [
+        ...(view.owner ? [{ label: t("owners") }] : []),
+        ...(folderId
+          ? [
+              {
+                label: rootTitle,
+                href: placeHref({ space, folderId: null, ownerId: view.owner?.id ?? null }),
+              },
+            ]
+          : []),
+        ...view.path.slice(0, -1).map((p) => ({ label: p.name, href: folderHref(p.id) })),
+      ];
+  const heading = view.search
+    ? t("searchTitle", { query: view.search.query })
+    : (view.folder?.name ?? rootTitle);
+  const description = searching
+    ? undefined
+    : view.owner
+      ? t("ownerNotice")
+      : folderId
+        ? undefined
+        : t(`${space}.description`);
+  const empty =
+    kind !== "all"
+      ? { title: t("emptyKind") }
+      : searching
+        ? { title: t("searchNone"), description: t("searchNoneHint") }
+        : atSharedTop
+          ? { title: t("shared.empty"), description: t("shared.emptyHint") }
+          : { title: t("empty"), description: canUpload ? t("emptyHint") : undefined };
+
+  const hasItems = folders.length > 0 || entries.length > 0;
+  const treeNav = (
+    <FolderTree view={view} tree={tree} load={loadFolders} onNavigate={() => setTreeOpen(false)} />
+  );
 
   return (
-    <>
-      <PageHeader
-        title={view.folder?.name ?? title}
-        description={folderId ? undefined : t(`${space}.description`)}
-        breadcrumbs={breadcrumbs}
-        actions={
-          <>
-            {view.folder?.isTop && view.level === "manage" ? (
-              <Button
-                data-guide="files.share"
-                variant="secondary"
-                iconLeft={<Share2 />}
-                onClick={() => setDialog({ kind: "share" })}
-              >
-                {t("share")}
-              </Button>
+    <div className="flex items-start gap-6">
+      <aside className="sticky top-20 hidden max-h-media w-64 shrink-0 overflow-y-auto border-e border-border pe-4 lg:block">
+        {treeNav}
+      </aside>
+      <Drawer open={treeOpen} onOpenChange={setTreeOpen} title={t("tree")} side="left">
+        {treeNav}
+      </Drawer>
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <FilesHeader
+          parents={parents}
+          title={heading}
+          description={description}
+          actions={
+            <>
+              {help}
+              {view.folder?.isTop && view.level === "manage" ? (
+                <Button
+                  data-guide="files.share"
+                  variant="secondary"
+                  iconLeft={<Share2 />}
+                  onClick={() => setDialog({ kind: "share" })}
+                >
+                  {t("share")}
+                </Button>
+              ) : null}
+              {canWrite ? (
+                <Button
+                  data-guide="files.new-folder"
+                  variant="secondary"
+                  iconLeft={<FolderPlus />}
+                  onClick={() => {
+                    setFilter(null);
+                    setDialog({ kind: "new" });
+                  }}
+                >
+                  {t("newFolder")}
+                </Button>
+              ) : null}
+              {canUpload ? (
+                <Button
+                  data-guide="files.upload"
+                  iconLeft={<Upload />}
+                  onClick={() => openUpload(thisFolder)}
+                >
+                  {t("upload")}
+                </Button>
+              ) : null}
+            </>
+          }
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            className="lg:hidden"
+            variant="secondary"
+            iconLeft={<TreeIcon />}
+            onClick={() => setTreeOpen(true)}
+          >
+            {t("tree")}
+          </Button>
+          {/* Search never covers another person's My Files, so it isn't offered there. */}
+          {view.owner ? null : (
+            <form
+              role="search"
+              className="w-full sm:w-72"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+                router.push(q ? `${base}?q=${encodeURIComponent(q)}` : base);
+              }}
+            >
+              <Input
+                // Another search or a folder starts from its own text.
+                key={view.search?.query ?? ""}
+                type="search"
+                name="q"
+                maxLength={100}
+                defaultValue={view.search?.query ?? ""}
+                aria-label={t("search")}
+                placeholder={t("search")}
+                prefix={<Search />}
+              />
+            </form>
+          )}
+          <Select
+            aria-label={t("kindLabel")}
+            options={KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))}
+            value={kind}
+            onChange={(v) => v && setFilter({ at: here, kind: v })}
+            className="w-40"
+          />
+          <div role="group" aria-label={t("layout")} className="ms-auto flex gap-1">
+            <IconButton
+              label={t("layoutList")}
+              aria-pressed={layout === "list"}
+              variant={layout === "list" ? "secondary" : "ghost"}
+              onClick={() => setLayout("list")}
+            >
+              <List />
+            </IconButton>
+            <IconButton
+              label={t("layoutGrid")}
+              aria-pressed={layout === "grid"}
+              variant={layout === "grid" ? "secondary" : "ghost"}
+              onClick={() => setLayout("grid")}
+            >
+              <LayoutGrid />
+            </IconButton>
+          </div>
+        </div>
+        <div className="group/files relative" data-testid="files-drop-zone" {...pageDrop.props}>
+          {canUpload ? <p className="sr-only">{t("dropHint")}</p> : null}
+          {/* Always mounted, so screen readers announce the text; hidden while a folder row is the target. */}
+          <div
+            role="status"
+            className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4 group-has-[[data-drop-over]]/files:hidden"
+          >
+            {pageDrop.over ? (
+              <span className="flex items-center gap-2 rounded-full bg-primary-solid px-4 py-2 font-medium text-on-primary shadow-overlay">
+                <Upload className="size-5" aria-hidden />
+                {t("dropHere", { name: heading })}
+              </span>
             ) : null}
-            {canWrite ? (
-              <Button
-                data-guide="files.new-folder"
-                variant="secondary"
-                iconLeft={<FolderPlus />}
-                onClick={() => setDialog({ kind: "new" })}
+          </div>
+          <Card
+            padding="none"
+            className={cn(
+              "overflow-hidden",
+              layout === "grid" && hasItems && "overflow-visible border-0 bg-transparent",
+              pageDrop.over && "ring-2 ring-primary group-has-[[data-drop-over]]/files:ring-0",
+            )}
+          >
+            {!hasItems ? (
+              <EmptyState {...empty} />
+            ) : (
+              <ul
+                data-guide="files.list"
+                aria-label={t("contents")}
+                className={
+                  layout === "grid"
+                    ? "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+                    : "divide-y divide-border"
+                }
               >
-                {t("newFolder")}
-              </Button>
-            ) : null}
-            {canUpload ? (
-              <Button
-                data-guide="files.upload"
-                iconLeft={<Upload />}
-                onClick={() => openUpload(here)}
-              >
-                {t("upload")}
-              </Button>
-            ) : null}
-          </>
-        }
-      />
-      <div className="group/files relative" data-testid="files-drop-zone" {...pageDrop.props}>
-        {canUpload ? <p className="sr-only">{t("dropHint")}</p> : null}
-        {/* Always mounted, so screen readers announce the text; hidden while a folder row is the target. */}
-        <div
-          role="status"
-          className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4 group-has-[[data-drop-over]]/files:hidden"
-        >
-          {pageDrop.over ? (
-            <span className="flex items-center gap-2 rounded-full bg-primary-solid px-4 py-2 font-medium text-on-primary shadow-overlay">
-              <Upload className="size-5" aria-hidden />
-              {t("dropHere", { name: view.folder?.name ?? title })}
-            </span>
+                {folders.map((f) => {
+                  const renamable = atSharedTop ? f.level === "manage" : canWrite;
+                  const deletable = atSharedTop ? f.level === "manage" : canDelete;
+                  const writable = atSharedTop
+                    ? f.level !== null && allows(f.level, "write")
+                    : canWrite;
+                  return (
+                    <FilesItem
+                      layout={layout}
+                      key={f.id}
+                      dropLabel={writable ? t("dropHere", { name: f.name }) : undefined}
+                      onFiles={
+                        writable
+                          ? (drop) => openUpload({ folderId: f.id, name: f.name }, drop)
+                          : undefined
+                      }
+                      icon={<Folder className="size-5 text-primary" aria-hidden />}
+                      name={
+                        <Link href={folderHref(f.id, f.space)} className="truncate hover:underline">
+                          {f.name}
+                        </Link>
+                      }
+                      meta={
+                        f.space
+                          ? tn(f.space === "private" ? "myFiles" : "sharedFiles")
+                          : atSharedTop && f.level
+                            ? t(`level.${f.level}`)
+                            : t("folder")
+                      }
+                      date={f.createdAt}
+                      menu={
+                        renamable ? (
+                          <ItemMenu label={t("folderActions", { name: f.name })}>
+                            <DropdownMenuItem
+                              onClick={() => setDialog({ kind: "rename", id: f.id, name: f.name })}
+                            >
+                              {t("rename")}
+                            </DropdownMenuItem>
+                            {deletable ? (
+                              <DropdownMenuItem
+                                tone="danger"
+                                onClick={() => {
+                                  const d = {
+                                    kind: "deleteFolder",
+                                    id: f.id,
+                                    name: f.name,
+                                  } as const;
+                                  setDoomed(d);
+                                  setDialog(d);
+                                }}
+                              >
+                                {t("delete")}
+                              </DropdownMenuItem>
+                            ) : null}
+                          </ItemMenu>
+                        ) : null
+                      }
+                    />
+                  );
+                })}
+                {entries.map((e) => {
+                  const file = e.file;
+                  const mediaIndex = media.findIndex((m) => m.id === e.id);
+                  const Icon = !file
+                    ? FileIcon
+                    : file.mimeType.startsWith("image/")
+                      ? FileImage
+                      : file.mimeType.startsWith("video/")
+                        ? FileVideo
+                        : FileIcon;
+                  return (
+                    <FilesItem
+                      layout={layout}
+                      key={e.id}
+                      icon={<Icon className="size-5 text-text-muted" aria-hidden />}
+                      name={
+                        !file ? (
+                          <span className="truncate text-text-muted">{t("checking")}</span>
+                        ) : mediaIndex >= 0 ? (
+                          <button
+                            type="button"
+                            className="truncate text-start hover:underline"
+                            onClick={() => setViewing(mediaIndex)}
+                          >
+                            {file.name}
+                          </button>
+                        ) : (
+                          <a href={entryHref(e.id)} download className="truncate hover:underline">
+                            {file.name}
+                          </a>
+                        )
+                      }
+                      meta={
+                        e.place ? (
+                          <Link
+                            href={placeHref({
+                              space: e.place.space,
+                              folderId: e.place.folder?.id ?? null,
+                              ownerId: null,
+                            })}
+                            className="hover:text-text hover:underline"
+                          >
+                            {e.place.folder?.name ?? tn("myFiles")}
+                          </Link>
+                        ) : file ? (
+                          formatBytes(file.sizeBytes)
+                        ) : null
+                      }
+                      date={e.createdAt}
+                      menu={
+                        file ? (
+                          <ItemMenu label={t("fileActions", { name: file.name })}>
+                            <DropdownMenuItem render={<a href={entryHref(e.id)} download />}>
+                              {t("download")}
+                            </DropdownMenuItem>
+                            {canDelete ? (
+                              <DropdownMenuItem
+                                tone="danger"
+                                onClick={() => {
+                                  const d = {
+                                    kind: "deleteFile",
+                                    id: e.id,
+                                    name: file.name,
+                                  } as const;
+                                  setDoomed(d);
+                                  setDialog(d);
+                                }}
+                              >
+                                {t("delete")}
+                              </DropdownMenuItem>
+                            ) : null}
+                          </ItemMenu>
+                        ) : null
+                      }
+                    />
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+          {view.search?.more ? (
+            <p className="pt-3 text-secondary text-text-muted">{t("searchMore")}</p>
           ) : null}
         </div>
-        <Card
-          className={cn(
-            "overflow-hidden p-0",
-            pageDrop.over && "ring-2 ring-primary group-has-[[data-drop-over]]/files:ring-0",
-          )}
-        >
-          {view.folders.length === 0 && view.entries.length === 0 ? (
-            <EmptyState
-              title={atSharedTop ? t("shared.empty") : t("empty")}
-              description={
-                atSharedTop ? t("shared.emptyHint") : canUpload ? t("emptyHint") : undefined
-              }
-            />
-          ) : (
-            <ul
-              data-guide="files.list"
-              aria-label={t("contents")}
-              className="divide-y divide-border"
-            >
-              {view.folders.map((f) => {
-                const renamable = atSharedTop ? f.level === "manage" : canWrite;
-                const deletable = atSharedTop ? f.level === "manage" : canDelete;
-                const writable = atSharedTop
-                  ? f.level !== null && allows(f.level, "write")
-                  : canWrite;
-                return (
-                  <Row
-                    key={f.id}
-                    dropLabel={writable ? t("dropHere", { name: f.name }) : undefined}
-                    onFiles={
-                      writable
-                        ? (drop) => openUpload({ folderId: f.id, name: f.name }, drop)
-                        : undefined
-                    }
-                    icon={<Folder className="size-5 text-primary" aria-hidden />}
-                    name={
-                      <Link href={folderHref(f.id)} className="truncate hover:underline">
-                        {f.name}
-                      </Link>
-                    }
-                    meta={atSharedTop && f.level ? t(`level.${f.level}`) : t("folder")}
-                    date={f.createdAt}
-                    menu={
-                      renamable ? (
-                        <RowMenu label={t("folderActions", { name: f.name })}>
-                          <DropdownMenuItem
-                            onClick={() => setDialog({ kind: "rename", id: f.id, name: f.name })}
-                          >
-                            {t("rename")}
-                          </DropdownMenuItem>
-                          {deletable ? (
-                            <DropdownMenuItem
-                              tone="danger"
-                              onClick={() => {
-                                const d = { kind: "deleteFolder", id: f.id, name: f.name } as const;
-                                setDoomed(d);
-                                setDialog(d);
-                              }}
-                            >
-                              {t("delete")}
-                            </DropdownMenuItem>
-                          ) : null}
-                        </RowMenu>
-                      ) : null
-                    }
-                  />
-                );
-              })}
-              {view.entries.map((e) => {
-                const file = e.file;
-                const mediaIndex = media.findIndex((m) => m.id === e.id);
-                const Icon = !file
-                  ? FileIcon
-                  : file.mimeType.startsWith("image/")
-                    ? FileImage
-                    : file.mimeType.startsWith("video/")
-                      ? FileVideo
-                      : FileIcon;
-                return (
-                  <Row
-                    key={e.id}
-                    icon={<Icon className="size-5 text-text-muted" aria-hidden />}
-                    name={
-                      !file ? (
-                        <span className="truncate text-text-muted">{t("checking")}</span>
-                      ) : mediaIndex >= 0 ? (
-                        <button
-                          type="button"
-                          className="truncate text-start hover:underline"
-                          onClick={() => setViewing(mediaIndex)}
-                        >
-                          {file.name}
-                        </button>
-                      ) : (
-                        <a href={entryHref(e.id)} download className="truncate hover:underline">
-                          {file.name}
-                        </a>
-                      )
-                    }
-                    meta={file ? formatBytes(file.sizeBytes) : null}
-                    date={e.createdAt}
-                    menu={
-                      file ? (
-                        <RowMenu label={t("fileActions", { name: file.name })}>
-                          <DropdownMenuItem render={<a href={entryHref(e.id)} download />}>
-                            {t("download")}
-                          </DropdownMenuItem>
-                          {canDelete ? (
-                            <DropdownMenuItem
-                              tone="danger"
-                              onClick={() => {
-                                const d = {
-                                  kind: "deleteFile",
-                                  id: e.id,
-                                  name: file.name,
-                                } as const;
-                                setDoomed(d);
-                                setDialog(d);
-                              }}
-                            >
-                              {t("delete")}
-                            </DropdownMenuItem>
-                          ) : null}
-                        </RowMenu>
-                      ) : null
-                    }
-                  />
-                );
-              })}
-            </ul>
-          )}
-        </Card>
       </div>
 
       <MediaViewer files={media} index={viewing} onIndexChange={setViewing} />
@@ -484,150 +650,6 @@ export function FilesScreen({
           remove={(userId) => run(actions.removeRight, { folderId, userId })}
         />
       ) : null}
-    </>
-  );
-}
-
-function Row({
-  icon,
-  name,
-  meta,
-  date,
-  menu,
-  onFiles,
-  dropLabel,
-}: {
-  icon: React.ReactNode;
-  name: React.ReactNode;
-  meta: React.ReactNode;
-  date: string;
-  menu: React.ReactNode;
-  /** A folder row that takes dropped files for itself. */
-  onFiles?: (drop: DroppedFiles) => void;
-  /** Said to screen readers while files are dragged over the row. */
-  dropLabel?: string;
-}) {
-  const drop = useFileDrop((d) => onFiles?.(d), { enabled: onFiles !== undefined });
-  return (
-    <li
-      className={cn(
-        "text-sm hover:bg-surface-sunken flex min-h-12 items-center gap-3 px-4 py-2",
-        drop.over && "bg-primary-subtle ring-2 ring-primary ring-inset",
-      )}
-      data-drop-over={drop.over || undefined}
-      {...(onFiles ? drop.props : {})}
-    >
-      {drop.over && dropLabel ? <span className="sr-only">{dropLabel}</span> : null}
-      {icon}
-      <span className="flex min-w-0 flex-1 font-medium text-text">{name}</span>
-      <span className="hidden w-28 shrink-0 text-text-muted sm:block">{meta}</span>
-      <DateText value={date} format="list" className="w-24 shrink-0 text-end text-text-muted" />
-      <span className="flex w-9 shrink-0 justify-end">{menu}</span>
-    </li>
-  );
-}
-
-function RowMenu({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <IconButton label={label} variant="ghost" size="sm">
-            <MoreVertical />
-          </IconButton>
-        }
-      />
-      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function RightsDialog({
-  rights,
-  staff,
-  busy,
-  onClose,
-  set,
-  remove,
-}: {
-  rights: { userId: string; level: Level }[];
-  staff: { id: string; name: string }[];
-  busy: boolean;
-  onClose(): void;
-  set(userId: string, level: Level): Promise<boolean>;
-  remove(userId: string): Promise<boolean>;
-}) {
-  const t = useTranslations("files");
-  const [person, setPerson] = useState<string | null>(null);
-  const [level, setLevel] = useState<Level>("read");
-  const nameOf = new Map(staff.map((s) => [s.id, s.name]));
-  const levels = LEVELS.map((l) => ({ value: l, label: t(`level.${l}`) }));
-  const candidates = staff
-    .filter((s) => !rights.some((r) => r.userId === s.id))
-    .map((s) => ({ value: s.id, label: s.name }));
-
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => !open && onClose()}
-      title={t("share")}
-      description={t("shareHint")}
-    >
-      <div className="flex flex-col gap-4">
-        <ul aria-label={t("people")} className="flex flex-col divide-y divide-border">
-          {rights.map((r) => (
-            <li key={r.userId} className="flex items-center gap-2 py-2">
-              <span className="min-w-0 flex-1 truncate">
-                {nameOf.get(r.userId) ?? t("formerUser")}
-              </span>
-              <Select
-                aria-label={t("levelFor", { name: nameOf.get(r.userId) ?? t("formerUser") })}
-                options={levels}
-                value={r.level}
-                disabled={busy}
-                onChange={(v) => v && v !== r.level && void set(r.userId, v)}
-                className="w-36"
-              />
-              <IconButton
-                label={t("removePerson")}
-                variant="ghost"
-                disabled={busy}
-                onClick={() => void remove(r.userId)}
-              >
-                <UserMinus />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-48 flex-1">
-            <SearchableSelect
-              aria-label={t("addPerson")}
-              options={candidates}
-              value={person}
-              onChange={setPerson}
-              placeholder={t("pickPerson")}
-              disabled={busy || candidates.length === 0}
-            />
-          </div>
-          <Select
-            aria-label={t("levelNew")}
-            options={levels}
-            value={level}
-            onChange={(v) => v && setLevel(v)}
-            className="w-36"
-          />
-          <Button
-            data-guide="files.person-add"
-            variant="secondary"
-            iconLeft={<UserPlus />}
-            disabled={busy || !person}
-            onClick={() => person && void set(person, level).then((ok) => ok && setPerson(null))}
-          >
-            {t("addPerson")}
-          </Button>
-        </div>
-      </div>
-    </Dialog>
+    </div>
   );
 }

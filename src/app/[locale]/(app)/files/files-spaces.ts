@@ -1,21 +1,24 @@
 import type { PermissionCode } from "@/platform/actor";
 
 /**
- * My Files and Shared Files are two tabs of one "Files" window (Max
- * 2026-12-20). Plain, so the menu landing, the page guard and the tabs agree.
+ * My Files and Shared Files are two sections of one "Files" window (Max
+ * 2026-12-20; in its folder tree since ADR-111). Plain, so the menu landing
+ * and the page guard agree.
  */
 export const FILES_SPACES = [
-  { space: "private", href: "/files/my", labelKey: "myFiles", permissions: ["files.private"] },
+  {
+    space: "private",
+    href: "/files/my",
+    permissions: ["files.private", "files.private.read_all"],
+  },
   {
     space: "shared",
     href: "/files/shared",
-    labelKey: "sharedFiles",
     permissions: ["files.shared", "files.manage"],
   },
 ] as const satisfies readonly {
   space: string;
   href: string;
-  labelKey: string;
   permissions: readonly PermissionCode[];
 }[];
 
@@ -23,7 +26,7 @@ export type FilesSpace = (typeof FILES_SPACES)[number];
 
 type Holds = (permission: PermissionCode) => boolean;
 
-/** The tabs the user may open, My Files first. */
+/** The sections the user may open, My Files first. */
 export function filesSpacesFor(holds: Holds): FilesSpace[] {
   return FILES_SPACES.filter((s) => s.permissions.some(holds));
 }

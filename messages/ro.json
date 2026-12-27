@@ -675,7 +675,6 @@
     "files": "Fișiere",
     "myFiles": "Fișierele Mele",
     "sharedFiles": "Fișiere Comune",
-    "filesTabs": "Secțiunile fișierelor",
     "printers": "Imprimante",
     "receivableTypes": "Tipuri de Creanțe",
     "tasks": "Sarcini",
@@ -1040,7 +1039,8 @@
     "part_search_daily_limit": "Ați atins limita de 20 de căutări pe zi. Continuați mâine.",
     "supplier_answer_private": "Pare un client, o adresă sau un ID de ascensor. Ștergeți-l: textul pleacă în afara companiei.",
     "supplier_answer_running": "Un alt răspuns al dvs. încă se citește. Așteptați un minut.",
-    "supplier_answer_daily_limit": "Ați atins limita de 40 de răspunsuri pe zi. Continuați mâine sau adăugați oferta manual."
+    "supplier_answer_daily_limit": "Ați atins limita de 40 de răspunsuri pe zi. Continuați mâine sau adăugați oferta manual.",
+    "global_admin_grants": "Doar Administratorul Global poate acorda această permisiune."
   },
   "users": {
     "title": "Utilizatori",
@@ -1217,6 +1217,7 @@
     "files_private": "Utilizare Fișierele mele",
     "files_shared": "Utilizare Fișiere comune",
     "files_manage": "Gestionare toate dosarele și drepturile",
+    "files_private_read_all": "Citirea „Fișierele Mele” ale tuturor angajaților",
     "printing_printers_manage": "Gestionează imprimantele de etichete",
     "tasks_work": "Dă și închide sarcini",
     "tasks_manage": "Gestionează sarcinile tuturor",
@@ -5488,7 +5489,7 @@
   },
   "files": {
     "private": {
-      "description": "Dosarele și fișierele dvs. Colegii nu le văd. În curând Administratorul Global le va putea deschide."
+      "description": "Dosarele și fișierele dvs. Colegii nu le văd; Administrator Global le poate deschide."
     },
     "shared": {
       "description": "Dosare comune ale echipei. Cine creează un dosar decide cine îl poate vedea sau modifica.",
@@ -5538,7 +5539,28 @@
     "dropHint": "Puteți și trage fișiere aici din calculator sau peste un dosar.",
     "dropFolders": "{count, plural, one {Un dosar nu poate fi tras aici} other {Dosarele nu pot fi trase aici}}",
     "dropFoldersHint": "Creați dosarul aici, deschideți-l și trageți fișierele în el.",
-    "dropTooMany": "Se încarcă doar primele {max} fișiere. Trageți restul după aceea."
+    "dropTooMany": "Se încarcă doar primele {max} fișiere. Trageți restul după aceea.",
+    "tree": "Dosare",
+    "loading": "Se încarcă…",
+    "owners": "Fișierele Angajaților",
+    "ownerNotice": "Fișierele personale ale altei persoane. Le puteți deschide și descărca, nu și modifica; fiecare descărcare se înregistrează.",
+    "search": "Căutați în fișiere",
+    "searchTitle": "Căutare: {query}",
+    "searchNone": "Nu s-a găsit nimic",
+    "searchNoneHint": "Încercați altă parte a numelui.",
+    "searchMore": "Se afișează primele 100 de dosare și 100 de fișiere. Scrieți mai mult din nume.",
+    "kindLabel": "Tipul fișierelor",
+    "kind": {
+      "all": "Toate tipurile",
+      "documents": "Documente",
+      "photos": "Fotografii",
+      "videos": "Video"
+    },
+    "emptyKind": "Nu există fișiere de acest tip aici",
+    "layout": "Afișare",
+    "layoutList": "Listă",
+    "layoutGrid": "Pictograme",
+    "treeFolders": "Dosarele din {name}"
   },
   "printers": {
     "title": "Imprimante",
@@ -6070,7 +6092,8 @@
       "missing": "Acest element nu este acum pe ecran. Poate nu există înregistrări sau fereastra lui s-a închis.",
       "keys": "F6 trece între ghid și fereastră, Esc oprește ghidul.",
       "left": "Ați ieșit din pagina acestui pas."
-    }
+    },
+    "back": "Înapoi: {window}"
   },
   "suggestions": {
     "pageTitle": "Propuneri",

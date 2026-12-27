@@ -1,6 +1,6 @@
 # Plan: Files with a folder tree, clearer rights and external links
 
-**Status:** confirmed by Max 2026-12-27 (card option "Build, the admin sees everything"); step 1a live (#196), step 1b built. Decision record: [ADR-111](../../docs/DECISIONS.md#adr-111), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
+**Status:** confirmed by Max 2026-12-27 (card option "Build, the admin sees everything"); steps 1a and 1b live (#196, #197), step 2 built. Decision record: [ADR-111](../../docs/DECISIONS.md#adr-111), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
 
 **Asked by Max (2026-12-27, in Russian):** remove the stacked tabs; sections on the left as in Windows, showing the main shared folders; whoever creates a folder in the shared section gives single people the right to read, edit or delete; the Global Admin sees everything; links with a password and an expiry date to share downloads with outside organisations.
 

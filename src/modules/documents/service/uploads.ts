@@ -26,6 +26,7 @@ import {
   selectAttachable,
   selectFile,
   selectVerifiedIn,
+  selectVerifiedByName,
   selectVerifiedMany,
   transferOwner,
 } from "../db/files";
@@ -604,6 +605,34 @@ export async function describeFiles(
     mimeType: r.mimeType,
     sizeBytes: r.sizeBytes,
   }));
+}
+
+const searchFilesSchema = z.object({
+  /** The files the caller may read (the owning module decides). */
+  fileIds: z.array(z.uuid()),
+  query: z.string().trim().min(1).max(100),
+  limit: z.number().int().min(1).max(200),
+});
+
+/**
+ * Which of these files have `query` in their name, by name; only verified,
+ * servable ones of the owning module. The caller has already narrowed the ids
+ * to what the person may read.
+ */
+export async function searchFileNames(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof searchFilesSchema>,
+  owner: { ownerModule: string; permission: PermissionCode },
+): Promise<FileSummary[]> {
+  authorize(ctx, owner.permission);
+  const { fileIds, query, limit } = searchFilesSchema.parse(input);
+  return selectVerifiedByName(db, {
+    ids: fileIds,
+    ownerModule: ownerModuleSchema.parse(owner.ownerModule),
+    query,
+    limit,
+  });
 }
 
 /** The hand-overs between modules that `transferFiles` allows (from -> to). */

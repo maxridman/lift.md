@@ -1,8 +1,9 @@
 /**
  * Who may do what in Files (M9, ADR-070). Pure: no I/O.
  *
- * - Private storage belongs to its owner alone (with `files.private`); no one
- *   else sees it, the Global Admin included (Max, 2026-12-13).
+ * - Private storage belongs to its owner (with `files.private`). Colleagues
+ *   don't see it; a `files.private.read_all` holder (the Global Admin alone by
+ *   default) reads it and changes nothing (Max, 2026-12-27, ADR-111).
  * - A shared folder's rights are set on its top folder and hold for
  *   everything inside it: `read` lists and downloads, `write` also uploads,
  *   makes subfolders and renames, `delete` also moves files and subfolders to
@@ -22,12 +23,19 @@ export interface FolderAccessInput {
   ownerId: string | null;
   /** The viewer's grant on the shared top folder, if any. */
   grant: Level | null;
-  viewer: { userId: string; canPrivate: boolean; canShared: boolean; canManage: boolean };
+  viewer: {
+    userId: string;
+    canPrivate: boolean;
+    canShared: boolean;
+    canManage: boolean;
+    canReadPrivate: boolean;
+  };
 }
 
 export function effectiveLevel({ space, ownerId, grant, viewer }: FolderAccessInput): Level | null {
   if (space === "private") {
-    return viewer.canPrivate && ownerId === viewer.userId ? "manage" : null;
+    if (viewer.canPrivate && ownerId === viewer.userId) return "manage";
+    return viewer.canReadPrivate ? "read" : null;
   }
   if (viewer.canManage) return "manage";
   if (!viewer.canShared) return null;

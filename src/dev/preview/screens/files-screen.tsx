@@ -1,6 +1,6 @@
 "use client";
 import { FilesScreen } from "@/modules/files/ui/files-screen";
-import type { FilesScreenView } from "@/modules/files/ui/types";
+import type { FilesScreenView, FilesTreeData, TreeFolder } from "@/modules/files/ui/types";
 
 /** Files screens with sample data (dev only, ADR-030). */
 // Whole hours, so the server and the browser render the same times.
@@ -24,8 +24,27 @@ const staff = [
   { id: "u3", name: "Elena Ciobanu" },
 ];
 
+const tree: FilesTreeData = {
+  own: [{ id: "f9", name: "Concedii", hasFolders: false }],
+  shared: [
+    { id: "f1", name: "Contracte 2026", hasFolders: true },
+    { id: "f2", name: "Montaj: Botanica 3", hasFolders: true },
+    { id: "f3", name: "Proceduri interne", hasFolders: false },
+  ],
+  owners: staff,
+  levels: {
+    "folder:f1": [
+      { id: "f4", name: "Anexe", hasFolders: false },
+      { id: "f5", name: "Semnate", hasFolders: false },
+    ],
+  },
+};
+const loadFolders = () => Promise.resolve({ ok: true as const, data: [] as TreeFolder[] });
+
 const top: FilesScreenView = {
   space: "shared",
+  owner: null,
+  search: null,
   folder: null,
   path: [],
   level: "write",
@@ -39,6 +58,8 @@ const top: FilesScreenView = {
 
 const folder: FilesScreenView = {
   space: "shared",
+  owner: null,
+  search: null,
   folder: { id: "f1", name: "Contracte 2026", isTop: true },
   path: [{ id: "f1", name: "Contracte 2026" }],
   level: "manage",
@@ -74,6 +95,8 @@ export function FilesPreviewScreen({ which }: { which: "top" | "folder" }) {
   return (
     <FilesScreen
       view={which === "top" ? top : folder}
+      tree={tree}
+      loadFolders={loadFolders}
       staff={staff}
       rights={
         which === "folder"
