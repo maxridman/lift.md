@@ -117,5 +117,7 @@ describe("BinScreen", () => {
   it("shows an empty bin", () => {
     show({});
     expect(screen.getByText("The bin is empty")).toBeInTheDocument();
+    // The on-screen guide points here, whether or not there is something to restore.
+    expect(screen.getByRole("group", { name: "Bin" })).toHaveAttribute("data-guide", "files.bin");
   });
 });

@@ -90,6 +90,7 @@ export function BinScreen({
         </div>
         <div
           ref={listRef}
+          data-guide="files.bin"
           tabIndex={-1}
           role="group"
           aria-label={t("bin.title")}
@@ -99,11 +100,7 @@ export function BinScreen({
             {view.items.length === 0 ? (
               <EmptyState title={t("bin.empty")} description={t("bin.emptyHint")} />
             ) : (
-              <ul
-                data-guide="files.bin"
-                aria-label={t("bin.items")}
-                className="divide-y divide-border"
-              >
+              <ul aria-label={t("bin.items")} className="divide-y divide-border">
                 {view.items.map((item) => {
                   const section = tn(item.space === "private" ? "myFiles" : "sharedFiles");
                   const place = item.from ? `${section} / ${item.from}` : section;
