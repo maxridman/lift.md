@@ -32,6 +32,27 @@ export interface FilesScreenView {
   search: { query: string; more: boolean } | null;
 }
 
+/** `BinView` as the bin takes it (dates as ISO strings, the person by name). */
+export interface BinScreenView {
+  items: {
+    kind: "folder" | "file";
+    id: string;
+    space: Space;
+    /** Null for a file that can't be served. */
+    name: string | null;
+    mimeType: string | null;
+    from: string | null;
+    deletedAt: string;
+    /** Null when their name isn't known to the viewer. */
+    deletedBy: string | null;
+    daysLeft: number;
+    needsFolder: boolean;
+  }[];
+  more: boolean;
+  /** Shared top folders the viewer may put something into, for items that need one. */
+  folders: { id: string; name: string }[];
+}
+
 /** A place whose folders the tree can open. */
 export interface TreePlace {
   space: Space;
@@ -54,6 +75,8 @@ export interface FilesTreeData {
   shared: TreeFolder[] | null;
   /** People whose My Files hold something, for the Global Admin. */
   owners: { id: string; name: string | null }[] | null;
+  /** Whether the viewer has a bin: anyone who can delete something. */
+  bin: boolean;
   /** Folders directly in a place, by `placeKey`. */
   levels: Record<string, TreeFolder[]>;
 }

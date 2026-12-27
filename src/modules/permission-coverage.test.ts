@@ -188,6 +188,7 @@ const NOT_SERVICES: Record<string, string> = {
   "documents.verifyUpload": "worker handler for an upload authorized when it began",
   "documents.sweepStaleUploads": "worker sweep, no actor",
   "documents.scanFile": "worker handler for a file authorized when it was stored",
+  "documents.eraseFile": "worker handler for a purge authorized when it was queued (purgeFiles)",
   "documents.rescanFiles": "worker batch, no actor",
   "telegram.receiveUpdate": "webhook: authenticated by Telegram's secret header, stores only",
   "telegram.handleWebhook": "route handler: checks the secret header, then receiveUpdate",

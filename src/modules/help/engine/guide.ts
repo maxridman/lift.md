@@ -251,6 +251,7 @@ export const GUIDE_TARGETS = {
   "notices.open": "open",
   "notices.kinds": "fill",
   "notices.save": "commit",
+  "files.bin": "look",
   "files.upload": "open",
   "files.add": "commit",
   "files.new-folder": "open",

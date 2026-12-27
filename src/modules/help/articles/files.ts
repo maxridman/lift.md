@@ -4,10 +4,10 @@ import type { HelpArticle } from "../engine/article";
 export const files: HelpArticle = {
   id: "files",
   section: "overview",
-  routes: ["/files", "/files/my", "/files/shared"],
+  routes: ["/files", "/files/my", "/files/shared", "/files/bin"],
   permissions: ["files.private", "files.private.read_all", "files.shared", "files.manage"],
   related: ["mail", "home"],
-  screenshots: ["my", "upload", "shared"],
+  screenshots: ["my", "upload", "shared", "bin"],
   guides: [
     {
       id: "upload-files",
@@ -30,6 +30,12 @@ export const files: HelpArticle = {
         { textStep: 1, page: "/files/shared", target: "files.share" },
         { textStep: 2, page: "/files/shared", target: "files.person-add" },
       ],
+    },
+    {
+      id: "restore-from-bin",
+      howTo: 3,
+      permissions: ["files.private"],
+      steps: [{ textStep: 1, page: "/files/bin", target: "files.bin" }],
     },
   ],
   text: {
@@ -72,6 +78,10 @@ export const files: HelpArticle = {
           label: "Поиск, тип и вид",
           text: "«Найти в файлах» ищет папки и файлы по части названия сразу во всех местах, куда у вас есть доступ, и показывает, где они лежат (в «Файлах Сотрудников» поиска нет). Рядом можно оставить только документы, фото или видео и переключить список на плитки.",
         },
+        {
+          label: "Корзина",
+          text: "Внизу дерева. Здесь 30 дней лежит то, что вы можете вернуть: удалённое вами из «Моих Файлов» и удалённое кем угодно из общих папок, где у вас есть «Удаление» или «Управление». Видно, откуда это, когда удалено (в общих папках и кем) и сколько дней осталось. Потом всё удаляется навсегда. Содержимое удалённой папки отдельно не показано: оно вернётся вместе с ней.",
+        },
       ],
       howTo: [
         {
@@ -99,7 +109,16 @@ export const files: HelpArticle = {
             "Нажмите ⋮ у папки или файла.",
             "Выберите «Переименовать» (для папки) или «Удалить» и подтвердите.",
           ],
-          note: "Удалённая папка удаляется вместе со всем, что в ней. Кнопки «Восстановить» в этом окне нет, поэтому проверяйте, что удаляете.",
+          note: "Папка удаляется вместе со всем, что в ней. Удалённое 30 дней лежит в «Корзине».",
+        },
+        {
+          title: "Как восстановить удалённое",
+          steps: [
+            "Нажмите «Корзина» внизу дерева папок (на телефоне сначала «Папки»).",
+            "Найдите папку или файл и нажмите «Восстановить».",
+            "Если общую папку, где это лежало, тоже удалили, выберите другую общую папку и нажмите «Восстановить».",
+          ],
+          note: "Всё возвращается на прежнее место. Если той папки уже нет, то в ближайшую папку выше, а в «Моих Файлах» на верхний уровень. Если такое название папки уже занято, к нему добавится номер. Верхнюю общую папку и то, что лежало в удалённой, возвращает тот, у кого «Управление».",
         },
       ],
       mistakes: [
@@ -115,11 +134,16 @@ export const files: HelpArticle = {
           problem: "Коллега не видит общую папку.",
           fix: "Ему не дали доступ. Тот, у кого «Управление», открывает папку, нажимает «Доступ» и добавляет его.",
         },
+        {
+          problem: "В «Корзине» нет того, что удалили.",
+          fix: "Прошло больше 30 дней, или в этой общей папке у вас нет «Удаления». Проверьте, не удалили ли файл вместе с папкой: тогда в «Корзине» видна только папка.",
+        },
       ],
       captions: [
         "«Мои Файлы»: дерево папок, название, кнопки, поиск и список.",
         "Окно загрузки файлов в открытую папку.",
         "«Общие Файлы»: верхние папки команды с вашим доступом.",
+        "«Корзина»: что можно вернуть, откуда оно и сколько дней осталось.",
       ],
     },
     ro: {
@@ -161,6 +185,10 @@ export const files: HelpArticle = {
           label: "Căutare, tip și afișare",
           text: "„Căutați în fișiere” caută dosare și fișiere după o parte din nume în toate locurile la care aveți acces și arată unde se află (în „Fișierele Angajaților” nu există căutare). Alături puteți lăsa doar documentele, fotografiile sau video-urile și puteți trece de la listă la pictograme.",
         },
+        {
+          label: "Coș",
+          text: "În partea de jos a arborelui. Aici rămâne 30 de zile ce puteți aduce înapoi: ce ați șters din „Fișierele Mele” și ce a șters oricine din dosarele comune unde aveți „Poate șterge” sau „Poate gestiona”. Se vede de unde este, când a fost șters (în dosarele comune și de cine) și câte zile au rămas. Apoi totul se șterge definitiv. Conținutul unui dosar șters nu apare separat: revine împreună cu el.",
+        },
       ],
       howTo: [
         {
@@ -188,7 +216,16 @@ export const files: HelpArticle = {
             "Apăsați ⋮ la dosar sau la fișier.",
             "Alegeți „Redenumește” (pentru dosar) sau „Șterge” și confirmați.",
           ],
-          note: "Un dosar se șterge împreună cu tot ce conține. În această fereastră nu există buton de restabilire, deci verificați ce ștergeți.",
+          note: "Un dosar se șterge împreună cu tot ce conține. Ce ștergeți rămâne 30 de zile în „Coș”.",
+        },
+        {
+          title: "Cum restabiliți ce s-a șters",
+          steps: [
+            "Apăsați „Coș” în partea de jos a arborelui de dosare (pe telefon întâi „Dosare”).",
+            "Găsiți dosarul sau fișierul și apăsați „Restabilește”.",
+            "Dacă și dosarul comun în care se afla a fost șters, alegeți alt dosar comun și apăsați „Restabilește”.",
+          ],
+          note: "Totul revine la locul lui. Dacă dosarul acela nu mai există, ajunge în cel mai apropiat dosar de deasupra, iar în „Fișierele Mele” la nivelul de sus. Dacă numele dosarului e deja ocupat, primește un număr. Un dosar comun de sus și ce era într-unul șters le restabilește cine are „Poate gestiona”.",
         },
       ],
       mistakes: [
@@ -204,11 +241,16 @@ export const files: HelpArticle = {
           problem: "Un coleg nu vede dosarul comun.",
           fix: "Nu i s-a dat acces. Cine are „Poate gestiona” deschide dosarul, apasă „Partajează” și îl adaugă.",
         },
+        {
+          problem: "În „Coș” lipsește ce s-a șters.",
+          fix: "Au trecut mai mult de 30 de zile sau nu aveți „Poate șterge” în acel dosar comun. Verificați dacă fișierul nu a fost șters împreună cu dosarul: atunci în „Coș” apare doar dosarul.",
+        },
       ],
       captions: [
         "„Fișierele Mele”: arborele de dosare, numele, butoanele, căutarea și lista.",
         "Fereastra de încărcare a fișierelor în dosarul deschis.",
         "„Fișiere Comune”: dosarele de sus ale echipei, cu accesul dvs.",
+        "„Coș”: ce se poate restabili, de unde este și câte zile au rămas.",
       ],
     },
     en: {
@@ -250,6 +292,10 @@ export const files: HelpArticle = {
           label: "Search, type and view",
           text: "“Find in files” looks for folders and files by part of their name in every place you have access to, and shows where they are (Employees' Files have no search). Beside it you can keep only documents, photos or videos, and switch the list to tiles.",
         },
+        {
+          label: "Bin",
+          text: "At the bottom of the tree. What you may bring back stays here for 30 days: what you deleted from My Files, and what anyone deleted from shared folders where you have “Can delete” or “Can manage”. It shows where the item was, when it was deleted (in shared folders also by whom) and how many days are left. Then it is deleted for good. What was inside a deleted folder isn't listed separately: it comes back with the folder.",
+        },
       ],
       howTo: [
         {
@@ -277,7 +323,16 @@ export const files: HelpArticle = {
             "Press ⋮ on the folder or file.",
             "Choose “Rename” (folders) or “Delete”, and confirm.",
           ],
-          note: "A deleted folder takes everything inside it along. This window has no restore button, so check what you delete.",
+          note: "A deleted folder takes everything inside it along. What you delete stays in the Bin for 30 days.",
+        },
+        {
+          title: "How to restore what was deleted",
+          steps: [
+            "Press “Bin” at the bottom of the folder tree (on a phone, “Folders” first).",
+            "Find the folder or file and press “Restore”.",
+            "If the shared folder it was in was deleted too, choose another shared folder and press “Restore”.",
+          ],
+          note: "Everything goes back to its place. If that folder is gone, it goes to the nearest folder above, and in My Files to the top. If the folder's name is taken by now, it gets a number. A shared top folder, and what was in a deleted one, is restored by someone who can manage it.",
         },
       ],
       mistakes: [
@@ -293,11 +348,16 @@ export const files: HelpArticle = {
           problem: "A colleague can't see a shared folder.",
           fix: "They were not given access. Someone with “Can manage” opens the folder, presses “Share” and adds them.",
         },
+        {
+          problem: "Something deleted is not in the Bin.",
+          fix: "More than 30 days have passed, or you don't have “Can delete” in that shared folder. Check whether the file was deleted together with its folder: then the Bin shows only the folder.",
+        },
       ],
       captions: [
         "My Files: the folder tree, the title, the buttons, the search and the list.",
         "The window that uploads files into the open folder.",
         "Shared Files: the team's top folders, with your access.",
+        "Bin: what can be restored, where it was and how many days are left.",
       ],
     },
   },

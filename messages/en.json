@@ -1040,7 +1040,8 @@
     "supplier_answer_private": "This looks like a client, an address or an elevator ID. Remove it: this text leaves the company.",
     "supplier_answer_running": "Another answer of yours is still being read. Wait a minute.",
     "supplier_answer_daily_limit": "You have reached today's 40 answers. Continue tomorrow, or add the quote by hand.",
-    "global_admin_grants": "Only the Global Admin can give this permission."
+    "global_admin_grants": "Only the Global Admin can give this permission.",
+    "restore_folder_required": "Choose a shared folder to restore this into"
   },
   "users": {
     "title": "Users",
@@ -5518,8 +5519,9 @@
     "folderActions": "Actions for {name}",
     "fileActions": "Actions for {name}",
     "deleteFolderTitle": "Delete the folder {name}?",
-    "deleteFolderHint": "Everything inside it is deleted too.",
+    "deleteFolderHint": "Everything inside it is deleted too. You can restore it from the Bin for 30 days.",
     "deleteFileTitle": "Delete {name}?",
+    "deleteFileHint": "You can restore it from the Bin for 30 days.",
     "shareHint": "People get the same access to every folder and file inside.",
     "people": "People with access",
     "formerUser": "Former user",
@@ -5560,7 +5562,26 @@
     "layout": "View",
     "layoutList": "List",
     "layoutGrid": "Tiles",
-    "treeFolders": "Folders in {name}"
+    "treeFolders": "Folders in {name}",
+    "bin": {
+      "title": "Bin",
+      "description": "Deleted folders and files stay here for 30 days, then they are deleted for good.",
+      "empty": "The bin is empty",
+      "emptyHint": "What you delete in Files can be brought back from here for 30 days.",
+      "items": "Deleted folders and files",
+      "restore": "Restore",
+      "restoreItem": "Restore {name}",
+      "restored": "{name} restored",
+      "from": "From: {place}",
+      "deletedBy": "Deleted by {name}",
+      "unnamed": "File without a name",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "where": "Where to restore {name}?",
+      "whereHint": "Its shared folder was deleted too. Choose another shared folder.",
+      "whereFolder": "Shared folder",
+      "noFolders": "There is no shared folder you can edit. Create one in Shared Files first.",
+      "more": "Only the newest 200 folders and 200 files are shown."
+    }
   },
   "printers": {
     "title": "Printers",

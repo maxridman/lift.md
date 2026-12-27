@@ -15,6 +15,10 @@ import {
   removeRightSchema,
   renameFolder,
   renameFolderSchema,
+  restoreEntry,
+  restoreEntrySchema,
+  restoreFolder,
+  restoreFolderSchema,
   setRight,
   setRightSchema,
 } from "@/modules/files";
@@ -25,7 +29,9 @@ import { getDb } from "@/platform/db";
  * My Files and Shared Files actions (M9, ADR-070). Every service authorizes
  * against the folder rights and audits; these only pick the service.
  */
-const FILES = { revalidate: ["/[locale]/files/my", "/[locale]/files/shared"] } as const;
+const FILES = {
+  revalidate: ["/[locale]/files/my", "/[locale]/files/shared", "/[locale]/files/bin"],
+} as const;
 
 export async function createFolderAction(raw: unknown) {
   return runAction(raw, createFolderSchema, async (ctx, i) => createFolder(getDb(), ctx, i), {
@@ -75,6 +81,20 @@ export async function deleteEntryAction(raw: unknown) {
     },
     { ...FILES, name: "files.entry.delete" },
   );
+}
+
+export async function restoreFolderAction(raw: unknown) {
+  return runAction(raw, restoreFolderSchema, async (ctx, i) => restoreFolder(getDb(), ctx, i), {
+    ...FILES,
+    name: "files.folder.restore",
+  });
+}
+
+export async function restoreEntryAction(raw: unknown) {
+  return runAction(raw, restoreEntrySchema, async (ctx, i) => restoreEntry(getDb(), ctx, i), {
+    ...FILES,
+    name: "files.entry.restore",
+  });
 }
 
 export async function setRightAction(raw: unknown) {

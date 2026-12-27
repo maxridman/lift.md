@@ -319,6 +319,9 @@ const serverEnvSchema = z
         if (problem) ctx.addIssue({ code: "custom", message: problem });
       })
       .default("0 6 * * *"),
+    // Nightly purge of Files' bin (ADR-111), worker only: `on` deletes what has been in it
+    // for 30 days, for good; `count` only logs how much that is.
+    FILES_BIN_PURGE: z.enum(["count", "on"]).default("count"),
     // Exchange rates (ADR-107): the worker reads www.bnm.md once a day (public, no key).
     EXCHANGE_RATE_FEED: z.enum(["off", "bnm"]).default("bnm"),
     // FinComBank's rates through allratestoday.com (ADR-110), worker only.

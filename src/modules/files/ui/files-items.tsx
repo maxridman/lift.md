@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreVertical } from "lucide-react";
+import { File as FileIcon, FileImage, FileVideo, MoreVertical } from "lucide-react";
 import type { ReactNode } from "react";
 
 import {
@@ -15,6 +15,16 @@ import {
 } from "@/ui";
 
 import type { FilesLayout } from "./use-files-layout";
+
+/** A file's icon by its type; a plain one while the type isn't known. */
+export function FileKindIcon({ mimeType }: { mimeType: string | null }) {
+  const Icon = mimeType?.startsWith("image/")
+    ? FileImage
+    : mimeType?.startsWith("video/")
+      ? FileVideo
+      : FileIcon;
+  return <Icon className="size-5 shrink-0 text-text-muted" aria-hidden />;
+}
 
 export interface FilesItemProps {
   icon: ReactNode;

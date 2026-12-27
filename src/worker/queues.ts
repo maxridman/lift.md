@@ -229,6 +229,25 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Bytes of a purged file (ADR-111): retried for about two days while the storage is down.
+    name: "documents.erase-file",
+    retryLimit: 12,
+    retryDelay: 60,
+    retryBackoff: true,
+    retryDelayMax: 21_600,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // The nightly purge of Files' bin (ADR-111); a failed night is caught up by the next.
+    name: "files.purge-bin",
+    policy: "exclusive",
+    retryLimit: 2,
+    retryDelay: 300,
+    expireInSeconds: 1800,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // One Telegram update (ADR-063): small and quick; a crash or expiry is retried.
     name: "telegram.process-update",
     retryLimit: 3,

@@ -1,6 +1,17 @@
 /** The files module's public API (docs/ARCHITECTURE.md section 4.2, ADR-070). */
 export { allows, effectiveLevel, type Level, LEVELS, type Space, SPACES } from "./engine/access";
 export {
+  BIN_DAYS,
+  type BinItem,
+  type BinView,
+  listBin,
+  purgeBin,
+  restoreEntry,
+  restoreEntrySchema,
+  restoreFolder,
+  restoreFolderSchema,
+} from "./service/bin";
+export {
   addFiles,
   addFilesSchema,
   createFolder,
