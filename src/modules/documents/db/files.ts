@@ -1,4 +1,4 @@
-import { and, eq, gt, ilike, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, ilike, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 
 import { type DbExecutor, likeEscape } from "@/platform/db/transaction";
 
@@ -266,4 +266,31 @@ export async function transferOwner(
     )
     .returning({ id: file.id });
   return rows.map((r) => r.id);
+}
+
+/** Marks files of one module as deleted and drops their names; answers the ids it marked. */
+export async function markDeleted(
+  tx: DbExecutor,
+  ids: readonly string[],
+  ownerModule: string,
+  at: Date,
+): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await tx
+    .update(file)
+    .set({ deletedAt: at, originalName: "deleted" })
+    .where(
+      and(inArray(file.id, [...ids]), eq(file.ownerModule, ownerModule), isNull(file.deletedAt)),
+    )
+    .returning({ id: file.id });
+  return rows.map((r) => r.id);
+}
+
+/** The object of a deleted file; nothing for a file in use. */
+export async function selectDeletedKey(tx: DbExecutor, id: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ objectKey: file.objectKey })
+    .from(file)
+    .where(and(eq(file.id, id), isNotNull(file.deletedAt)));
+  return row?.objectKey ?? null;
 }

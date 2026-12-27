@@ -389,7 +389,7 @@ async function inspect(storage: ObjectStorage, key: string, maxBytes: number) {
 }
 
 /** The final key of an upload: its incoming key without the prefix. */
-const finalKey = (objectKey: string) =>
+export const finalKey = (objectKey: string) =>
   objectKey.startsWith(INCOMING) ? objectKey.slice(INCOMING.length) : objectKey;
 
 /**

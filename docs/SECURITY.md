@@ -160,7 +160,7 @@ Permission catalog (MVP, extendable per module):
 | `mail.signature.manage` (sensitive) | the company signature and the own signature of any address (`/admin/mail/signatures`) | Global Admin only |
 | `mail.erase` (sensitive) | erase stored correspondence with an address | admin |
 | `files.private` | own private files (My Files) | every staff role |
-| `files.private.read_all` (sensitive) | open and download other people's My Files, read-only ([ADR-111](DECISIONS.md#adr-111)): never what its owner deleted, never in a search; each download is audited as `files.private.download` with the entry and owner ids, no name. The Audit page shows `files.*` rows only to the person who made them. Only a holder of `identity.role.manage` can grant it to a person (`global_admin_grants`) | Global Admin only |
+| `files.private.read_all` (sensitive) | open and download other people's My Files, read-only ([ADR-111](DECISIONS.md#adr-111)): never what its owner deleted, never in a search; each download is audited as `files.private.download` with the entry and owner ids, no name. Their bin stays closed to this permission too. The Audit page shows `files.*` rows only to the person who made them. Only a holder of `identity.role.manage` can grant it to a person (`global_admin_grants`) | Global Admin only |
 | `files.shared` | Shared Files: create folders and work in folders one has rights to (folder rights are data) | office roles |
 | `files.manage` (sensitive) | change any shared folder's rights, the bin, move a leaver's files to Shared; doesn't open other people's My Files (that is `files.private.read_all`) | admin |
 | later: `intake.*`, `reports.*` | per module | per module |

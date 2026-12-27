@@ -33,6 +33,30 @@ const tree = (c: ShotContext) =>
     .filter({ visible: true })
     .first();
 
+/** Deletes these folders of My Files, so that the bin has something to show. */
+const withBinned = (names: readonly string[]) => async (c: ShotContext) => {
+  const bin = c.page.locator(`ul[aria-label="${c.label("files.bin.items")}"]`);
+  await bin.or(c.page.locator('[data-slot="empty-state"]')).first().waitFor();
+  const here = c.page.url();
+  const missing: string[] = [];
+  for (const name of names) {
+    if ((await bin.getByText(name, { exact: true }).count()) === 0) missing.push(name);
+  }
+  if (missing.length === 0) return;
+  await c.page.goto(here.replace("/files/bin", "/files/my"));
+  await withFolders(missing)(c);
+  for (const name of missing) {
+    const row = list(c).getByRole("listitem").filter({ hasText: name });
+    await row.getByRole("button").last().click();
+    await c.page.getByRole("menuitem", { name: c.label("files.delete") }).click();
+    const ask = c.page.getByRole("alertdialog").or(c.page.getByRole("dialog"));
+    await ask.getByRole("button", { name: c.label("files.delete"), exact: true }).click();
+    await row.waitFor({ state: "detached" });
+  }
+  await c.page.goto(here);
+  await bin.waitFor();
+};
+
 const search = (c: ShotContext) => c.page.getByRole("search").filter({ visible: true }).last();
 
 export const filesShots: readonly ShotDefinition[] = [
@@ -77,6 +101,20 @@ export const filesShots: readonly ShotDefinition[] = [
       { n: 4, find: list },
       { n: 6, find: tree },
       { n: 7, find: search },
+    ],
+  },
+  {
+    article: "files",
+    id: "bin",
+    path: () => "/files/bin",
+    prepare: withBinned(["Oferte vechi", "Schițe"]),
+    markers: [
+      {
+        n: 1,
+        find: (c) => c.page.getByRole("heading", { level: 1, name: c.label("files.bin.title") }),
+      },
+      { n: 6, find: tree },
+      { n: 8, find: (c) => c.page.locator(`ul[aria-label="${c.label("files.bin.items")}"]`) },
     ],
   },
 ];

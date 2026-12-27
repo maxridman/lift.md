@@ -1040,7 +1040,8 @@
     "supplier_answer_private": "Pare un client, o adresă sau un ID de ascensor. Ștergeți-l: textul pleacă în afara companiei.",
     "supplier_answer_running": "Un alt răspuns al dvs. încă se citește. Așteptați un minut.",
     "supplier_answer_daily_limit": "Ați atins limita de 40 de răspunsuri pe zi. Continuați mâine sau adăugați oferta manual.",
-    "global_admin_grants": "Doar Administratorul Global poate acorda această permisiune."
+    "global_admin_grants": "Doar Administratorul Global poate acorda această permisiune.",
+    "restore_folder_required": "Alegeți un dosar comun în care să restabiliți"
   },
   "users": {
     "title": "Utilizatori",
@@ -5518,8 +5519,9 @@
     "folderActions": "Acțiuni pentru {name}",
     "fileActions": "Acțiuni pentru {name}",
     "deleteFolderTitle": "Ștergeți dosarul {name}?",
-    "deleteFolderHint": "Tot ce conține va fi șters de asemenea.",
+    "deleteFolderHint": "Tot ce conține va fi șters de asemenea. Îl puteți restabili din Coș timp de 30 de zile.",
     "deleteFileTitle": "Ștergeți {name}?",
+    "deleteFileHint": "Îl puteți restabili din Coș timp de 30 de zile.",
     "shareHint": "Persoanele primesc același acces la toate dosarele și fișierele din interior.",
     "people": "Persoane cu acces",
     "formerUser": "Fost utilizator",
@@ -5560,7 +5562,26 @@
     "layout": "Afișare",
     "layoutList": "Listă",
     "layoutGrid": "Pictograme",
-    "treeFolders": "Dosarele din {name}"
+    "treeFolders": "Dosarele din {name}",
+    "bin": {
+      "title": "Coș",
+      "description": "Dosarele și fișierele șterse rămân aici 30 de zile, apoi se șterg definitiv.",
+      "empty": "Coșul este gol",
+      "emptyHint": "Ce ștergeți din Fișiere poate fi restabilit de aici timp de 30 de zile.",
+      "items": "Dosare și fișiere șterse",
+      "restore": "Restabilește",
+      "restoreItem": "Restabilește {name}",
+      "restored": "{name}: restabilit",
+      "from": "Din: {place}",
+      "deletedBy": "Șters de {name}",
+      "unnamed": "Fișier fără nume",
+      "daysLeft": "{count, plural, one {# zi rămasă} few {# zile rămase} other {# de zile rămase}}",
+      "where": "Unde restabiliți {name}?",
+      "whereHint": "Dosarul lui comun a fost șters și el. Alegeți alt dosar comun.",
+      "whereFolder": "Dosar comun",
+      "noFolders": "Nu există un dosar comun pe care să-l puteți edita. Creați întâi unul în Fișiere Comune.",
+      "more": "Se arată doar cele mai noi 200 de dosare și 200 de fișiere."
+    }
   },
   "printers": {
     "title": "Imprimante",

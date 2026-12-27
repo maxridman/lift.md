@@ -1,18 +1,6 @@
 "use client";
 
-import {
-  File as FileIcon,
-  FileImage,
-  FileVideo,
-  Folder,
-  FolderPlus,
-  FolderTree as TreeIcon,
-  LayoutGrid,
-  List,
-  Search,
-  Share2,
-  Upload,
-} from "lucide-react";
+import { Folder, FolderPlus, LayoutGrid, List, Search, Share2, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useRef, useState } from "react";
 import { z } from "zod";
@@ -24,7 +12,6 @@ import {
   cn,
   ConfirmDialog,
   Dialog,
-  Drawer,
   DropdownMenuItem,
   type DroppedFiles,
   EmptyState,
@@ -44,9 +31,10 @@ import {
 
 import { allows, type Level, type Space } from "../engine/access";
 import { FilesHeader } from "./files-header";
-import { FilesItem, ItemMenu } from "./files-items";
-import { FolderTree, placeHref } from "./folder-tree";
+import { FileKindIcon, FilesItem, ItemMenu } from "./files-items";
+import { placeHref } from "./folder-tree";
 import { RightsDialog } from "./rights-dialog";
+import { TreeButton, TreePane } from "./tree-pane";
 import type { FilesAction, FilesScreenView, FilesTreeData, LoadFolders } from "./types";
 import { useFilesAction } from "./use-files-action";
 import { useFilesLayout } from "./use-files-layout";
@@ -254,18 +242,16 @@ export function FilesScreen({
           : { title: t("empty"), description: canUpload ? t("emptyHint") : undefined };
 
   const hasItems = folders.length > 0 || entries.length > 0;
-  const treeNav = (
-    <FolderTree view={view} tree={tree} load={loadFolders} onNavigate={() => setTreeOpen(false)} />
-  );
 
   return (
     <div className="flex items-start gap-6">
-      <aside className="sticky top-20 hidden max-h-media w-64 shrink-0 overflow-y-auto border-e border-border pe-4 lg:block">
-        {treeNav}
-      </aside>
-      <Drawer open={treeOpen} onOpenChange={setTreeOpen} title={t("tree")} side="left">
-        {treeNav}
-      </Drawer>
+      <TreePane
+        view={view}
+        tree={tree}
+        load={loadFolders}
+        open={treeOpen}
+        onOpenChange={setTreeOpen}
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <FilesHeader
           parents={parents}
@@ -310,14 +296,7 @@ export function FilesScreen({
           }
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            className="lg:hidden"
-            variant="secondary"
-            iconLeft={<TreeIcon />}
-            onClick={() => setTreeOpen(true)}
-          >
-            {t("tree")}
-          </Button>
+          <TreeButton onClick={() => setTreeOpen(true)} />
           {/* Search never covers another person's My Files, so it isn't offered there. */}
           {view.owner ? null : (
             <form
@@ -465,18 +444,11 @@ export function FilesScreen({
                 {entries.map((e) => {
                   const file = e.file;
                   const mediaIndex = media.findIndex((m) => m.id === e.id);
-                  const Icon = !file
-                    ? FileIcon
-                    : file.mimeType.startsWith("image/")
-                      ? FileImage
-                      : file.mimeType.startsWith("video/")
-                        ? FileVideo
-                        : FileIcon;
                   return (
                     <FilesItem
                       layout={layout}
                       key={e.id}
-                      icon={<Icon className="size-5 text-text-muted" aria-hidden />}
+                      icon={<FileKindIcon mimeType={file?.mimeType ?? null} />}
                       name={
                         !file ? (
                           <span className="truncate text-text-muted">{t("checking")}</span>
@@ -628,7 +600,7 @@ export function FilesScreen({
               ? t("deleteFileTitle", { name: doomed.name })
               : ""
         }
-        description={doomed?.kind === "deleteFolder" ? t("deleteFolderHint") : undefined}
+        description={doomed?.kind === "deleteFolder" ? t("deleteFolderHint") : t("deleteFileHint")}
         confirmLabel={t("delete")}
         onConfirm={async () => {
           if (!doomed) return;

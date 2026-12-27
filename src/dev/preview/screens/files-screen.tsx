@@ -32,6 +32,7 @@ const tree: FilesTreeData = {
     { id: "f3", name: "Proceduri interne", hasFolders: false },
   ],
   owners: staff,
+  bin: true,
   levels: {
     "folder:f1": [
       { id: "f4", name: "Anexe", hasFolders: false },

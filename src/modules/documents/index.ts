@@ -47,3 +47,10 @@ export {
   type VerifyOutcome,
 } from "./service/uploads";
 export { copyFile, fileState, type FileState, storeReceivedFile } from "./service/received";
+export {
+  ERASE_SUBSCRIBER,
+  eraseFile,
+  type EraseOutcome,
+  FILE_PURGED,
+  purgeFiles,
+} from "./service/purge";

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PermissionCode } from "@/platform/actor";
 
-import { filesSpacesFor, mayOpenSpace } from "./files-spaces";
+import { filesSpacesFor, mayOpenBin, mayOpenSpace } from "./files-spaces";
 
 const holding =
   (...codes: PermissionCode[]) =>
@@ -30,5 +30,12 @@ describe("Files window sections", () => {
 
   it("opens nothing without a files permission", () => {
     expect(filesSpacesFor(holding("tasks.work"))).toEqual([]);
+  });
+
+  it("gives a bin to whoever can delete, not to a reader of other people's files", () => {
+    for (const p of ["files.private", "files.shared", "files.manage"] as const) {
+      expect(mayOpenBin(holding(p))).toBe(true);
+    }
+    expect(mayOpenBin(holding("files.private.read_all"))).toBe(false);
   });
 });

@@ -299,13 +299,13 @@ export async function binEntry(db: DbExecutor, id: string, by: string, at: Date)
   return rows.length > 0;
 }
 
-/** Which of these documents files already have a live entry (a file is added once). */
+/** Which of these documents files have an entry, in a folder or in the bin (a file is added once). */
 export async function selectFilesWithEntries(db: DbExecutor, fileIds: string[]): Promise<string[]> {
   if (fileIds.length === 0) return [];
   const rows = await db
     .select({ fileId: entry.fileId })
     .from(entry)
-    .where(and(inArray(entry.fileId, fileIds), isNull(entry.deletedAt)));
+    .where(inArray(entry.fileId, fileIds));
   return rows.map((r) => r.fileId);
 }
 
@@ -322,7 +322,8 @@ export async function lockLiveFolder(db: DbExecutor, id: string): Promise<boolea
 /**
  * Locks a folder and its live subfolders before binning them, in its own
  * statement: a create that locked one of them first has committed by the
- * time this returns, so the bin's next statement sees what it added.
+ * time this returns, so the bin's next statement sees what it added. NO KEY:
+ * a restore's foreign keys must not wait for this lock while this waits for it.
  */
 export async function lockTree(db: DbExecutor, id: string): Promise<void> {
   await db.execute(sql`
@@ -332,7 +333,7 @@ export async function lockTree(db: DbExecutor, id: string): Promise<void> {
       SELECT f.id FROM files.folder f JOIN down ON f.parent_id = down.id
        WHERE f.deleted_at IS NULL
     )
-    SELECT f.id FROM files.folder f WHERE f.id IN (SELECT id FROM down) FOR UPDATE`);
+    SELECT f.id FROM files.folder f WHERE f.id IN (SELECT id FROM down) FOR NO KEY UPDATE`);
 }
 
 /** Locks the rights of a top folder for a change, and returns them. */

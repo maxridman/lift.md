@@ -75,6 +75,32 @@ test("folders open from the tree, are found by name, and help sits behind a butt
   await expect(page.getByRole("heading", { level: 1, name: inner })).toBeVisible();
 });
 
+test("a deleted folder comes back from the bin", async ({ page }) => {
+  await signIn(page, email);
+  await page.goto("/ro/files/my");
+  const name = `Vechi ${stamp}`;
+  await newFolder(page, name);
+  await page.getByRole("button", { name: `Acțiuni pentru ${name}` }).click();
+  await page.getByRole("menuitem", { name: "Șterge" }).click();
+  await expect(page.getByText(/din Coș timp de 30 de zile/)).toBeVisible();
+  await page.getByRole("button", { name: "Șterge", exact: true }).click();
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+
+  await page.getByRole("navigation", { name: "Dosare" }).getByRole("link", { name: "Coș" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Coș" })).toBeVisible();
+  const bin = page.getByRole("list", { name: "Dosare și fișiere șterse" });
+  await expect(bin.getByRole("listitem").filter({ hasText: name })).toContainText(
+    "30 de zile rămase",
+  );
+  await axe(page);
+  await bin.getByRole("button", { name: `Restabilește ${name}` }).click();
+  await expect(bin.getByText(name)).toHaveCount(0);
+  await page.goto("/ro/files/my");
+  await expect(
+    page.getByRole("list", { name: "Dosare și fișiere" }).getByRole("link", { name }),
+  ).toBeVisible();
+});
+
 test("on a phone the tree opens in a drawer and closes on the chosen folder", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, email);

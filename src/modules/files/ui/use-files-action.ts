@@ -23,13 +23,21 @@ export function useFilesAction() {
   const [busy, setBusy] = useState(false);
 
   const run = useCallback(
-    async (action: FilesAction, values: unknown): Promise<boolean> => {
+    async <T>(
+      action: FilesAction<T>,
+      values: unknown,
+      /** Given what the action answered, when it succeeded. */
+      onDone?: (data: T) => void,
+    ): Promise<boolean> => {
       setBusy(true);
       try {
         const r = await action(values);
-        if (r.ok || r.problem.status === 409) router.refresh();
-        if (r.ok) announceSaved();
-        else report(r.problem);
+        // 404 and 409: someone else changed it, so what is shown is old.
+        if (r.ok || r.problem.status === 404 || r.problem.status === 409) router.refresh();
+        if (r.ok) {
+          announceSaved();
+          onDone?.(r.data);
+        } else report(r.problem);
         return r.ok;
       } catch {
         report(UNREACHABLE);

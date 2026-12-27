@@ -4,6 +4,8 @@ import type { ComponentProps } from "react";
 import { z } from "zod";
 
 import {
+  allows,
+  listBin,
   listFolder,
   listPrivateOwners,
   listRights,
@@ -12,8 +14,10 @@ import {
   searchFilesSchema,
   type Space,
 } from "@/modules/files";
+import { BinScreen } from "@/modules/files/ui/bin-screen";
 import { FilesScreen } from "@/modules/files/ui/files-screen";
 import {
+  type BinScreenView,
   type FilesScreenView,
   type FilesTreeData,
   placeKey,
@@ -34,9 +38,11 @@ import {
   loadFoldersAction,
   removeRightAction,
   renameFolderAction,
+  restoreEntryAction,
+  restoreFolderAction,
   setRightAction,
 } from "./actions";
-import { filesSpacesFor, mayOpenSpace } from "./files-spaces";
+import { filesSpacesFor, mayOpenBin, mayOpenSpace } from "./files-spaces";
 
 const ACTIONS = {
   createFolder: createFolderAction,
@@ -83,7 +89,7 @@ async function treeFor(actor: ActorContext, view: View | null): Promise<FilesTre
       }),
     ),
   ]);
-  return { own, shared, owners, levels: Object.fromEntries(levels) };
+  return { own, shared, owners, bin: mayOpenBin(holds), levels: Object.fromEntries(levels) };
 }
 
 /** Folders and files whose name holds the text, in every place the user may open. */
@@ -178,6 +184,46 @@ export async function FilesPage({ space, params }: { space: Space; params: Files
       tree={tree}
       rights={rights}
       staff={staff.map((s) => ({ id: s.id, name: s.name }))}
+    />
+  );
+}
+
+/** Shared top folders the viewer may put something into. */
+async function writableTops(actor: ActorContext): Promise<{ id: string; name: string }[]> {
+  if (!mayOpenSpace((p) => can(actor, p), "shared")) return [];
+  const { folders } = await listFolder(getDb(), actor, { space: "shared" });
+  return folders.filter((f) => allows(f.level, "write")).map((f) => ({ id: f.id, name: f.name }));
+}
+
+/** /files/bin: what the viewer may bring back (ADR-111). */
+export async function BinPage() {
+  const actor = await currentActor(await headers(), newId());
+  if (!actor || !mayOpenBin((p) => can(actor, p))) notFound();
+  const db = getDb();
+  const [found, tree, staff] = await Promise.all([
+    listBin(db, actor),
+    treeFor(actor, null),
+    // Who deleted it: names of the people in Shared Files.
+    can(actor, "files.shared") ? listStaff(db, actor, { permission: "files.shared" }) : [],
+  ]);
+  const names = new Map(staff.map((s) => [s.id, s.name]));
+  const view: BinScreenView = {
+    items: found.items.map((i) => ({
+      ...i,
+      deletedAt: i.deletedAt.toISOString(),
+      // Only the owner deletes in My Files.
+      deletedBy: i.space === "shared" ? (names.get(i.deletedBy) ?? null) : null,
+    })),
+    more: found.more,
+    folders: found.items.some((i) => i.needsFolder) ? await writableTops(actor) : [],
+  };
+  return (
+    <BinScreen
+      view={view}
+      tree={tree}
+      loadFolders={loadFoldersAction}
+      actions={{ restoreFolder: restoreFolderAction, restoreEntry: restoreEntryAction }}
+      help={<HelpButton />}
     />
   );
 }

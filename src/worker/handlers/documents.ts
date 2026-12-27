@@ -2,6 +2,7 @@ import type { Job } from "pg-boss";
 import { z } from "zod";
 
 import {
+  eraseFile,
   type MalwareScanner,
   type ObjectStorage,
   rescanFiles,
@@ -80,5 +81,13 @@ export function rescanHandler(db: Db, deps: { storage: ObjectStorage; scanner?: 
       infected: run.infected.length,
       next: run.next,
     };
+  };
+}
+
+/** `documents.erase-file` (ADR-111): deletes a purged file's bytes; a storage error is thrown, so pg-boss retries. */
+export function eraseFileHandler(db: Db, storage: ObjectStorage) {
+  return async (job: Pick<Job<unknown>, "data">) => {
+    const { eventId, payload } = messageSchema.parse(job.data);
+    return eraseFile(db, storage, { fileId: payload.fileId, eventId });
   };
 }

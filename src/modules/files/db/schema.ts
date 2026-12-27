@@ -44,6 +44,9 @@ export const folder = filesSchema.table(
     index("folder_parent_idx").on(t.parentId),
     index("folder_owner_idx").on(t.ownerId),
     index("folder_root_idx").on(t.rootId),
+    index("folder_bin_idx")
+      .on(t.deletedAt)
+      .where(sql`${t.deletedAt} IS NOT NULL`),
   ],
 );
 
@@ -89,5 +92,8 @@ export const entry = filesSchema.table(
     index("entry_folder_idx").on(t.folderId),
     index("entry_owner_idx").on(t.ownerId),
     index("entry_file_idx").on(t.fileId),
+    index("entry_bin_idx")
+      .on(t.deletedAt)
+      .where(sql`${t.deletedAt} IS NOT NULL`),
   ],
 );

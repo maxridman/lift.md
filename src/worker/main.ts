@@ -39,7 +39,12 @@ import { sweepAssistant } from "@/modules/assistant";
 import { sweepPartSearches, sweepSupplierAnswers } from "@/modules/procurement";
 import { failStaleBankImports } from "@/modules/bank";
 import { sweepExpiredOauthCodes } from "@/modules/mail";
-import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
+import {
+  ERASE_SUBSCRIBER,
+  type PdfRenderer,
+  RESCAN_QUEUE,
+  sweepStaleUploads,
+} from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { VISIT_RECORDED_SUBSCRIBER } from "@/modules/roster";
 import { sendDueReminders } from "@/modules/tasks";
@@ -101,7 +106,13 @@ import {
   syncMailboxHandler,
   syncRoundHandler,
 } from "./handlers/mail";
-import { rescanHandler, scanFileHandler, verifyUploadHandler } from "./handlers/documents";
+import {
+  eraseFileHandler,
+  rescanHandler,
+  scanFileHandler,
+  verifyUploadHandler,
+} from "./handlers/documents";
+import { PURGE_BIN_QUEUE, purgeBinHandler } from "./handlers/files";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import {
   linkProcurementHandler,
@@ -305,6 +316,17 @@ async function main(): Promise<void> {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await scan(job) }, "file scanned");
   });
+  const erase = eraseFileHandler(db, storage);
+  await boss.work(ERASE_SUBSCRIBER, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await erase(job) }, "file bytes deleted");
+  });
+  const purgeBin = purgeBinHandler(db, env.FILES_BIN_PURGE);
+  await boss.work(PURGE_BIN_QUEUE, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await purgeBin(job)) }, "bin of Files purged");
+  });
+  await boss.schedule(PURGE_BIN_QUEUE, "15 3 * * *", null, { tz: "Europe/Chisinau" });
   const rescan = rescanHandler(db, scanDeps);
   await boss.work(RESCAN_QUEUE, async ([job]) => {
     if (!job) return;

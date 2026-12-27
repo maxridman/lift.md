@@ -35,3 +35,8 @@ export function filesSpacesFor(holds: Holds): FilesSpace[] {
 export function mayOpenSpace(holds: Holds, space: FilesSpace["space"]): boolean {
   return filesSpacesFor(holds).some((s) => s.space === space);
 }
+
+/** Whether the user has a bin: they can delete in a space, not only read (ADR-111). */
+export function mayOpenBin(holds: Holds): boolean {
+  return (["files.private", "files.shared", "files.manage"] as const).some(holds);
+}

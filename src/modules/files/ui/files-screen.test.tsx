@@ -84,6 +84,7 @@ const TREE: FilesTreeData = {
     { id: "t2", name: "Service 2026", hasFolders: true },
   ],
   owners: null,
+  bin: true,
   levels: { [`folder:${TOP}`]: [{ id: "f2", name: "Botanica", hasFolders: false }] },
 };
 const noFolders: LoadFolders = async () => ({ ok: true, data: [] });
@@ -224,7 +225,9 @@ describe("FilesScreen", () => {
     render(view(), a);
     await userEvent.click(screen.getByRole("button", { name: "Actions for Botanica" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
-    expect(await screen.findByText("Everything inside it is deleted too.")).toBeTruthy();
+    expect(
+      await screen.findByText(/Everything inside it is deleted too\. .*from the Bin for 30 days/),
+    ).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(a.deleteFolder).toHaveBeenCalledWith({ space: "shared", folderId: "f2" });
   });

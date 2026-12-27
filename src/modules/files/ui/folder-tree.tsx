@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Folder, User, UserRound, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, Folder, Trash2, User, UserRound, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -22,8 +22,13 @@ export function placeHref({ space, folderId, ownerId }: TreePlace): string {
   return ownerId ? `${base}?owner=${ownerId}` : base;
 }
 
+/** The bin (ADR-111): one page for both spaces. */
+const BIN_KEY = "bin";
+export const BIN_HREF = "/files/bin";
+
 /** The keys from the section down to the open place, itself included. */
-function openPath(view: FilesScreenView): string[] {
+function openPath(view: FilesScreenView | null): string[] {
+  if (!view) return [BIN_KEY];
   if (view.search) return [];
   const root = view.space === "shared" ? "shared" : view.owner ? `owner:${view.owner.id}` : "own";
   return [
@@ -35,7 +40,7 @@ function openPath(view: FilesScreenView): string[] {
 
 /**
  * The folder tree of Files, as in Windows (ADR-111): My Files, Shared Files
- * with its top folders, and people's My Files for the Global Admin. The way to
+ * with its top folders, people's My Files for the Global Admin, and the bin. The way to
  * the open folder is open and comes from the server; other folders load when
  * their arrow is pressed.
  */
@@ -45,7 +50,8 @@ export function FolderTree({
   load,
   onNavigate,
 }: {
-  view: FilesScreenView;
+  /** The open place; null on the bin. */
+  view: FilesScreenView | null;
   tree: FilesTreeData;
   load: LoadFolders;
   /** A folder was chosen: the drawer closes. */
@@ -131,6 +137,8 @@ export function FolderTree({
     icon: ReactNode;
     depth: number;
     foldable: boolean;
+    /** The page of a node that is not a place of files. */
+    href?: string;
     children?: ReactNode;
   }) => {
     const open = n.foldable && isOpen(n.key);
@@ -141,6 +149,7 @@ export function FolderTree({
         <span className="truncate">{n.label}</span>
       </>
     );
+    const href = n.href ?? (n.place ? placeHref(n.place) : null);
     const row = "flex min-w-0 flex-1 items-center gap-2 py-1.5 pe-2";
     return (
       <li key={n.key}>
@@ -168,9 +177,9 @@ export function FolderTree({
           ) : (
             <span className="size-8 shrink-0" />
           )}
-          {n.place ? (
+          {href ? (
             <Link
-              href={placeHref(n.place)}
+              href={href}
               aria-current={active ? "page" : undefined}
               title={n.label}
               onClick={onNavigate}
@@ -233,6 +242,17 @@ export function FolderTree({
                   foldable: childrenOf(`owner:${o.id}`)?.length !== 0,
                 }),
               ),
+            })
+          : null}
+        {tree.bin
+          ? node({
+              key: BIN_KEY,
+              place: null,
+              href: BIN_HREF,
+              label: t("bin.title"),
+              icon: <Trash2 className="size-4 shrink-0" aria-hidden />,
+              depth: 0,
+              foldable: false,
             })
           : null}
       </ul>
