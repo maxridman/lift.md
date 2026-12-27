@@ -49,7 +49,11 @@ export function ApproveButton({
       toast.add({
         tone: "warning",
         title: t("refused", { count: result.refused.length }),
-        description: t("refusedHint"),
+        description: t(
+          result.refused.some((r) => r.reason === "open_items")
+            ? "refusedOpenItems"
+            : "refusedHint",
+        ),
       });
     }
   };

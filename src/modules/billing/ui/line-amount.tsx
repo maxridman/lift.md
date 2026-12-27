@@ -15,17 +15,20 @@ type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 /**
  * Changes one elevator's fee line on a draft (ADR-104): for this month only,
  * or (with `register.fee.write`) the contract's fee from this month on. The
- * drawer says what each choice does before the accountant saves.
+ * drawer says what each choice does before the accountant saves. On a quarter's
+ * statement (ADR-113) the amount is the quarter's; the fee is changed on the contract.
  */
 export function ChangeAmountButton({
   statementId,
   line,
   canSetFee,
+  quarterly = false,
   change,
 }: {
   statementId: string;
   line: StatementLineView;
   canSetFee: boolean;
+  quarterly?: boolean;
   change: Action;
 }) {
   const t = useTranslations("billing.lineAmount");
@@ -60,19 +63,23 @@ export function ChangeAmountButton({
             reason: "",
           }}
           fields={[
-            {
-              name: "scope",
-              label: t("scope"),
-              kind: "select",
-              required: true,
-              options: scopes.map((s) => ({ value: s, label: t(`scopes.${s}`) })),
-            },
+            ...(quarterly
+              ? []
+              : [
+                  {
+                    name: "scope",
+                    label: t("scope"),
+                    kind: "select" as const,
+                    required: true,
+                    options: scopes.map((s) => ({ value: s, label: t(`scopes.${s}`) })),
+                  },
+                ]),
             {
               name: "amountBani",
               label: t("amount"),
               kind: "money",
               required: true,
-              hint: t("amountHint"),
+              hint: t(quarterly ? "amountHintQuarter" : "amountHint"),
             },
             { name: "reason", label: t("reason"), kind: "textarea", required: true },
           ]}
@@ -88,7 +95,13 @@ export function ChangeAmountButton({
                 ) : null}
               </p>
               <p className="text-text-muted">
-                {t(values.scope === "onward" ? "effect.onward" : "effect.month")}
+                {t(
+                  quarterly
+                    ? "effect.quarter"
+                    : values.scope === "onward"
+                      ? "effect.onward"
+                      : "effect.month",
+                )}
               </p>
             </div>
           )}

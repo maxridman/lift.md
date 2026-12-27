@@ -62,6 +62,7 @@ export async function renderStatementPdf(
     siteAddress: document.building?.address,
     locale: document.locale,
     month: v.month,
+    quarterly: "periodFrom" in v.snapshot,
     number: v.number,
     versionNo: v.versionNo,
     issueDate: v.issueDate,

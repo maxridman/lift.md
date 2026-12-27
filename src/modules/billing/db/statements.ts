@@ -361,12 +361,15 @@ export interface StatementReviewRow {
   idleDeductionBani: bigint;
   parts: number;
   previousTotalBani: bigint | null;
+  /** Covers a quarter; its previous total is the quarter before's (ADR-113). */
+  quarterly: boolean;
 }
 
 /**
  * The month's statements for review: each with its current version (the
- * draft if there is one, else the live one), line facts and the previous
- * month's total for the same contract.
+ * draft if there is one, else the live one), line facts and the total of the
+ * period before for the same contract: the month, or for a quarter the quarter
+ * (none when the contract changed between the two).
  */
 export async function selectReviewRows(
   db: DbExecutor,
@@ -391,6 +394,7 @@ export async function selectReviewRows(
     idle_deduction: string;
     parts: number;
     previous_total: string | null;
+    quarterly: boolean;
   }>(sql`
     WITH cur AS (
       SELECT DISTINCT ON (v.statement_id) v.*
@@ -400,7 +404,7 @@ export async function selectReviewRows(
        ORDER BY v.statement_id, (v.status = 'draft') DESC, v.version_no DESC)
     SELECT s.id, s.contract_id, s.client_id, s.number, c.id AS version_id, c.version_no, c.status,
            c.net_bani::text, c.vat_bani::text, c.total_bani::text, c.warnings,
-           s.needs_regeneration, s.inputs_stale,
+           s.needs_regeneration, s.inputs_stale, ${coversQuarter("c")} AS quarterly,
            (SELECT count(*)::int FROM billing.statement_line l
              WHERE l.statement_version_id = c.id AND l.kind = 'service_fee') AS elevators,
            (SELECT coalesce(sum((l.calculation->>'idleDays')::int), 0)::int FROM billing.statement_line l
@@ -415,7 +419,9 @@ export async function selectReviewRows(
            (SELECT pv.total_bani::text FROM billing.statement ps
               JOIN billing.statement_version pv ON pv.statement_id = ps.id
              WHERE ps.contract_id = s.contract_id
-               AND ps.period_month = (${month}::date - interval '1 month')::date
+               AND ps.period_month = (${month}::date
+                 - CASE WHEN ${coversQuarter("c")} THEN interval '3 months' ELSE interval '1 month' END)::date
+               AND ${coversQuarter("pv")} = ${coversQuarter("c")}
                AND ps.source = 'period'
                AND pv.status NOT IN ('superseded','cancelled')
              ORDER BY (pv.status = 'draft') ASC, pv.version_no DESC LIMIT 1) AS previous_total
@@ -441,6 +447,7 @@ export async function selectReviewRows(
     idleDeductionBani: BigInt(r.idle_deduction),
     parts: Number(r.parts),
     previousTotalBani: r.previous_total === null ? null : BigInt(r.previous_total),
+    quarterly: r.quarterly,
   }));
 }
 

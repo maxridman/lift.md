@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
+import { createFakeStorage } from "../../src/integrations/s3/fake";
 import {
   addManualCharge,
   approveStatements,
@@ -11,19 +12,27 @@ import {
   createCorrection,
   createVatRule,
   discardDrafts,
+  exportInvoicesXml,
   generatePeriod,
+  getClientAccount,
   getCloseBlockers,
   getPeriodChecklist,
   getStatement,
   isLockedFrom,
+  issueInvoices,
+  listMonthStatements,
   listVatRules,
+  markInvoicesExported,
   refreshAfterChange,
   removeManualCharge,
+  renderStatementPdf,
   reproduceStatements,
   resetLineAmount,
   saveCompanyProfile,
+  sendStatementDocuments,
 } from "../../src/modules/billing";
 import {
+  addContact,
   attachElevatorToContract,
   createBuilding,
   createClient,
@@ -44,6 +53,7 @@ import {
 import { PERMISSION_CODES, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { createUser } from "../factories/identity";
+import { testIdno } from "../factories/register-import";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
@@ -99,6 +109,7 @@ describeWithDb("quarterly statements", () => {
       (
         await createClient(db, accountant, {
           legalName: `Client ${newId().slice(-8)}`,
+          idno: testIdno(),
           legalAddress: "str. Test 5, Chișinău",
           documentLocale: "ro",
         })
@@ -409,6 +420,74 @@ describeWithDb("quarterly statements", () => {
       expect(rows[0]!.description).toContain("Martie 2027");
       expect(rows[1]).toMatchObject({ net: "300000" });
       expect(rows[1]!.description).toContain("Ianuarie – martie 2027");
+    });
+
+    it("names the quarter in the PDF, the client's email and account, and compares with the quarter before", async () => {
+      const q = await contractWith([100_000]);
+      const m = await contractWith([50_000], "month");
+      const id = (await march(q.contractId)).id;
+      await generate("2027-03", m.contractId);
+      await approveStatements(db, accountant, { month: "2027-03", statementIds: [id] }, deps);
+
+      const { rows: live } = await db.execute<{ version: string; invoice: string }>(sql`
+        SELECT x.statement_version_id AS version, x.invoice_id AS invoice
+          FROM billing.invoice_statement x JOIN billing.statement s ON s.live_version_id = x.statement_version_id
+         WHERE s.id = ${id}`);
+      let html = "";
+      const renderer = {
+        render: async (page: string) => {
+          html = page;
+          return new TextEncoder().encode("%PDF-1.7\n%%EOF");
+        },
+      };
+      await renderStatementPdf(
+        db,
+        accountant,
+        { storage: createFakeStorage(), renderer },
+        { versionId: live[0]!.version },
+      );
+      expect(html).toContain("În lunile ianuarie, februarie, martie 2027");
+      expect(html).toContain("Total pe trimestru");
+
+      await issueInvoices(db, accountant, { month: "2027-03" }, deps);
+      const { xml } = await exportInvoicesXml(db, accountant, { month: "2027-03" });
+      expect(xml).toContain("Ianuarie – martie 2027");
+      await markInvoicesExported(
+        db,
+        accountant,
+        { month: "2027-03", invoiceIds: [live[0]!.invoice] },
+        deps,
+      );
+      await addContact(db, accountant, {
+        clientId: q.clientId,
+        fullName: "Ana Contabil",
+        email: "ana@example.test",
+        receivesDocuments: true,
+      });
+      await sendStatementDocuments(db, accountant, { statementId: id });
+      const { rows: mail } = await db.execute<{ period: unknown }>(sql`
+        SELECT data->'period' AS period FROM notifications.delivery WHERE template = 'billing.documents'`);
+      expect(mail).toEqual([{ period: { kind: "month", month: "2027-03", fromMonth: "2027-01" } }]);
+
+      const account = await getClientAccount(db, accountant, { clientId: q.clientId }, deps);
+      expect(account.statements).toMatchObject([{ id, quarterly: true }]);
+
+      // June compares with March, a monthly contract's April with March.
+      await generate("2027-06", q.contractId);
+      await generate("2027-04", m.contractId);
+      const total = (r: { quarterly: boolean; previousTotalBani: bigint | null }) => [
+        r.quarterly,
+        r.previousTotalBani,
+      ];
+      const list = (month: string) => listMonthStatements(db, accountant, { month });
+      expect((await list("2027-06")).map(total)).toEqual([[true, 360_000n]]);
+      expect((await list("2027-04")).map(total)).toEqual([[false, 60_000n]]);
+      expect((await list("2027-03")).map(total)).toEqual(
+        expect.arrayContaining([
+          [true, null],
+          [false, null],
+        ]),
+      );
     });
 
     it("keeps a month open while a due contract has no statement", async () => {

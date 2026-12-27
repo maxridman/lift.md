@@ -6,7 +6,7 @@ import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
-import { formatMonth, type UiLocale } from "@/platform/dates";
+import type { UiLocale } from "@/platform/dates";
 import {
   Alert,
   Button,
@@ -29,6 +29,7 @@ import {
 
 import { PAYMENT_METHODS } from "../db/schema";
 import type { OpenStatement } from "../db/payments";
+import { periodLabel } from "../periods";
 import { recordPaymentSchema } from "../schemas";
 import type { PaymentView, ReceivableView } from "../service/payments";
 import { DeferralsList } from "./deferrals-list";
@@ -227,6 +228,7 @@ export function PaymentScreen({
       description: string | null;
       number: string | null;
       periodMonth: string | null;
+      quarterly: boolean;
       amountBani: bigint;
       createdAt: Date;
       reversedAt: Date | null;
@@ -277,7 +279,8 @@ export function PaymentScreen({
       id: "month",
       header: t("month"),
       card: "subtitle",
-      cell: (a) => (a.periodMonth ? formatMonth(a.periodMonth.slice(0, 7), locale) : "—"),
+      cell: (a) =>
+        a.periodMonth ? periodLabel(a.periodMonth.slice(0, 7), a.quarterly, locale) : "—",
     },
     {
       id: "amount",
@@ -592,6 +595,7 @@ export function ClientAccountScreen({
       id: string;
       number: string | null;
       periodMonth: string;
+      quarterly: boolean;
       dueDate: string | null;
       totalBani: bigint;
       paidBani: bigint;
@@ -624,7 +628,7 @@ export function ClientAccountScreen({
       id: "month",
       header: t("month"),
       card: "subtitle",
-      cell: (s) => formatMonth(s.periodMonth.slice(0, 7), locale),
+      cell: (s) => periodLabel(s.periodMonth.slice(0, 7), s.quarterly, locale),
     },
     {
       id: "due",

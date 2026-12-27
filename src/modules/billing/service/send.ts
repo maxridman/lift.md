@@ -13,6 +13,7 @@ import { Conflict } from "@/platform/problem";
 
 import { selectCompanyProfile } from "../db/approval";
 import { selectSendableInvoices, type SendableInvoice } from "../db/send";
+import { quarterMonths } from "../periods";
 import {
   documentEmailsSchema,
   sendDocumentsSchema,
@@ -153,7 +154,13 @@ async function queue(
             client: to.legalName,
             period: milestone
               ? { kind: "milestone", label: milestone }
-              : { kind: "month", month: inv.periodMonth },
+              : {
+                  kind: "month",
+                  month: inv.periodMonth,
+                  ...(inv.statements.some((s) => s.quarterly)
+                    ? { fromMonth: quarterMonths(inv.periodMonth)[0] }
+                    : {}),
+                },
             statements: inv.statements.map((s) => ({
               number: s.number,
               totalBani: String(s.totalBani),

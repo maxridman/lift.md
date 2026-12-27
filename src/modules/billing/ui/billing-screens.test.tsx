@@ -44,6 +44,7 @@ const row = (over: Partial<StatementReviewRow>): StatementReviewRow => ({
   idleDeductionBani: 0n,
   parts: 0,
   previousTotalBani: 100000n,
+  quarterly: false,
   ...over,
 });
 
@@ -275,6 +276,52 @@ describe("MonthScreen", () => {
     );
     expect(screen.getAllByText("Blocks")).toHaveLength(2);
   });
+
+  it("marks quarterly statements and says when the waiting contracts are billed (ADR-113)", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <MonthScreen
+          checklist={checklist({ quarterlyLater: [{ contractId: "c9", number: "SRV-009" }] })}
+          rows={[row({ quarterly: true })]}
+          contracts={contracts}
+          canGenerate
+          generate={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByText("Quarterly").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText("1 contract gets a quarterly statement with December 2026"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("SRV-009")).toBeInTheDocument();
+  });
+
+  it("names the contracts without a statement that keep a month open", () => {
+    const base = checklist();
+    renderWithIntl(
+      <ToastProvider>
+        <MonthScreen
+          checklist={{ ...base, statements: { ...base.statements, drafts: 0, live: 2 } }}
+          rows={rows}
+          contracts={contracts}
+          canGenerate
+          generate={vi.fn()}
+          close={vi.fn()}
+          closeBlockers={{
+            drafts: 0,
+            flagged: 0,
+            notSent: 0,
+            draftInvoices: 0,
+            invoicesNotSent: 0,
+            notBilled: [{ contractId: "c9", number: "SRV-009" }],
+          }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText(/No statement yet for contracts: SRV-009/)).toBeInTheDocument();
+    expect(screen.queryByText(/nothing else/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close month" })).toBeDisabled();
+  });
 });
 
 describe("VatRulesScreen", () => {
@@ -481,6 +528,7 @@ describe("PaymentScreen", () => {
         description: null,
         number: "SW-2026-00001",
         periodMonth: "2026-10-01",
+        quarterly: false,
         amountBani: 100000n,
         createdAt: new Date(),
         reversedAt: null,

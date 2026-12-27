@@ -38,6 +38,7 @@ const line = (over: Partial<StatementLineView> = {}): StatementLineView => ({
   billableDays: 31,
   daysInMonth: 31,
   monthlyFeeBani: 100_000n,
+  months: null,
   computedBani: null,
   ...over,
 });
@@ -47,6 +48,7 @@ const statement = (status: string, lines: StatementLineView[]): StatementDetail 
   clientId: id(5),
   milestoneId: null,
   month: "2026-12",
+  quarterly: false,
   number: null,
   needsRegeneration: false,
   inputsStale: false,
@@ -110,6 +112,33 @@ describe("StatementScreen amounts and drafts (ADR-104)", () => {
       amountBani: 90_000n,
       reason: "agreed discount",
     });
+  });
+
+  it("shows a quarter's months and takes one amount for the whole quarter (ADR-113)", async () => {
+    const months = [
+      { month: "2027-01", billableDays: 31, daysInMonth: 31, netBani: 100_000n },
+      { month: "2027-02", billableDays: 14, daysInMonth: 28, netBani: 50_000n },
+      { month: "2027-03", billableDays: 31, daysInMonth: 31, netBani: 100_000n },
+    ];
+    renderStatement(
+      { ...statement("draft", [line({ months })]), month: "2027-03", quarterly: true },
+      { changeAmount, resetAmount, canSetFee: true },
+    );
+    expect(
+      screen.getByRole("heading", { name: "Statement 306, January – March 2027" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/February 2027: 14 of 28/).length).toBeGreaterThan(0);
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole("button", { name: "Change amount, L10001" })[0]!);
+    const drawer = await screen.findByRole("dialog", { name: "Change the amount" });
+    expect(within(drawer).queryByText("Applies to")).not.toBeInTheDocument();
+    expect(within(drawer).getByText(/stands for the whole quarter/)).toBeInTheDocument();
+    await user.type(within(drawer).getByLabelText(/New amount/), "2400");
+    await user.type(within(drawer).getByLabelText(/Reason/), "agreed discount");
+    await user.click(within(drawer).getByRole("button", { name: "Save" }));
+    expect(changeAmount).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: "month", amountBani: 240_000n }),
+    );
   });
 
   it("shows the computed amount of a line set by hand and offers going back to it", async () => {

@@ -2461,7 +2461,9 @@
       "noVatRule": "{count, plural, =0 {Fiecare rând are regulă TVA} one {# act cu un rând fără regulă TVA} few {# acte cu rânduri fără regulă TVA} other {# de acte cu rânduri fără regulă TVA}}",
       "zeroFee": "{count, plural, =0 {Niciun ascensor fără tarif} one {# act cu un ascensor fără tarif} few {# acte cu ascensoare fără tarif} other {# de acte cu ascensoare fără tarif}}",
       "inputsStale": "{count, plural, =0 {Niciun act aprobat nu s-a schimbat după aprobare} one {# act aprobat cu date schimbate} few {# acte aprobate cu date schimbate} other {# de acte aprobate cu date schimbate}}",
-      "unpricedParts": "{count, plural, =0 {Toate piesele aprobate au preț} one {# piesă aprobată are nevoie de preț} few {# piese aprobate au nevoie de preț} other {# de piese aprobate au nevoie de preț}}"
+      "unpricedParts": "{count, plural, =0 {Toate piesele aprobate au preț} one {# piesă aprobată are nevoie de preț} few {# piese aprobate au nevoie de preț} other {# de piese aprobate au nevoie de preț}}",
+      "later": "Mai târziu",
+      "quarterlyLater": "{count, plural, one {# contract primește act trimestrial} few {# contracte primesc act trimestrial} other {# de contracte primesc act trimestrial}}: {month}"
     },
     "review": {
       "title": "Actele pentru {month}",
@@ -2472,7 +2474,7 @@
       "idleDays": "Zile de oprire",
       "parts": "Piese",
       "total": "Total",
-      "change": "Față de luna trecută",
+      "change": "Față de perioada trecută",
       "warnings": "Avertismente",
       "regenerate": "De Generat Din Nou",
       "stale": "Date Schimbate",
@@ -2483,12 +2485,13 @@
         "warnings": "Cu Avertismente",
         "no_vat_rule": "Fără Regulă TVA",
         "flagged": "Semnalate",
-        "changed": "Schimbate Față De Luna Trecută"
+        "changed": "Schimbate Față De Perioada Trecută"
       },
       "empty": "Încă nu există acte",
       "emptyHint": "Generează actele lunii ca să le revizuiești aici.",
       "noMatch": "Niciun act nu corespunde",
-      "idleDeduction": "Scăzut pentru zilele de oprire, fără TVA"
+      "idleDeduction": "Scăzut pentru zilele de oprire, fără TVA",
+      "quarterly": "Trimestrial"
     },
     "statement": {
       "title": "Act {contract}, {month}",
@@ -2572,7 +2575,8 @@
       "confirm": "Aprobă",
       "done": "Actele au fost aprobate",
       "refused": "{count, plural, one {# act nu a fost aprobat} few {# acte nu au fost aprobate} other {# de acte nu au fost aprobate}}",
-      "refusedHint": "Generează luna din nou sau rezolvă avertismentele, apoi aprobă-le."
+      "refusedHint": "Generează luna din nou sau rezolvă avertismentele, apoi aprobă-le.",
+      "refusedOpenItems": "Opriri sau piese din lunile trimestrului așteaptă încă o decizie în Deservire. Rezolvați-le, generați luna din nou, apoi aprobați."
     },
     "company": {
       "title": "Datele Companiei",
@@ -2606,7 +2610,8 @@
       "confirm": "Închide luna",
       "done": "Luna a fost închisă",
       "notReady": "Luna nu se poate închide încă",
-      "notReadyHint": "Se așteaptă: {flagged, plural, =0 {} one {# act cu date schimbate, } few {# acte cu date schimbate, } other {# de acte cu date schimbate, }}{notSent, plural, =0 {nimic altceva} one {# document netrimis în e-Factura sau neexportat} few {# documente netrimise în e-Factura sau neexportate} other {# de documente netrimise în e-Factura sau neexportate}}."
+      "notReadyHint": "Se așteaptă: {flagged, plural, =0 {} one {# act cu date schimbate, } few {# acte cu date schimbate, } other {# de acte cu date schimbate, }}{notSent, plural, =0 {nimic altceva} one {# document netrimis în e-Factura sau neexportat} few {# documente netrimise în e-Factura sau neexportate} other {# de documente netrimise în e-Factura sau neexportate}}.",
+      "notBilled": "Încă nu există act pentru contractele: {contracts}. Generează actele lunii."
     },
     "reopen": {
       "action": "Redeschide luna",
@@ -2655,14 +2660,16 @@
       "computed": "calculat:",
       "effect": {
         "month": "Se schimbă doar acest act. Suma rămâne cum o scrieți: regenerarea o păstrează, iar zilele de oprire nu o mai reduc. Contractul și lunile următoare rămân cu plata lor.",
-        "onward": "Plata lunară a ascensorului din contract se schimbă din această lună până la următoarea schimbare. Actul acesta și cele următoare o urmează; zilele de oprire o reduc în continuare."
+        "onward": "Plata lunară a ascensorului din contract se schimbă din această lună până la următoarea schimbare. Actul acesta și cele următoare o urmează; zilele de oprire o reduc în continuare.",
+        "quarter": "Se schimbă doar acest act. Suma este pentru tot trimestrul și rămâne cum o scrieți: regenerarea o păstrează, iar zilele de oprire nu o mai reduc. Plata lunară se schimbă în contract."
       },
       "changed": "Suma a fost schimbată",
       "reset": "Înapoi la suma calculată, {code}",
       "resetTitle": "Reveniți la suma calculată?",
       "resetDescription": "Suma pusă manual se elimină. Rândul se calculează din nou din plata din contract și zilele de oprire.",
       "resetConfirm": "Folosește suma calculată",
-      "resetDone": "Suma calculată a revenit"
+      "resetDone": "Suma calculată a revenit",
+      "amountHintQuarter": "Pentru tot trimestrul, în lei. TVA se adaugă după regula blocului."
     },
     "discard": {
       "all": "Șterge ciornele",

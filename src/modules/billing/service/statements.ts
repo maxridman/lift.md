@@ -103,6 +103,8 @@ export interface StatementLineView {
   daysInMonth: number | null;
   /** The contract's monthly fee behind a fee line. */
   monthlyFeeBani: bigint | null;
+  /** A quarter's fee month by month (ADR-113), else null. */
+  months: { month: string; billableDays: number; daysInMonth: number; netBani: bigint }[] | null;
   /** The computed amount, when the line's amount was set by hand (ADR-104). */
   computedBani: bigint | null;
 }
@@ -126,6 +128,7 @@ export async function getStatement(
   if (!current) throw new NotFound();
   const snapshot = current.snapshot as {
     contract?: { number?: string };
+    periodFrom?: string;
     units?: { elevatorId: string; elevatorCode: string }[];
   };
   const codes = new Map((snapshot.units ?? []).map((u) => [u.elevatorId, u.elevatorCode]));
@@ -135,6 +138,7 @@ export async function getStatement(
       billableDays?: number;
       daysInMonth?: number;
       monthlyFeeBani?: string;
+      months?: { month: string; billableDays: number; daysInMonth: number; netBani: string }[];
       override?: { computedBani: string };
     };
     const fee = l.kind === "service_fee";
@@ -158,6 +162,13 @@ export async function getStatement(
       billableDays: fee ? (calc.billableDays ?? null) : null,
       daysInMonth: fee ? (calc.daysInMonth ?? null) : null,
       monthlyFeeBani: fee && calc.monthlyFeeBani ? BigInt(calc.monthlyFeeBani) : null,
+      months:
+        calc.months?.map((m) => ({
+          month: m.month,
+          billableDays: m.billableDays,
+          daysInMonth: m.daysInMonth,
+          netBani: BigInt(m.netBani),
+        })) ?? null,
       computedBani: fee && calc.override ? BigInt(calc.override.computedBani) : null,
     };
   });
@@ -168,6 +179,8 @@ export async function getStatement(
     /** The sales milestone it bills (source `milestone`, M8), else null. */
     milestoneId: statement.milestoneId,
     month: statement.periodMonth.slice(0, 7),
+    /** Covers the calendar quarter that ends with `month` (ADR-113). */
+    quarterly: snapshot.periodFrom !== undefined,
     number: statement.number,
     needsRegeneration: statement.needsRegeneration,
     inputsStale: statement.inputsStale,

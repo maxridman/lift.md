@@ -205,6 +205,16 @@ export function formatMonth(month: string, locale: UiLocale): string {
   return clean.charAt(0).toLocaleUpperCase(intlLocale[locale]) + clean.slice(1);
 }
 
+/** "Martie 2027", or for several months of one year "Ianuarie – martie 2027". */
+export function formatMonthRange(from: string, to: string, locale: UiLocale): string {
+  const last = formatMonth(to, locale);
+  if (from === to) return last;
+  const first = formatMonth(from, locale);
+  const start = from.slice(0, 4) === to.slice(0, 4) ? first.replace(/\s*\d{4}$/, "") : first;
+  // Only English writes months with a capital inside a phrase.
+  return `${start} – ${locale === "en" ? last : last.charAt(0).toLowerCase() + last.slice(1)}`;
+}
+
 /** The month before a "YYYY-MM" month. */
 export function previousMonth(month: string): string {
   const [y, m] = month.split("-").map(Number) as [number, number];

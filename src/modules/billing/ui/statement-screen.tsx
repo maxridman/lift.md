@@ -22,6 +22,7 @@ import {
   useTableUrlState,
 } from "@/ui";
 
+import { periodLabel } from "../periods";
 import type { StatementDetail, StatementLineView } from "../service/statements";
 import { ApproveButton } from "./approve-button";
 import { DiscardDraftsButton } from "./discard-drafts";
@@ -123,6 +124,13 @@ export function StatementScreen({
             {l.elevatorCode ? (
               <span className="text-secondary text-text-muted numeric">{l.elevatorCode}</span>
             ) : null}
+            {l.months?.map((m) => (
+              <span key={m.month} className="text-secondary text-text-muted numeric">
+                {formatMonth(m.month, locale)}:{" "}
+                {t("statement.daysOf", { days: m.billableDays, total: m.daysInMonth })} ·{" "}
+                <MoneyText bani={m.netBani} />
+              </span>
+            ))}
           </span>
           {l.kind === "manual" && l.sourceId && removeManual && editable ? (
             <RemoveManualLineButton chargeId={l.sourceId} remove={removeManual} />
@@ -175,6 +183,7 @@ export function StatementScreen({
                   statementId={statement.id}
                   line={l}
                   canSetFee={canSetFee}
+                  quarterly={statement.quarterly}
                   change={changeAmount}
                 />
               ) : null}
@@ -256,7 +265,10 @@ export function StatementScreen({
   return (
     <>
       <PageHeader
-        title={t("statement.title", { contract, month })}
+        title={t("statement.title", {
+          contract,
+          month: periodLabel(statement.month, statement.quarterly, locale),
+        })}
         description={clientName ?? undefined}
         breadcrumbs={[
           { label: tn("groupBilling") },
