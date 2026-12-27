@@ -224,13 +224,12 @@ async function billingMonth(tx: Tx, deps: Deps, part: PartRow): Promise<string |
     return null;
   } catch (error) {
     if (!(error instanceof PeriodLocked)) throw error;
-    const now = monthOf(todayInChisinau(nowOf(deps)));
     const late = await deps.periodLock?.lateBillingMonth?.(tx, {
       elevatorId: part.elevatorId,
       installedOn: part.installedOn,
-      currentMonth: now,
     });
     if (late) return late;
+    const now = monthOf(todayInChisinau(nowOf(deps)));
     await assertOpenFrom(tx, deps, now);
     return now;
   }

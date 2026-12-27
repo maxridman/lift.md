@@ -390,6 +390,41 @@ describeWithDb("quarterly statements", () => {
       expect(await approve()).toEqual({ billInMonth: "2027-04-01" });
     });
 
+    it("bills a late January part on the quarter also in February, when the elevator moved to a monthly contract", async () => {
+      const q = await contractWith([93_000]);
+      const m = await contractWith([], "month");
+      const moved = q.elevators[0]!;
+      await endCoverage(
+        db,
+        accountant,
+        { contractUnitId: q.units[0]!, lastDay: "2027-01-31" },
+        deps,
+      );
+      await attach(m.contractId, moved, "2027-02-01", 84_000);
+      await setPeriod("2027-01", "closed");
+      const february = {
+        now: () => new Date("2027-02-05T09:00:00Z"),
+        periodLock: { isLockedFrom, lateBillingMonth },
+      };
+      const { id } = await recordSparePart(
+        db,
+        accountant,
+        { elevatorId: moved, installedOn: "2027-01-28", partName: "Relay", quantity: "1" },
+        february,
+      );
+      expect(
+        await approveSparePart(db, accountant, { sparePartId: id, unitPriceBani: 5_000 }, february),
+      ).toEqual({ billInMonth: "2027-03-01" });
+      const net = async (contractId: string, month: string) => {
+        await generate(month, contractId);
+        const statement = (await statementId(contractId, month))!;
+        return (await getStatement(db, accountant, { statementId: statement })).current.netBani;
+      };
+      expect(await net(m.contractId, "2027-02")).toBe(84_000n);
+      expect(await net(q.contractId, "2027-03")).toBe(98_000n);
+      expect(await net(m.contractId, "2027-03")).toBe(84_000n);
+    });
+
     it("takes the VAT rule in force on the quarter's last day, for the whole quarter", async () => {
       const q = await contractWith([100_000]);
       const rule = (await listVatRules(db, accountant)).find(
@@ -538,14 +573,27 @@ describeWithDb("quarterly statements", () => {
       );
     });
 
-    it("keeps January open while a quarterly contract has a stop to decide in it", async () => {
+    it("keeps January open while a quarterly contract has a stop or part to decide in it", async () => {
       const q = await contractWith([100_000]);
-      await contractWith([100_000], "month");
       const id = await stop(q.elevators[0]!, "2027-01-10", "2027-01-20", false);
       const undecided = async () =>
         (await getCloseBlockers(db, accountant, { month: "2027-01" })).undecided;
       expect(await undecided()).toEqual([{ contractId: q.contractId, number: expect.any(String) }]);
       await confirmIdlePeriod(db, accountant, { idlePeriodId: id }, deps);
+      expect(await undecided()).toEqual([]);
+      const { id: requested } = await recordSparePart(
+        db,
+        accountant,
+        {
+          elevatorId: q.elevators[0]!,
+          installedOn: "2027-01-12",
+          partName: "Relay",
+          quantity: "1",
+        },
+        deps,
+      );
+      expect(await undecided()).toHaveLength(1);
+      await approveSparePart(db, accountant, { sparePartId: requested, unitPriceBani: 1 }, deps);
       expect(await undecided()).toEqual([]);
     });
 

@@ -129,17 +129,17 @@ export async function contractActsFrom(
 }
 
 /**
- * Servicing's `lateBillingMonth` port (ADR-113). A quarter's statement is
- * usually approved in the month after the quarter: a part of its closed
- * months decided then still belongs on it, while the quarter's last month is
- * open and the statement not approved. No ActorContext, like `isLockedFrom`.
+ * Servicing's `lateBillingMonth` port (ADR-113). A late part of an elevator
+ * that a quarterly contract covered on the install day belongs on that
+ * quarter's statement, before the quarter ends and after it, while its last
+ * month is open and the statement not approved. No ActorContext, like `isLockedFrom`.
  */
 export async function lateBillingMonth(
   tx: Tx,
-  part: { elevatorId: string; installedOn: string; currentMonth: string },
+  part: { elevatorId: string; installedOn: string },
 ): Promise<string | null> {
   const closing = `${quarterMonths(part.installedOn.slice(0, 7))[2]}-01`;
-  if (closing >= part.currentMonth || (await isLockedFrom(tx, closing))) return null;
+  if (await isLockedFrom(tx, closing)) return null;
   const contractId = await quarterlyContractOn(tx, {
     elevatorId: part.elevatorId,
     day: part.installedOn,
