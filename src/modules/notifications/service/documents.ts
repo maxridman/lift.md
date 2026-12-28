@@ -4,7 +4,7 @@ import { z } from "zod";
 import { describeFiles } from "@/modules/documents";
 import { actingUser, type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
-import { formatDate, formatMonth } from "@/platform/dates";
+import { formatDate, formatMonthRange } from "@/platform/dates";
 import { newId } from "@/platform/ids";
 import { formatMoney } from "@/platform/money";
 import { emit } from "@/platform/outbox";
@@ -29,6 +29,7 @@ export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 const bani = z.string().regex(/^-?[0-9]{1,15}$/);
 const number = z.string().min(1).max(40);
+const month = z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/);
 
 const BILLING_DOCUMENTS_DATA = z.strictObject({
   company: z.strictObject({
@@ -37,11 +38,12 @@ const BILLING_DOCUMENTS_DATA = z.strictObject({
     phone: z.string().max(60).nullable(),
   }),
   client: z.string().min(1).max(300),
-  /** A servicing month (`YYYY-MM`) or a payment milestone's label. */
+  /** A servicing month (`YYYY-MM`), months up to it (a quarter), or a payment milestone's label. */
   period: z.discriminatedUnion("kind", [
     z.strictObject({
       kind: z.literal("month"),
-      month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+      month,
+      fromMonth: month.optional(),
     }),
     z.strictObject({ kind: z.literal("milestone"), label: z.string().min(1).max(200) }),
   ]),
@@ -174,7 +176,13 @@ export function renderDocumentEmail(
   const money = (v: string) => formatMoney(BigInt(v));
   const period =
     data.period.kind === "month"
-      ? t("periodMonth", { month: formatMonth(data.period.month, locale) })
+      ? t("periodMonth", {
+          month: formatMonthRange(
+            data.period.fromMonth ?? data.period.month,
+            data.period.month,
+            locale,
+          ),
+        })
       : t("periodMilestone", { label: data.period.label });
   const lines = [
     t("greeting"),

@@ -12,6 +12,7 @@ import {
   cancelUnitAction,
   endCoverageAction,
   setMonthlyFeeAction,
+  setStatementCycleAction,
   terminateContractAction,
 } from "./actions";
 
@@ -52,6 +53,7 @@ export default async function ContractPage({
           endCoverage: endCoverageAction,
           cancelUnit: cancelUnitAction,
           terminateContract: terminateContractAction,
+          setStatementCycle: setStatementCycleAction,
         }}
       />
       <ContractFilesCard

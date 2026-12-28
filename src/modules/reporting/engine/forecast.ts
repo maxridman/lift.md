@@ -7,7 +7,8 @@ import { addMonths, type Day, monthOf } from "./calendar";
  * question 2; a default until Max answers). Inflows: contracted servicing fees,
  * paid the month after the service month and only for months not billed yet
  * (the current month's money comes from last month's statements, which are
- * receivables); open receivables by due month; sales milestones by when they
+ * receivables), a quarterly contract's three months with the quarter's last
+ * one; open receivables by due month; sales milestones by when they
  * fall due. Outflow: the average monthly spending per bank category over the
  * last three complete months. Overdue receivables are "at risk" and left out.
  */
@@ -15,10 +16,19 @@ export const FORECAST_MONTHS = 3;
 const SPENDING_MONTHS = 3;
 
 export interface FeeRow {
+  contractId: string;
   fromDay: Day;
   /** Exclusive; null while open-ended. */
   untilDay: Day | null;
   monthlyFeeBani: bigint;
+}
+
+/** Days when a contract gets one statement per calendar quarter (ADR-113). */
+export interface QuarterlyRow {
+  contractId: string;
+  fromDay: Day;
+  /** Exclusive; null while open-ended. */
+  untilDay: Day | null;
 }
 
 export interface MilestoneRow {
@@ -39,6 +49,7 @@ export interface DebitRow {
 export interface ForecastInput {
   today: Day;
   fees: readonly FeeRow[];
+  quarterly: readonly QuarterlyRow[];
   /** Open (unpaid) receivables. */
   receivables: readonly { dueDate: Day; outstandingBani: bigint }[];
   milestones: readonly MilestoneRow[];
@@ -65,8 +76,21 @@ export interface Forecast {
   uncategorizedDebitsBani: bigint;
 }
 
-const inForce = (fee: FeeRow, day: Day) =>
-  fee.fromDay <= day && (fee.untilDay === null || fee.untilDay > day);
+const inForce = (row: { fromDay: Day; untilDay: Day | null }, day: Day) =>
+  row.fromDay <= day && (row.untilDay === null || row.untilDay > day);
+
+/** The fees billed with a service month (its first day). */
+function billedFees(input: ForecastInput, month: Day): bigint {
+  const quarterly = new Set(
+    input.quarterly.filter((q) => inForce(q, month)).map((q) => q.contractId),
+  );
+  const closesQuarter = Number(month.slice(5, 7)) % 3 === 0;
+  const quarter = closesQuarter ? [addMonths(month, -2), addMonths(month, -1), month] : [];
+  return input.fees.reduce((sum, fee) => {
+    const months = quarterly.has(fee.contractId) ? quarter : [month];
+    return sum + fee.monthlyFeeBani * BigInt(months.filter((m) => inForce(fee, m)).length);
+  }, 0n);
+}
 
 export function forecast(input: ForecastInput): Forecast {
   const current = monthOf(input.today);
@@ -117,12 +141,7 @@ export function forecast(input: ForecastInput): Forecast {
 
   return {
     months: months.map((month, i) => {
-      const feesBani =
-        i === 0
-          ? 0n
-          : input.fees
-              .filter((f) => inForce(f, addMonths(month, -1)))
-              .reduce((s, f) => s + f.monthlyFeeBani, 0n);
+      const feesBani = i === 0 ? 0n : billedFees(input, addMonths(month, -1));
       const inflow = feesBani + receivables[i]! + milestones[i]!;
       return {
         month,

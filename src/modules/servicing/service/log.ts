@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import {
@@ -23,6 +23,7 @@ import {
   insertLogFiles,
   selectBillableIdle,
   selectBillableParts,
+  selectElevatorsWithOpenItems,
   selectHistory,
   selectLinkedElevators,
   selectLinkedLogFiles,
@@ -327,6 +328,30 @@ export async function getBillingInputs(
   const idlePeriods = await selectBillableIdle(db, data.elevatorIds, start, end);
   const parts = await selectBillableParts(db, data.elevatorIds, start, end);
   return { idlePeriods, parts };
+}
+
+/**
+ * Which of the elevators still have a stop to decide or a part to decide or
+ * price in the months `fromMonth` to `toMonth` (a statement over a quarter).
+ */
+export async function getElevatorsWithOpenItems(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { elevatorIds: readonly string[]; fromMonth: string; toMonth: string },
+): Promise<string[]> {
+  authorize(ctx, "billing.read");
+  const month = billingInputsSchema.shape.month;
+  const { elevatorIds, fromMonth, toMonth } = z
+    .object({ elevatorIds: z.array(z.uuid()).max(20_000), fromMonth: month, toMonth: month })
+    .parse(input);
+  const next = new Date(`${toMonth}-01T00:00:00Z`);
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  return selectElevatorsWithOpenItems(
+    db,
+    [...new Set(elevatorIds)],
+    `${fromMonth}-01`,
+    next.toISOString().slice(0, 10),
+  );
 }
 
 /** Counts for billing's month checklist (no prices, no names): `billing.read`. */

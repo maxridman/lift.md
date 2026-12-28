@@ -5,6 +5,7 @@ export {
   formatDateTime,
   addDays,
   formatMonth,
+  formatMonthRange,
   formatListDate,
   formatRelative,
   lastDayOfMonth,

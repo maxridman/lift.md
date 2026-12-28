@@ -11,6 +11,7 @@ describe("billing input refresh", () => {
   it("subscribes to every event that can change a statement's inputs", () => {
     expect([...REFRESH_EVENTS].sort()).toEqual([
       "register.building.type_changed.v1",
+      "register.contract.cycle_changed.v1",
       "register.contract.terminated.v1",
       "register.fee.changed.v1",
       "servicing.idle_period.changed.v1",
@@ -39,6 +40,12 @@ describe("billing input refresh", () => {
         payload: { contractId: id, fromMonth: "2026-05" },
       }),
     ).toEqual({ contractId: id, fromMonth: "2026-05-01" });
+    expect(
+      affectedKey({
+        type: "register.contract.cycle_changed.v1",
+        payload: { contractId: id, fromMonth: "2027-01" },
+      }),
+    ).toEqual({ contractId: id, fromMonth: "2027-01-01" });
     expect(
       affectedKey({
         type: "register.contract.terminated.v1",

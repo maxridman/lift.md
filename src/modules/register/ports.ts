@@ -14,6 +14,16 @@ export interface PeriodLock {
   isLockedFrom(tx: Tx, day: string): Promise<boolean>;
 }
 
+/**
+ * What billing already holds for a contract from a month on (ADR-113): a
+ * change of how often it is billed must not touch a month that was billed,
+ * nor silently move work entered by hand to another statement. Months are
+ * "YYYY-MM". Call it after `PeriodLock`, inside the same transaction.
+ */
+export interface ContractActs {
+  from(tx: Tx, contractId: string, day: string): Promise<{ approved: string[]; byHand: string[] }>;
+}
+
 /** A company in the state register, as the client form shows it. */
 export interface RegisterCompany {
   idno: string | null;

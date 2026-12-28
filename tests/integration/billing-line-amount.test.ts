@@ -298,6 +298,28 @@ describeWithDb("billing line amounts and deleting drafts", () => {
     expect(await read(id)).toMatchObject(inForce);
   });
 
+  it("bills a part approved after its month closed in the current month", async () => {
+    const c = await contractWith([100_000]);
+    await db.execute(sql`
+      INSERT INTO billing.billing_period (month, status, closed_at, closed_by)
+      VALUES ('2026-01-01', 'closed', now(), ${accountant.userId})`);
+    const { id: part } = await recordSparePart(
+      db,
+      accountant,
+      { elevatorId: c.elevators[0]!, installedOn: "2026-01-15", partName: "Relay", quantity: "1" },
+      deps,
+    );
+    expect(
+      await approveSparePart(db, accountant, { sparePartId: part, unitPriceBani: 5_000 }, deps),
+    ).toEqual({ billInMonth: "2026-12-01" });
+    await db.execute(sql`DELETE FROM billing.billing_period WHERE month = '2026-01-01'`);
+    expect(await generate("2026-12", c.contractId)).toMatchObject({ created: 1, failed: [] });
+    const late = await read(await statementId(c.contractId, "2026-12"));
+    expect(late.current.netBani).toBe(105_000n);
+    const { mismatches } = await reproduceStatements(db, accountant, { month: "2026-12" });
+    expect(mismatches).toEqual([]);
+  });
+
   it("never bills a part again when one of the elevator's two contracts is recomputed", async () => {
     const a = await contractWith([100_000]);
     const b = await contractWith([]);

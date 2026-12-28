@@ -1088,6 +1088,22 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
   - **Files** are always sent as downloads, through a storage address good for five minutes. In production only files that passed the malware scan; the demo server runs without the scanner (ADR-063).
   - **Host logs.** Our logs never hold the address, the password or a file name. Railway's own HTTP log records request paths, so it holds link addresses, visible to members of the Railway project only; the address alone opens nothing without the password.
 
+### ADR-113
+
+**Quarterly statements of works for some contracts.** Accepted 2026-12-27 by Max (asked that day: several clients want one act per quarter; he chose "Акт и счёт раз в квартал"). 2026-12-28 he confirmed calendar quarters (January to March and so on) and one act, one invoice and one tax invoice per quarter, for contracts with VAT too. Plan: [quarterly-statements.plan.md](../.claude/plans/quarterly-statements.plan.md). ADR-112 is reserved by the Zoho Mail plan.
+
+- **Context.** ADR-049 makes one statement per contract and month. Accounting's acts for the last quarter of 2026 hold two contracts with one act for October to December.
+- **Decision.** A dated setting per contract, changed only at the start of a calendar quarter. The act belongs to the quarter's last month, so its number, invoice, due date and payments follow the existing rules. Its amount is the sum of the three months, each computed as today; VAT is computed once on the quarter's line, as accounting prints it (three monthly VAT amounts differ by 0,01).
+- **As built.**
+  - **Setting.** `register.contract_quarterly` holds only the quarterly ranges; a range given up is cancelled, not deleted. A change is refused while that quarter has an approved act, or lines or amounts entered by hand.
+  - **Engine.** Not a second entry point, as first planned: `billing-engine@1` takes optional fields (first month, fee per month, months of the calculation). Without them the input and its hash are the same as before, so stored versions reproduce unchanged.
+  - **Late parts.** A part approved after its month was closed is billed in the current month. For a quarterly contract it goes on the act of the quarter it was installed in, while that act's month is open and the act is not approved. Before this change the engine refused the whole contract for any late part.
+  - **Whose part.** A part belongs to the contract that covered the elevator on the day it was installed, so an elevator that moved between a quarterly and a monthly contract has each part billed once.
+  - **Closing a month** is refused while a contract that is due has no act (monthly contracts too), and while a quarterly contract billed later has a stop or part to decide in it, because a stop can't be decided once its month is closed. A contract that should bill nothing gets an act with an amount set by hand.
+  - **Approving** a quarterly act is refused while its own elevators have a stop or part to decide in the quarter; other contracts go on.
+  - **Ending a contract** inside a month already closed still needs that month reopened (ADR-025).
+- **Rejected:** three monthly acts printed as one (three numbers and debts for one document, and VAT off by a ban); the quarter's sum entered as a monthly fee (bills three times too much in the other months); an act in the month a contract ends (it could fall due in a month already closed); a table of billed months (the unique index, the period lock and quarter-start changes already cover it).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

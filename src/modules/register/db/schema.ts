@@ -389,6 +389,42 @@ export const feeVersion = registerSchema.table(
 );
 
 /**
+ * When a contract gets one statement of works a quarter instead of one a month
+ * (ADR-113). Whole calendar quarters; no row means monthly. A period given up
+ * before it was billed is cancelled, not deleted. The no-overlap constraint
+ * and the user FKs are hand-written in the migration.
+ */
+export const contractQuarterly = registerSchema.table(
+  "contract_quarterly",
+  {
+    id: uuid().primaryKey(),
+    contractId: uuid("contract_id")
+      .notNull()
+      .references(() => contract.id),
+    effective: daterange().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    createdBy: uuid("created_by").notNull(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledBy: uuid("cancelled_by"),
+  },
+  (t) => [
+    check(
+      "contract_quarterly_effective_ck",
+      sql`NOT isempty(${t.effective}) AND NOT lower_inf(${t.effective})
+        AND extract(day FROM lower(${t.effective})) = 1
+        AND extract(month FROM lower(${t.effective})) IN (1,4,7,10)
+        AND (upper_inf(${t.effective}) OR (extract(day FROM upper(${t.effective})) = 1
+          AND extract(month FROM upper(${t.effective})) IN (1,4,7,10)))`,
+    ),
+    check(
+      "contract_quarterly_cancelled_ck",
+      sql`(${t.cancelledAt} IS NULL) = (${t.cancelledBy} IS NULL)`,
+    ),
+    index("contract_quarterly_contract_idx").on(t.contractId),
+  ],
+);
+
+/**
  * XLSX imports (M1 phase 10, docs/DATABASE.md section 6 "Register import").
  * A batch is validated by the worker (dry run, nothing written to the
  * register), then committed on request; each row keeps its outcome.

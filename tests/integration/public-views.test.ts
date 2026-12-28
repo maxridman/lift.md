@@ -34,6 +34,7 @@ const CONTRACT: Record<string, string> = {
   "register.v_public_fee":
     "fee_version_id uuid, contract_id uuid, client_id uuid, building_type text, from_day date, " +
     "until_day date, monthly_fee_bani int8",
+  "register.v_public_quarterly": "contract_id uuid, from_day date, until_day date",
   "sales.v_public_milestone":
     "id uuid, contract_id uuid, contract_status text, amount_bani int8, due_kind text, " +
     "due_stage text, due_on date, due_at timestamptz, statement_id uuid",

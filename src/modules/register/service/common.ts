@@ -2,12 +2,14 @@ import { type ActorContext, can } from "@/platform/actor";
 import { postgresError, type Tx } from "@/platform/db/transaction";
 import { Conflict, Forbidden, type FieldError, PeriodLocked } from "@/platform/problem";
 
-import type { PeriodLock } from "../ports";
+import type { ContractActs, PeriodLock } from "../ports";
 
 export interface Deps {
   now?: () => Date;
   /** Needed by fee changes; they refuse to run without it (fail closed). */
   periodLock?: PeriodLock;
+  /** Needed by a change of the statement cycle, which also fails closed. */
+  contractActs?: ContractActs;
 }
 export const nowOf = (deps: Deps) => (deps.now ?? (() => new Date()))();
 
@@ -62,6 +64,9 @@ export function registerConflict(error: unknown): Conflict | undefined {
   }
   if (pg.code === "23P01" && pg.constraint === "fee_version_no_overlap") {
     return new Conflict("fee_overlap");
+  }
+  if (pg.code === "23P01" && pg.constraint === "contract_quarterly_no_overlap") {
+    return new Conflict("statement_cycle_changed");
   }
   return undefined;
 }

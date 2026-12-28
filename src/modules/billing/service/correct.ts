@@ -14,7 +14,8 @@ import {
   selectPeriodStatus,
 } from "../db/statements";
 import { createCorrectionSchema } from "../schemas";
-import { actingUser, computeMonth, lineValues, versionValues } from "./generate";
+import { computeMonth } from "./compute-month";
+import { actingUser, lineValues, versionValues } from "./generate";
 
 const CORRECT = "billing.statement.correct" as const;
 const GENERATE = "billing.statement.generate" as const;

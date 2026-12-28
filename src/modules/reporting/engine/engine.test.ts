@@ -103,6 +103,7 @@ describe("forecast", () => {
   const base: ForecastInput = {
     today: "2026-12-13",
     fees: [],
+    quarterly: [],
     receivables: [],
     milestones: [],
     debits: [],
@@ -120,15 +121,31 @@ describe("forecast", () => {
     const f = forecast({
       ...base,
       fees: [
-        { fromDay: "2025-01-01", untilDay: null, monthlyFeeBani: 100_000n },
+        { contractId: "m", fromDay: "2025-01-01", untilDay: null, monthlyFeeBani: 100_000n },
         // ends during January: serves December, not January
-        { fromDay: "2026-06-01", untilDay: "2027-01-15", monthlyFeeBani: 50_000n },
+        { contractId: "m", fromDay: "2026-06-01", untilDay: "2027-01-15", monthlyFeeBani: 50_000n },
         // starts in January: serves January
-        { fromDay: "2027-01-01", untilDay: null, monthlyFeeBani: 20_000n },
+        { contractId: "m", fromDay: "2027-01-01", untilDay: null, monthlyFeeBani: 20_000n },
       ],
     });
     // December's inflow comes from November's statements (receivables), not from fees.
     expect(f.months.map((m) => m.feesBani)).toEqual([0n, 150_000n, 170_000n]);
+  });
+
+  it("expects a quarterly contract's three months after the quarter ends (ADR-113)", () => {
+    const fee = { contractId: "q", monthlyFeeBani: 10_000n };
+    const f = forecast({
+      ...base,
+      today: "2027-02-10",
+      fees: [
+        { ...fee, fromDay: "2026-01-01", untilDay: "2027-03-01", monthlyFeeBani: 10_000n },
+        { ...fee, fromDay: "2027-03-01", untilDay: null, monthlyFeeBani: 12_000n },
+        { contractId: "m", fromDay: "2026-01-01", untilDay: null, monthlyFeeBani: 1_000n },
+      ],
+      quarterly: [{ contractId: "q", fromDay: "2027-01-01", untilDay: null }],
+    });
+    // March brings February's monthly fees only; April the whole quarter.
+    expect(f.months.map((m) => m.feesBani)).toEqual([0n, 1_000n, 33_000n]);
   });
 
   it("puts open receivables in their due month and overdue ones apart as at risk", () => {
@@ -193,7 +210,7 @@ describe("forecast", () => {
         (fee, spend) => {
           const f = forecast({
             ...base,
-            fees: [{ fromDay: "2020-01-01", untilDay: null, monthlyFeeBani: fee }],
+            fees: [{ contractId: "m", fromDay: "2020-01-01", untilDay: null, monthlyFeeBani: fee }],
             debits: ["2026-09-01", "2026-10-01", "2026-11-01"].map((month) => ({
               month,
               categoryKey: "suppliers",

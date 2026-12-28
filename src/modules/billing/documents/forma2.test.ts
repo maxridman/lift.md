@@ -69,6 +69,19 @@ describe("forma2Html", () => {
     expect(html).toContain("SW-2026-00012 · v1");
   });
 
+  it("names the three months of a quarterly act and totals the quarter (ADR-113)", () => {
+    const line = { ...doc().lines[0]!, unit: "trimestru", billableDays: 80, daysInMonth: 90 };
+    const quarter = { month: "2027-03", quarterly: true, lines: [line] };
+    const ro = forma2Html(doc(quarter));
+    expect(ro).toContain("În lunile ianuarie, februarie, martie 2027");
+    expect(ro).toContain("Total pe trimestru");
+    expect(ro).not.toContain("Total pe lună");
+    expect(ro).toContain("80/90");
+    const ru = forma2Html(doc({ ...quarter, locale: "ru" }));
+    expect(ru).toContain("За январь, февраль, март 2027");
+    expect(ru).toContain("Итого за квартал");
+  });
+
   it("escapes what users typed", () => {
     const html = forma2Html(doc());
     expect(html).not.toContain("<script>");

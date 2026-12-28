@@ -1041,7 +1041,11 @@
     "supplier_answer_running": "Another answer of yours is still being read. Wait a minute.",
     "supplier_answer_daily_limit": "You have reached today's 40 answers. Continue tomorrow, or add the quote by hand.",
     "global_admin_grants": "Only the Global Admin can give this permission.",
-    "restore_folder_required": "Choose a shared folder to restore this into"
+    "restore_folder_required": "Choose a shared folder to restore this into",
+    "quarter_already_billed": "A statement from that quarter on is already approved. Choose a later quarter.",
+    "quarter_has_manual_lines": "A draft from that quarter on has lines or amounts entered by hand. Remove them first, then change how often statements are made.",
+    "quarterly_statement": "A quarter's statement takes an amount only for itself. Change the monthly fee on the contract.",
+    "statement_cycle_changed": "Someone changed how often this contract gets statements at the same time. Reload the page and try again."
   },
   "users": {
     "title": "Users",
@@ -1497,7 +1501,24 @@
       "terminated": "Contract terminated",
       "created": "Contract created",
       "saved": "Contract saved",
-      "empty": "No contracts yet"
+      "empty": "No contracts yet",
+      "cycle": {
+        "title": "Statement of works",
+        "label": "How often",
+        "change": "Change",
+        "options": {
+          "month": "Every Month",
+          "quarter": "Once a Quarter"
+        },
+        "next": {
+          "month": "every month from {month}",
+          "quarter": "once a quarter from {month}"
+        },
+        "intro": "Once a quarter: one statement and one invoice for three months, made with the quarter's last month (March, June, September, December). The monthly fees stay as they are; stops and parts of the three months are counted in.",
+        "from": "From quarter",
+        "fromHint": "A quarter with an approved statement can no longer be changed.",
+        "saved": "Statement cycle saved"
+      }
     },
     "fee": {
       "monthly": "Monthly fee",
@@ -2133,7 +2154,8 @@
       "procurement_request_paid": "Amount paid recorded",
       "procurement_request_safety": "Safety part answered",
       "procurement_certificate_add": "Declaration of conformity added",
-      "procurement_certificate_remove": "Declaration of conformity removed"
+      "procurement_certificate_remove": "Declaration of conformity removed",
+      "register_contract_statement_cycle": "Statement cycle changed"
     },
     "page": {
       "title": "Audit",
@@ -2461,7 +2483,9 @@
       "noVatRule": "{count, plural, =0 {Every line has a VAT rule} one {# statement with a line without a VAT rule} other {# statements with a line without a VAT rule}}",
       "zeroFee": "{count, plural, =0 {No elevators without a fee} one {# statement with an elevator without a fee} other {# statements with an elevator without a fee}}",
       "inputsStale": "{count, plural, =0 {No approved statements changed since approval} one {# approved statement whose inputs changed} other {# approved statements whose inputs changed}}",
-      "unpricedParts": "{count, plural, =0 {Every approved part has a price} one {# approved part needs a price} other {# approved parts need a price}}"
+      "unpricedParts": "{count, plural, =0 {Every approved part has a price} one {# approved part needs a price} other {# approved parts need a price}}",
+      "later": "Later",
+      "quarterlyLater": "{count, plural, one {# contract gets a quarterly statement} other {# contracts get a quarterly statement}} with {month}"
     },
     "review": {
       "title": "Statements for {month}",
@@ -2472,7 +2496,7 @@
       "idleDays": "Idle days",
       "parts": "Parts",
       "total": "Total",
-      "change": "Vs last month",
+      "change": "Vs previous",
       "warnings": "Warnings",
       "regenerate": "Generate Again",
       "stale": "Inputs Changed",
@@ -2483,12 +2507,13 @@
         "warnings": "With Warnings",
         "no_vat_rule": "Without VAT Rule",
         "flagged": "Flagged",
-        "changed": "Changed Vs Last Month"
+        "changed": "Changed Vs Previous"
       },
       "empty": "No statements yet",
       "emptyHint": "Generate the month's statements to review them here.",
       "noMatch": "No statements match",
-      "idleDeduction": "Taken off for stopped days, before VAT"
+      "idleDeduction": "Taken off for stopped days, before VAT",
+      "quarterly": "Quarterly"
     },
     "statement": {
       "title": "Statement {contract}, {month}",
@@ -2572,7 +2597,8 @@
       "confirm": "Approve",
       "done": "Statements approved",
       "refused": "{count, plural, one {# statement was not approved} other {# statements were not approved}}",
-      "refusedHint": "Generate the month again or fix the warnings, then approve them."
+      "refusedHint": "Generate the month again or fix the warnings, then approve them.",
+      "refusedOpenItems": "Stops or parts from the months of the quarter still wait for a decision in Servicing. Settle them, generate the month again, then approve."
     },
     "company": {
       "title": "Company Details",
@@ -2606,7 +2632,9 @@
       "confirm": "Close month",
       "done": "Month closed",
       "notReady": "This month can't close yet",
-      "notReadyHint": "Waiting on: {flagged, plural, =0 {} one {# statement with changed inputs, } other {# statements with changed inputs, }}{notSent, plural, =0 {nothing else} one {# document not sent to e-Factura or exported} other {# documents not sent to e-Factura or exported}}."
+      "notReadyHint": "Waiting on: {flagged, plural, =0 {} one {# statement with changed inputs, } other {# statements with changed inputs, }}{notSent, plural, =0 {nothing else} one {# document not sent to e-Factura or exported} other {# documents not sent to e-Factura or exported}}.",
+      "notBilled": "No statement yet for contracts: {contracts}. Generate the month's statements.",
+      "undecided": "Quarterly contracts with a stop or part to decide in this month: {contracts}. Settle them in Servicing first."
     },
     "reopen": {
       "action": "Reopen month",
@@ -2655,14 +2683,16 @@
       "computed": "computed:",
       "effect": {
         "month": "Only this statement changes. The amount stays as you type it: generating again keeps it, and stopped days no longer reduce it. The contract and the next months keep their fee.",
-        "onward": "The elevator's monthly fee in the contract changes from this month until its next change. This statement and later ones follow it; stopped days still reduce it."
+        "onward": "The elevator's monthly fee in the contract changes from this month until its next change. This statement and later ones follow it; stopped days still reduce it.",
+        "quarter": "Only this statement changes. The amount stands for the whole quarter and stays as you type it: generating again keeps it, and stopped days no longer reduce it. To change the monthly fee, change it on the contract."
       },
       "changed": "Amount changed",
       "reset": "Back to the computed amount, {code}",
       "resetTitle": "Go back to the computed amount?",
       "resetDescription": "The amount set by hand is removed. The line is computed again from the contract's fee and the stopped days.",
       "resetConfirm": "Use computed amount",
-      "resetDone": "Computed amount is back"
+      "resetDone": "Computed amount is back",
+      "amountHintQuarter": "For the whole quarter, in lei. VAT is added by the building's rule."
     },
     "discard": {
       "all": "Delete drafts",

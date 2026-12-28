@@ -27,6 +27,7 @@ import {
   selectElevatorLabels,
   selectElevatorPage,
   selectFees,
+  selectQuarterlyPeriods,
 } from "../db/register";
 import { parseRange, toInclusive } from "../engine/periods";
 import { listQuerySchema } from "../schemas";
@@ -305,6 +306,7 @@ export async function getContract(db: Db, ctx: ActorContext, contractId: string)
   const client = await selectClient(db, row.clientId);
   const units = await selectContractUnits(db, id);
   const validity = toInclusive(parseRange(row.validity));
+  const quarterly = await selectQuarterlyPeriods(db, id);
   return {
     id: row.id,
     clientId: row.clientId,
@@ -316,6 +318,8 @@ export async function getContract(db: Db, ctx: ActorContext, contractId: string)
     validFrom: validity.from,
     validUntil: validity.until,
     paymentTermsDays: row.paymentTermsDays,
+    /** When it gets one statement a quarter (ADR-113); monthly at any other time. */
+    quarterlyPeriods: quarterly.map((q) => toInclusive(parseRange(q.effective))),
     idleFeePolicy: row.idleFeePolicy,
     idleFeeParams: row.idleFeeParams as Record<string, string | number>,
     feesVisible,

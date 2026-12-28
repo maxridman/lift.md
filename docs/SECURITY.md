@@ -60,7 +60,7 @@ Permission catalog (MVP, extendable per module):
 | `register.building.write` | create/edit buildings | accounting, servicing |
 | `register.building.set_type` (sensitive) | change residential/commercial (affects VAT) | accounting |
 | `register.elevator.write` | create/edit elevators | servicing, installation |
-| `register.contract.write` | contracts and coverage | accounting, legal |
+| `register.contract.write` | contracts, coverage and how often the contract gets a statement (ADR-113) | accounting, legal |
 | `register.fee.write` (sensitive) | set monthly fees | accounting |
 | `register.import` | bulk import | admin, accounting |
 | `servicing.read` | view idle periods, parts and elevator history | servicing, accounting, management, technician, installation |

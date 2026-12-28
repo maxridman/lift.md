@@ -1,6 +1,6 @@
 "use server";
 
-import { periodLock } from "@/composition";
+import { contractActs, periodLock } from "@/composition";
 import { runAction } from "@/modules/identity";
 import {
   attachElevatorSchema,
@@ -11,13 +11,15 @@ import {
   endCoverageSchema,
   setMonthlyFee,
   setMonthlyFeeSchema,
+  setStatementCycle,
+  setStatementCycleSchema,
   terminateContract,
   terminateContractSchema,
 } from "@/modules/register";
 import { getDb } from "@/platform/db";
 
 /**
- * Contract changes that reach billing: fees and coverage. They live in the
+ * Contract changes that reach billing: fees, coverage and the statement cycle. They live in the
  * app because they need billing's period lock, which only composition wires
  * (register may not import billing, ADR-025). The services authorize,
  * validate and audit; the fee change is idempotent.
@@ -69,5 +71,19 @@ export async function terminateContractAction(raw: unknown) {
     terminateContractSchema,
     (ctx, i) => terminateContract(getDb(), ctx, i, deps),
     { ...REGISTER, name: "register.terminateContract" },
+  );
+}
+
+/** One statement a month or a quarter (ADR-113): asks billing what is billed already. */
+export async function setStatementCycleAction(raw: unknown) {
+  return runAction(
+    raw,
+    setStatementCycleSchema,
+    (ctx, i) => setStatementCycle(getDb(), ctx, i, { ...deps, contractActs }),
+    {
+      ...REGISTER,
+      name: "register.setStatementCycle",
+      revalidate: ["/[locale]/register", "/[locale]/billing"],
+    },
   );
 }

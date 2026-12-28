@@ -208,7 +208,7 @@ flowchart LR
   PROJ --> DOCS
 ```
 
-Arrows mean "calls the public service API of". Dependencies point from downstream to upstream and are acyclic. Where an upstream module needs a decision from a downstream one (servicing needs to know whether a billing period is locked), the upstream module defines a port and the composition root wires the downstream implementation (dependency inversion, see 4.3).
+Arrows mean "calls the public service API of". Dependencies point from downstream to upstream and are acyclic. Where an upstream module needs a decision from a downstream one (servicing needs to know whether a billing period is locked), the upstream module defines a port and the composition root wires the downstream implementation (dependency inversion, see 4.3). Such ports today: the period lock (register, servicing), the month a late part is billed in (servicing) and the statements a contract already has (register), the last two for quarterly statements ([ADR-113](DECISIONS.md#adr-113)).
 
 ### 3.4 Request flow
 
@@ -556,6 +556,7 @@ For each contract unit and month `M` with `D` calendar days:
    - `no_adjustment`: `net = base`.
 6. One line per elevator per month, `quantity = 1`, `unit = 'lună'`, `unit_price = net`. The idle adjustment is not a separate negative line; the breakdown (`baseFeeBani`, `idleDays`, `billableDays`, policy, idle period ids) is stored in `calculation` and printed on the statement PDF ("Staționare 12 zile: 08.03 - 19.03"). This keeps e-Factura lines non-negative.
 7. Lines with `net = 0` are kept on the statement (with `FULLY_IDLE` warning) for transparency but excluded from the e-Factura XML if the XSD rejects zero lines (verify).
+8. **By quarter ([ADR-113](DECISIONS.md#adr-113)).** For a contract billed by quarter the statement of March, June, September or December covers three months: each month's net is computed by steps 1 to 5, the nets are added per elevator, and VAT is taken once on the sum. `calculation.months` keeps each month's days, stops and net. In the quarter's first two months the contract is not due.
 
 `round` is **half away from zero to the nearest ban**, implemented with `bigint`: `roundDiv(a, b) = (2a + b) / (2b)` for non-negative `a`, `b` (integer division). No floating point.
 

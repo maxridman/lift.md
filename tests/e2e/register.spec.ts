@@ -115,6 +115,13 @@ test("the register chain from client to fee is entered in the UI", async ({ page
   await expect(page.getByText("Fee saved").first()).toBeVisible();
   await expect(page.getByText(/1\s234,56\slei/).first()).toBeVisible();
 
+  // One statement a quarter (ADR-113): the next quarter is offered.
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  const cycle = page.getByRole("dialog", { name: "Statement of works" });
+  await cycle.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Statement cycle saved").first()).toBeVisible();
+  await expect(page.getByText(/[Oo]nce a [Qq]uarter/).first()).toBeVisible();
+
   // The contract's history shows its own changes and its units' (audit.read).
   await page.reload();
   const contractHistory = page.getByTestId("entity-history");
