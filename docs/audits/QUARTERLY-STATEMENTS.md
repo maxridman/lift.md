@@ -43,7 +43,7 @@ After the full integration run one more fix was made (late parts before the quar
 | Engine pure, money in bani | PASS | engine takes new optional fields only; old inputs keep their hash |
 | Audit row per change | PASS | `register.contract.statement_cycle`, tested |
 | UI, docs, help, status | PASS | `@/ui` only, three languages, help with new pictures, CRM update 2026.12.28.1, owning docs |
-| Accountant's check | NOT VERIFIED | first quarterly PDF, and one tax invoice per quarter for contracts with VAT |
+| Accountant's check | NOT VERIFIED | first quarterly PDF (one tax invoice per quarter confirmed by Max 2026-12-28) |
 
 ## 3. Open items
 

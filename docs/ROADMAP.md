@@ -618,4 +618,4 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 9. PDF, invoice line and email name the three months; a client with both kinds gets one invoice. *(`forma2` unit, `billing-quarterly.test.ts`)*
 - [x] 10. The forecast expects the money after the quarter. *(`forecast` unit)*
 - [x] 11. Standard gate green; reviews, verification loop and ECC audit recorded. *([QUARTERLY-STATEMENTS.md](audits/QUARTERLY-STATEMENTS.md))*
-- [ ] 12. The accountant checks the first quarterly PDF and confirms one tax invoice per quarter for contracts with VAT. *(sign-off)*
+- [ ] 12. The accountant checks the first quarterly PDF. (One tax invoice per quarter: confirmed by Max 2026-12-28.) *(sign-off)*

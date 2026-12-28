@@ -75,7 +75,7 @@ Without a quarterly range everything is monthly, so steps 0 to 4 can merge one b
 
 ## Questions for accounting (none blocks building)
 
-1. Is one tax invoice per quarter right for VAT contracts, and does any of these clients pay before the quarter ends?
+1. Does any of these clients pay before the quarter ends? (One tax invoice per quarter, VAT contracts included: confirmed by Max 2026-12-28.)
 2. Which other contracts are quarterly? In the acts there are two.
 
 ## Acceptance criteria

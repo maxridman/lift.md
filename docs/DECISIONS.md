@@ -1090,7 +1090,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-113
 
-**Quarterly statements of works for some contracts.** Accepted 2026-12-27 by Max (asked that day: several clients want one act per quarter; he chose "Акт и счёт раз в квартал"). Plan: [quarterly-statements.plan.md](../.claude/plans/quarterly-statements.plan.md). ADR-112 is reserved by the Zoho Mail plan.
+**Quarterly statements of works for some contracts.** Accepted 2026-12-27 by Max (asked that day: several clients want one act per quarter; he chose "Акт и счёт раз в квартал"). 2026-12-28 he confirmed calendar quarters (January to March and so on) and one act, one invoice and one tax invoice per quarter, for contracts with VAT too. Plan: [quarterly-statements.plan.md](../.claude/plans/quarterly-statements.plan.md). ADR-112 is reserved by the Zoho Mail plan.
 
 - **Context.** ADR-049 makes one statement per contract and month. Accounting's acts for the last quarter of 2026 hold two contracts with one act for October to December.
 - **Decision.** A dated setting per contract, changed only at the start of a calendar quarter. The act belongs to the quarter's last month, so its number, invoice, due date and payments follow the existing rules. Its amount is the sum of the three months, each computed as today; VAT is computed once on the quarter's line, as accounting prints it (three monthly VAT amounts differ by 0,01).
