@@ -7,6 +7,7 @@ import {
   allows,
   listBin,
   listFolder,
+  listLinks,
   listPrivateOwners,
   listRights,
   listSubfolders,
@@ -16,6 +17,7 @@ import {
 } from "@/modules/files";
 import { BinScreen } from "@/modules/files/ui/bin-screen";
 import { FilesScreen } from "@/modules/files/ui/files-screen";
+import { LinksScreen } from "@/modules/files/ui/links-screen";
 import {
   type BinScreenView,
   type FilesScreenView,
@@ -24,7 +26,7 @@ import {
   type TreePlace,
 } from "@/modules/files/ui/types";
 import { HelpButton } from "@/modules/help/ui/help-button";
-import { currentActor, listStaff } from "@/modules/identity";
+import { currentActor, listStaff, userNames } from "@/modules/identity";
 import { type ActorContext, can, type PermissionCode } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { NotFound } from "@/platform/problem";
@@ -32,7 +34,9 @@ import { newId } from "@/platform/ids";
 
 import {
   addFilesAction,
+  closeLinkAction,
   createFolderAction,
+  createLinkAction,
   deleteEntryAction,
   deleteFolderAction,
   loadFoldersAction,
@@ -42,7 +46,7 @@ import {
   restoreFolderAction,
   setRightAction,
 } from "./actions";
-import { filesSpacesFor, mayOpenBin, mayOpenSpace } from "./files-spaces";
+import { filesSpacesFor, mayOpenBin, mayOpenLinks, mayOpenSpace } from "./files-spaces";
 
 const ACTIONS = {
   createFolder: createFolderAction,
@@ -52,6 +56,7 @@ const ACTIONS = {
   deleteEntry: deleteEntryAction,
   setRight: setRightAction,
   removeRight: removeRightAction,
+  createLink: createLinkAction,
 };
 
 /** Where the menu's one "Files" link lands: My Files, else Shared Files. */
@@ -89,7 +94,14 @@ async function treeFor(actor: ActorContext, view: View | null): Promise<FilesTre
       }),
     ),
   ]);
-  return { own, shared, owners, bin: mayOpenBin(holds), levels: Object.fromEntries(levels) };
+  return {
+    own,
+    shared,
+    owners,
+    links: mayOpenLinks(holds),
+    bin: mayOpenBin(holds),
+    levels: Object.fromEntries(levels),
+  };
 }
 
 /** Folders and files whose name holds the text, in every place the user may open. */
@@ -181,6 +193,7 @@ export async function FilesPage({ space, params }: { space: Space; params: Files
   return (
     <Screen
       view={screen}
+      mayLink={can(actor, "files.link.create")}
       tree={tree}
       rights={rights}
       staff={staff.map((s) => ({ id: s.id, name: s.name }))}
@@ -228,8 +241,43 @@ export async function BinPage() {
   );
 }
 
+/** /files/links: the viewer's links for people outside the company (ADR-111). */
+export async function LinksPage() {
+  const actor = await currentActor(await headers(), newId());
+  if (!actor || actor.kind !== "user" || !mayOpenLinks((p) => can(actor, p))) notFound();
+  const db = getDb();
+  const [found, tree] = await Promise.all([listLinks(db, actor), treeFor(actor, null)]);
+  // Colleagues' links reach only a files.manage holder; those who left are named too.
+  const authors = found.items.map((i) => i.createdBy).filter((id) => id !== actor.userId);
+  const names =
+    authors.length > 0 ? await userNames(db, actor, authors) : new Map<string, string>();
+  return (
+    <LinksScreen
+      view={{
+        items: found.items.map((i) => ({
+          id: i.id,
+          kind: i.kind,
+          name: i.name,
+          mimeType: i.mimeType,
+          recipient: i.recipient,
+          author: i.createdBy === actor.userId ? null : (names.get(i.createdBy) ?? null),
+          expiresAt: i.expiresAt.toISOString(),
+          state: i.state,
+          downloads: i.downloads,
+          lastDownload: i.lastDownload?.toISOString() ?? null,
+        })),
+        more: found.more,
+      }}
+      tree={tree}
+      loadFolders={loadFoldersAction}
+      close={closeLinkAction}
+      help={<HelpButton />}
+    />
+  );
+}
+
 function Screen(
-  props: Pick<ComponentProps<typeof FilesScreen>, "view" | "tree" | "rights" | "staff">,
+  props: Pick<ComponentProps<typeof FilesScreen>, "view" | "tree" | "rights" | "staff" | "mayLink">,
 ) {
   return (
     <FilesScreen

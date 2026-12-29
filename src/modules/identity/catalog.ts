@@ -20,6 +20,8 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "identity.role.manage",
   "register.building.set_type",
   "register.fee.write",
+  "register.billed.direct",
+  "billing.act_edit.approve",
   "billing.statement.approve",
   "billing.statement.correct",
   "billing.statement.manual_line",
@@ -41,6 +43,7 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "mail.erase",
   "files.manage",
   "files.private.read_all",
+  "files.link.create",
   "backups.download",
 ];
 
@@ -99,6 +102,7 @@ const OFFICE_TOOLS: readonly PermissionCode[] = [
   "mail.inbox.read",
   "mail.inbox.work",
   "files.shared",
+  "files.link.create",
   // Contract files (ADR-101): office roles read them; field roles see only their assigned lifts.
   "register.contract.files.read",
 ];
@@ -221,6 +225,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "billing.receivable_type.manage",
     "billing.deferral.write",
     "billing.deferral.approve",
+    "billing.act_edit.write",
     "notifications.template.manage",
     "notifications.client.send",
     "bank.read",
@@ -251,6 +256,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "servicing.parts.approve",
     "servicing.log.write",
     "billing.receivables.read",
+    // Max 2026-12-29: edits of acts come to the Head of Servicing, prices included (ADR-114).
+    "billing.act_edit.approve",
     "projects.read",
     "projects.task.work",
     "procurement.read",

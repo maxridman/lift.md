@@ -1,7 +1,6 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { getBillableUnits } from "@/modules/register";
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -20,6 +19,7 @@ import {
   setStatementFlags,
 } from "../db/statements";
 import { addManualChargeSchema, removeManualChargeSchema } from "../schemas";
+import { dueContract } from "./compute-month";
 import { actingUser } from "./generate";
 
 const MANUAL = "billing.statement.manual_line" as const;
@@ -53,10 +53,7 @@ export async function addManualCharge(
     if (target.source === "milestone") throw new Conflict("milestone_statement");
     if ((await selectPeriodStatus(tx, target.periodMonth)) === "closed") throw new PeriodLocked();
     const month = target.periodMonth.slice(0, 7);
-    const [contract] = await getBillableUnits(tx, ctx, {
-      month,
-      contractIds: [target.contractId],
-    });
+    const contract = await dueContract(tx, ctx, month, target.contractId);
     if (!contract?.units.some((u) => u.elevatorId === data.elevatorId)) {
       throw new Conflict("elevator_not_on_contract", [
         { path: "elevatorId", code: "elevator_not_on_contract" },

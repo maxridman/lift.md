@@ -155,8 +155,13 @@ export async function seedFieldReports(email: string, elevatorId: string) {
   });
 }
 
-/** A residential client with one elevator under contract and a monthly fee, to bill. */
-export async function seedBillableContract(email: string, tag: string, feeBani: number) {
+/** A residential client with one elevator under contract and a monthly fee from `fromMonth` on, to bill. */
+export async function seedBillableContract(
+  email: string,
+  tag: string,
+  feeBani: number,
+  fromMonth = "2026-01",
+) {
   return withActor(email, async (db, actor) => {
     const { id: clientId } = await createClient(db, actor, {
       legalName: `Asociația ${tag}`,
@@ -176,22 +181,27 @@ export async function seedBillableContract(email: string, tag: string, feeBani: 
       clientId,
       number: `${tag}/B-1`,
       signedOn: "2026-01-10",
-      validFrom: "2026-01-01",
+      validFrom: `${fromMonth}-01`,
       idleFeePolicy: "pro_rata_calendar_days",
     });
     const unit = await attachElevatorToContract(
       db,
       actor,
-      { contractId, elevatorId, coverageFrom: "2026-01-01" },
+      { contractId, elevatorId, coverageFrom: `${fromMonth}-01` },
       openPeriods,
     );
     await setMonthlyFee(
       db,
       actor,
-      { contractUnitId: unit.id, fromMonth: "2026-01", monthlyFeeBani: feeBani },
+      { contractUnitId: unit.id, fromMonth, monthlyFeeBani: feeBani },
       openPeriods,
     );
-    return { clientName: `Asociația ${tag}`, contractNumber: `${tag}/B-1`, internalCode };
+    return {
+      clientName: `Asociația ${tag}`,
+      contractId,
+      contractNumber: `${tag}/B-1`,
+      internalCode,
+    };
   });
 }
 

@@ -301,14 +301,35 @@ export async function selectPipeline(
 
 export async function selectFees(
   db: DbExecutor,
-): Promise<{ fromDay: Day; untilDay: Day | null; monthlyFeeBani: bigint }[]> {
-  const res = await db.execute<{ from_day: string; until_day: string | null; fee: string }>(sql`
-    SELECT from_day::text AS from_day, until_day::text AS until_day, monthly_fee_bani::text AS fee
+): Promise<{ contractId: string; fromDay: Day; untilDay: Day | null; monthlyFeeBani: bigint }[]> {
+  const res = await db.execute<{
+    contract_id: string;
+    from_day: string;
+    until_day: string | null;
+    fee: string;
+  }>(sql`
+    SELECT contract_id, from_day::text AS from_day, until_day::text AS until_day, monthly_fee_bani::text AS fee
       FROM reporting.mv_fee_version`);
   return res.rows.map((r) => ({
+    contractId: r.contract_id,
     fromDay: r.from_day,
     untilDay: r.until_day,
     monthlyFeeBani: big(r.fee),
+  }));
+}
+
+/** Contracts with one statement per quarter and since when (a handful of rows, read live). */
+export async function selectQuarterly(
+  db: DbExecutor,
+): Promise<{ contractId: string; fromDay: Day; untilDay: Day | null }[]> {
+  const res = await db.execute<{ contract_id: string; from_day: string; until_day: string | null }>(
+    sql`SELECT contract_id, from_day::text AS from_day, until_day::text AS until_day
+          FROM register.v_public_quarterly`,
+  );
+  return res.rows.map((r) => ({
+    contractId: r.contract_id,
+    fromDay: r.from_day,
+    untilDay: r.until_day,
   }));
 }
 

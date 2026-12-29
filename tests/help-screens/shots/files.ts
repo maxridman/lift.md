@@ -57,6 +57,36 @@ const withBinned = (names: readonly string[]) => async (c: ShotContext) => {
   await bin.waitFor();
 };
 
+/** Makes external links to these folders of My Files, each for one recipient. */
+const withLinks = (links: readonly (readonly [string, string])[]) => async (c: ShotContext) => {
+  const made = c.page.locator(`ul[aria-label="${c.label("files.links.items")}"]`);
+  await made.or(c.page.locator('[data-slot="empty-state"]')).first().waitFor();
+  const here = c.page.url();
+  const missing: (readonly [string, string])[] = [];
+  for (const link of links) {
+    if ((await made.getByText(link[0], { exact: true }).count()) === 0) missing.push(link);
+  }
+  if (missing.length === 0) return;
+  await c.page.goto(here.replace("/files/links", "/files/my"));
+  await withFolders(missing.map(([name]) => name))(c);
+  for (const [name, recipient] of missing) {
+    await list(c)
+      .getByRole("listitem")
+      .filter({ hasText: name })
+      .getByRole("button")
+      .last()
+      .click();
+    await c.page.getByRole("menuitem", { name: c.label("files.links.menu") }).click();
+    const form = c.page.getByRole("dialog").filter({ has: c.page.locator("input") });
+    await form.getByLabel(c.label("files.links.recipient")).fill(recipient);
+    await form.getByRole("button", { name: c.label("files.links.create"), exact: true }).click();
+    await form.getByRole("button", { name: c.label("files.links.done"), exact: true }).click();
+    await form.waitFor({ state: "detached" });
+  }
+  await c.page.goto(here);
+  await made.waitFor();
+};
+
 const search = (c: ShotContext) => c.page.getByRole("search").filter({ visible: true }).last();
 
 export const filesShots: readonly ShotDefinition[] = [
@@ -115,6 +145,23 @@ export const filesShots: readonly ShotDefinition[] = [
       },
       { n: 6, find: tree },
       { n: 8, find: (c) => c.page.locator(`ul[aria-label="${c.label("files.bin.items")}"]`) },
+    ],
+  },
+  {
+    article: "files",
+    id: "links",
+    path: () => "/files/links",
+    prepare: withLinks([
+      ["Acte 2026", "Notar"],
+      ["Desene", "Proiectant"],
+    ]),
+    markers: [
+      {
+        n: 1,
+        find: (c) => c.page.getByRole("heading", { level: 1, name: c.label("files.links.title") }),
+      },
+      { n: 6, find: tree },
+      { n: 9, find: (c) => c.page.locator(`ul[aria-label="${c.label("files.links.items")}"]`) },
     ],
   },
 ];

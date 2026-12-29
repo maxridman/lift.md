@@ -44,7 +44,8 @@ import {
  * months are billed for it: one waits for its invoices, one can be closed.
  */
 export const MONTH_TO_INVOICE = "2026-03";
-export const MONTH_TO_CLOSE = "2026-02";
+/** Before the demo contracts start: a month with a contract that is due and not billed can't close. */
+export const MONTH_TO_CLOSE = "2025-12";
 export const MONTH_WITH_DRAFTS = "2026-04";
 export const PAYROLL_APPROVED = "2026-09";
 export const PAYROLL_CALCULATED = "2026-10";
@@ -68,7 +69,7 @@ export async function seedGuideRecords(email: string, tag: string): Promise<Guid
   const stop = await seedFieldReports(email, stopped.elevatorId);
   const reported = await seedServicedElevator(email, `${tag}R`);
   await seedFieldReports(email, reported.elevatorId);
-  await seedBillableContract(email, `${tag}B`, 40_000);
+  await seedBillableContract(email, `${tag}B`, 40_000, MONTH_TO_CLOSE);
   await withActor(email, async (db, actor) => {
     // No contract covers it yet.
     await createElevator(db, actor, { buildingId: stopped.buildingId, entrance: "3" });

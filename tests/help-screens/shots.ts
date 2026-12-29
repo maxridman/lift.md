@@ -45,6 +45,7 @@ import { stopsShots } from "./shots/stops";
 import { partsShots } from "./shots/parts";
 import { servicingQueriesShots } from "./shots/servicing-queries";
 import { billingPeriodsShots } from "./shots/billing-periods";
+import { actEditsShots } from "./shots/act-edits";
 import { receivablesShots } from "./shots/receivables";
 import { paymentsShots } from "./shots/payments";
 import { bankShots } from "./shots/bank";
@@ -122,6 +123,7 @@ export const SHOTS: readonly ShotDefinition[] = [
   ...partsShots,
   ...servicingQueriesShots,
   ...billingPeriodsShots,
+  ...actEditsShots,
   ...receivablesShots,
   ...paymentsShots,
   ...bankShots,

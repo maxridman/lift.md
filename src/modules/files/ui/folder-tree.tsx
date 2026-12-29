@@ -1,6 +1,15 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Folder, Trash2, User, UserRound, Users } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  Link2,
+  Trash2,
+  User,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -8,7 +17,7 @@ import { Link } from "@/i18n/navigation";
 import { callAction, cn, useProblem } from "@/ui";
 
 import { type FilesTreeData, type LoadFolders, placeKey, type TreeFolder } from "./types";
-import type { FilesScreenView, TreePlace } from "./types";
+import type { TreePlace, TreeView } from "./types";
 
 const OWN: TreePlace = { space: "private", folderId: null, ownerId: null };
 const SHARED: TreePlace = { space: "shared", folderId: null, ownerId: null };
@@ -22,13 +31,15 @@ export function placeHref({ space, folderId, ownerId }: TreePlace): string {
   return ownerId ? `${base}?owner=${ownerId}` : base;
 }
 
-/** The bin (ADR-111): one page for both spaces. */
+/** My Links and the bin (ADR-111): one page each for both spaces. */
+const LINKS_KEY = "links";
+export const LINKS_HREF = "/files/links";
 const BIN_KEY = "bin";
 export const BIN_HREF = "/files/bin";
 
 /** The keys from the section down to the open place, itself included. */
-function openPath(view: FilesScreenView | null): string[] {
-  if (!view) return [BIN_KEY];
+function openPath(view: TreeView): string[] {
+  if (typeof view === "string") return [view];
   if (view.search) return [];
   const root = view.space === "shared" ? "shared" : view.owner ? `owner:${view.owner.id}` : "own";
   return [
@@ -40,7 +51,7 @@ function openPath(view: FilesScreenView | null): string[] {
 
 /**
  * The folder tree of Files, as in Windows (ADR-111): My Files, Shared Files
- * with its top folders, people's My Files for the Global Admin, and the bin. The way to
+ * with its top folders, people's My Files for the Global Admin, My Links and the bin. The way to
  * the open folder is open and comes from the server; other folders load when
  * their arrow is pressed.
  */
@@ -50,8 +61,7 @@ export function FolderTree({
   load,
   onNavigate,
 }: {
-  /** The open place; null on the bin. */
-  view: FilesScreenView | null;
+  view: TreeView;
   tree: FilesTreeData;
   load: LoadFolders;
   /** A folder was chosen: the drawer closes. */
@@ -242,6 +252,17 @@ export function FolderTree({
                   foldable: childrenOf(`owner:${o.id}`)?.length !== 0,
                 }),
               ),
+            })
+          : null}
+        {tree.links
+          ? node({
+              key: LINKS_KEY,
+              place: null,
+              href: LINKS_HREF,
+              label: t("links.title"),
+              icon: <Link2 className="size-4 shrink-0" aria-hidden />,
+              depth: 0,
+              foldable: false,
             })
           : null}
         {tree.bin

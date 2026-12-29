@@ -436,7 +436,7 @@ flowchart LR
 - [x] 8. A photographed QR sticker names its lift *(PR A: `integrations/zxing/qr.test.ts` decodes a real QR image; `telegram-picker.test.ts` "reads a photographed QR sticker as the lift and answers the question", "leaves the question when a photo's code is a replaced sticker or no sticker")*.
 - [x] 9. An installation report on a project with two elevators asks "which lift?" with both; the three buttons create progress, problem and materials suggestions. *(PR E: `telegram-picker.test.ts` "asks which lift of an installation project, and offers the three buttons", "applies project reports and materials under Installation Queries"; `engine/actions.test.ts`)*
 - [x] 10. Взять в работу sets `in_progress`; Переназначить by the creator moves the task and messages the new assignee; a self-mention creates a task. *(PR F: `telegram-mention-tasks.test.ts` "takes a task on, reassigns it from Telegram, and gives a task to oneself"; `service/mentions.test.ts`. In progress is stored as `started_at` on an open task, ADR-093)*
-- [ ] 11. Standard gate green on each PR; code, security and database reviews recorded; verification loop and ECC compliance audit saved. *(Done except Max's live check after merge: [TELEGRAM-BOT-V2.md](audits/TELEGRAM-BOT-V2.md))*
+- [x] 11. Standard gate green on each PR; code, security and database reviews recorded; verification loop and ECC compliance audit saved. *(Done except Max's live check after merge: [TELEGRAM-BOT-V2.md](audits/TELEGRAM-BOT-V2.md))*
 
 ## MTender tenders (public procurement, ADR-095)
 
@@ -618,3 +618,38 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 10. Standard gate green; reviews, verification loop and ECC audit recorded. *([PARTS-PRICE-ASSISTANT.md](audits/PARTS-PRICE-ASSISTANT.md), 2026-12-26)*
 - [x] 11. A figure that isn't in the supplier's answer never reaches the draft, no contact or bank detail leaves the CRM, and nothing is saved without a person. *(`supplier-answer.test.ts` unit and integration, `supplier-messages.test.tsx`, 2026-12-26)*
 - [x] 12. Savings count only items with a full cost and a reference. *(`savings.test.ts`, integration `procurement-savings.test.ts`, 2026-12-26)*
+
+## Edit statements with approval (ADR-114)
+
+**Outcome:** accounting corrects a month's draft statements in one grid; each change takes effect only when the Head of Servicing approves it.
+
+**Plan:** [act-edits.plan.md](../.claude/plans/act-edits.plan.md), confirmed by Max 2026-12-29.
+
+**Acceptance criteria:**
+- [x] 1. Before approval no register, servicing or statement row changes. *(`billing-act-edits.test.ts`)*
+- [x] 2. Each kind of edit, once approved, gives the act the previewed total, and the next month follows. *(`billing-act-edits.test.ts`)*
+- [x] 3. A returned or outdated edit changes nothing and shows its reason. *(`billing-act-edits.test.ts`)*
+- [x] 4. Only the two permissions propose or approve; accounting has no way around approval, a deleted draft included. *(`billing-act-edits.test.ts`, `permission-coverage.test.ts`)*
+- [x] 5. About 210 statements with 630 elevators open in under 2 s; a price is changed with the keyboard alone. *(production build on demo data: 1.0 to 1.9 s; `act-edits.spec.ts`)*
+- [ ] 6. Every stored version still reproduces. *(demo data; still to run on a copy of the live data, `pnpm billing:reproduce`)*
+- [ ] 7. Accounting and the Head of Servicing correct and approve a real month. *(sign-off)*
+
+## Quarterly statements of works (ADR-113)
+
+**Outcome:** a contract whose client asks for it gets one statement and one invoice per calendar quarter; the others stay monthly.
+
+**Plan:** [quarterly-statements.plan.md](../.claude/plans/quarterly-statements.plan.md), confirmed by Max 2026-12-27.
+
+**Acceptance criteria:**
+- [x] 1. Three fees of 1 000,01 make 3 000,03, and 600,01 of VAT on it. *(golden 17, 18)*
+- [ ] 2. Existing versions reproduce with 0 mismatches. *(`billing-close.test.ts`, `billing-quarterly.test.ts`; still to run on a copy of the live data, `pnpm billing:reproduce`)*
+- [x] 3. January and February make no act for a quarterly contract and name it as billed later; March makes one. *(`billing-quarterly.test.ts`)*
+- [x] 4. To the ban: a stop, a fee change, an elevator added, gone or moved, a part of January, a changed VAT rule. *(golden 19, `billing-quarterly.test.ts`)*
+- [x] 5. A contract ended in February is billed in March. *(`billing-quarterly.test.ts`)*
+- [x] 6. A month with a due contract and no act, or with a quarterly contract's undecided stop, can't close. *(`billing-quarterly.test.ts`)*
+- [x] 7. The setting is refused inside a quarter, without permission, in a closed month and over an approved act; drafts are flagged. *(`billing-quarterly.test.ts`, `permission-coverage.test.ts`)*
+- [x] 8. A part of a closed month approved after the quarter goes on the quarter's act while it is a draft. *(`billing-quarterly.test.ts`)*
+- [x] 9. PDF, invoice line and email name the three months; a client with both kinds gets one invoice. *(`forma2` unit, `billing-quarterly.test.ts`)*
+- [x] 10. The forecast expects the money after the quarter. *(`forecast` unit)*
+- [x] 11. Standard gate green; reviews, verification loop and ECC audit recorded. *([QUARTERLY-STATEMENTS.md](audits/QUARTERLY-STATEMENTS.md))*
+- [ ] 12. The accountant checks the first quarterly PDF. (One tax invoice per quarter: confirmed by Max 2026-12-28.) *(sign-off)*

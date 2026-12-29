@@ -43,3 +43,23 @@ export {
   SHARED_FILES,
   type SubfolderItem,
 } from "./service/files";
+export {
+  closeLink,
+  closeLinkSchema,
+  createLink,
+  createLinkSchema,
+  type LinkItem,
+  listLinks,
+  sweepLinks,
+} from "./service/links";
+export { visitorAddress } from "./engine/link";
+export { linkCookieName } from "./service/link-secret";
+export {
+  downloadFromLink,
+  type LinkDownload,
+  type LinkFile,
+  type LinkView,
+  openLink,
+  type OpenResult,
+  viewLink,
+} from "./service/public-link";

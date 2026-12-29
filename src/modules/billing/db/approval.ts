@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
-import { inList } from "./statements";
+import { coversQuarter, inList } from "./statements";
 import {
   companyProfile,
   invoice,
@@ -189,10 +189,11 @@ export async function selectInvoiceSources(tx: Tx, clientId: string, month: stri
     net_bani: string;
     vat_bani: string;
     total_bani: string;
+    quarterly: boolean;
   }>(sql`
     SELECT v.id AS version_id, s.number, l.kind, l.vat_rule_id, l.vat_treatment, l.vat_rate_bp,
            sum(l.net_bani)::text AS net_bani, sum(l.vat_bani)::text AS vat_bani,
-           sum(l.total_bani)::text AS total_bani
+           sum(l.total_bani)::text AS total_bani, ${coversQuarter("v")} AS quarterly
       FROM billing.statement s
       JOIN billing.statement_version v ON v.statement_id = s.id AND v.status IN ${LIVE}
       JOIN billing.statement_line l ON l.statement_version_id = v.id
@@ -209,6 +210,7 @@ export async function selectInvoiceSources(tx: Tx, clientId: string, month: stri
     netBani: BigInt(r.net_bani),
     vatBani: BigInt(r.vat_bani),
     totalBani: BigInt(r.total_bani),
+    quarterly: r.quarterly,
   }));
 }
 

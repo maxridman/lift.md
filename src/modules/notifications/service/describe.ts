@@ -147,6 +147,23 @@ function assistantBudget(key: string): Describe {
 /** Every template has an entry: a new template without one does not compile. */
 const DESCRIBE: Record<NotificationTemplate, Describe> = {
   "billing.statements.stale": monthly("billingStatementsStale"),
+  "billing.act_edits.sent": (data, t, locale) => ({
+    ...monthly("billingActEditsSent")(data, t, locale),
+    href: "/servicing/act-edits",
+  }),
+  "billing.act_edits.decided": (data, t, locale) => {
+    const month = str(data.month);
+    const valid = MONTH.test(month);
+    return {
+      title: t("billingActEditsDecided.title"),
+      body: t("billingActEditsDecided.body", {
+        approved: num(data.approved),
+        returned: num(data.returned),
+        month: valid ? formatMonth(month, locale) : "",
+      }),
+      href: valid ? `/billing/acts?month=${month}` : "/billing/acts",
+    };
+  },
   "billing.efactura.problem": monthly("billingEfacturaProblem"),
   "billing.payments.mismatch": counted("billingPaymentsMismatch"),
   "projects.task.assigned": projectTask("taskAssigned"),
@@ -230,6 +247,16 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
       href: mailboxId ? `/mail?mailbox=${mailboxId}` : "/mail",
     };
   },
+  "files.link.downloaded": (data, t) => ({
+    title: t("filesLinkDownloaded.title"),
+    body: t("filesLinkDownloaded.body", { recipient: str(data.recipient) }),
+    href: "/files/links",
+  }),
+  "files.link.locked": (data, t) => ({
+    title: t("filesLinkLocked.title"),
+    body: t("filesLinkLocked.body", { recipient: str(data.recipient) }),
+    href: "/files/links",
+  }),
   "reporting.refresh.failed": (data, t) => ({
     title: t("reportingRefreshFailed.title"),
     body: t("reportingRefreshFailed.body", { code: str(data.errorCode) }),

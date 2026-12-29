@@ -5,34 +5,53 @@ import { type ActorContext, authorize, type PermissionCode } from "@/platform/ac
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
-import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
+import { Conflict, type FieldError, NotFound, ValidationFailed } from "@/platform/problem";
 
 import {
   cancelContractUnit,
   insertContract,
   insertContractUnit,
   insertFee,
+  insertQuarterlyPeriod,
   selectContract,
   selectContractUnit,
   selectContractUnits,
   selectElevator,
   selectFees,
+  selectQuarterlyPeriods,
   setCoverage,
   updateContractRow,
   updateFeeRow,
+  updateQuarterlyPeriod,
 } from "../db/register";
-import { addDays, firstOfMonth, formatRange, parseRange, rangeText } from "../engine/periods";
+import {
+  addDays,
+  firstOfMonth,
+  formatRange,
+  parseRange,
+  type Range,
+  rangeText,
+} from "../engine/periods";
 import {
   attachElevatorSchema,
   cancelUnitSchema,
   createContractSchema,
   endCoverageSchema,
+  setContractNumberSchema,
   setMonthlyFeeSchema,
+  setStatementCycleSchema,
   terminateContractSchema,
   updateContractSchema,
 } from "../schemas";
 import { liveClient } from "./clients";
-import { actingUserId, assertOpenFrom, type Deps, mapConflicts, nowOf } from "./common";
+import {
+  actingUserId,
+  assertOpenFrom,
+  type Deps,
+  lockPeriodsFirst,
+  mapConflicts,
+  nowOf,
+} from "./common";
 
 /**
  * Contracts, the elevators they cover and the monthly fees
@@ -56,6 +75,19 @@ const FEE = "register.fee.write" satisfies PermissionCode;
 /** The 1st of the month after `day` (the exclusive end of a fee period covering `day`). */
 function monthAfter(day: string): string {
   return firstOfMonth(addDays(firstOfMonth(day), 32));
+}
+
+/**
+ * Tells billing that a contract's number, stop policy or elevators changed
+ * from a day on, so its worker flags the statements that no longer match.
+ */
+async function contractChanged(tx: Tx, ctx: ActorContext, contractId: string, fromDay: string) {
+  await emit(tx, ctx, {
+    type: "register.contract.changed.v1",
+    aggregateType: "contract",
+    aggregateId: contractId,
+    payload: { contractId, fromMonth: fromDay.slice(0, 7) },
+  });
 }
 
 type IdleInput = z.output<typeof createContractSchema>;
@@ -168,6 +200,44 @@ export async function updateContract(
           idleFeeParams: params,
         },
       });
+      const billed = (row: { number: string; idleFeePolicy: string; idleFeeParams: unknown }) =>
+        canonicalFields([row.number, row.idleFeePolicy, row.idleFeeParams]);
+      if (
+        billed(before) !==
+        billed({ number: data.number, idleFeePolicy: data.idleFeePolicy, idleFeeParams: params })
+      ) {
+        await contractChanged(tx, ctx, data.contractId, parseRange(before.validity).from);
+      }
+    }),
+  );
+}
+
+/** Compares a few stored fields as text; the parameters hold one key at most. */
+const canonicalFields = (fields: readonly unknown[]) => JSON.stringify(fields);
+
+/** Changes only the contract's number (an approved edit of its statement, ADR-114). */
+export async function setContractNumber(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof setContractNumberSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, CONTRACT);
+  const { contractId, number } = setContractNumberSchema.parse(input);
+  const by = actingUserId(ctx, CONTRACT);
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      const before = await openContract(tx, contractId);
+      if (before.number === number) return;
+      await updateContractRow(tx, contractId, { number, updatedAt: nowOf(deps), updatedBy: by });
+      await recordAudit(tx, ctx, {
+        action: "register.contract.set_number",
+        entityType: "contract",
+        entityId: contractId,
+        before: { number: before.number },
+        after: { number },
+      });
+      await contractChanged(tx, ctx, contractId, parseRange(before.validity).from);
     }),
   );
 }
@@ -183,6 +253,7 @@ export async function attachElevatorToContract(
   const id = newId();
   await mapConflicts(() =>
     db.transaction(async (tx) => {
+      await lockPeriodsFirst(tx, deps, data.coverageFrom);
       const contract = await openContract(tx, data.contractId);
       // Installation and supply contracts are paid by milestones, never monthly (ADR-059).
       if (contract.kind !== "servicing") throw new Conflict("contract_not_servicing");
@@ -216,6 +287,7 @@ export async function attachElevatorToContract(
         entityId: id,
         after: { contractId: data.contractId, elevatorId: data.elevatorId, coverage },
       });
+      await contractChanged(tx, ctx, data.contractId, data.coverageFrom);
     }),
   );
   return { id };
@@ -278,8 +350,10 @@ export async function endCoverage(
   await db.transaction(async (tx) => {
     const peek = await selectContractUnit(tx, contractUnitId);
     if (!peek) throw new NotFound();
+    await lockPeriodsFirst(tx, deps, lastDay);
     await openContract(tx, peek.contractId);
-    await endUnit(tx, ctx, contractUnitId, lastDay, { refuseLater: true }, deps);
+    const ended = await endUnit(tx, ctx, contractUnitId, lastDay, { refuseLater: true }, deps);
+    if (ended) await contractChanged(tx, ctx, peek.contractId, addDays(lastDay, 1));
   });
 }
 
@@ -295,8 +369,10 @@ export async function cancelContractUnitEntry(
   await db.transaction(async (tx) => {
     const peek = await selectContractUnit(tx, contractUnitId);
     if (!peek || peek.cancelledAt) throw new NotFound();
+    await lockPeriodsFirst(tx, deps, parseRange(peek.coverage).from);
     await openContract(tx, peek.contractId);
     await cancelUnit(tx, ctx, contractUnitId, reason, deps);
+    await contractChanged(tx, ctx, peek.contractId, parseRange(peek.coverage).from);
   });
 }
 
@@ -326,6 +402,7 @@ export async function terminateContract(
   const { contractId, lastDay, reason } = terminateContractSchema.parse(input);
   const by = actingUserId(ctx, CONTRACT);
   await db.transaction(async (tx) => {
+    await lockPeriodsFirst(tx, deps, lastDay);
     const contract = await selectContract(tx, contractId, true);
     if (!contract) throw new NotFound();
     if (contract.status === "terminated") throw new Conflict("already_terminated");
@@ -455,3 +532,113 @@ export async function setMonthlyFee(
     }),
   );
 }
+
+/**
+ * Bills the contract by quarter or by month from the start of a calendar
+ * quarter on, until changed again (ADR-113); a later change already entered is
+ * replaced. Refused in a closed month, once a statement from that month on was
+ * approved (its months would be billed twice or never), and while such a month
+ * has lines or amounts entered by hand, which would land on another statement.
+ */
+export async function setStatementCycle(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof setStatementCycleSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, CONTRACT);
+  const { contractId, cycle, fromMonth } = setStatementCycleSchema.parse(input);
+  if (!deps.contractActs) throw new Error("register needs deps.contractActs (composition)");
+  const { contractActs } = deps;
+  const by = actingUserId(ctx, CONTRACT);
+  const start = `${fromMonth}-01`;
+  const now = nowOf(deps);
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      await assertOpenFrom(tx, deps, start);
+      const contract = await openContract(tx, contractId);
+      if (contract.kind !== "servicing") throw new Conflict("contract_not_servicing");
+      const validity = parseRange(contract.validity);
+      if (validity.to !== null && start >= validity.to) {
+        throw new ValidationFailed([{ path: "fromMonth", code: "outside_contract" }]);
+      }
+      const periods = (await selectQuarterlyPeriods(tx, contractId)).map((p) => ({
+        id: p.id,
+        range: parseRange(p.effective),
+      }));
+      const later = periods.filter((p) => p.range.from >= start);
+      // The period in force on `start`, or one that ends right there.
+      const current = periods.find(
+        (p) => p.range.from < start && (p.range.to === null || p.range.to >= start),
+      );
+      const next = nextPeriods(cycle, start, periods);
+      const before = periods.map((p) => rangeText(p.range));
+      if (before.join() === next.join()) return;
+
+      const acts = await contractActs.from(tx, contractId, start);
+      if (acts.approved.length > 0) {
+        throw new Conflict(
+          "quarter_already_billed",
+          monthErrors(acts.approved, "quarter_already_billed"),
+        );
+      }
+      if (acts.byHand.length > 0) {
+        throw new Conflict(
+          "quarter_has_manual_lines",
+          monthErrors(acts.byHand, "quarter_has_manual_lines"),
+        );
+      }
+
+      for (const p of later) {
+        await updateQuarterlyPeriod(tx, p.id, { cancelledAt: now, cancelledBy: by });
+      }
+      if (current) {
+        const to = cycle === "quarter" ? null : start;
+        await updateQuarterlyPeriod(tx, current.id, {
+          effective: rangeText({ from: current.range.from, to }),
+        });
+      } else if (cycle === "quarter") {
+        await insertQuarterlyPeriod(tx, {
+          id: newId(),
+          contractId,
+          effective: rangeText({ from: start, to: null }),
+          createdAt: now,
+          createdBy: by,
+        });
+      }
+      await recordAudit(tx, ctx, {
+        action: "register.contract.statement_cycle",
+        entityType: "contract",
+        entityId: contractId,
+        before: { quarterly: before },
+        after: { cycle, from: start, quarterly: next },
+      });
+      await emit(tx, ctx, {
+        type: "register.contract.cycle_changed.v1",
+        aggregateType: "contract",
+        aggregateId: contractId,
+        payload: { contractId, fromMonth },
+      });
+    }),
+  );
+}
+
+/** The quarterly periods after billing by `cycle` from `start` on, as range texts. */
+function nextPeriods(
+  cycle: "month" | "quarter",
+  start: string,
+  periods: readonly { range: Range }[],
+): string[] {
+  const kept = periods.filter((p) => p.range.from < start).map((p) => p.range);
+  const last = kept.at(-1);
+  const reaches = last !== undefined && (last.to === null || last.to >= start);
+  const closed = reaches ? kept.slice(0, -1) : kept;
+  if (cycle === "month") {
+    return [...closed, ...(reaches ? [{ from: last.from, to: start }] : [])].map(rangeText);
+  }
+  return [...closed, { from: reaches ? last.from : start, to: null }].map(rangeText);
+}
+
+/** The months in the way, so the screen can name them. */
+const monthErrors = (months: readonly string[], code: string): FieldError[] =>
+  months.map((path) => ({ path, code }));

@@ -42,6 +42,8 @@ export const PERMISSION_CODES = [
   "register.elevator.write",
   "register.contract.write",
   "register.fee.write",
+  // Changing a billed contract without that approval: no role default (ADR-114).
+  "register.billed.direct",
   "register.import",
   "register.qr.manage",
   "register.map.read",
@@ -75,6 +77,9 @@ export const PERMISSION_CODES = [
   "billing.receivable_type.manage",
   "billing.deferral.write",
   "billing.deferral.approve",
+  // Editing draft acts, applied once the Head of Servicing approves (ADR-114).
+  "billing.act_edit.write",
+  "billing.act_edit.approve",
   "notifications.template.manage",
   "notifications.client.send",
   "bank.read",
@@ -118,6 +123,8 @@ export const PERMISSION_CODES = [
   "files.shared",
   "files.manage",
   "files.private.read_all",
+  // Links for people outside the company (ADR-111, step 4).
+  "files.link.create",
   "printing.printers.manage",
   "tasks.work",
   "tasks.manage",

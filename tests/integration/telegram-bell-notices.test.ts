@@ -153,6 +153,46 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
     );
   });
 
+  it.each([
+    [
+      "billing.act_edits.sent",
+      { month: "2026-12", count: 3 },
+      /3.*декабр/i,
+      "/servicing/act-edits",
+    ],
+    [
+      "billing.act_edits.decided",
+      { month: "2026-12", approved: 2, returned: 1 },
+      /2.*1/,
+      "/billing/acts?month=2026-12",
+    ],
+    ["billing.payments.mismatch", { count: 4 }, /4/, ""],
+    ["sales.milestone.due", { count: 5 }, /5/, "/billing/milestones"],
+    [
+      "billing.email.failed",
+      { reference: "SoW 12/2026", statementId: "0190a3c2-7c1d-7f00-8000-000000000001" },
+      /SoW 12\/2026/,
+      "/billing/statements/0190a3c2-7c1d-7f00-8000-000000000001",
+    ],
+  ] as const)("tells accounting's news in words with its own page: %s", async (...row) => {
+    const [template, data, words, path] = row;
+    const userId = await createUser(db, { role: "global_admin" });
+    const tg = ++tgId;
+    await db.execute(sql`
+      INSERT INTO telegram.user_link (id, user_id, tg_user_id, tg_name, bot_locale)
+      VALUES (${newId()}, ${userId}, ${tg}, 'Test', 'ru')`);
+    await db.transaction((tx) =>
+      notifyUsers(tx, admin, { template, userIds: [userId], data } as Parameters<
+        typeof notifyUsers
+      >[2]),
+    );
+    expect(await sendAll(userId, NOON)).toEqual(["sent"]);
+    await flush(NOON);
+    const [message] = sentTo(tg);
+    expect(message!.text.replace(/\n/g, " ")).toMatch(words);
+    expect(message!.keyboard![0]![0]!.url).toBe(`${APP}/ru${path}`);
+  });
+
   it("puts the link in the text when the CRM is not on https", async () => {
     const p = await person({ locale: "ro" });
     await requestCreated([p.userId], 2);
@@ -321,6 +361,16 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
     await saveMyNoticeSettings(db, p.self, { ...settings, quietEnabled: false });
     await requestCreated([p.userId]);
     expect(await sendAll(p.userId, new Date("2026-12-21T21:00:00Z"))).toEqual(["sent"]);
+  });
+
+  it("saves a choice for every kind of notice", async () => {
+    const p = await person();
+    const all = { ...p.self, permissions: new Set(PERMISSION_CODES) };
+    const settings = await getMyNoticeSettings(db, all);
+    expect(settings.categories.map((c) => c.category)).toContain("files");
+    const off = settings.categories.map((c) => ({ ...c, bell: false }));
+    const saved = await saveMyNoticeSettings(db, all, { ...settings, categories: off });
+    expect(saved.categories.every((c) => !c.bell)).toBe(true);
   });
 
   it("drops a held notice when the person loses the right overnight", async () => {

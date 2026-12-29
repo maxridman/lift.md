@@ -23,6 +23,7 @@ const TREE: FilesTreeData = {
   shared: [{ id: "t1", name: "Team", hasFolders: false }],
   owners: null,
   bin: true,
+  links: true,
   levels: {},
 };
 const item = (over: Partial<BinScreenView["items"][number]>): BinScreenView["items"][number] => ({

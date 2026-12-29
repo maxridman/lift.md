@@ -257,6 +257,9 @@ async function reject(tx: Tx, ctx: ActorContext, row: IdleRow, reason: string, d
     status: "rejected",
     rejectedBy: by,
     rejectedAt: nowOf(deps),
+    // A stop is confirmed or rejected, never both (idle_period_confirmed_ck); its confirming stays in the audit log.
+    confirmedBy: null,
+    confirmedAt: null,
   });
   await recordAudit(tx, ctx, {
     action: "servicing.idle.reject",

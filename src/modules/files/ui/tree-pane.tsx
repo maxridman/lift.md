@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button, Drawer } from "@/ui";
 
 import { FolderTree } from "./folder-tree";
-import type { FilesScreenView, FilesTreeData, LoadFolders } from "./types";
+import type { FilesTreeData, LoadFolders, TreeView } from "./types";
 
 /** The folder tree beside a page of Files: a column on a computer, a drawer on a phone. */
 export function TreePane({
@@ -16,8 +16,7 @@ export function TreePane({
   open,
   onOpenChange,
 }: {
-  /** The open place; null on the bin. */
-  view: FilesScreenView | null;
+  view: TreeView;
   tree: FilesTreeData;
   load: LoadFolders;
   open: boolean;

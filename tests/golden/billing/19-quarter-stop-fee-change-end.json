@@ -1,0 +1,151 @@
+{
+  "description": "Quarter with a stop 10-19 January (93000 x 21 / 31 = 63000), a new fee from February (84000, full month), a third fee in March with the elevator gone after 10 March (93000 x 10 / 31 = 30000): 177000 + 20% = 212400. A part of January, 2 x 5000 = 10000 + 2000, on the same statement.",
+  "input": {
+    "engineVersion": "billing-engine@1",
+    "period": {
+      "year": 2027,
+      "month": 3
+    },
+    "contract": {
+      "id": "0193f1c2-0000-7000-8000-0000000000c1",
+      "number": "S-1",
+      "validity": {
+        "from": "2026-01-01",
+        "to": null
+      },
+      "idlePolicy": {
+        "kind": "pro_rata_calendar_days"
+      }
+    },
+    "units": [
+      {
+        "contractUnitId": "0193f1c2-0000-7000-8000-0000000000a2",
+        "elevatorId": "0193f1c2-0000-7000-8000-0000000000e2",
+        "elevatorCode": "L-0002",
+        "building": {
+          "id": "0193f1c2-0000-7000-8000-0000000000b2",
+          "type": "commercial",
+          "address": "str. Test L-0002"
+        },
+        "coverage": {
+          "from": "2026-01-01",
+          "to": "2027-03-11"
+        },
+        "monthlyFeeBani": "93000",
+        "descriptionRo": "Deservirea tehnică a ascensorului L-0002",
+        "monthlyFees": [
+          {
+            "month": "2027-01-01",
+            "feeBani": "93000"
+          },
+          {
+            "month": "2027-02-01",
+            "feeBani": "84000"
+          },
+          {
+            "month": "2027-03-01",
+            "feeBani": "93000"
+          }
+        ]
+      }
+    ],
+    "idlePeriods": [
+      {
+        "id": "0193f1c2-0000-7000-8000-0000000001d1",
+        "elevatorId": "0193f1c2-0000-7000-8000-0000000000e2",
+        "range": {
+          "from": "2027-01-10",
+          "to": "2027-01-20"
+        }
+      }
+    ],
+    "spareParts": [
+      {
+        "id": "0193f1c2-0000-7000-8000-000000000701",
+        "elevatorId": "0193f1c2-0000-7000-8000-0000000000e2",
+        "installedOn": "2027-01-15",
+        "name": "Releu",
+        "quantity": "2.000",
+        "unit": "buc",
+        "unitPriceBani": "5000"
+      }
+    ],
+    "vatRules": [
+      {
+        "id": "0193f1c2-0000-7000-8000-000000000f01",
+        "buildingType": "commercial",
+        "lineKind": "service_fee",
+        "treatment": "standard",
+        "rateBp": 2000,
+        "effective": {
+          "from": "2020-01-01",
+          "to": null
+        }
+      },
+      {
+        "id": "0193f1c2-0000-7000-8000-000000000f02",
+        "buildingType": "residential",
+        "lineKind": "service_fee",
+        "treatment": "exempt",
+        "rateBp": 0,
+        "effective": {
+          "from": "2020-01-01",
+          "to": null
+        }
+      },
+      {
+        "id": "0193f1c2-0000-7000-8000-000000000f03",
+        "buildingType": "commercial",
+        "lineKind": "spare_part",
+        "treatment": "standard",
+        "rateBp": 2000,
+        "effective": {
+          "from": "2020-01-01",
+          "to": null
+        }
+      },
+      {
+        "id": "0193f1c2-0000-7000-8000-000000000f04",
+        "buildingType": "residential",
+        "lineKind": "spare_part",
+        "treatment": "standard",
+        "rateBp": 2000,
+        "effective": {
+          "from": "2020-01-01",
+          "to": null
+        }
+      }
+    ],
+    "periodFrom": {
+      "year": 2027,
+      "month": 1
+    }
+  },
+  "expected": {
+    "lines": [
+      {
+        "kind": "service_fee",
+        "sourceId": "0193f1c2-0000-7000-8000-0000000000a2",
+        "netBani": "177000",
+        "vatBani": "35400",
+        "totalBani": "212400",
+        "coveredDays": 69,
+        "idleDays": 10,
+        "billableDays": 59
+      },
+      {
+        "kind": "spare_part",
+        "sourceId": "0193f1c2-0000-7000-8000-000000000701",
+        "netBani": "10000",
+        "vatBani": "2000",
+        "totalBani": "12000",
+        "quantity": "2.000",
+        "unitPriceBani": "5000"
+      }
+    ],
+    "netBani": "187000",
+    "vatBani": "37400",
+    "totalBani": "224400",
+    "warnings": []
+  }
+}

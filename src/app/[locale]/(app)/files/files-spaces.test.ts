@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PermissionCode } from "@/platform/actor";
 
-import { filesSpacesFor, mayOpenBin, mayOpenSpace } from "./files-spaces";
+import { filesSpacesFor, mayOpenBin, mayOpenLinks, mayOpenSpace } from "./files-spaces";
 
 const holding =
   (...codes: PermissionCode[]) =>
@@ -37,5 +37,11 @@ describe("Files window sections", () => {
       expect(mayOpenBin(holding(p))).toBe(true);
     }
     expect(mayOpenBin(holding("files.private.read_all"))).toBe(false);
+  });
+
+  it("gives My Links to whoever makes links or manages all shared folders", () => {
+    expect(mayOpenLinks(holding("files.link.create"))).toBe(true);
+    expect(mayOpenLinks(holding("files.manage"))).toBe(true);
+    expect(mayOpenLinks(holding("files.private"))).toBe(false);
   });
 });

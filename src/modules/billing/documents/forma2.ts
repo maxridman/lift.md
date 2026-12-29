@@ -2,6 +2,8 @@ import { formatDate, formatMonth } from "@/platform/dates";
 import { escapeHtml } from "@/platform/html";
 import { formatAmount, formatPercentBp } from "@/platform/money";
 
+import { quarterMonths } from "../periods";
+
 /*
  * The statement of works, "Forma 2" (Act de recepție a lucrărilor
  * îndeplinite), as self-contained HTML for the PDF renderer (M2 phase 8).
@@ -39,7 +41,7 @@ export interface Forma2Line {
 
 export interface Forma2Document {
   /**
-   * `servicing` (default): the monthly act, a row per elevator. `milestone`
+   * `servicing` (default): the act of a month or a quarter, a row per elevator. `milestone`
    * (M8, ADR-061): the act for a sales-contract payment milestone, one row of
    * installation work at the building's address.
    */
@@ -47,8 +49,10 @@ export interface Forma2Document {
   /** The building's address, printed for a milestone act. */
   siteAddress?: string;
   locale: "ro" | "ru";
-  /** "YYYY-MM". */
+  /** "YYYY-MM"; a quarter's last month when `quarterly`. */
   month: string;
+  /** The act covers the calendar quarter that ends with `month` (ADR-113). */
+  quarterly?: boolean;
   number: string;
   versionNo: number;
   issueDate: string;
@@ -96,6 +100,7 @@ const TEXT = {
     worksValue: "Întreținerea tehnică a ascensoarelor",
     title: "Act de recepție a lucrărilor îndeplinite",
     inMonth: (m: string) => `În luna ${m}`,
+    inQuarter: (m: string) => `În lunile ${m}`,
     number: "Nr.",
     dated: "din",
     cols: [
@@ -117,6 +122,7 @@ const TEXT = {
     net: "Total fără TVA",
     vat: (rate: string) => `TVA ${rate}`,
     total: "Total pe lună",
+    totalQuarter: "Total pe trimestru",
     stamp: "L.Ș.",
     signature: "Semnătura",
     date: "data",
@@ -141,6 +147,7 @@ const TEXT = {
     worksValue: "Техническое обслуживание лифтов",
     title: "Акт приёмки выполненных работ",
     inMonth: (m: string) => `За ${m}`,
+    inQuarter: (m: string) => `За ${m}`,
     number: "№",
     dated: "от",
     cols: [
@@ -162,6 +169,7 @@ const TEXT = {
     net: "Итого без НДС",
     vat: (rate: string) => `НДС ${rate}`,
     total: "Итого за месяц",
+    totalQuarter: "Итого за квартал",
     stamp: "М.П.",
     signature: "Подпись",
     date: "дата",
@@ -253,6 +261,15 @@ function serviceRow(t: Text, l: Forma2Line, i: number, el?: Forma2Elevator): str
 </tr>`;
 }
 
+/** "În luna martie 2027", or "În lunile ianuarie, februarie, martie 2027". */
+function periodText(doc: Forma2Document, t: Text): string {
+  const name = (m: string) => formatMonth(m, doc.locale).toLocaleLowerCase(doc.locale);
+  if (!doc.quarterly) return t.inMonth(name(doc.month));
+  const [first, second, last] = quarterMonths(doc.month);
+  const bare = (m: string) => name(m).replace(/\s*\d{4}$/, "");
+  return t.inQuarter(`${bare(first)}, ${bare(second)}, ${name(last)}`);
+}
+
 function totals(doc: Forma2Document, t: Text, milestone: boolean): string {
   const taxed = doc.vatRateBp !== null && doc.vatBani > 0n;
   const vat = taxed
@@ -262,7 +279,7 @@ function totals(doc: Forma2Document, t: Text, milestone: boolean): string {
   return `<section class="totals">
   <div class="row"><span>${t.net}</span><b>${formatAmount(doc.netBani)} ${t.lei}</b></div>
   ${vat}
-  <div class="grand"><span>${milestone ? t.totalMilestone : t.total}</span><b>${formatAmount(doc.totalBani)} ${t.lei}</b></div>
+  <div class="grand"><span>${milestone ? t.totalMilestone : doc.quarterly ? t.totalQuarter : t.total}</span><b>${formatAmount(doc.totalBani)} ${t.lei}</b></div>
   ${exemption}
 </section>`;
 }
@@ -362,7 +379,6 @@ export function forma2Html(doc: Forma2Document): string {
             .filter(Boolean),
         ),
       ];
-  const monthLabel = t.inMonth(formatMonth(doc.month, doc.locale).toLocaleLowerCase(doc.locale));
   const elevatorCount = doc.lines.filter((l) => l.kind === "service_fee" && l.elevatorId).length;
 
   const rows = doc.lines
@@ -411,7 +427,7 @@ export function forma2Html(doc: Forma2Document): string {
     <div>
       <div class="eyebrow">${t.form} · ${milestone ? t.milestoneWorks : t.worksValue}</div>
       <h1>${t.title}</h1>
-      ${milestone ? "" : `<span class="pill">${e(monthLabel)}</span>`}
+      ${milestone ? "" : `<span class="pill">${e(periodText(doc, t))}</span>`}
     </div>
     <div class="docno"><b>${t.number} ${e(doc.number)}</b>${t.dated} ${formatDate(doc.issueDate)}</div>
   </section>

@@ -66,7 +66,11 @@ const eventSchema = z.discriminatedUnion("type", [
     payload: z.object({ elevatorId: z.uuid(), month: day }),
   }),
   z.object({
-    type: z.literal("register.fee.changed.v1"),
+    type: z.enum([
+      "register.fee.changed.v1",
+      "register.contract.changed.v1",
+      "register.contract.cycle_changed.v1",
+    ]),
     payload: z.object({ contractId: z.uuid(), fromMonth: billingMonthSchema }),
   }),
   z.object({
@@ -93,6 +97,8 @@ export function affectedKey(event: z.infer<typeof eventSchema>): AffectedKey {
     case "servicing.spare_part.approved.v1":
       return { elevatorId: event.payload.elevatorId, fromMonth: event.payload.month };
     case "register.fee.changed.v1":
+    case "register.contract.changed.v1":
+    case "register.contract.cycle_changed.v1":
       return { contractId: event.payload.contractId, fromMonth: `${event.payload.fromMonth}-01` };
     case "register.contract.terminated.v1":
       return { contractId: event.payload.contractId, fromMonth: event.payload.lastDay };

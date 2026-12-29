@@ -1,3 +1,4 @@
+import { needsActEdit } from "@/modules/billing";
 import { getContract, listContractFiles, listElevators } from "@/modules/register";
 import { ContractFilesCard } from "@/modules/register/ui/contract-files-card";
 import { can } from "@/platform/actor";
@@ -12,7 +13,9 @@ import {
   cancelUnitAction,
   endCoverageAction,
   setMonthlyFeeAction,
+  setStatementCycleAction,
   terminateContractAction,
+  updateContractAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +55,10 @@ export default async function ContractPage({
           endCoverage: endCoverageAction,
           cancelUnit: cancelUnitAction,
           terminateContract: terminateContractAction,
+          setStatementCycle: setStatementCycleAction,
+          updateContract: updateContractAction,
         }}
+        viaActs={await needsActEdit(getDb(), actor, { contractId: contract.id })}
       />
       <ContractFilesCard
         contract={contract}

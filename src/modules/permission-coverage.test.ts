@@ -164,6 +164,12 @@ const NOT_SERVICES: Record<string, string> = {
   "projects.projectFromForm": "pure form mapping",
   "billing.isLockedFrom":
     "PeriodLock port for the register; reveals only whether months are closed",
+  "billing.lateBillingMonth":
+    "PeriodLock port for servicing; reveals only the month a late part bills in",
+  "register.quarterlyContractOn":
+    "asked by billing.lateBillingMonth inside an authorized change; returns only a contract id",
+  "billing.contractActsFrom":
+    "ContractActs port for the register; reveals only which months have a statement or work by hand",
   "billing.projectWorkVatRule":
     "VatPolicy port for sales offers; reveals only the installation-work VAT rule",
   "billing.vatRuleBasis": "VatPolicy port for sales offers; a rule's printed legal wording",
@@ -227,6 +233,13 @@ const NOT_SERVICES: Record<string, string> = {
     "worker handler for a visit a technician closed; writes the extra status with that technician's own permissions (bot v2)",
   "telegram.structureMessage":
     "worker handler for a kept report; writes suggestions that change nothing until reviewed",
+  "files.linkCookieName": "pure helper (a cookie's name)",
+  "files.visitorAddress": "pure helper (which addresses count as one visitor)",
+  "files.openLink":
+    "a visitor without an account; the link's address and password decide (ADR-111)",
+  "files.viewLink": "a visitor without an account; reads with the link author's current rights",
+  "files.downloadFromLink":
+    "a visitor without an account; reads with the link author's current rights",
   "identity.effectivePermissions": "pure engine",
   "identity.roleDefaults": "pure catalog",
   "identity.syncCatalog": "migration-time seed, no actor",

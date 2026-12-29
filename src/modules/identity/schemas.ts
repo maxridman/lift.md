@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { PERMISSION_CODES } from "@/platform/actor";
+import { E164, toE164 } from "@/platform/phone";
 
 import { SESSION_CLASSES } from "./engine/session-policy";
 
@@ -10,11 +11,12 @@ import { SESSION_CLASSES } from "./engine/session-policy";
  * Custom messages are next-intl keys (`errors.*`).
  */
 export const LOCALES = ["ro", "ru", "en"] as const;
-export const E164 = /^\+[1-9][0-9]{6,14}$/;
+export { E164 };
+/** "068 822 822", "68822822" and "+373 68 822 822" are all stored as +37368822822. */
 const phoneSchema = z
   .string()
   .trim()
-  .transform((v) => v.replace(/[\s()-]/g, ""))
+  .transform((v) => toE164(v) ?? v)
   .pipe(z.string().regex(E164, "errors.phone"));
 
 /** The work email a user signs in with; codes and password links go there. */

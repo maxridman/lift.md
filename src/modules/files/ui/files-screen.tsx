@@ -33,6 +33,7 @@ import { allows, type Level, type Space } from "../engine/access";
 import { FilesHeader } from "./files-header";
 import { FileKindIcon, FilesItem, ItemMenu } from "./files-items";
 import { placeHref } from "./folder-tree";
+import { type CreatedLink, LinkDialog, type LinkSubject } from "./link-dialog";
 import { RightsDialog } from "./rights-dialog";
 import { TreeButton, TreePane } from "./tree-pane";
 import type { FilesAction, FilesScreenView, FilesTreeData, LoadFolders } from "./types";
@@ -58,6 +59,7 @@ export interface FilesActions {
   deleteEntry: FilesAction;
   setRight: FilesAction;
   removeRight: FilesAction;
+  createLink: FilesAction<CreatedLink>;
 }
 
 const entryHref = (id: string) => `/api/v1/files/entries/${encodeURIComponent(id)}`;
@@ -87,6 +89,7 @@ type Dialogs =
       dropped?: File[];
     }
   | { kind: "share" }
+  | { kind: "link"; subject: LinkSubject }
   | { kind: "rename"; id: string; name: string }
   | { kind: "deleteFolder"; id: string; name: string }
   | { kind: "deleteFile"; id: string; name: string };
@@ -102,6 +105,7 @@ export function FilesScreen({
   loadFolders,
   staff,
   rights,
+  mayLink = false,
   actions,
   help,
   uploadTransport,
@@ -113,6 +117,8 @@ export function FilesScreen({
   staff: { id: string; name: string }[];
   /** The rights on this shared top folder, when the viewer manages it. */
   rights: { userId: string; level: Level }[] | null;
+  /** Whether the viewer may make links for people outside the company (files.link.create). */
+  mayLink?: boolean;
   actions: FilesActions;
   /** The button that opens this window's help (Files has no Help tab, ADR-111). */
   help?: ReactNode;
@@ -154,6 +160,9 @@ export function FilesScreen({
   const title = space === "private" ? tn("myFiles") : tn("sharedFiles");
   const canWrite = !searching && allows(view.level, "write");
   const canDelete = !searching && allows(view.level, "delete");
+  // The owner of a private file, or whoever manages the shared folder (ADR-111).
+  const canLink = !searching && mayLink && view.level === "manage";
+  const linkTo = (subject: LinkSubject) => setDialog({ kind: "link", subject });
   const atSharedTop = !searching && space === "shared" && folderId === null;
   const canUpload = canWrite && !atSharedTop;
   const folderHref = (id: string, inSpace: Space = space) =>
@@ -419,6 +428,13 @@ export function FilesScreen({
                             >
                               {t("rename")}
                             </DropdownMenuItem>
+                            {(atSharedTop ? mayLink && f.level === "manage" : canLink) ? (
+                              <DropdownMenuItem
+                                onClick={() => linkTo({ kind: "folder", id: f.id, name: f.name })}
+                              >
+                                {t("links.menu")}
+                              </DropdownMenuItem>
+                            ) : null}
                             {deletable ? (
                               <DropdownMenuItem
                                 tone="danger"
@@ -489,6 +505,13 @@ export function FilesScreen({
                             <DropdownMenuItem render={<a href={entryHref(e.id)} download />}>
                               {t("download")}
                             </DropdownMenuItem>
+                            {canLink ? (
+                              <DropdownMenuItem
+                                onClick={() => linkTo({ kind: "file", id: e.id, name: file.name })}
+                              >
+                                {t("links.menu")}
+                              </DropdownMenuItem>
+                            ) : null}
                             {canDelete ? (
                               <DropdownMenuItem
                                 tone="danger"
@@ -611,6 +634,10 @@ export function FilesScreen({
           if (ok) close();
         }}
       />
+
+      {dialog?.kind === "link" ? (
+        <LinkDialog subject={dialog.subject} create={actions.createLink} onClose={close} />
+      ) : null}
 
       {dialog?.kind === "share" && folderId && rights ? (
         <RightsDialog

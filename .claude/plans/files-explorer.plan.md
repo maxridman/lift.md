@@ -1,6 +1,6 @@
 # Plan: Files with a folder tree, clearer rights and external links
 
-**Status:** confirmed by Max 2026-12-27 (card option "Build, the admin sees everything"); steps 1a and 1b live (#196, #197), step 2 built. Decision record: [ADR-111](../../docs/DECISIONS.md#adr-111), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
+**Status:** confirmed by Max 2026-12-27 (card option "Build, the admin sees everything"); steps 1 to 3 live (#196 to #199), step 4 built. Decision record: [ADR-111](../../docs/DECISIONS.md#adr-111), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
 
 **Asked by Max (2026-12-27, in Russian):** remove the stacked tabs; sections on the left as in Windows, showing the main shared folders; whoever creates a folder in the shared section gives single people the right to read, edit or delete; the Global Admin sees everything; links with a password and an expiry date to share downloads with outside organisations.
 
@@ -58,7 +58,7 @@ Sees and manages all shared folders, all links to shared files and the shared bi
 - **Opening:** public page in ro/ru/en (added to the proxy's public pages, so nobody is sent to the staff login), no file or folder name before the password. A correct password sets a signed, HttpOnly, SameSite=Strict cookie for that link only, 30 minutes. The password form returns to our page; each download is a GET that checks the link again and redirects to a storage URL valid 5 minutes (`fileDownloadUrl` gets an expiry option; it is fixed at 10 minutes now).
 - **Guessing:** 5 wrong passwords in a fixed 15-minute window for one link from one address, counted in Postgres; a refused attempt runs no hashing. 20 wrong in total, counted atomically, close the link and notify its author. Unknown, expired and closed links give the same answer.
 - **A link stops** when it expires, is closed, its file or folder is binned, or its author is deactivated or loses the right. Checked on every request, not by a job.
-- **Headers:** `noindex`, `no-store`, `Referrer-Policy: no-referrer`; our app never logs or audits the token or password. Check in step 4 what Railway's own request logs keep of the address.
+- **Headers:** `noindex`, `no-store`, `Referrer-Policy: no-referrer`; our app never logs or audits the token or password. Checked in step 4: Railway's HTTP log records the request path, so it holds the address, for members of the Railway project only.
 - **Record:** made, closed, opened, downloaded (time and file id, no visitor IP). The author sees the count and last download under My Links; the first download sends a bell notice.
 - **Malware scan:** ClamAV is off on the current server by Max's choice, so files there are `skipped`, not `clean`. Links work with `skipped` files there; in production they require `clean`, through a setting and a new `requireClean` option of `fileDownloadUrl`.
 

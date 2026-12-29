@@ -3,8 +3,12 @@
 import {
   addFiles,
   addFilesSchema,
+  closeLink,
+  closeLinkSchema,
   createFolder,
   createFolderSchema,
+  createLink,
+  createLinkSchema,
   deleteEntry,
   deleteFolder,
   deleteFolderSchema,
@@ -30,7 +34,12 @@ import { getDb } from "@/platform/db";
  * against the folder rights and audits; these only pick the service.
  */
 const FILES = {
-  revalidate: ["/[locale]/files/my", "/[locale]/files/shared", "/[locale]/files/bin"],
+  revalidate: [
+    "/[locale]/files/my",
+    "/[locale]/files/shared",
+    "/[locale]/files/bin",
+    "/[locale]/files/links",
+  ],
 } as const;
 
 export async function createFolderAction(raw: unknown) {
@@ -118,6 +127,26 @@ export async function removeRightAction(raw: unknown) {
       return null;
     },
     { ...FILES, name: "files.right.remove" },
+  );
+}
+
+/** A link for someone outside the company. Not idempotent: its answer holds the address, which is never stored. */
+export async function createLinkAction(raw: unknown) {
+  return runAction(raw, createLinkSchema, async (ctx, i) => createLink(getDb(), ctx, i), {
+    ...FILES,
+    name: "files.link.create",
+  });
+}
+
+export async function closeLinkAction(raw: unknown) {
+  return runAction(
+    raw,
+    closeLinkSchema,
+    async (ctx, i) => {
+      await closeLink(getDb(), ctx, i);
+      return null;
+    },
+    { ...FILES, name: "files.link.close" },
   );
 }
 

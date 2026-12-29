@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
-import { Download } from "lucide-react";
+import { Download, Pencil } from "lucide-react";
 import type { ActionResult } from "@/platform/action";
 import { formatMonth, lastDayOfMonth, type UiLocale } from "@/platform/dates";
 import {
@@ -22,6 +22,7 @@ import {
   useTableUrlState,
 } from "@/ui";
 
+import { periodLabel } from "../periods";
 import type { StatementDetail, StatementLineView } from "../service/statements";
 import { ApproveButton } from "./approve-button";
 import { DiscardDraftsButton } from "./discard-drafts";
@@ -49,6 +50,7 @@ export function StatementScreen({
   removeManual,
   changeAmount,
   resetAmount,
+  editHref,
   canSetFee = false,
   discard,
 }: {
@@ -72,6 +74,8 @@ export function StatementScreen({
   /** Present only with manual-line and generate permissions (ADR-104). */
   changeAmount?: (values: unknown) => Promise<ActionResult<unknown>>;
   resetAmount?: (values: unknown) => Promise<ActionResult<unknown>>;
+  /** The grid of acts at this one, where a draft is edited for approval (ADR-114). */
+  editHref?: string;
   /** With register.fee.write: a new amount may also change the contract's fee. */
   canSetFee?: boolean;
   /** Present only with the generate permission (ADR-104). */
@@ -123,6 +127,13 @@ export function StatementScreen({
             {l.elevatorCode ? (
               <span className="text-secondary text-text-muted numeric">{l.elevatorCode}</span>
             ) : null}
+            {l.months?.map((m) => (
+              <span key={m.month} className="text-secondary text-text-muted numeric">
+                {formatMonth(m.month, locale)}:{" "}
+                {t("statement.daysOf", { days: m.billableDays, total: m.daysInMonth })} ·{" "}
+                <MoneyText bani={m.netBani} />
+              </span>
+            ))}
           </span>
           {l.kind === "manual" && l.sourceId && removeManual && editable ? (
             <RemoveManualLineButton chargeId={l.sourceId} remove={removeManual} />
@@ -175,6 +186,7 @@ export function StatementScreen({
                   statementId={statement.id}
                   line={l}
                   canSetFee={canSetFee}
+                  quarterly={statement.quarterly}
                   change={changeAmount}
                 />
               ) : null}
@@ -256,7 +268,10 @@ export function StatementScreen({
   return (
     <>
       <PageHeader
-        title={t("statement.title", { contract, month })}
+        title={t("statement.title", {
+          contract,
+          month: periodLabel(statement.month, statement.quarterly, locale),
+        })}
         description={clientName ?? undefined}
         breadcrumbs={[
           { label: tn("groupBilling") },
@@ -277,6 +292,12 @@ export function StatementScreen({
               </a>
             ) : c.status !== "draft" && c.status !== "cancelled" ? (
               <span className="text-secondary text-text-muted">{t("statement.pdfPending")}</span>
+            ) : null}
+            {editHref ? (
+              <Link href={editHref} className={buttonVariants({ variant: "secondary" })}>
+                <Pencil aria-hidden />
+                {t("statement.edit")}
+              </Link>
             ) : null}
             {c.status === "draft" && approve && !statement.needsRegeneration ? (
               <ApproveButton

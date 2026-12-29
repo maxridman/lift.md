@@ -25,7 +25,6 @@ vi.mock("../actions", () => ({
   createBuildingAction: vi.fn(),
   createContractAction: vi.fn(),
   createElevatorAction: vi.fn(),
-  setBuildingTypeAction: vi.fn(),
   setPrimaryBankAccountAction: vi.fn(),
   updateBuildingAction: vi.fn(),
   updateClientAction: vi.fn(),
@@ -60,6 +59,7 @@ describe("ClientDetailScreen", () => {
         <ClientDetailScreen
           client={client}
           elevators={[]}
+          setBuildingType={vi.fn()}
           registerPanel={<section aria-label="State register panel" />}
         />
       </ToastProvider>,

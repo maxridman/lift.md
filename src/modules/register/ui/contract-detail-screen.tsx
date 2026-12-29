@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import {
   Button,
+  buttonVariants,
   Card,
   ConfirmDialog,
   DateText,
@@ -21,7 +22,6 @@ import {
   useActionRunner,
 } from "@/ui";
 
-import { updateContractAction } from "../actions";
 import {
   attachElevatorSchema,
   endCoverageSchema,
@@ -31,6 +31,7 @@ import {
 } from "../schemas";
 import type { ContractDetail } from "../service/queries";
 import { contractFields } from "./client-fields";
+import { StatementCycleItem } from "./statement-cycle-item";
 
 type Unit = ContractDetail["units"][number];
 type Open =
@@ -54,6 +55,14 @@ function idleParams(params: Record<string, unknown>) {
   };
 }
 
+/** Contract fields an act shows or bills by. */
+const ON_ACTS = new Set([
+  "number",
+  "idleFeePolicy",
+  "idleFeeParams.perDayBani",
+  "idleFeeParams.thresholdDays",
+]);
+
 type Action<T> = (values: unknown) => Promise<ActionResult<T>>;
 export interface ContractActions {
   setMonthlyFee: Action<void>;
@@ -61,6 +70,8 @@ export interface ContractActions {
   endCoverage: Action<void>;
   cancelUnit: Action<void>;
   terminateContract: Action<void>;
+  setStatementCycle: Action<void>;
+  updateContract: Action<void>;
 }
 
 /** A contract with its covered elevators and their monthly fee periods. */
@@ -69,6 +80,7 @@ export function ContractDetailScreen({
   candidates,
   today,
   actions,
+  viaActs = false,
 }: {
   contract: ContractDetail;
   /** The client's elevators, for "add an elevator". */
@@ -76,6 +88,8 @@ export function ContractDetailScreen({
   today: string;
   /** App-level actions: fee and coverage changes need billing's period lock (ADR-025). */
   actions: ContractActions;
+  /** An act bills it: number, fees and elevators change on the act, with approval (ADR-114). */
+  viaActs?: boolean;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -85,7 +99,8 @@ export function ContractDetailScreen({
   const close = (next: boolean) => (next ? undefined : setOpen(null));
   const live = k.status !== "terminated";
   const canWrite = live && permissions.has("register.contract.write");
-  const canFee = live && permissions.has("register.fee.write");
+  const canCover = canWrite && !viaActs;
+  const canFee = live && !viaActs && permissions.has("register.fee.write");
   const covered = new Set(k.units.map((u) => u.elevatorId));
   const params = idleParams(k.idleFeeParams);
   const range = (from: string, until: string | null) => (
@@ -149,6 +164,21 @@ export function ContractDetailScreen({
               label: t("contract.paymentTermsDays"),
               value: t("contract.days", { count: k.paymentTermsDays }),
             },
+            ...(k.kind === "servicing"
+              ? [
+                  {
+                    label: t("contract.cycle.title"),
+                    value: (
+                      <StatementCycleItem
+                        contractId={k.id}
+                        periods={k.quarterlyPeriods}
+                        today={today}
+                        change={canWrite ? actions.setStatementCycle : undefined}
+                      />
+                    ),
+                  },
+                ]
+              : []),
             {
               label: t("contract.idleFeePolicy"),
               value: (
@@ -172,9 +202,22 @@ export function ContractDetailScreen({
       <Card
         padding="none"
         title={t("contract.units")}
-        description={k.feesVisible ? undefined : t("fee.hidden")}
+        description={
+          !k.feesVisible
+            ? t("fee.hidden")
+            : viaActs && live
+              ? t("contract.changedOnActs")
+              : undefined
+        }
         actions={
-          canWrite ? (
+          viaActs && live && permissions.has("billing.act_edit.write") ? (
+            <Link
+              href="/billing/acts"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              {t("contract.editOnActs")}
+            </Link>
+          ) : canCover ? (
             <Button
               data-guide="contracts.attach"
               size="sm"
@@ -212,7 +255,7 @@ export function ContractDetailScreen({
                         {t("fee.set")}
                       </Button>
                     ) : null}
-                    {canWrite ? (
+                    {canCover ? (
                       <>
                         <Button
                           data-guide="contracts.end"
@@ -286,8 +329,9 @@ export function ContractDetailScreen({
             idleFeePolicy: k.idleFeePolicy,
             idleFeeParams: idleParams(k.idleFeeParams),
           }}
-          fields={contractFields(t, false)}
-          action={updateContractAction}
+          intro={viaActs ? t("contract.changedOnActs") : undefined}
+          fields={contractFields(t, false).filter((f) => !viaActs || !ON_ACTS.has(f.name))}
+          action={actions.updateContract}
           success={t("contract.saved")}
         />
       ) : null}

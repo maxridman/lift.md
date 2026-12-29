@@ -53,6 +53,28 @@ export interface BinScreenView {
   folders: { id: string; name: string }[];
 }
 
+/** `listLinks` as My Links takes it (dates as ISO strings, a colleague by name). */
+export interface LinksScreenView {
+  items: {
+    id: string;
+    kind: "folder" | "file";
+    /** Null when the link can't open what it was made for. */
+    name: string | null;
+    mimeType: string | null;
+    recipient: string;
+    /** Who made it, when not the viewer. */
+    author: string | null;
+    expiresAt: string;
+    state: "active" | "expired" | "closed" | "locked" | "stopped";
+    downloads: number;
+    lastDownload: string | null;
+  }[];
+  more: boolean;
+}
+
+/** What is open beside the tree: a place of files or a search, or a page of its own. */
+export type TreeView = FilesScreenView | "links" | "bin";
+
 /** A place whose folders the tree can open. */
 export interface TreePlace {
   space: Space;
@@ -77,6 +99,8 @@ export interface FilesTreeData {
   owners: { id: string; name: string | null }[] | null;
   /** Whether the viewer has a bin: anyone who can delete something. */
   bin: boolean;
+  /** Whether the viewer has My Links: anyone who may make links or manages all shared folders. */
+  links: boolean;
   /** Folders directly in a place, by `placeKey`. */
   levels: Record<string, TreeFolder[]>;
 }

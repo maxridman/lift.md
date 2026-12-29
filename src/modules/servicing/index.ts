@@ -41,6 +41,7 @@ export {
   attachLogFiles,
   removeServiceLogEntry,
   getBillingInputs,
+  getElevatorsWithOpenItems,
   getElevatorHistory,
   getMonthOpenItems,
   type HistoryFile,

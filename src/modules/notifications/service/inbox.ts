@@ -59,12 +59,30 @@ const REQUEST_DATA = z.strictObject({
   number: z.string().regex(/^CA-[0-9]{4,}$/),
 });
 
+const LINK_DATA = z.strictObject({ recipient: z.string().min(1).max(200) });
+
 const TEMPLATES = {
   "billing.statements.stale": {
     permission: "billing.statement.generate",
     data: z.strictObject({
       month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
       count: z.number().int().min(1),
+    }),
+  },
+  // Edits of draft acts (ADR-114): sent to the approvers, the decision to whoever sent them.
+  "billing.act_edits.sent": {
+    permission: "billing.act_edit.approve",
+    data: z.strictObject({
+      month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+      count: z.number().int().min(1),
+    }),
+  },
+  "billing.act_edits.decided": {
+    permission: "billing.act_edit.write",
+    data: z.strictObject({
+      month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+      approved: z.number().int().min(0),
+      returned: z.number().int().min(0),
     }),
   },
   // e-Factura refused or lost invoices (M2 phase 10): whoever uploads them acts.
@@ -243,6 +261,10 @@ const TEMPLATES = {
     permission: "servicing.idle.confirm",
     data: z.strictObject({ lift: z.string().min(1).max(255) }),
   },
+  // External links (ADR-111), to the link's author: the first download, and a link that closed
+  // itself after too many wrong passwords. Only whom the link was for, never a file name.
+  "files.link.downloaded": { permission: "files.link.create", data: LINK_DATA },
+  "files.link.locked": { permission: "files.link.create", data: LINK_DATA },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),
