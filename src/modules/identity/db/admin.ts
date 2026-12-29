@@ -1,8 +1,8 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ne, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { session, user, userPermissionOverride } from "./schema";
+import { role, session, user, userPermissionOverride } from "./schema";
 
 /** Data access for user administration (service/users.ts). Identity's own tables only. */
 
@@ -73,12 +73,70 @@ export async function updateUserFields(
   await db.update(user).set(fields).where(eq(user.id, id));
 }
 
-export async function deleteUserSessions(db: DbExecutor, userId: string): Promise<number> {
+/** Ends a user's sessions; `keep` spares one (the admin's own, on their own page). */
+export async function deleteUserSessions(
+  db: DbExecutor,
+  userId: string,
+  keep?: string,
+): Promise<number> {
   const deleted = await db
     .delete(session)
-    .where(eq(session.userId, userId))
+    .where(
+      keep ? and(eq(session.userId, userId), ne(session.id, keep)) : eq(session.userId, userId),
+    )
     .returning({ id: session.id });
   return deleted.length;
+}
+
+export interface SessionRow {
+  id: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  origin: string;
+  remember: boolean;
+  sessionClass: string;
+  createdAt: Date;
+  lastSeenAt: Date;
+  expiresAt: Date;
+}
+
+/** A user's sessions that have not passed their stored end, newest first. */
+export async function selectUserSessions(
+  db: DbExecutor,
+  userId: string,
+  now: Date,
+): Promise<SessionRow[]> {
+  return db
+    .select({
+      id: session.id,
+      ipAddress: session.ipAddress,
+      userAgent: session.userAgent,
+      origin: session.origin,
+      remember: session.remember,
+      sessionClass: role.sessionClass,
+      createdAt: session.createdAt,
+      lastSeenAt: session.updatedAt,
+      expiresAt: session.expiresAt,
+    })
+    .from(session)
+    .innerJoin(user, eq(user.id, session.userId))
+    .innerJoin(role, eq(role.code, user.roleCode))
+    .where(and(eq(session.userId, userId), gt(session.expiresAt, now)))
+    .orderBy(desc(session.updatedAt), desc(session.id))
+    .limit(100);
+}
+
+/** Ends one session of the user; false when it is not theirs or already gone. */
+export async function deleteUserSession(
+  db: DbExecutor,
+  userId: string,
+  sessionId: string,
+): Promise<boolean> {
+  const deleted = await db
+    .delete(session)
+    .where(and(eq(session.id, sessionId), eq(session.userId, userId)))
+    .returning({ id: session.id });
+  return deleted.length > 0;
 }
 
 export interface OverrideRow {

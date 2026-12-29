@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
-import { currentActor, getUser } from "@/modules/identity";
+import { canEndSessions, currentActor, getUser, listUserSessions } from "@/modules/identity";
 import { UserDetailScreen } from "@/modules/identity/ui/user-detail-screen";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
@@ -31,9 +31,17 @@ export default async function UserPage({
     }
     throw error;
   });
+  const sessions = await listUserSessions(getDb(), actor, { userId: user.id });
   return (
     <>
       <UserDetailScreen
+        canEndSessions={canEndSessions(actor, user.role)}
+        sessions={sessions.map((s) => ({
+          ...s,
+          signedInAt: s.signedInAt.toISOString(),
+          lastSeenAt: s.lastSeenAt.toISOString(),
+          endsAt: s.endsAt.toISOString(),
+        }))}
         roles={await roleOptions(actor, locale)}
         isSelf={actor.kind === "user" && actor.userId === user.id}
         user={{

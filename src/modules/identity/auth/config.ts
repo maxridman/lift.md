@@ -97,6 +97,12 @@ export const DISABLED_AUTH_PATHS = [
   "/link-social",
   "/unlink-account",
   "/list-accounts",
+  // Sessions are listed and ended on the user page (audited), never by the
+  // browser: these would hand out session tokens and skip the audit log.
+  "/list-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
   "/send-verification-email",
   "/verify-email",
   "/phone-number/send-otp",

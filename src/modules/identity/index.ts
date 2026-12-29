@@ -21,6 +21,12 @@ export {
 export { createFirstAdmin } from "./service/first-admin";
 export { forgetTrustedDevices } from "./service/two-factor";
 export {
+  type ActiveSession,
+  canEndSessions,
+  endUserSession,
+  listUserSessions,
+} from "./service/sessions";
+export {
   confirmPhoneCheck,
   getMyCodeSettings,
   type MyCodeSettings,
