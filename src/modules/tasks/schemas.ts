@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   MAX_GUESTS,
   MAX_LOCATION,
+  MAX_MEETING_DAYS,
   MAX_MEETING_DESCRIPTION,
   MAX_MEETING_TITLE,
   MAX_PARTICIPANTS,
@@ -339,9 +340,18 @@ export const listCalendarSchema = z
     { message: "range_too_long", path: ["to"] },
   );
 
-export const findBusySchema = z.object({
-  participantIds: z.array(z.uuid()).max(MAX_PARTICIPANTS),
-  startsAt: z.iso.datetime({ offset: true }),
-  endsAt: z.iso.datetime({ offset: true }),
-  meetingId: z.uuid().nullish(),
-});
+/** Who is busy at one meeting's time: the span is at most one meeting long (14 days and the clock change hour). */
+export const findBusySchema = z
+  .object({
+    participantIds: z.array(z.uuid()).max(MAX_PARTICIPANTS),
+    startsAt: z.iso.datetime({ offset: true }),
+    endsAt: z.iso.datetime({ offset: true }),
+    meetingId: z.uuid().nullish(),
+  })
+  .refine(
+    (v) => {
+      const span = new Date(v.endsAt).getTime() - new Date(v.startsAt).getTime();
+      return span > 0 && span <= MAX_MEETING_DAYS * 86_400_000 + 3_600_000;
+    },
+    { message: "range_too_long", path: ["endsAt"] },
+  );

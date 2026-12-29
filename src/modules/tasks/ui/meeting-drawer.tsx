@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
-import { addDays, chisinauWall, formatDate, type IsoDate } from "@/platform/dates";
+import { addDays, chisinauInstant, chisinauWall, formatDate, type IsoDate } from "@/platform/dates";
 import {
   Alert,
   Badge,
@@ -221,16 +221,17 @@ function spanOf(v: Values): { startsAt: string; endsAt: string } | null {
   const startDay = day(v.startDay);
   const endDay = day(v.endDay);
   if (!startDay || !endDay) return null;
-  if (v.allDay) {
-    return {
-      startsAt: `${startDay}T00:00:00+02:00`,
-      endsAt: `${addDays(endDay, 1)}T00:00:00+02:00`,
-    };
-  }
+  // Chisinau wall time to an instant, summer (+03:00) and winter (+02:00) alike.
+  const at = (d: string, hhmm: string) =>
+    chisinauInstant({
+      day: d as IsoDate,
+      minute: +hhmm.slice(0, 2) * 60 + +hhmm.slice(3),
+    }).toISOString();
+  if (v.allDay) return { startsAt: at(startDay, "00:00"), endsAt: at(addDays(endDay, 1), "00:00") };
   const s = time(v.startTime);
   const e = time(v.endTime);
   if (!s || !e) return null;
-  return { startsAt: `${startDay}T${s}:00+02:00`, endsAt: `${endDay}T${e}:00+02:00` };
+  return { startsAt: at(startDay, s), endsAt: at(endDay, e) };
 }
 
 /** "Ion is busy then": the people already in another meeting at that time (who only). */

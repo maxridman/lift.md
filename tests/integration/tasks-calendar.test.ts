@@ -267,6 +267,60 @@ describeWithDb("tasks calendar", () => {
       ]);
     });
 
+    it("keeps cancelled occurrences cancelled when a series is split, and refuses an overlapping split", async () => {
+      const { id } = await createMeeting(
+        db,
+        ana,
+        planning({
+          startDay: "2027-03-01",
+          endDay: "2027-03-01",
+          repeat: { kind: "weekly", count: 5 },
+        }),
+        at(monday),
+      );
+      await cancelMeeting(db, ana, { id, occurrenceOn: "2027-03-22" }, at(monday));
+      const v = (await getMeeting(db, ana, { id })).version;
+      const edit = (startDay: string) => ({
+        id,
+        version: v,
+        fromDay: "2027-03-15",
+        ...planning({ startDay, endDay: startDay, repeat: { kind: "weekly", count: 5 } }),
+      });
+      // The new part may not start before the day it is split from.
+      await expect(updateMeeting(db, ana, edit("2027-03-08"), at(monday))).rejects.toBeInstanceOf(
+        Conflict,
+      );
+      const { id: later } = await updateMeeting(db, ana, edit("2027-03-15"), at(monday));
+      const march = range("2027-03-01T00:00:00+02:00", "2027-04-05T00:00:00+02:00");
+      expect(
+        meetingDays(await listCalendar(db, ana, march), [id, later]).map((d) => d.slice(0, 10)),
+      ).toEqual(["2027-03-01", "2027-03-08", "2027-03-15", "2027-03-29"]);
+    });
+
+    it("shows no busy time for a colleague who is not going", async () => {
+      const { id } = await createMeeting(
+        db,
+        ana,
+        planning({
+          title: "Skipped by Ion",
+          startDay: "2027-01-08",
+          endDay: "2027-01-08",
+          participantIds: [ion.userId],
+        }),
+        at(monday),
+      );
+      const busyOfIon = async () =>
+        (await listCalendar(db, outsider, { ...january(), people: [ion.userId] })).filter(
+          (i) =>
+            i.kind === "busy" &&
+            i.userId === ion.userId &&
+            i.start.toISOString().startsWith("2027-01-08"),
+        ).length;
+      expect(await busyOfIon()).toBe(1);
+      await answerMeeting(db, ion, { id, answer: "not_going" }, at(monday));
+      expect(await busyOfIon()).toBe(0);
+    });
+
     it("cancels one occurrence of a series, then the whole meeting", async () => {
       const { id } = await createMeeting(
         db,

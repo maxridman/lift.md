@@ -411,6 +411,10 @@ export async function updateMeeting(
       }
     }
     const split = series && fromDay !== null && fromDay > firstDay;
+    // The new part may not start before the day it is split from, or the two parts would overlap.
+    if (split && data.startDay < fromDay) {
+      throw new Conflict("meeting_occurrence", [{ path: "startDay", code: "meeting_occurrence" }]);
+    }
     const starting = live.find((p) => p.userId === organiser)?.reminderMinutes ?? [
       ...DEFAULT_REMINDERS,
     ];
@@ -479,6 +483,17 @@ export async function updateMeeting(
           };
         }),
       );
+      // Occurrences cancelled in the part that moves to the new meeting stay cancelled.
+      const skipped = (await selectSkips(tx, [row.id])).get(row.id) ?? new Set<string>();
+      for (const day of skipped) {
+        if (day < fromDay!) continue;
+        await insertSkip(tx, {
+          meetingId: targetId,
+          occurrenceOn: day,
+          createdBy: by,
+          createdAt: at,
+        });
+      }
     } else {
       await updateMeetingRow(
         tx,
@@ -525,16 +540,28 @@ export async function updateMeeting(
       entityId: row.id,
       before: {
         title: row.title,
+        description: row.description,
+        guests: row.guests,
         startsAt: row.startsAt.toISOString(),
         endsAt: row.endsAt.toISOString(),
+        allDay: row.allDay,
         location: row.location,
+        elevatorId: row.elevatorId,
+        projectId: row.projectId,
+        clientId: row.clientId,
         repeat: meetingRepeatOf(row),
       },
       after: {
         title: data.title,
+        description: data.description ?? null,
+        guests: data.guests ?? null,
         startsAt: startsAt.toISOString(),
         endsAt: endsAt.toISOString(),
-        location: data.location,
+        allDay: data.allDay,
+        location: data.location ?? null,
+        elevatorId: fields.elevatorId,
+        projectId: fields.projectId,
+        clientId: fields.clientId,
         repeat,
         added,
         removed,

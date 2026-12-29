@@ -7,7 +7,7 @@ import { chisinauWall } from "@/platform/dates";
 import { type DbExecutor, inTransaction } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 
-import { insertFeed, revokeFeed, selectLiveFeed, touchFeed } from "../db/calendar";
+import { insertFeed, lockFeedOwner, revokeFeed, selectLiveFeed, touchFeed } from "../db/calendar";
 import { plusDays } from "../engine/calendar";
 import { type FeedEvent, toICalendar } from "../engine/ical";
 import { type CalendarItem, listCalendar } from "./calendar";
@@ -69,6 +69,8 @@ export async function createCalendarLink(
   const at = clock(deps);
   const token = randomBytes(32).toString("base64url");
   await inTransaction(db, async (tx) => {
+    // Two clicks at once: the second waits, then replaces the first link.
+    await lockFeedOwner(tx, me);
     const replaced = await revokeFeed(tx, me, at);
     const id = newId();
     await insertFeed(tx, { id, userId: me, tokenHash: hashOf(token), createdAt: at });

@@ -483,7 +483,7 @@ flowchart LR
 - [x] 4. A 15-minute reminder rings once per occurrence at the right time, across a daylight saving change too; a cancelled occurrence rings nothing. *(`engine/calendar.test.ts`, `tasks-calendar.test.ts`)*
 - [x] 5. A participant sees the meeting; a colleague not invited sees only a Busy block; Global Admin sees it in full; nobody sees another person's tasks beyond the List's rules. *(`tasks-calendar.test.ts`, `permission-coverage.test.ts`)*
 - [x] 6. The calendar link returns a valid iCalendar file with the person's own items only; a replaced link answers 404. *(`tasks-calendar.test.ts`, `ical.test.ts`, `calendar-route.test.ts`)*
-- [ ] 7. Standard gate green; reviews recorded; verification loop and ECC audit saved.
+- [x] 7. Standard gate green; reviews recorded; verification loop and ECC audit saved. *([TASKS-CALENDAR.md](audits/TASKS-CALENDAR.md))*
 - [ ] 8. Live: Max plans a meeting with a colleague on crm.lift.md and both get the reminder in Telegram. *(Max)*
 
 ## Administration > Audit (whole audit log in one place)

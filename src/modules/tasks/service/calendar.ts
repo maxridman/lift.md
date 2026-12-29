@@ -11,6 +11,7 @@ import {
   selectDatedTasks,
   selectMeetingsInRange,
   selectParticipants,
+  selectSentReminders,
   selectSkips,
   selectTimedTasksWithReminders,
 } from "../db/calendar";
@@ -41,6 +42,8 @@ const MANAGE = "tasks.manage" as const;
 const MEETINGS_SHOWN = 1000;
 const TASKS_SHOWN = 1000;
 const REMINDERS_PER_RUN = 500;
+/** Meetings read per reminder run; old endless series count too, so well above what staff plan. */
+const MEETING_ROWS_PER_RUN = 5000;
 /** The job looks a day and a bit ahead (the longest reminder) and a little back (the grace). */
 const LOOK_BACK_MS = 10 * 60_000;
 const LOOK_AHEAD_MS = 1450 * 60_000;
@@ -140,6 +143,10 @@ export async function listCalendar(
     const inIt = participants.filter((p) => p.meetingId === row.id);
     const mine = inIt.find((p) => p.userId === me);
     const onScreen = inIt.filter((p) => people.includes(p.userId)).map((p) => p.userId);
+    // Someone who is not going is free then, as findBusy says too.
+    const busy = inIt
+      .filter((p) => p.userId !== me && people.includes(p.userId) && p.answer !== "not_going")
+      .map((p) => p.userId);
     const visible = Boolean(mine) || manage || row.organizerId === me;
     for (const o of occurrencesOf(row, skips.get(row.id), range)) {
       if (visible) {
@@ -147,7 +154,7 @@ export async function listCalendar(
           meetingItem(row, o, (mine?.answer as MeetingAnswer) ?? null, onScreen, me, manage),
         );
       } else {
-        for (const userId of onScreen) {
+        for (const userId of busy) {
           items.push({ kind: "busy", userId, start: o.start, end: o.end, allDay: row.allDay });
         }
       }
@@ -208,7 +215,7 @@ export async function sendCalendarReminders(
 
   const rows = await selectMeetingsInRange(db, range, {
     reminders: true,
-    limit: REMINDERS_PER_RUN,
+    limit: MEETING_ROWS_PER_RUN,
   });
   const ids = rows.map((r) => r.id);
   const participants = await selectParticipants(db, ids);
@@ -238,10 +245,20 @@ export async function sendCalendarReminders(
     reminders: [{ userId: t.assigneeId, minutes: t.remindBefore }],
   }));
 
-  const due = [
+  // Reminders stay "due" until the start, so the ones sent already are left out
+  // before the cap; the insert below is still the guard against a parallel run.
+  const candidates = [
     ...remindersDue(meetingItems, now).map((r) => ({ ...r, kind: "meeting" as const })),
     ...remindersDue(taskItems, now).map((r) => ({ ...r, kind: "task" as const })),
-  ].slice(0, REMINDERS_PER_RUN);
+  ];
+  const sentKey = (r: { itemId: string; occurrenceStart: Date; userId: string; minutes: number }) =>
+    `${r.itemId}|${r.occurrenceStart.getTime()}|${r.userId}|${r.minutes}`;
+  const sentAlready = new Set(
+    (await selectSentReminders(db, [...new Set(candidates.map((r) => r.itemId))])).map((s) =>
+      sentKey({ ...s, occurrenceStart: s.occurrenceAt }),
+    ),
+  );
+  const due = candidates.filter((r) => !sentAlready.has(sentKey(r))).slice(0, REMINDERS_PER_RUN);
 
   let sent = 0;
   for (const r of due) {

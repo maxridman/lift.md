@@ -107,33 +107,6 @@ export async function selectMeetingsInRange(
     .limit(opts.limit);
 }
 
-/** Meetings about one elevator, project or client that are not over (the Open Tasks cards). */
-export async function selectMeetingsAbout(
-  db: DbExecutor,
-  target: { kind: "elevator" | "project" | "client"; id: string },
-  from: Date,
-  limit: number,
-): Promise<MeetingRow[]> {
-  const column =
-    target.kind === "elevator"
-      ? meeting.elevatorId
-      : target.kind === "project"
-        ? meeting.projectId
-        : meeting.clientId;
-  return db
-    .select()
-    .from(meeting)
-    .where(
-      and(
-        eq(column, target.id),
-        eq(meeting.status, "scheduled"),
-        or(isNull(meeting.lastEndsAt), gt(meeting.lastEndsAt, from)),
-      ),
-    )
-    .orderBy(meeting.startsAt)
-    .limit(limit);
-}
-
 export async function insertParticipants(
   db: DbExecutor,
   rows: readonly (typeof meetingParticipant.$inferInsert)[],
@@ -255,7 +228,25 @@ export async function selectTimedTasksWithReminders(
         sql`${task.dueOn} BETWEEN ${fromDay} AND ${toDay}`,
       ),
     )
+    .orderBy(task.dueOn, task.dueMinute, task.id)
     .limit(limit);
+}
+
+/** Reminders already sent for these meetings or tasks (the job leaves them out before its cap). */
+export async function selectSentReminders(
+  db: DbExecutor,
+  itemIds: readonly string[],
+): Promise<{ itemId: string; occurrenceAt: Date; userId: string; minutes: number }[]> {
+  if (itemIds.length === 0) return [];
+  return db
+    .select({
+      itemId: reminderSent.itemId,
+      occurrenceAt: reminderSent.occurrenceAt,
+      userId: reminderSent.userId,
+      minutes: reminderSent.minutes,
+    })
+    .from(reminderSent)
+    .where(inArray(reminderSent.itemId, [...itemIds]));
 }
 
 /** Records a reminder as sent; false when another run sent it already. */
@@ -269,6 +260,13 @@ export async function insertReminderSent(
     .onConflictDoNothing()
     .returning({ itemId: reminderSent.itemId });
   return inserted.length > 0;
+}
+
+/** Serialises link changes of one person for the rest of the transaction. */
+export async function lockFeedOwner(db: DbExecutor, userId: string): Promise<void> {
+  await db.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext('tasks.calendar_feed'), hashtext(${userId}))`,
+  );
 }
 
 export async function insertFeed(
