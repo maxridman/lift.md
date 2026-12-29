@@ -10,10 +10,11 @@ import {
   selectDocumentParties,
   selectClientContactPoints,
   selectDocumentRecipients,
+  selectElevatorCoverage,
   selectUncoveredElevators,
 } from "../db/register";
 import { parseRange, type Range } from "../engine/periods";
-import { billableUnitsSchema } from "../schemas";
+import { billableUnitsSchema, elevatorCoverageSchema } from "../schemas";
 
 export interface BillableUnit {
   contractUnitId: string;
@@ -108,6 +109,25 @@ export async function listCoveredContracts(
   const { month } = billableUnitsSchema.pick({ month: true }).parse(input);
   const start = `${month}-01`;
   return selectCoveredContracts(db, start, nextMonth(start));
+}
+
+export interface ElevatorCoverage {
+  contractUnitId: string;
+  contractId: string;
+  contractNumber: string;
+  coverage: { from: string; to: string | null };
+}
+
+/** The contracts that hold an elevator on `from` or later, oldest first (billing's act edits). */
+export async function elevatorCoverage(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof elevatorCoverageSchema>,
+): Promise<ElevatorCoverage[]> {
+  authorize(ctx, "register.read");
+  const { elevatorId, from } = elevatorCoverageSchema.parse(input);
+  const rows = await selectElevatorCoverage(db, elevatorId, from);
+  return rows.map(({ coverage, ...row }) => ({ ...row, coverage: parseRange(coverage) }));
 }
 
 /**

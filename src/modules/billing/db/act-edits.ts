@@ -1,0 +1,201 @@
+import { and, eq, inArray, sql } from "drizzle-orm";
+
+import type { DbExecutor, Tx } from "@/platform/db/transaction";
+
+import { actCheck, actEditSet, type ActEditStatus } from "./schema";
+
+/** Data access for edits of draft acts (ADR-114). Changes run under the period key. */
+
+export type ActEditSetRow = typeof actEditSet.$inferSelect;
+const OPEN: ActEditStatus[] = ["draft", "sent"];
+
+export async function insertActEditSet(db: DbExecutor, row: typeof actEditSet.$inferInsert) {
+  await db.insert(actEditSet).values(row);
+}
+
+/** Changes an open set; undefined when it moved on since `version` was read. */
+export async function updateActEditSet(
+  tx: Tx,
+  key: { id: string; version: number },
+  set: Partial<typeof actEditSet.$inferInsert>,
+): Promise<ActEditSetRow | undefined> {
+  const [row] = await tx
+    .update(actEditSet)
+    .set({ ...set, version: key.version + 1 })
+    .where(
+      and(
+        eq(actEditSet.id, key.id),
+        eq(actEditSet.version, key.version),
+        inArray(actEditSet.status, OPEN),
+      ),
+    )
+    .returning();
+  return row;
+}
+
+export async function selectOpenActEditSet(
+  tx: Tx,
+  statementId: string,
+): Promise<ActEditSetRow | undefined> {
+  const [row] = await tx
+    .select()
+    .from(actEditSet)
+    .where(and(eq(actEditSet.statementId, statementId), inArray(actEditSet.status, OPEN)))
+    .for("update");
+  return row;
+}
+
+export async function selectActEditSet(tx: Tx, id: string): Promise<ActEditSetRow | undefined> {
+  const [row] = await tx.select().from(actEditSet).where(eq(actEditSet.id, id)).for("update");
+  return row;
+}
+
+export interface ActRow {
+  statementId: string;
+  contractId: string;
+  clientId: string;
+  /** "YYYY-MM". */
+  month: string;
+  number: string | null;
+  /** The draft as computed last; null when it was deleted while edits were open. */
+  draft: {
+    inputsHash: string;
+    netBani: bigint;
+    totalBani: bigint;
+    snapshot: unknown;
+    lines: { sourceId: string; netBani: string; idleDays: number }[];
+  } | null;
+  needsRegeneration: boolean;
+  checkedHash: string | null;
+}
+
+/** The drafts of a month, and acts whose edits are still open; or the given acts. */
+export async function selectActRows(
+  db: DbExecutor,
+  filter: { monthStart: string } | { statementIds: readonly string[] },
+): Promise<ActRow[]> {
+  const where =
+    "monthStart" in filter
+      ? sql`s.period_month = ${filter.monthStart}::date AND (d.id IS NOT NULL OR EXISTS (
+          SELECT 1 FROM billing.act_edit_set e
+           WHERE e.statement_id = s.id AND e.status IN ('draft','sent')))`
+      : sql`s.id = ANY(${sql.param(`{${filter.statementIds.join(",")}}`)}::uuid[])`;
+  const { rows } = await db.execute<{
+    id: string;
+    contract_id: string;
+    client_id: string;
+    month: string;
+    number: string | null;
+    inputs_hash: string | null;
+    net_bani: string;
+    total_bani: string;
+    snapshot: unknown;
+    lines: { sourceId: string; netBani: string; idleDays: number }[] | null;
+    needs_regeneration: boolean;
+    checked_hash: string | null;
+  }>(sql`
+    SELECT s.id, s.contract_id, s.client_id, to_char(s.period_month, 'YYYY-MM') AS month, s.number,
+           d.inputs_hash, d.net_bani::text, d.total_bani::text, d.snapshot,
+           (SELECT jsonb_agg(jsonb_build_object('sourceId', l.source_id, 'netBani', l.net_bani::text,
+                     'idleDays', coalesce((l.calculation->>'idleDays')::int, 0)))
+              FROM billing.statement_line l
+             WHERE l.statement_version_id = d.id AND l.kind = 'service_fee') AS lines,
+           s.needs_regeneration, c.inputs_hash AS checked_hash
+      FROM billing.statement s
+      LEFT JOIN billing.statement_version d ON d.statement_id = s.id AND d.status = 'draft'
+      LEFT JOIN billing.act_check c ON c.statement_id = s.id
+     WHERE s.source = 'period' AND ${where}
+     ORDER BY s.client_id, s.contract_id`);
+  return rows.map((r) => ({
+    statementId: r.id,
+    contractId: r.contract_id,
+    clientId: r.client_id,
+    month: r.month,
+    number: r.number,
+    draft:
+      r.inputs_hash === null
+        ? null
+        : {
+            inputsHash: r.inputs_hash,
+            netBani: BigInt(r.net_bani),
+            totalBani: BigInt(r.total_bani),
+            snapshot: r.snapshot,
+            lines: r.lines ?? [],
+          },
+    needsRegeneration: r.needs_regeneration,
+    checkedHash: r.checked_hash,
+  }));
+}
+
+/** Each act's newest set that still matters: open, or returned and not taken up again. */
+export async function selectCurrentActEditSets(
+  db: DbExecutor,
+  statementIds: readonly string[],
+): Promise<ActEditSetRow[]> {
+  if (statementIds.length === 0) return [];
+  const rows = await db
+    .selectDistinctOn([actEditSet.statementId])
+    .from(actEditSet)
+    .where(inArray(actEditSet.statementId, [...statementIds]))
+    .orderBy(actEditSet.statementId, sql`${actEditSet.id} DESC`);
+  return rows.filter((r) => r.status !== "applied" && r.status !== "withdrawn");
+}
+
+/** What waits for the Head of Servicing, oldest month first. */
+export async function selectSentActEditSets(db: DbExecutor, limit: number) {
+  return db
+    .select()
+    .from(actEditSet)
+    .where(eq(actEditSet.status, "sent"))
+    .orderBy(actEditSet.sentAt, actEditSet.id)
+    .limit(limit);
+}
+
+export async function selectOpenEditStatements(
+  db: DbExecutor,
+  statementIds: readonly string[],
+): Promise<Set<string>> {
+  if (statementIds.length === 0) return new Set();
+  const rows = await db
+    .select({ statementId: actEditSet.statementId })
+    .from(actEditSet)
+    .where(
+      and(inArray(actEditSet.statementId, [...statementIds]), inArray(actEditSet.status, OPEN)),
+    );
+  return new Set(rows.map((r) => r.statementId));
+}
+
+export async function setActCheck(db: DbExecutor, row: typeof actCheck.$inferInsert) {
+  await db
+    .insert(actCheck)
+    .values(row)
+    .onConflictDoUpdate({
+      target: actCheck.statementId,
+      set: { inputsHash: row.inputsHash, checkedBy: row.checkedBy, checkedAt: row.checkedAt },
+    });
+}
+
+export async function clearActCheck(db: DbExecutor, statementId: string) {
+  await db.update(actCheck).set({ inputsHash: "" }).where(eq(actCheck.statementId, statementId));
+}
+
+/** True when a statement of works was ever generated for the contract and not deleted. */
+export async function contractHasAct(db: DbExecutor, contractId: string): Promise<boolean> {
+  const { rows } = await db.execute<{ found: boolean }>(sql`
+    SELECT EXISTS (SELECT 1 FROM billing.statement s
+        JOIN billing.statement_version v ON v.statement_id = s.id
+       WHERE s.contract_id = ${contractId}::uuid AND s.source = 'period'
+         AND v.status <> 'cancelled') AS found`);
+  return rows[0]!.found;
+}
+
+/** The same for any contract that billed an elevator of the building. */
+export async function buildingHasAct(db: DbExecutor, buildingId: string): Promise<boolean> {
+  const { rows } = await db.execute<{ found: boolean }>(sql`
+    SELECT EXISTS (SELECT 1 FROM billing.statement_line l
+        JOIN billing.statement_version v ON v.id = l.statement_version_id
+        JOIN billing.statement s ON s.id = v.statement_id
+       WHERE l.building_id = ${buildingId}::uuid AND s.source = 'period'
+         AND v.status <> 'cancelled') AS found`);
+  return rows[0]!.found;
+}

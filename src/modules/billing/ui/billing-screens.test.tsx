@@ -314,6 +314,7 @@ describe("MonthScreen", () => {
             draftInvoices: 0,
             invoicesNotSent: 0,
             notBilled: [{ contractId: "c9", number: "SRV-009" }],
+            openEdits: 0,
             undecided: [{ contractId: "c8", number: "SRV-008" }],
           }}
         />

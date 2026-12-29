@@ -196,7 +196,10 @@ export async function createElevator(
     db.transaction(async (tx) => {
       const parent = await selectBuilding(tx, data.buildingId, true);
       if (!parent || parent.archivedAt) throw new NotFound();
-      const internalCode = elevatorCode({ kind: data.kind, no: await takeElevatorNo(tx) });
+      const internalCode = elevatorCode({
+        kind: data.kind,
+        no: deps.previewElevatorNo?.() ?? (await takeElevatorNo(tx)),
+      });
       await insertElevator(tx, {
         id,
         internalCode,

@@ -35,6 +35,8 @@ export const TEMPLATE_CATEGORY: Record<NotificationTemplate, NoticeCategory> = {
   "sales.milestone.due": "sales",
   "billing.statements.stale": "billing",
   "billing.efactura.problem": "billing",
+  "billing.act_edits.sent": "billing",
+  "billing.act_edits.decided": "billing",
   "billing.email.failed": "billing",
   "mail.send.failed": "mail",
   "mail.thread.assigned": "mail",

@@ -1,0 +1,195 @@
+import { z } from "zod";
+
+import type { IdleReason } from "@/modules/servicing";
+import { lineWithinLimit } from "@/platform/money";
+
+import { billingMonthSchema, BUILDING_TYPES, LINE_AMOUNT_SCOPES } from "./schemas";
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === "" ? null : v))
+    .nullish();
+
+/**
+ * Edits of a draft act that wait for the Head of Servicing (ADR-114). Money is
+ * text: the same shape is stored as JSON. `id` names one edit inside its set.
+ */
+/** Servicing's stop reasons and the register's kinds, kept equal by a test: forms import this file. */
+export const ACT_STOP_REASONS = [
+  "awaiting_parts",
+  "breakdown",
+  "client_request",
+  "inspection",
+  "modernisation",
+  "other",
+  "power_outage",
+] as const satisfies readonly IdleReason[];
+export const ACT_ELEVATOR_KINDS = [
+  "passenger_elevator",
+  "freight_elevator",
+  "escalator",
+  "lifting_platform",
+  "other",
+  "travelator",
+] as const;
+export const ACT_EDIT_LIMIT = 500;
+const editId = { id: z.uuid() };
+const editMoney = z
+  .string()
+  .regex(/^(0|[1-9][0-9]{0,14})$/, "errors.amount")
+  .refine((v) => lineWithinLimit("1", BigInt(v)), "errors.lineTooLarge");
+const contractNumber = z.string().trim().min(1).max(60);
+
+export const feeEditSchema = z.object({
+  ...editId,
+  kind: z.literal("fee"),
+  contractUnitId: z.uuid(),
+  scope: z.enum(LINE_AMOUNT_SCOPES),
+  amountBani: editMoney,
+});
+export const actEditInputSchema = z.discriminatedUnion("kind", [
+  feeEditSchema,
+  z.object({ ...editId, kind: z.literal("number"), number: contractNumber }),
+  z.object({
+    ...editId,
+    kind: z.literal("building_type"),
+    buildingId: z.uuid(),
+    type: z.enum(BUILDING_TYPES),
+  }),
+  /** Stopped from the first to the last day, both included; always off the fee. */
+  z.object({
+    ...editId,
+    kind: z.literal("stop_add"),
+    elevatorId: z.uuid(),
+    from: z.iso.date(),
+    lastDay: z.iso.date(),
+    reason: z.enum(ACT_STOP_REASONS),
+  }),
+  z.object({ ...editId, kind: z.literal("stop_remove"), idlePeriodId: z.uuid() }),
+  /** An elevator of the register (moved off its other contract), or a new one in a building. */
+  z.object({
+    ...editId,
+    kind: z.literal("unit_add"),
+    elevatorId: z.uuid().nullable(),
+    newElevator: z
+      .object({
+        buildingId: z.uuid(),
+        kind: z.enum(ACT_ELEVATOR_KINDS),
+        registrationNo: z
+          .string()
+          .trim()
+          .max(60)
+          .transform((v) => v || null)
+          .nullable(),
+      })
+      .nullable(),
+    coverageFrom: z.iso.date(),
+    feeBani: editMoney,
+  }),
+  /** Off the act from the day after; an elevator that only starts later is cancelled. */
+  z.object({
+    ...editId,
+    kind: z.literal("unit_remove"),
+    contractUnitId: z.uuid(),
+    lastDay: z.iso.date(),
+  }),
+]);
+export type ActEditInput = z.output<typeof actEditInputSchema>;
+export type ActEditKind = ActEditInput["kind"];
+
+/** What the edit changes, so a set never holds two answers to one question. */
+export function actEditTarget(edit: ActEditInput): string {
+  switch (edit.kind) {
+    case "fee":
+      return `fee:${edit.contractUnitId}`;
+    case "number":
+      return "number";
+    case "building_type":
+      return `building_type:${edit.buildingId}`;
+    case "stop_add":
+      return `stop_add:${edit.elevatorId}:${edit.from}`;
+    case "stop_remove":
+      return `stop_remove:${edit.idlePeriodId}`;
+    case "unit_add":
+      return `unit_add:${edit.elevatorId ?? edit.id}`;
+    case "unit_remove":
+      return `unit_remove:${edit.contractUnitId}`;
+  }
+}
+
+const EDIT_ISSUES = {
+  duplicate: "errors.actEditTwice",
+  order: "errors.until_before_from",
+  elevator: "errors.required",
+  removed: "errors.actEditRemoved",
+} as const;
+
+export const saveActEditsSchema = z.object({
+  statementId: z.uuid(),
+  /** The version last read; 0 when the act has no open edits yet. */
+  version: z.number().int().min(0),
+  comment: optionalText(500),
+  /** The whole list, replacing what was saved; empty takes the edits back. */
+  edits: z
+    .array(actEditInputSchema)
+    .max(ACT_EDIT_LIMIT)
+    .superRefine((edits, issue) => {
+      const add = (index: number, message: string) =>
+        issue.addIssue({ code: "custom", path: [index], message });
+      const targets = new Set<string>();
+      const ids = new Set<string>();
+      const removed = new Set(
+        edits.flatMap((e) => (e.kind === "unit_remove" ? [e.contractUnitId] : [])),
+      );
+      edits.forEach((edit, index) => {
+        const target = actEditTarget(edit);
+        if (targets.has(target) || ids.has(edit.id)) add(index, EDIT_ISSUES.duplicate);
+        targets.add(target);
+        ids.add(edit.id);
+        if (edit.kind === "stop_add" && edit.lastDay < edit.from) add(index, EDIT_ISSUES.order);
+        if (
+          edit.kind === "unit_add" &&
+          (edit.elevatorId === null) === (edit.newElevator === null)
+        ) {
+          add(index, EDIT_ISSUES.elevator);
+        }
+        if (edit.kind === "fee" && removed.has(edit.contractUnitId)) {
+          add(index, EDIT_ISSUES.removed);
+        }
+      });
+    }),
+});
+
+const statementIds = z.array(z.uuid()).min(1).max(500);
+export const sendActEditsSchema = z.object({ month: billingMonthSchema, statementIds });
+export const recallActEditsSchema = z.object({ statementId: z.uuid() });
+export const checkActSchema = z.object({ statementId: z.uuid(), checked: z.boolean() });
+export const listActEditsSchema = z.object({ month: billingMonthSchema });
+
+const editIds = z.array(z.uuid()).min(1).max(ACT_EDIT_LIMIT);
+export const previewActEditsSchema = z.object({ setId: z.uuid(), accept: editIds.optional() });
+export const approveActEditsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        setId: z.uuid(),
+        version: z.number().int().min(1),
+        /** The act's total the approver saw: a different one is shown again, not applied. */
+        expectedTotalBani: editMoney,
+        /** Only these edits; the others go back. Left out: all. */
+        accept: editIds.optional(),
+        /** Needed when some edits go back. */
+        note: optionalText(500),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+export const returnActEditsSchema = z.object({
+  setId: z.uuid(),
+  version: z.number().int().min(1),
+  note: z.string().trim().min(3).max(500),
+});

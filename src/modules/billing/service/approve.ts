@@ -26,6 +26,7 @@ import {
   supersedeVersion,
   updateInvoiceTotals,
 } from "../db/approval";
+import { selectOpenEditStatements } from "../db/act-edits";
 import { lockPeriodsExclusive, selectPeriodStatus } from "../db/statements";
 import { periodLabel, quarterMonths } from "../periods";
 import { approveStatementsSchema } from "../schemas";
@@ -49,7 +50,9 @@ export type RefusalReason =
   | "contract_missing"
   | "correction_required"
   /** By quarter: an elevator still has a stop or part to decide in its first two months. */
-  | "open_items";
+  | "open_items"
+  /** Edits of the act are not sent or not decided yet (ADR-114). */
+  | "open_edits";
 
 export interface ApprovalResult {
   month: string;
@@ -139,6 +142,11 @@ export async function approveStatements(
 
     const openEarlier = await quarterlyWithOpenItems(tx, ctx, month, computed);
 
+    const openEdits = await selectOpenEditStatements(
+      tx,
+      candidates.map((c) => c.statementId),
+    );
+
     const ready: { c: (typeof candidates)[number]; p: DocumentParties }[] = [];
     const toFlag: string[] = [];
     for (const c of candidates) {
@@ -149,15 +157,17 @@ export async function approveStatements(
           ? "engine_refused"
           : c.liveVersionId && c.draft.correctsVersionId !== c.liveVersionId
             ? "correction_required"
-            : c.needsRegeneration
-              ? "needs_regeneration"
-              : hashes.get(c.contractId) !== c.draft.inputsHash
-                ? "inputs_changed"
-                : openEarlier.has(c.contractId)
-                  ? "open_items"
-                  : c.draft.warnings.some((w) => BLOCKING_WARNINGS.has(w.code))
-                    ? "blocking_warning"
-                    : null;
+            : openEdits.has(c.statementId)
+              ? "open_edits"
+              : c.needsRegeneration
+                ? "needs_regeneration"
+                : hashes.get(c.contractId) !== c.draft.inputsHash
+                  ? "inputs_changed"
+                  : openEarlier.has(c.contractId)
+                    ? "open_items"
+                    : c.draft.warnings.some((w) => BLOCKING_WARNINGS.has(w.code))
+                      ? "blocking_warning"
+                      : null;
       if (reason) {
         result.refused.push({ statementId: c.statementId, reason });
         if (reason === "inputs_changed" || reason === "engine_refused") toFlag.push(c.statementId);

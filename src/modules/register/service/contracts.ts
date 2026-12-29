@@ -37,6 +37,7 @@ import {
   cancelUnitSchema,
   createContractSchema,
   endCoverageSchema,
+  setContractNumberSchema,
   setMonthlyFeeSchema,
   setStatementCycleSchema,
   terminateContractSchema,
@@ -67,6 +68,19 @@ const FEE = "register.fee.write" satisfies PermissionCode;
 /** The 1st of the month after `day` (the exclusive end of a fee period covering `day`). */
 function monthAfter(day: string): string {
   return firstOfMonth(addDays(firstOfMonth(day), 32));
+}
+
+/**
+ * Tells billing that a contract's number, stop policy or elevators changed
+ * from a day on, so its worker flags the statements that no longer match.
+ */
+async function contractChanged(tx: Tx, ctx: ActorContext, contractId: string, fromDay: string) {
+  await emit(tx, ctx, {
+    type: "register.contract.changed.v1",
+    aggregateType: "contract",
+    aggregateId: contractId,
+    payload: { contractId, fromMonth: fromDay.slice(0, 7) },
+  });
 }
 
 type IdleInput = z.output<typeof createContractSchema>;
@@ -179,6 +193,44 @@ export async function updateContract(
           idleFeeParams: params,
         },
       });
+      const billed = (row: { number: string; idleFeePolicy: string; idleFeeParams: unknown }) =>
+        canonicalFields([row.number, row.idleFeePolicy, row.idleFeeParams]);
+      if (
+        billed(before) !==
+        billed({ number: data.number, idleFeePolicy: data.idleFeePolicy, idleFeeParams: params })
+      ) {
+        await contractChanged(tx, ctx, data.contractId, parseRange(before.validity).from);
+      }
+    }),
+  );
+}
+
+/** Compares a few stored fields as text; the parameters hold one key at most. */
+const canonicalFields = (fields: readonly unknown[]) => JSON.stringify(fields);
+
+/** Changes only the contract's number (an approved edit of its statement, ADR-114). */
+export async function setContractNumber(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof setContractNumberSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, CONTRACT);
+  const { contractId, number } = setContractNumberSchema.parse(input);
+  const by = actingUserId(ctx, CONTRACT);
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      const before = await openContract(tx, contractId);
+      if (before.number === number) return;
+      await updateContractRow(tx, contractId, { number, updatedAt: nowOf(deps), updatedBy: by });
+      await recordAudit(tx, ctx, {
+        action: "register.contract.set_number",
+        entityType: "contract",
+        entityId: contractId,
+        before: { number: before.number },
+        after: { number },
+      });
+      await contractChanged(tx, ctx, contractId, parseRange(before.validity).from);
     }),
   );
 }
@@ -227,6 +279,7 @@ export async function attachElevatorToContract(
         entityId: id,
         after: { contractId: data.contractId, elevatorId: data.elevatorId, coverage },
       });
+      await contractChanged(tx, ctx, data.contractId, data.coverageFrom);
     }),
   );
   return { id };
@@ -290,7 +343,8 @@ export async function endCoverage(
     const peek = await selectContractUnit(tx, contractUnitId);
     if (!peek) throw new NotFound();
     await openContract(tx, peek.contractId);
-    await endUnit(tx, ctx, contractUnitId, lastDay, { refuseLater: true }, deps);
+    const ended = await endUnit(tx, ctx, contractUnitId, lastDay, { refuseLater: true }, deps);
+    if (ended) await contractChanged(tx, ctx, peek.contractId, addDays(lastDay, 1));
   });
 }
 
@@ -308,6 +362,7 @@ export async function cancelContractUnitEntry(
     if (!peek || peek.cancelledAt) throw new NotFound();
     await openContract(tx, peek.contractId);
     await cancelUnit(tx, ctx, contractUnitId, reason, deps);
+    await contractChanged(tx, ctx, peek.contractId, parseRange(peek.coverage).from);
   });
 }
 

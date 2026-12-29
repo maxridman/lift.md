@@ -34,6 +34,7 @@ export async function selectCloseBlockers(
     not_sent: number;
     draft_invoices: number;
     invoices_not_sent: number;
+    open_edits: number;
   }>(sql`
     SELECT
       (SELECT count(*)::int FROM billing.statement_version v
@@ -54,7 +55,10 @@ export async function selectCloseBlockers(
         WHERE i.period_month = ${month}::date AND i.status = 'draft') AS draft_invoices,
       (SELECT count(*)::int FROM billing.invoice i
         WHERE i.period_month = ${month}::date
-          AND i.status IN ('approved','rejected')) AS invoices_not_sent`);
+          AND i.status IN ('approved','rejected')) AS invoices_not_sent,
+      (SELECT count(*)::int FROM billing.act_edit_set e
+         JOIN billing.statement s ON s.id = e.statement_id
+        WHERE s.period_month = ${month}::date AND e.status IN ('draft','sent')) AS open_edits`);
   const r = rows[0]!;
   return {
     drafts: r.drafts,
@@ -62,6 +66,7 @@ export async function selectCloseBlockers(
     notSent: r.not_sent,
     draftInvoices: r.draft_invoices,
     invoicesNotSent: r.invoices_not_sent,
+    openEdits: r.open_edits,
   };
 }
 

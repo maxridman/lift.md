@@ -1,0 +1,359 @@
+import type { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { notifyPermissionHolders } from "@/modules/notifications";
+import { actingUser, type ActorContext, authorize, can, systemActor } from "@/platform/actor";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
+
+import {
+  checkActSchema,
+  listActEditsSchema,
+  recallActEditsSchema,
+  saveActEditsSchema,
+  sendActEditsSchema,
+} from "../act-edits";
+import { type ActState, actState, type StoredEdit, storedEditsSchema } from "../act-view";
+import {
+  type ActEditSetRow,
+  type ActRow,
+  buildingHasAct,
+  clearActCheck,
+  contractHasAct,
+  insertActEditSet,
+  selectActRows,
+  selectCurrentActEditSets,
+  selectOpenActEditSet,
+  setActCheck,
+  updateActEditSet,
+} from "../db/act-edits";
+import { selectCorrectionTarget } from "../db/period";
+import { lockPeriodsExclusive, selectPeriodStatus } from "../db/statements";
+import { type Act, describeEdits, liveState, previewEdits } from "./act-edits-apply";
+
+/**
+ * Accounting's side of editing acts (ADR-114): edits are saved as they are
+ * typed, checked against the real data and priced, but nothing changes until
+ * the Head of Servicing approves them (act-edits-decide.ts).
+ */
+const WRITE = "billing.act_edit.write" as const;
+const APPROVE = "billing.act_edit.approve" as const;
+/** Changes a billed contract at once, without anyone's approval; in no role default. */
+export const DIRECT = "register.billed.direct" as const;
+
+export type ActEditDeps = { now?: () => Date };
+export const clock = (deps: ActEditDeps) => (deps.now ?? (() => new Date()))();
+
+/** The act behind a statement of an open month. Takes the period key. */
+export async function openAct(tx: Tx, statementId: string): Promise<Act & { hasDraft: boolean }> {
+  await lockPeriodsExclusive(tx);
+  const target = await selectCorrectionTarget(tx, statementId);
+  if (!target) throw new NotFound();
+  if (target.source === "milestone") throw new Conflict("milestone_statement");
+  if ((await selectPeriodStatus(tx, target.periodMonth)) === "closed") throw new PeriodLocked();
+  const [row] = await selectActRows(tx, { statementIds: [statementId] });
+  if (!row) throw new NotFound();
+  const { contractId, clientId, month } = row;
+  return { statementId, contractId, clientId, month, hasDraft: target.hasDraft };
+}
+
+/** One set of edits as the screens show it; money as text. */
+export interface ActEditSetView {
+  id: string;
+  status: "draft" | "sent" | "returned";
+  version: number;
+  edits: StoredEdit[];
+  comment: string | null;
+  beforeTotalBani: string;
+  netBani: string;
+  totalBani: string;
+  sentAt: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+}
+
+export function setView(row: ActEditSetRow): ActEditSetView {
+  return {
+    id: row.id,
+    status: row.status as ActEditSetView["status"],
+    version: row.version,
+    edits: storedEditsSchema.parse(row.edits),
+    comment: row.comment,
+    beforeTotalBani: String(row.beforeTotalBani),
+    netBani: String(row.netBani),
+    totalBani: String(row.totalBani),
+    sentAt: row.sentAt?.toISOString() ?? null,
+    decidedAt: row.decidedAt?.toISOString() ?? null,
+    decisionNote: row.decisionNote,
+  };
+}
+
+/**
+ * Saves the whole list of edits of one act over what was saved before. Each is
+ * checked and the act's new total computed by applying them for real and
+ * rolling back. An empty list takes the edits back.
+ */
+export async function saveActEdits(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof saveActEditsSchema>,
+  deps: ActEditDeps = {},
+): Promise<{ set: ActEditSetView | null }> {
+  authorize(ctx, WRITE);
+  const data = saveActEditsSchema.parse(input);
+  const by = actingUser(ctx, WRITE);
+  const now = clock(deps);
+  return db.transaction(async (tx) => {
+    const act = await openAct(tx, data.statementId);
+    const open = await selectOpenActEditSet(tx, act.statementId);
+    if (open?.status === "sent") throw new Conflict("act_edits_sent");
+    if ((open?.version ?? 0) !== data.version) throw new Conflict("act_edits_changed");
+    if (!act.hasDraft && data.edits.length > 0) throw new Conflict("not_draft");
+
+    const people = { requestId: ctx.requestId, proposer: by, approver: by };
+    const edits =
+      data.edits.length === 0
+        ? []
+        : await describeEdits(tx, act, await liveState(tx, act, people), data.edits, people);
+    if (edits.length === 0) {
+      if (open) await withdraw(tx, ctx, open, by, now);
+      return { set: null };
+    }
+
+    const setId = open?.id ?? newId();
+    const [before] = await selectActRows(tx, { statementIds: [act.statementId] });
+    const after = await previewEdits(tx, { act, edits, people, setId, now });
+    const values = {
+      edits,
+      comment: data.comment ?? null,
+      beforeNetBani: before!.draft!.netBani,
+      beforeTotalBani: before!.draft!.totalBani,
+      netBani: after.netBani,
+      totalBani: after.totalBani,
+      updatedAt: now,
+    };
+    if (open) {
+      const saved = await updateActEditSet(tx, open, values);
+      if (!saved) throw new Conflict("act_edits_changed");
+    } else {
+      await insertActEditSet(tx, {
+        id: setId,
+        statementId: act.statementId,
+        ...values,
+        createdBy: by,
+        createdAt: now,
+      });
+    }
+    await recordAudit(tx, ctx, {
+      action: "billing.act_edit.save",
+      entityType: "statement",
+      entityId: act.statementId,
+      before: open ? { edits: storedEditsSchema.parse(open.edits) } : null,
+      after: { setId, edits, totalBani: String(after.totalBani) },
+      ...(data.comment ? { reason: data.comment } : {}),
+    });
+    return { set: setView((await selectOpenActEditSet(tx, act.statementId))!) };
+  });
+}
+
+async function withdraw(tx: Tx, ctx: ActorContext, open: ActEditSetRow, by: string, now: Date) {
+  const change = { status: "withdrawn" as const, decidedBy: by, decidedAt: now, updatedAt: now };
+  if (!(await updateActEditSet(tx, open, change))) throw new Conflict("act_edits_changed");
+  await recordAudit(tx, ctx, {
+    action: "billing.act_edit.withdraw",
+    entityType: "statement",
+    entityId: open.statementId,
+    before: { setId: open.id, edits: storedEditsSchema.parse(open.edits) },
+    after: null,
+  });
+}
+
+/** Sends the saved edits of the listed acts for approval, with one notice for all of them. */
+export async function sendActEdits(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof sendActEditsSchema>,
+  deps: ActEditDeps = {},
+): Promise<{ sent: number }> {
+  authorize(ctx, WRITE);
+  const { month, statementIds } = sendActEditsSchema.parse(input);
+  const by = actingUser(ctx, WRITE);
+  const now = clock(deps);
+  return db.transaction(async (tx) => {
+    await lockPeriodsExclusive(tx);
+    if ((await selectPeriodStatus(tx, `${month}-01`)) === "closed") throw new PeriodLocked();
+    const acts = await selectActRows(tx, { statementIds: [...new Set(statementIds)] });
+    if (acts.some((a) => a.month !== month)) throw new NotFound();
+    for (const act of acts) {
+      const open = await selectOpenActEditSet(tx, act.statementId);
+      if (open?.status !== "draft") throw new Conflict("act_edits_changed");
+      await updateActEditSet(tx, open, {
+        status: "sent",
+        sentBy: by,
+        sentAt: now,
+        updatedAt: now,
+      });
+      await recordAudit(tx, ctx, {
+        action: "billing.act_edit.send",
+        entityType: "statement",
+        entityId: act.statementId,
+        before: { status: "draft" },
+        after: { status: "sent", setId: open.id, totalBani: String(open.totalBani) },
+      });
+    }
+    if (acts.length > 0) {
+      // Telling the approvers needs their right, which accounting lacks.
+      const notifier = systemActor("worker:billing.act-edits", [APPROVE], {
+        requestId: ctx.requestId,
+        onBehalfOf: by,
+      });
+      await notifyPermissionHolders(tx, notifier, {
+        template: "billing.act_edits.sent",
+        data: { month, count: acts.length },
+      });
+    }
+    return { sent: acts.length };
+  });
+}
+
+/** Takes sent edits back to go on editing them, before anyone decides. */
+export async function recallActEdits(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof recallActEditsSchema>,
+  deps: ActEditDeps = {},
+): Promise<{ set: ActEditSetView }> {
+  authorize(ctx, WRITE);
+  const { statementId } = recallActEditsSchema.parse(input);
+  const now = clock(deps);
+  return db.transaction(async (tx) => {
+    await lockPeriodsExclusive(tx);
+    const open = await selectOpenActEditSet(tx, statementId);
+    if (open?.status !== "sent") throw new Conflict("act_edits_changed");
+    const row = await updateActEditSet(tx, open, {
+      status: "draft",
+      sentBy: null,
+      sentAt: null,
+      updatedAt: now,
+    });
+    await recordAudit(tx, ctx, {
+      action: "billing.act_edit.recall",
+      entityType: "statement",
+      entityId: statementId,
+      before: { status: "sent", setId: open.id },
+      after: { status: "draft" },
+    });
+    return { set: setView(row!) };
+  });
+}
+
+/** Accounting's own "checked" tick. It falls off by itself when the draft's inputs change. */
+export async function checkAct(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof checkActSchema>,
+  deps: ActEditDeps = {},
+): Promise<{ checked: boolean }> {
+  authorize(ctx, WRITE);
+  const { statementId, checked } = checkActSchema.parse(input);
+  const by = actingUser(ctx, WRITE);
+  return db.transaction(async (tx) => {
+    const [act] = await selectActRows(tx, { statementIds: [statementId] });
+    if (!act) throw new NotFound();
+    if (!act.draft) throw new Conflict("not_draft");
+    const { inputsHash } = act.draft;
+    if (checked) {
+      await setActCheck(tx, { statementId, inputsHash, checkedBy: by, checkedAt: clock(deps) });
+    } else {
+      await clearActCheck(tx, statementId);
+    }
+    await recordAudit(tx, ctx, {
+      action: "billing.act_edit.check",
+      entityType: "statement",
+      entityId: statementId,
+      before: { checked: act.checkedHash === inputsHash },
+      after: { checked },
+    });
+    return { checked };
+  });
+}
+
+/** One act of the month's grid. */
+export interface ActView {
+  statementId: string;
+  contractId: string;
+  clientId: string;
+  /** Null when its draft was deleted while edits were still open. */
+  act: (ActState & { netBani: string; totalBani: string }) | null;
+  /** Each elevator's amount on the draft, by contract unit. */
+  lines: { contractUnitId: string; netBani: string; idleDays: number }[];
+  needsRegeneration: boolean;
+  checked: boolean;
+  set: ActEditSetView | null;
+}
+
+export function actView(row: ActRow, set: ActEditSetRow | undefined): ActView {
+  const { draft } = row;
+  return {
+    statementId: row.statementId,
+    contractId: row.contractId,
+    clientId: row.clientId,
+    act: draft && {
+      ...actState(draft.snapshot),
+      netBani: String(draft.netBani),
+      totalBani: String(draft.totalBani),
+    },
+    lines: (draft?.lines ?? []).map((l) => ({
+      contractUnitId: l.sourceId,
+      netBani: l.netBani,
+      idleDays: l.idleDays,
+    })),
+    needsRegeneration: row.needsRegeneration,
+    checked: draft !== null && row.checkedHash === draft.inputsHash,
+    set: set ? setView(set) : null,
+  };
+}
+
+/** The month's draft acts with their edits, for the grid. */
+export async function listActs(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof listActEditsSchema>,
+): Promise<ActView[]> {
+  authorize(ctx, WRITE);
+  const { month } = listActEditsSchema.parse(input);
+  const rows = await selectActRows(db, { monthStart: `${month}-01` });
+  const sets = await selectCurrentActEditSets(
+    db,
+    rows.map((r) => r.statementId),
+  );
+  const byStatement = new Map(sets.map((s) => [s.statementId, s]));
+  return rows.map((r) => actView(r, byStatement.get(r.statementId)));
+}
+
+/**
+ * Whether the person may change this contract or building by hand. Once it has
+ * an act, a change goes through its edits and the Head of Servicing's approval
+ * (Max, 2026-12-29); the holders of `register.billed.direct` are exempt. The
+ * register's import calls the services directly and stays as it was.
+ */
+export async function needsActEdit(
+  db: DbExecutor,
+  ctx: ActorContext,
+  target: { contractId: string } | { buildingId: string },
+): Promise<boolean> {
+  authorize(ctx, "register.read");
+  if (can(ctx, DIRECT)) return false;
+  return "contractId" in target
+    ? contractHasAct(db, target.contractId)
+    : buildingHasAct(db, target.buildingId);
+}
+
+export async function assertDirectEdit(
+  db: DbExecutor,
+  ctx: ActorContext,
+  target: { contractId: string } | { buildingId: string },
+): Promise<void> {
+  if (await needsActEdit(db, ctx, target)) throw new Conflict("needs_act_edit");
+}

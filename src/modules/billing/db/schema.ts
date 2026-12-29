@@ -567,6 +567,86 @@ export const feeOverride = billingSchema.table(
   ],
 );
 
+/** Where a set of proposed edits of one act stands (ADR-114). */
+export const ACT_EDIT_STATUSES = ["draft", "sent", "applied", "returned", "withdrawn"] as const;
+export type ActEditStatus = (typeof ACT_EDIT_STATUSES)[number];
+
+/**
+ * Edits of one draft act that wait for the Head of Servicing (ADR-114). The
+ * register, servicing and the act stay as they are until the set is applied.
+ * `edits` is an array parsed by `actEditsSchema` (act-edits.ts) on every read
+ * and write; money inside is text. A decided set never changes (trigger).
+ */
+export const actEditSet = billingSchema.table(
+  "act_edit_set",
+  {
+    id: uuid().primaryKey(),
+    statementId: uuid("statement_id")
+      .notNull()
+      .references(() => statement.id),
+    status: text().$type<ActEditStatus>().notNull().default("draft"),
+    edits: jsonb().notNull(),
+    comment: text(),
+    /** The act before the edits and with them, as last computed. */
+    beforeNetBani: bani("before_net_bani").notNull(),
+    beforeTotalBani: bani("before_total_bani").notNull(),
+    netBani: bani("net_bani").notNull(),
+    totalBani: bani("total_bani").notNull(),
+    version: integer().notNull().default(1),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+    sentBy: uuid("sent_by"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    decidedBy: uuid("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+  },
+  (t) => [
+    check(
+      "act_edit_set_status_ck",
+      sql`${t.status} IN ('draft','sent','applied','returned','withdrawn')`,
+    ),
+    check(
+      "act_edit_set_edits_ck",
+      sql`jsonb_typeof(${t.edits}) = 'array' AND jsonb_array_length(${t.edits}) BETWEEN 1 AND 500`,
+    ),
+    check("act_edit_set_sent_ck", sql`(${t.sentAt} IS NULL) = (${t.sentBy} IS NULL)`),
+    check(
+      "act_edit_set_sent_status_ck",
+      sql`(${t.status} = 'draft' AND ${t.sentAt} IS NULL)
+        OR (${t.status} IN ('sent','applied','returned') AND ${t.sentAt} IS NOT NULL)
+        OR ${t.status} = 'withdrawn'`,
+    ),
+    check(
+      "act_edit_set_decided_ck",
+      sql`(${t.decidedAt} IS NULL) = (${t.decidedBy} IS NULL)
+        AND (${t.decidedAt} IS NOT NULL) = (${t.status} IN ('applied','returned','withdrawn'))`,
+    ),
+    check(
+      "act_edit_set_note_ck",
+      sql`${t.status} <> 'returned' OR length(${t.decisionNote}) BETWEEN 3 AND 500`,
+    ),
+    uniqueIndex("act_edit_set_open_uq")
+      .on(t.statementId)
+      .where(sql`${t.status} IN ('draft','sent')`),
+    index("act_edit_set_statement_idx").on(t.statementId, t.createdAt),
+    index("act_edit_set_sent_idx")
+      .on(t.sentAt)
+      .where(sql`${t.status} = 'sent'`),
+  ],
+);
+
+/** Accounting's "checked" tick on a draft; it counts while the draft keeps these inputs (ADR-114). */
+export const actCheck = billingSchema.table("act_check", {
+  statementId: uuid("statement_id")
+    .primaryKey()
+    .references(() => statement.id),
+  inputsHash: text("inputs_hash").notNull(),
+  checkedBy: uuid("checked_by").notNull(),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+});
+
 export const EFACTURA_STATES = [
   "queued",
   "in_flight",

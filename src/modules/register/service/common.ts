@@ -10,6 +10,11 @@ export interface Deps {
   periodLock?: PeriodLock;
   /** Needed by a change of the statement cycle, which also fails closed. */
   contractActs?: ContractActs;
+  /**
+   * The next elevator number, only for a change that is always rolled back
+   * (billing's preview, ADR-114): the real sequence never gives a number back.
+   */
+  previewElevatorNo?: () => number;
 }
 export const nowOf = (deps: Deps) => (deps.now ?? (() => new Date()))();
 
