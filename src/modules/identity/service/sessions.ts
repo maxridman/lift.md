@@ -76,7 +76,8 @@ export async function listUserSessions(
 
 /** Whether the actor may end the user's sessions: a Global Admin's need identity.role.manage. */
 export function canEndSessions(ctx: ActorContext, targetRole: string): boolean {
-  return can(ctx, MANAGE) && (targetRole !== GLOBAL_ADMIN || can(ctx, MANAGE_ROLES));
+  authorize(ctx, MANAGE);
+  return targetRole !== GLOBAL_ADMIN || can(ctx, MANAGE_ROLES);
 }
 
 /**
