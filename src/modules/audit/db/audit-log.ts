@@ -1,4 +1,17 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -82,12 +95,54 @@ export interface AuditLogFilter {
   /** The viewer: private mail and My Files entries show only to the person who made them. */
   viewerId: string | null;
   beforeId?: number;
+  /** Any other order than newest first; its pages count rows (`offset`). */
+  sort?: AuditSort;
+  offset?: number;
   limit: number;
+}
+
+export const AUDIT_SORTS = ["at", "who", "action", "entity", "reason"] as const;
+
+export interface AuditSort {
+  by: (typeof AUDIT_SORTS)[number];
+  desc: boolean;
+  /**
+   * The values in the order the reader sees them: people's ids by name, action
+   * and entity codes (dots as underscores) by label. What isn't listed goes last.
+   */
+  order: readonly string[];
+}
+
+/** The rows of the sort; equal ones are newest first, empty ones last either way. */
+function auditOrder({ by, desc: down, order }: AuditSort): SQL[] {
+  if (by === "at") return [down ? desc(auditLog.id) : asc(auditLog.id)];
+  // An object is looked up by key, so a long log isn't compared with every label.
+  const places = JSON.stringify(Object.fromEntries(order.map((value, i) => [value, i])));
+  const place = (value: SQL | typeof auditLog.actorId) =>
+    sql`(${places}::jsonb ->> ${value}::text)::int`;
+  const code = (column: typeof auditLog.action | typeof auditLog.entityType) => [
+    place(sql`replace(${column}, '.', '_')`),
+    sql`${column}`,
+  ];
+  const keys = {
+    who: () => [
+      place(auditLog.actorId),
+      sql`${auditLog.actorType}`,
+      place(sql`${auditLog.onBehalfOf}`),
+    ],
+    action: () => code(auditLog.action),
+    entity: () => [...code(auditLog.entityType), sql`${auditLog.entityId}`],
+    reason: () => [sql`lower(nullif(${auditLog.reason}, ''))`],
+  }[by]();
+  return [
+    ...keys.map((k) => (down ? sql`${k} DESC NULLS LAST` : sql`${k} ASC NULLS LAST`)),
+    desc(auditLog.id),
+  ];
 }
 
 const likeLiteral = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-/** Newest first by id, so a cursor is the last id of the previous page. */
+/** Newest first by id, so a cursor is the last id of the previous page; or by `sort`. */
 export async function selectAuditLog(db: DbExecutor, f: AuditLogFilter): Promise<AuditRow[]> {
   const conditions: SQL[] = [];
   if (f.actor === "system") conditions.push(isNull(auditLog.actorId));
@@ -121,8 +176,9 @@ export async function selectAuditLog(db: DbExecutor, f: AuditLogFilter): Promise
     .select()
     .from(auditLog)
     .where(conditions.length ? and(...conditions) : undefined)
-    .orderBy(desc(auditLog.id))
-    .limit(f.limit);
+    .orderBy(...(f.sort ? auditOrder(f.sort) : [desc(auditLog.id)]))
+    .limit(f.limit)
+    .offset(f.offset ?? 0);
 }
 
 /**

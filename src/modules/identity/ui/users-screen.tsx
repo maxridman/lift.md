@@ -13,11 +13,11 @@ import {
   FilterBar,
   inList,
   PageHeader,
-  runQuery,
+  filterRows,
   sortByLabel,
   StatusBadge,
-  type DataTableColumn,
-  type QuerySpec,
+  type SortableColumn,
+  type FilterSpec,
   useTableUrlState,
 } from "@/ui";
 
@@ -35,7 +35,6 @@ export interface UserRowView {
 }
 
 const tableDef = defineTableState({
-  sortable: ["name", "email", "role", "status"],
   defaultSort: [{ id: "name", desc: false }],
   filters: { role: "multi", status: "multi" },
   pageSizes: [25, 50, 100],
@@ -44,15 +43,8 @@ const tableDef = defineTableState({
 
 const STATUS_ORDER = { active: 0, invited: 1, deactivated: 2 } as const;
 
-const spec: QuerySpec<UserRowView> = {
-  id: (u) => u.id,
+const spec: FilterSpec<UserRowView> = {
   search: (u) => `${u.name} ${u.email} ${u.phoneNumber ?? ""}`,
-  sort: {
-    name: (u) => u.name,
-    email: (u) => u.email,
-    role: (u) => u.role,
-    status: (u) => STATUS_ORDER[u.status],
-  },
   filter: {
     role: (u, v) => inList(v, u.role),
     status: (u, v) => inList(v, u.status),
@@ -66,35 +58,42 @@ export function UsersScreen({ users, roles }: { users: UserRowView[]; roles: Rol
   const tn = useTranslations("nav");
   const [state, setState] = useTableUrlState(tableDef);
   const [creating, setCreating] = useState(false);
-  const page = useMemo(() => runQuery(users, state, spec), [users, state]);
+  const found = useMemo(() => filterRows(users, state, spec), [users, state]);
 
-  const columns: DataTableColumn<UserRowView>[] = [
+  const columns: SortableColumn<UserRowView>[] = [
     {
       id: "name",
       header: t("name"),
-      sortable: true,
       card: "title",
       hideable: false,
+      sortValue: (u) => u.name,
       cell: (u) => u.name,
     },
-    { id: "email", header: t("email"), sortable: true, card: "subtitle", cell: (u) => u.email },
+    {
+      id: "email",
+      header: t("email"),
+      card: "subtitle",
+      sortValue: (u) => u.email,
+      cell: (u) => u.email,
+    },
     {
       id: "phone",
       header: t("phone"),
       nowrap: true,
+      sortValue: (u) => u.phoneNumber,
       cell: (u) => (u.phoneNumber ? <span className="numeric">{u.phoneNumber}</span> : "—"),
     },
     {
       id: "role",
       header: t("role"),
-      sortable: true,
+      sortValue: (u) => roleName.get(u.role) ?? u.role,
       cell: (u) => <Badge>{roleName.get(u.role) ?? u.role}</Badge>,
     },
     {
       id: "status",
       header: t("status"),
-      sortable: true,
       card: "badge",
+      sortValue: (u) => STATUS_ORDER[u.status],
       cell: (u) => <StatusBadge domain="user" status={u.status} />,
     },
   ];
@@ -115,7 +114,7 @@ export function UsersScreen({ users, roles }: { users: UserRowView[]; roles: Rol
         tableId="admin-users"
         label={t("title")}
         columns={columns}
-        page={page}
+        rows={found}
         getRowId={(u) => u.id}
         state={state}
         onStateChange={setState}

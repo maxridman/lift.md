@@ -10,7 +10,7 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   defineTableState,
   PageHeader,
   SchemaFormDrawer,
@@ -35,7 +35,6 @@ export interface SupplierView {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [500],
@@ -62,12 +61,13 @@ export function SuppliersScreen({
   const [editing, setEditing] = useState<SupplierView | "new" | null>(null);
   const [archiving, setArchiving] = useState<SupplierView | null>(null);
 
-  const columns: DataTableColumn<SupplierView>[] = [
+  const columns: SortableColumn<SupplierView>[] = [
     {
       id: "name",
       header: t("name"),
       card: "title",
       hideable: false,
+      sortValue: (s) => s.name,
       cell: (s) => <span className="font-medium">{s.name}</span>,
     },
     {
@@ -75,14 +75,22 @@ export function SuppliersScreen({
       header: t("idno"),
       card: "subtitle",
       nowrap: true,
+      sortValue: (s) => s.idno,
       cell: (s) => <span className="numeric">{s.idno ?? ""}</span>,
     },
-    { id: "phone", header: t("phone"), nowrap: true, cell: (s) => s.phone ?? "" },
-    { id: "email", header: t("email"), cell: (s) => s.email ?? "" },
+    {
+      id: "phone",
+      header: t("phone"),
+      nowrap: true,
+      sortValue: (s) => s.phone,
+      cell: (s) => s.phone ?? "",
+    },
+    { id: "email", header: t("email"), sortValue: (s) => s.email, cell: (s) => s.email ?? "" },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (s) => t(s.archived ? "archived" : "active"),
       cell: (s) =>
         s.archived ? (
           <Badge tone="neutral">{t("archived")}</Badge>
@@ -96,6 +104,7 @@ export function SuppliersScreen({
             id: "actions",
             header: t("actions"),
             align: "end" as const,
+            sortable: false as const,
             cell: (s: SupplierView) =>
               s.archived ? null : (
                 <span className="flex justify-end gap-1">
@@ -154,7 +163,7 @@ export function SuppliersScreen({
         tableId="procurement-suppliers"
         label={t("title")}
         columns={columns}
-        page={{ items: suppliers, nextCursor: null }}
+        rows={suppliers}
         getRowId={(s) => s.id}
         state={state}
         onStateChange={setState}

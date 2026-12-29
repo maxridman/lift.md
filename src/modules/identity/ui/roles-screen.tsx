@@ -9,12 +9,12 @@ import {
   Badge,
   buttonVariants,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   defineTableState,
   FilterBar,
   PageHeader,
-  type QuerySpec,
-  runQuery,
+  type FilterSpec,
+  filterRows,
   useTableUrlState,
 } from "@/ui";
 
@@ -31,17 +31,14 @@ export interface RoleRowView {
 }
 
 const tableDef = defineTableState({
-  sortable: ["name", "users"],
   defaultSort: [{ id: "name", desc: false }],
   filters: {},
   pageSizes: [50, 100],
   defaultPageSize: 50,
 });
 
-const spec: QuerySpec<RoleRowView> = {
-  id: (r) => r.code,
+const spec: FilterSpec<RoleRowView> = {
   search: (r) => r.label,
-  sort: { name: (r) => r.label, users: (r) => r.userCount },
   filter: {},
 };
 
@@ -49,39 +46,46 @@ export function RolesScreen({ roles }: { roles: RoleRowView[] }) {
   const t = useTranslations("roleAdmin");
   const tn = useTranslations("nav");
   const [state, setState] = useTableUrlState(tableDef);
-  const page = useMemo(() => runQuery(roles, state, spec), [roles, state]);
+  const found = useMemo(() => filterRows(roles, state, spec), [roles, state]);
 
-  const columns: DataTableColumn<RoleRowView>[] = [
+  const columns: SortableColumn<RoleRowView>[] = [
     {
       id: "name",
       header: t("name"),
-      sortable: true,
       card: "title",
       hideable: false,
+      sortValue: (r) => r.label,
       cell: (r) => r.label,
     },
     {
       id: "type",
       header: t("type"),
       card: "badge",
+      sortValue: (r) => t(r.isBuiltin ? "builtin" : "custom"),
       cell: (r) => (
         <Badge tone={r.isBuiltin ? "neutral" : "info"}>
           {t(r.isBuiltin ? "builtin" : "custom")}
         </Badge>
       ),
     },
-    { id: "signIn", header: t("signIn"), cell: (r) => t(`sessionClasses.${r.sessionClass}`) },
+    {
+      id: "signIn",
+      header: t("signIn"),
+      sortValue: (r) => t(`sessionClasses.${r.sessionClass}`),
+      cell: (r) => t(`sessionClasses.${r.sessionClass}`),
+    },
     {
       id: "permissions",
       header: t("permissions"),
       align: "end",
+      sortValue: (r) => r.permissionCount,
       cell: (r) => <span className="numeric">{r.permissionCount}</span>,
     },
     {
       id: "users",
       header: t("users"),
-      sortable: true,
       align: "end",
+      sortValue: (r) => r.userCount,
       cell: (r) => <span className="numeric">{r.userCount}</span>,
     },
   ];
@@ -107,7 +111,7 @@ export function RolesScreen({ roles }: { roles: RoleRowView[] }) {
         tableId="admin-roles"
         label={t("title")}
         columns={columns}
-        page={page}
+        rows={found}
         getRowId={(r) => r.code}
         state={state}
         onStateChange={setState}

@@ -2,6 +2,7 @@ import { formatMoney, formatNumber, formatPercentBp } from "@/platform/money";
 import type { ChartFormat } from "./types";
 
 export function formatValue(value: number, format: ChartFormat = "number"): string {
+  if (typeof format === "object") return format.value(value);
   if (format === "money") return formatMoney(Math.round(value));
   if (format === "percent") return formatPercentBp(Math.round(value));
   return formatNumber(value);
@@ -9,6 +10,7 @@ export function formatValue(value: number, format: ChartFormat = "number"): stri
 
 /** Short axis ticks: 12 500 000 bani -> "125 k". */
 export function formatAxis(value: number, format: ChartFormat = "number"): string {
+  if (typeof format === "object") return format.axis(value);
   const v = format === "money" ? value / 100 : format === "percent" ? value / 100 : value;
   const abs = Math.abs(v);
   if (abs >= 1_000_000)

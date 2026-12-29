@@ -280,6 +280,27 @@ describeWithDb("register import", () => {
     sheets.elevators![1]!.capacity_kg = "patru sute";
     const { batchId, batch } = await dryRun(sheets);
     expect(batch.status).toBe("validated");
+    const sorted = (sort: {
+      by: "sheet" | "row" | "key" | "outcome" | "problems";
+      desc: boolean;
+    }) => listImportRows(db, importer, { batchId, onlyErrors: false, sort, limit: 200 });
+    const byRow = (await sorted({ by: "row", desc: true })).items.map((r) => r.rowNo);
+    expect(byRow).toEqual([...byRow].sort((a, b) => b - a));
+    const outcomes = (await sorted({ by: "outcome", desc: false })).items.map((r) => r.outcome);
+    expect(outcomes[0]).toBe("error");
+    expect(outcomes.lastIndexOf("error")).toBeLessThan(outcomes.indexOf("create"));
+    // Rows without a problem are last both ways.
+    for (const desc of [false, true]) {
+      const { items: rows } = await sorted({ by: "problems", desc });
+      expect(rows.at(0)!.errors.length).toBeGreaterThan(0);
+      expect(rows.at(-1)!.errors).toEqual([]);
+    }
+    const page = { batchId, onlyErrors: false, sort: { by: "key" as const, desc: false } };
+    const all = (await listImportRows(db, importer, { ...page, limit: 200 })).items;
+    const one = await listImportRows(db, importer, { ...page, limit: 2 });
+    const two = await listImportRows(db, importer, { ...page, limit: 2, cursor: one.nextCursor });
+    expect([...one.items, ...two.items]).toEqual(all.slice(0, 4));
+
     const { items } = await listImportRows(db, importer, { batchId, onlyErrors: true });
     expect(items).toEqual(
       expect.arrayContaining([

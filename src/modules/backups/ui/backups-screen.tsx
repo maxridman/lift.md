@@ -8,13 +8,13 @@ import { formatDateTime } from "@/platform/dates";
 import {
   Alert,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   formatBytes,
   PageHeader,
-  type QuerySpec,
-  runQuery,
+  type FilterSpec,
+  filterRows,
   useTableUrlState,
 } from "@/ui";
 
@@ -22,17 +22,14 @@ import type { DumpEntry } from "../engine/dumps";
 import type { BackupsView } from "../service/backups";
 
 const tableDef = defineTableState({
-  sortable: ["takenAt"],
   defaultSort: [{ id: "takenAt", desc: true }],
   filters: {},
   pageSizes: [25, 50, 100],
   defaultPageSize: 50,
 });
 
-const spec: QuerySpec<DumpEntry> = {
-  id: (r) => r.key,
+const spec: FilterSpec<DumpEntry> = {
   search: (r) => r.date,
-  sort: { takenAt: (r) => r.takenAt.getTime() },
   filter: {},
 };
 
@@ -50,19 +47,26 @@ export function BackupsScreen({ view }: { view: BackupsView }) {
   const tn = useTranslations("nav");
   const [state, setState] = useTableUrlState(tableDef);
   const dumps = view.configured && view.reachable ? view.dumps : [];
-  const page = runQuery(dumps, state, spec);
+  const found = filterRows(dumps, state, spec);
 
-  const columns: DataTableColumn<DumpEntry>[] = [
+  const columns: SortableColumn<DumpEntry>[] = [
     {
       id: "takenAt",
       header: t("takenAt"),
-      sortable: true,
+      sortValue: (r) => r.takenAt,
       cell: (r) => <DateText value={r.takenAt} format="datetime" />,
     },
-    { id: "size", header: t("size"), align: "end", cell: (r) => formatBytes(r.size) },
+    {
+      id: "size",
+      header: t("size"),
+      align: "end",
+      sortValue: (r) => r.size,
+      cell: (r) => formatBytes(r.size),
+    },
     {
       id: "download",
       header: t("download"),
+      sortable: false,
       cell: (r) => (
         <a
           href={downloadHref(r.key)}
@@ -98,7 +102,7 @@ export function BackupsScreen({ view }: { view: BackupsView }) {
         tableId="admin-backups"
         label={t("title")}
         columns={columns}
-        page={page}
+        rows={found}
         getRowId={(r) => r.key}
         state={state}
         onStateChange={setState}

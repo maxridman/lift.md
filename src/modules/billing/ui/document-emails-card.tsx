@@ -11,12 +11,13 @@ import {
   Card,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   StatusBadge,
   useActionRunner,
   useIdempotencyKey,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import type { DocumentEmail, DocumentSendRow } from "../service/send";
@@ -52,27 +53,43 @@ export function DocumentEmailsCard({
   const ready = preview?.filter((r) => !r.skip) ?? [];
   const waiting = preview?.filter((r) => r.skip) ?? [];
   const addresses = ready.reduce((n, r) => n + r.recipients.length, 0);
-  const start = state.cursor ? Number(state.cursor) : 0;
-  const page = {
-    items: emails.slice(start, start + state.pageSize),
-    nextCursor: start + state.pageSize < emails.length ? String(start + state.pageSize) : null,
-  };
-  const columns: DataTableColumn<DocumentEmail>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<DocumentEmail>[] = [
     {
       id: "createdAt",
       header: t("sentAt"),
       nowrap: true,
+      sortValue: (e) => e.sentAt ?? e.createdAt,
       cell: (e) => <DateText value={e.sentAt ?? e.createdAt} format="datetime" />,
     },
-    { id: "to", header: t("to"), card: "title", cell: (e) => e.recipient },
-    { id: "reference", header: t("reference"), nowrap: true, cell: (e) => e.reference ?? "—" },
+    {
+      id: "to",
+      header: t("to"),
+      card: "title",
+      sortValue: (e) => e.recipient,
+      cell: (e) => e.recipient,
+    },
+    {
+      id: "reference",
+      header: t("reference"),
+      nowrap: true,
+      sortValue: (e) => e.reference,
+      cell: (e) => e.reference ?? "—",
+    },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (e) => statusLabel("delivery", e.status),
       cell: (e) => <StatusBadge domain="delivery" status={e.status} />,
     },
-    { id: "attempts", header: t("attempts"), align: "end", cell: (e) => e.attempts },
+    {
+      id: "attempts",
+      header: t("attempts"),
+      align: "end",
+      sortValue: (e) => e.attempts,
+      cell: (e) => e.attempts,
+    },
   ];
   return (
     <Card
@@ -106,7 +123,7 @@ export function DocumentEmailsCard({
         tableId="billing-document-emails"
         label={t("title")}
         columns={columns}
-        page={page}
+        rows={emails}
         getRowId={(e) => e.id}
         state={state}
         onStateChange={setState}

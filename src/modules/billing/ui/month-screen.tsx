@@ -14,7 +14,7 @@ import {
   buttonVariants,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   FilterBar,
   KpiCard,
@@ -24,6 +24,7 @@ import {
   useActionRunner,
   useTableUrlState,
   useToast,
+  useStatusLabel,
 } from "@/ui";
 
 import { type CloseBlockers, closeBlocked } from "../close-blockers";
@@ -206,12 +207,14 @@ export function MonthScreen({
     else setToDiscard(drafts.map((r) => r.id));
   };
 
-  const columns: DataTableColumn<StatementReviewRow>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<StatementReviewRow>[] = [
     {
       id: "client",
       header: t("review.client"),
       card: "title",
       hideable: false,
+      sortValue: (r) => contracts[r.contractId]?.clientName,
       cell: (r) => (
         <span className="font-medium">{contracts[r.contractId]?.clientName ?? "—"}</span>
       ),
@@ -221,12 +224,14 @@ export function MonthScreen({
       header: t("review.contract"),
       card: "subtitle",
       nowrap: true,
+      sortValue: (r) => contracts[r.contractId]?.number,
       cell: (r) => <span className="numeric">{contracts[r.contractId]?.number ?? "—"}</span>,
     },
     {
       id: "status",
       header: t("review.status"),
       card: "badge",
+      sortValue: (r) => statusLabel("statementVersion", r.status as "draft"),
       cell: (r) => (
         <span className="flex flex-wrap items-center gap-1">
           <StatusBadge domain="statementVersion" status={r.status as "draft"} />
@@ -240,6 +245,7 @@ export function MonthScreen({
       id: "elevators",
       header: t("review.elevators"),
       align: "end",
+      sortValue: (r) => r.elevators,
       cell: (r) => <span className="numeric">{r.elevators}</span>,
     },
     {
@@ -247,6 +253,7 @@ export function MonthScreen({
       header: t("review.idleDays"),
       align: "end",
       // Stopped days and what they took off, in blue bold so the accountant sees them (remark 8).
+      sortValue: (r) => r.idleDays,
       cell: (r) =>
         r.idleDays > 0 ? (
           <span className="flex flex-col items-end font-semibold text-primary">
@@ -265,12 +272,14 @@ export function MonthScreen({
       id: "parts",
       header: t("review.parts"),
       align: "end",
+      sortValue: (r) => r.parts,
       cell: (r) => <span className="numeric">{r.parts}</span>,
     },
     {
       id: "total",
       header: t("review.total"),
       align: "end",
+      sortValue: (r) => r.totalBani,
       cell: (r) =>
         r.idleDeductionBani > 0n ? (
           <span className="font-semibold text-primary">
@@ -285,11 +294,13 @@ export function MonthScreen({
       header: t("review.change"),
       align: "end",
       nowrap: true,
+      sortValue: (r) => (r.previousTotalBani === null ? null : r.totalBani - r.previousTotalBani),
       cell: (r) => <Change now={r.totalBani} before={r.previousTotalBani} />,
     },
     {
       id: "warnings",
       header: t("review.warnings"),
+      sortValue: (r) => new Set(r.warnings.map((w) => w.code)).size,
       cell: (r) =>
         r.warnings.length === 0 ? null : (
           <span className="flex flex-wrap gap-1">
@@ -521,7 +532,7 @@ export function MonthScreen({
           tableId="billing-review"
           label={t("review.title", { month })}
           columns={columns}
-          page={{ items: visible, nextCursor: null }}
+          rows={visible}
           getRowId={(r) => r.id}
           state={state}
           onStateChange={setState}

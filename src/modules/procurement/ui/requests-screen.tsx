@@ -10,7 +10,7 @@ import {
   Alert,
   Button,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   PageHeader,
@@ -18,6 +18,7 @@ import {
   type StatusOf,
   Tabs,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { RequestDrawer } from "./request-drawer";
@@ -40,7 +41,6 @@ export interface RequestRowView {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50, 200],
@@ -79,34 +79,49 @@ export function RequestsScreen({
   const pathname = usePathname();
   const [state, setState] = useTableUrlState(tableDef);
   const [creating, setCreating] = useState(false);
-  const start = state.cursor ? Number(state.cursor) : 0;
-  const page = {
-    items: rows.slice(start, start + state.pageSize),
-    nextCursor: start + state.pageSize < rows.length ? String(start + state.pageSize) : null,
-  };
-  const columns: DataTableColumn<RequestRowView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<RequestRowView>[] = [
     {
       id: "number",
       header: t("number"),
       card: "title",
       hideable: false,
       nowrap: true,
+      sortValue: (r) => r.number,
       cell: (r) => <span className="font-medium numeric">{r.number}</span>,
     },
-    { id: "origin", header: t("origin"), card: "subtitle", cell: (r) => r.origin },
-    { id: "items", header: t("items"), cell: (r) => r.items },
-    { id: "supplier", header: t("supplier"), cell: (r) => r.supplier ?? "—" },
-    { id: "requester", header: t("requester"), cell: (r) => r.requester || "—" },
+    {
+      id: "origin",
+      header: t("origin"),
+      card: "subtitle",
+      sortValue: (r) => r.origin,
+      cell: (r) => r.origin,
+    },
+    { id: "items", header: t("items"), sortValue: (r) => r.items, cell: (r) => r.items },
+    {
+      id: "supplier",
+      header: t("supplier"),
+      sortValue: (r) => r.supplier,
+      cell: (r) => r.supplier ?? "—",
+    },
+    {
+      id: "requester",
+      header: t("requester"),
+      sortValue: (r) => r.requester,
+      cell: (r) => r.requester || "—",
+    },
     {
       id: "neededBy",
       header: t("neededBy"),
       nowrap: true,
+      sortValue: (r) => r.neededBy,
       cell: (r) => (r.neededBy ? <DateText value={r.neededBy} /> : "—"),
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (r) => statusLabel("purchaseRequest", r.status),
       cell: (r) => <StatusBadge domain="purchaseRequest" status={r.status} />,
     },
   ];
@@ -155,7 +170,7 @@ export function RequestsScreen({
         tableId={`procurement-${projectsOnly ? "materials" : "requests"}-${tab}`}
         label={t(`tabs.${tab}`)}
         columns={columns}
-        page={page}
+        rows={rows}
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}

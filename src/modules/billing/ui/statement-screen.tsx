@@ -12,7 +12,7 @@ import {
   buttonVariants,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   DescriptionList,
   MoneyText,
@@ -20,6 +20,7 @@ import {
   PdfFrame,
   StatusBadge,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { periodLabel } from "../periods";
@@ -101,11 +102,12 @@ export function StatementScreen({
     ).values(),
   ];
 
-  const lineColumns: DataTableColumn<StatementLineView>[] = [
+  const lineColumns: SortableColumn<StatementLineView>[] = [
     {
       id: "no",
       header: "#",
       align: "end",
+      sortValue: (l) => l.lineNo,
       cell: (l) => <span className="numeric">{l.lineNo}</span>,
     },
     {
@@ -113,6 +115,7 @@ export function StatementScreen({
       header: t("statement.description"),
       card: "title",
       hideable: false,
+      sortValue: (l) => l.description,
       cell: (l) => (
         <span className="flex items-start gap-2">
           <span className="flex flex-col">
@@ -146,6 +149,7 @@ export function StatementScreen({
       header: t("statement.days"),
       align: "end",
       nowrap: true,
+      sortValue: (l) => l.billableDays,
       cell: (l) =>
         l.billableDays === null ? null : (
           <span className="numeric">
@@ -163,6 +167,7 @@ export function StatementScreen({
       header: t("statement.quantity"),
       align: "end",
       nowrap: true,
+      sortValue: (l) => Number(l.quantity),
       cell: (l) => (
         <span className="numeric">
           {l.quantity} {l.unit}
@@ -174,6 +179,7 @@ export function StatementScreen({
       header: t("statement.unitPrice"),
       align: "end",
       nowrap: true,
+      sortValue: (l) => l.unitPriceBani,
       cell: (l) => (
         <span className="inline-flex items-center justify-end gap-1">
           {isDraft && l.kind === "service_fee" && l.sourceId ? (
@@ -207,6 +213,7 @@ export function StatementScreen({
       id: "net",
       header: t("statement.net"),
       align: "end",
+      sortValue: (l) => l.netBani,
       cell: (l) => <MoneyText bani={l.netBani} />,
     },
     {
@@ -214,6 +221,7 @@ export function StatementScreen({
       header: t("statement.vat"),
       align: "end",
       nowrap: true,
+      sortValue: (l) => l.vatBani,
       cell: (l) =>
         l.vatTreatment === "exempt" || l.vatTreatment === "zero" ? (
           <span className="text-text-muted">{t(`treatments.${l.vatTreatment}`)}</span>
@@ -228,39 +236,46 @@ export function StatementScreen({
       header: t("statement.total"),
       align: "end",
       card: "subtitle",
+      sortValue: (l) => l.totalBani,
       cell: (l) => <MoneyText bani={l.totalBani} />,
     },
   ];
 
-  const versionColumns: DataTableColumn<Version>[] = [
+  const statusLabel = useStatusLabel();
+  const versionColumns: SortableColumn<Version>[] = [
     {
       id: "version",
       header: t("statement.version"),
       card: "title",
       hideable: false,
+      sortValue: (v) => v.versionNo,
       cell: (v) => <span className="numeric">v{v.versionNo}</span>,
     },
     {
       id: "status",
       header: t("review.status"),
       card: "badge",
+      sortValue: (v) => statusLabel("statementVersion", v.status as "draft"),
       cell: (v) => <StatusBadge domain="statementVersion" status={v.status as "draft"} />,
     },
     {
       id: "total",
       header: t("statement.total"),
       align: "end",
+      sortValue: (v) => v.totalBani,
       cell: (v) => <MoneyText bani={v.totalBani} />,
     },
     {
       id: "reason",
       header: t("statement.correctionReason"),
+      sortValue: (v) => v.correctionReason,
       cell: (v) => v.correctionReason ?? "",
     },
     {
       id: "updated",
       header: t("statement.updatedAt"),
       nowrap: true,
+      sortValue: (v) => v.approvedAt ?? v.updatedAt,
       cell: (v) => <DateText value={v.approvedAt ?? v.updatedAt} format="datetime" />,
     },
   ];
@@ -418,7 +433,7 @@ export function StatementScreen({
           tableId="billing-statement-lines"
           label={t("statement.lines")}
           columns={lineColumns}
-          page={{ items: statement.lines, nextCursor: null }}
+          rows={statement.lines}
           getRowId={(l) => l.id}
           state={lineState}
           onStateChange={setLineState}
@@ -431,7 +446,7 @@ export function StatementScreen({
             tableId="billing-statement-versions"
             label={t("statement.versions")}
             columns={versionColumns}
-            page={{ items: statement.versions, nextCursor: null }}
+            rows={statement.versions}
             getRowId={(v) => v.id}
             state={versionState}
             onStateChange={setVersionState}

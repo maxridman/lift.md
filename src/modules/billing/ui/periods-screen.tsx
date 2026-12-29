@@ -7,12 +7,13 @@ import { formatMonth, type UiLocale } from "@/platform/dates";
 import {
   buttonVariants,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   MoneyText,
   PageHeader,
   StatusBadge,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import type { PeriodSummary } from "../service/statements";
@@ -36,19 +37,22 @@ export function PeriodsScreen({
   const locale = useLocale() as UiLocale;
   const [state, setState] = useTableUrlState(periodTableDef);
 
-  const columns: DataTableColumn<PeriodSummary>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<PeriodSummary>[] = [
     {
       id: "month",
       header: t("periods.month"),
       card: "title",
       hideable: false,
       nowrap: true,
+      sortValue: (p) => p.month,
       cell: (p) => <span className="font-medium">{formatMonth(p.month, locale)}</span>,
     },
     {
       id: "status",
       header: t("periods.status"),
       card: "badge",
+      sortValue: (p) => statusLabel("period", p.status),
       cell: (p) => <StatusBadge domain="period" status={p.status} />,
     },
     {
@@ -56,36 +60,42 @@ export function PeriodsScreen({
       header: t("periods.statements"),
       align: "end",
       card: "subtitle",
+      sortValue: (p) => p.statements,
       cell: (p) => <span className="numeric">{p.statements}</span>,
     },
     {
       id: "drafts",
       header: t("periods.drafts"),
       align: "end",
+      sortValue: (p) => p.drafts,
       cell: (p) => <span className="numeric">{p.drafts}</span>,
     },
     {
       id: "approved",
       header: t("periods.approved"),
       align: "end",
+      sortValue: (p) => p.live,
       cell: (p) => <span className="numeric">{p.live}</span>,
     },
     {
       id: "flagged",
       header: t("periods.flagged"),
       align: "end",
+      sortValue: (p) => p.flagged,
       cell: (p) => <span className="numeric">{p.flagged}</span>,
     },
     {
       id: "total",
       header: t("periods.total"),
       align: "end",
+      sortValue: (p) => p.totalBani,
       cell: (p) => <MoneyText bani={p.totalBani} />,
     },
     {
       id: "generated",
       header: t("periods.generatedAt"),
       nowrap: true,
+      sortValue: (p) => p.generatedAt,
       cell: (p) => (p.generatedAt ? <DateText value={p.generatedAt} format="datetime" /> : "—"),
     },
     ...(canGenerate
@@ -95,6 +105,7 @@ export function PeriodsScreen({
             header: t("periods.action"),
             hideable: false,
             nowrap: true,
+            sortable: false as const,
             cell: (p: PeriodSummary) =>
               p.status === "not_generated" ? (
                 <Link
@@ -105,7 +116,7 @@ export function PeriodsScreen({
                   {t("periods.generate")}
                 </Link>
               ) : null,
-          } satisfies DataTableColumn<PeriodSummary>,
+          } satisfies SortableColumn<PeriodSummary>,
         ]
       : []),
   ];
@@ -121,7 +132,7 @@ export function PeriodsScreen({
         tableId="billing-periods"
         label={t("periods.title")}
         columns={columns}
-        page={{ items: periods, nextCursor: null }}
+        rows={periods}
         getRowId={(p) => p.month}
         state={state}
         onStateChange={setState}

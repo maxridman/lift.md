@@ -16,10 +16,17 @@ export interface TableState {
   filters: Record<string, FilterValue>;
   cursor: string | null;
   pageSize: number;
+  /** The table's own order, for "Default" in the Views menu; never written to the URL. */
+  defaultSort?: readonly SortItem[];
 }
 
 export interface TableStateDef {
-  sortable: readonly string[];
+  /**
+   * Columns the server can sort by. Left out where the screen gets every row
+   * (`DataTable rows`): each column there says how it sorts, and the table
+   * ignores a column it doesn't have.
+   */
+  sortable?: readonly string[];
   defaultSort: readonly SortItem[];
   filters: Readonly<Record<string, FilterKind>>;
   pageSizes: readonly number[];
@@ -30,6 +37,8 @@ export const MAX_QUERY_LENGTH = 200;
 export const MAX_MULTI_VALUES = 50;
 export const MAX_VALUE_LENGTH = 100;
 export const MAX_SORT_COLUMNS = 3;
+/** The shape of a column id, for tables that check the id themselves. */
+const COLUMN_ID = /^[a-z][\w.-]{0,63}$/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function defineTableState(def: TableStateDef): TableStateDef {
@@ -40,6 +49,10 @@ function key(prefix: string | undefined, name: string): string {
   return prefix ? `${prefix}.${name}` : name;
 }
 
+function canSort(def: TableStateDef, id: string): boolean {
+  return def.sortable ? def.sortable.includes(id) : COLUMN_ID.test(id);
+}
+
 function parseSort(raw: string | null, def: TableStateDef): SortItem[] {
   if (raw === null) return def.defaultSort.map((s) => ({ ...s }));
   const seen = new Set<string>();
@@ -47,7 +60,7 @@ function parseSort(raw: string | null, def: TableStateDef): SortItem[] {
   for (const part of raw.split(",")) {
     const desc = part.startsWith("-");
     const id = desc ? part.slice(1) : part;
-    if (!def.sortable.includes(id) || seen.has(id)) continue;
+    if (!canSort(def, id) || seen.has(id)) continue;
     seen.add(id);
     out.push({ id, desc });
     if (out.length === MAX_SORT_COLUMNS) break;
@@ -104,6 +117,7 @@ export function parseTableState(
     filters,
     cursor: cursor && cursor.length <= 512 ? cursor : null,
     pageSize: def.pageSizes.includes(size) ? size : def.defaultPageSize,
+    defaultSort: def.defaultSort,
   };
 }
 
@@ -185,7 +199,7 @@ export function toggleSort(
   additive: boolean,
   def?: TableStateDef,
 ): TableState {
-  if (def && !def.sortable.includes(id)) return state;
+  if (def && !canSort(def, id)) return state;
   const current = state.sort.find((s) => s.id === id);
   const next: SortItem | null = !current
     ? { id, desc: false }

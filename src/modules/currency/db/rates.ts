@@ -67,11 +67,17 @@ export async function insertBankDayRead(db: DbExecutor, day: string, readAt: Dat
 }
 
 /** A day already kept stays as it was read. */
+/** How many rows are new: another run may have read the day meanwhile. */
 export async function insertOfficialRates(
   tx: Tx,
   rows: (typeof officialRate.$inferInsert)[],
-): Promise<void> {
-  await tx.insert(officialRate).values(rows).onConflictDoNothing();
+): Promise<number> {
+  const added = await tx
+    .insert(officialRate)
+    .values(rows)
+    .onConflictDoNothing()
+    .returning({ day: officialRate.day });
+  return added.length;
 }
 
 /** Two people typing one day wait for each other, so each audit row shows what it replaced. */

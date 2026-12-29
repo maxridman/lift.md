@@ -38,7 +38,8 @@ export interface AuditScreenProps {
 
 /**
  * Administration > Audit (plan audit-log-page): every recorded change and
- * download, newest first, filtered by person, module, period and text.
+ * download, newest first unless sorted by a column, filtered by person, module,
+ * period and text.
  * The server page fetches each filter state from the URL.
  */
 export function AuditScreen({ page, people, modules }: AuditScreenProps) {
@@ -65,21 +66,24 @@ export function AuditScreen({ page, people, modules }: AuditScreenProps) {
     {
       id: "at",
       header: t("page.when"),
+      sortable: true,
       nowrap: true,
       card: "subtitle",
       hideable: false,
       cell: (r) => <DateText value={r.at} format="datetime" />,
     },
-    { id: "who", header: t("page.who"), card: "title", hideable: false, cell: who },
+    { id: "who", header: t("page.who"), sortable: true, card: "title", hideable: false, cell: who },
     {
       id: "action",
       header: t("page.action"),
+      sortable: true,
       card: "badge",
       cell: (r) => <span title={r.action}>{actionLabel(r.action)}</span>,
     },
     {
       id: "entity",
       header: t("page.object"),
+      sortable: true,
       cell: (r) => {
         const href = entityHref(r.entityType, r.entityId);
         const label = entityLabel(r.entityType);
@@ -100,6 +104,7 @@ export function AuditScreen({ page, people, modules }: AuditScreenProps) {
     {
       id: "reason",
       header: t("page.note"),
+      sortable: true,
       cell: (r) => (r.reason ? <span className="break-words">{r.reason}</span> : "—"),
     },
   ];
@@ -116,6 +121,7 @@ export function AuditScreen({ page, people, modules }: AuditScreenProps) {
         label={t("page.title")}
         columns={columns}
         page={page}
+        singleSort
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}

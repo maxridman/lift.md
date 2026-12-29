@@ -14,11 +14,12 @@ import {
   Card,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   MoneyText,
   StatusBadge,
   useActionRunner,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { canExport, canSend } from "../efactura/outgoing";
@@ -75,23 +76,27 @@ export function InvoicesCard({
   const blocked = data.invoices.filter((i) => canSend(i) && i.problems.length > 0).length;
   const fake = data.sending.mode === "fake";
 
-  const columns: DataTableColumn<InvoiceView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<InvoiceView>[] = [
     {
       id: "client",
       header: t("client"),
       card: "title",
       hideable: false,
+      sortValue: (i) => i.clientName,
       cell: (i) => <span className="font-medium">{i.clientName ?? "—"}</span>,
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (i) => statusLabel("statementVersion", i.status as "draft"),
       cell: (i) => <StatusBadge domain="statementVersion" status={i.status as "draft"} />,
     },
     {
       id: "efactura",
       header: t("efactura"),
+      sortValue: (i) => (i.submission ? statusLabel("efactura", i.submission.state) : null),
       cell: (i) =>
         i.submission ? (
           <span className="flex flex-wrap items-center gap-1">
@@ -110,11 +115,13 @@ export function InvoicesCard({
       id: "total",
       header: t("total"),
       align: "end",
+      sortValue: (i) => i.totalBani,
       cell: (i) => <MoneyText bani={i.totalBani} />,
     },
     {
       id: "problems",
       header: t("problems"),
+      sortValue: (i) => i.problems.length + (i.submission?.lastError ? 1 : 0),
       cell: (i) => (
         <span className="flex flex-wrap gap-1">
           {i.problems.map((p) => (
@@ -219,7 +226,7 @@ export function InvoicesCard({
           tableId="billing-invoices"
           label={t("title")}
           columns={columns}
-          page={{ items: data.invoices, nextCursor: null }}
+          rows={data.invoices}
           getRowId={(i) => i.id}
           state={state}
           onStateChange={setState}

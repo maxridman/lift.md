@@ -116,6 +116,7 @@ export function ClientsScreen({
     {
       id: "paperwork",
       header: t("paperwork.label"),
+      sortable: true,
       cell: (c) => <PaperworkBadges row={c} />,
     },
     {

@@ -86,6 +86,43 @@ describeWithDb("audit log page", () => {
     expect(ids.size).toBe(30);
   });
 
+  it("sorts by every column, pages the sorted list and keeps empty values last", async () => {
+    const [ana, zoe] = [
+      await createUser(db, { role: "global_admin" }),
+      await createUser(db, { role: "global_admin" }),
+    ];
+    const me = actor(ana, ["audit.read"]);
+    const mark = `sort-${newId()}`;
+    const at = (hour: number) => `2026-12-02T1${hour}:00:00Z`;
+    await row(zoe, "tasks.task.create", "task", `${mark}-1`, at(0), "beta");
+    await row(ana, "bank.import.commit", "bank_import", `${mark}-2`, at(1));
+    await row(null, "tasks.task.create", "task", `${mark}-3`, at(2), "Alfa");
+    const search = async (
+      by: "at" | "who" | "action" | "entity" | "reason",
+      desc = false,
+      order: string[] = [],
+      page: { limit?: number; cursor?: string | null } = {},
+    ) => searchAudit(me, { q: mark, sort: { by, desc, order }, ...page }, db);
+    const ids = async (...args: Parameters<typeof search>) =>
+      (await search(...args)).items.map((r) => r.entityId.at(-1)).join("");
+
+    expect(await ids("at")).toBe("123");
+    // People go by the names the page gives in order; the system has none.
+    expect(await ids("who", false, [ana, zoe])).toBe("213");
+    expect(await ids("who", true, [ana, zoe])).toBe("123");
+    expect(await ids("action", false, ["tasks_task_create", "bank_import_commit"])).toBe("312");
+    expect(await ids("entity", false, ["bank_import", "task"])).toBe("213");
+    expect(await ids("reason")).toBe("312");
+    expect(await ids("reason", true)).toBe("132");
+
+    const first = await search("at", false, [], { limit: 2 });
+    expect(first.nextCursor).toBe("2");
+    expect(await ids("at", false, [], { limit: 2, cursor: first.nextCursor })).toBe("3");
+    // A newest-first cursor in an edited link starts the sorted list again.
+    const own = await searchAudit(me, { q: mark, limit: 1 }, db);
+    expect(await ids("at", false, [], { cursor: own.nextCursor })).toBe("123");
+  });
+
   it("filters by module, period and text", async () => {
     const who = await createUser(db, { role: "global_admin" });
     const me = actor(who, ["audit.read"]);

@@ -10,10 +10,9 @@ import { formatDate } from "@/platform/dates";
 import {
   Badge,
   Button,
-  Card,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   FilterBar,
   MoneyText,
@@ -96,12 +95,13 @@ export function OpenItems({
           (issued.to === null || i.issueDate <= issued.to))),
   );
 
-  const columns: DataTableColumn<OpenItem>[] = [
+  const columns: SortableColumn<OpenItem>[] = [
     {
       id: "item",
       header: t("item"),
       hideable: false,
       card: "title",
+      sortValue: (i) => i.label,
       cell: (i) =>
         i.kind === "statement" ? (
           <Link href={`/billing/statements/${i.id}`} className="font-medium underline">
@@ -115,18 +115,26 @@ export function OpenItems({
       id: "client",
       header: t("client"),
       card: "subtitle",
+      sortValue: (i) => clients[i.clientId],
       cell: (i) => clients[i.clientId] ?? "—",
     },
-    { id: "type", header: t("type"), cell: (i) => typeName(i.typeId) },
+    {
+      id: "type",
+      header: t("type"),
+      sortValue: (i) => typeName(i.typeId),
+      cell: (i) => typeName(i.typeId),
+    },
     {
       id: "department",
       header: t("department"),
+      sortValue: (i) => t(`departments.${i.department}`),
       cell: (i) => t(`departments.${i.department}`),
     },
     {
       id: "issueDate",
       header: t("issueDate"),
       nowrap: true,
+      sortValue: (i) => i.issueDate,
       cell: (i) => (i.issueDate ? <DateText value={i.issueDate} /> : "—"),
     },
     {
@@ -134,6 +142,7 @@ export function OpenItems({
       header: t("dueDate"),
       nowrap: true,
       card: "badge",
+      sortValue: (i) => i.dueDate,
       cell: (i) => (
         <span className="flex items-center gap-2">
           {i.dueDate ? <DateText value={i.dueDate} /> : "—"}
@@ -148,12 +157,14 @@ export function OpenItems({
       id: "outstanding",
       header: t("outstandingItem"),
       align: "end",
+      sortValue: (i) => i.outstandingBani,
       cell: (i) => <MoneyText bani={i.outstandingBani} />,
     },
     {
       id: "actions",
       header: t("actions"),
       hideable: false,
+      sortable: false,
       cell: (i) => (
         <span className="flex flex-wrap gap-1">
           {canDefer && defer && i.dueDate ? (
@@ -204,7 +215,7 @@ export function OpenItems({
         tableId="billing-open-items"
         label={t("openItems")}
         columns={columns}
-        page={{ items: shown, nextCursor: null }}
+        rows={shown}
         getRowId={(i) => `${i.kind}:${i.id}`}
         state={state}
         onStateChange={setState}

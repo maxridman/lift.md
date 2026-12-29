@@ -428,11 +428,12 @@ export const QUEUES: readonly QueueSpec[] = [
   },
   {
     // The National Bank's daily rates (ADR-107): one queued or running at a time.
+    // The first run reads a whole year, one short request a day of rates.
     name: "currency.official-rates",
     policy: "exclusive",
     retryLimit: 3,
     retryDelay: 1800,
-    expireInSeconds: 600,
+    expireInSeconds: 1800,
     deadLetter: DEAD_LETTER,
   },
   {

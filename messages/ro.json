@@ -28,9 +28,16 @@
     "badAmount": "Introduceți o sumă, de ex. 1250,50",
     "byRate": "1 {currency} = {rate} lei, {day}",
     "noRate": "Pentru această valută încă nu e curs.",
-    "allRates": "Toate cursurile și ultimele 30 de zile",
-    "history": "Ultimele 30 De Zile",
-    "historyHint": "Pentru un contract semnat mai devreme.",
+    "allRates": "Toate cursurile și graficele",
+    "history": "Istoricul Cursurilor",
+    "historyHint": "Grafice și cursuri pe zile, de exemplu pentru un contract semnat mai devreme.",
+    "periods": {
+      "week": "Săptămână",
+      "month": "30 De Zile",
+      "quarter": "Trimestru",
+      "year": "An"
+    },
+    "chartOf": "Cursul {currency}: {period}",
     "day": "Ziua",
     "setBank": "Introdu Cursul Băncii",
     "setBankIntro": "Introduceți cursul FinComBank, sucursala nr. 3. Ce introduceți înlocuiește cursul luat de CRM pentru acea zi. O valută lăsată goală rămâne neschimbată.",
@@ -72,11 +79,18 @@
       "selected": "{count, plural, one {# selectat} few {# selectate} other {# selectate}}",
       "clearSelection": "Anulează selecția",
       "sortHint": "Clic pentru sortare; Shift+clic adaugă o coloană",
+      "sortHintSingle": "Faceți clic pentru sortare",
+      "sorted": {
+        "ascending": " (crescător)",
+        "descending": " (descrescător)"
+      },
       "loading": "Se încarcă…",
       "emptyTitle": "Nimic de afișat",
       "emptyDescription": "Schimbați căutarea sau filtrele.",
       "views": {
         "views": "Vizualizări",
+        "default": "Implicit",
+        "current": " (afișată acum)",
         "savedViews": "Vizualizări salvate",
         "none": "Nicio vizualizare salvată",
         "save": "Salvează vizualizarea curentă…",
@@ -3676,7 +3690,7 @@
       "archiveTitle": "Arhivați această regulă?",
       "archiveDescription": "Nu va mai sugera categoria. Rândurile deja categorisite o păstrează.",
       "archivedDone": "Regulă arhivată",
-      "archiveRule": "Arhivați regula pentru {category}"
+      "archiveRule": "Arhivează: regula pentru {category}"
     }
   },
   "projects": {

@@ -16,7 +16,7 @@ import {
   Card,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   DescriptionList,
@@ -29,7 +29,10 @@ import {
   useProblem,
   useTableUrlState,
   useToast,
+  useStatusLabel,
 } from "@/ui";
+
+import { signedBani } from "./signed-bani";
 
 import { groupIban } from "./accounts-screen";
 
@@ -59,7 +62,6 @@ export interface QueueRow {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50, 200],
@@ -85,18 +87,15 @@ export function BankQueueScreen({
   const router = useRouter();
   const pathname = usePathname();
   const [state, setState] = useTableUrlState(tableDef);
-  const start = state.cursor ? Number(state.cursor) : 0;
-  const page = {
-    items: rows.slice(start, start + state.pageSize),
-    nextCursor: start + state.pageSize < rows.length ? String(start + state.pageSize) : null,
-  };
   const ruleLabel = (rule: string | null) =>
     rule && RULES.has(rule) ? t(`rules.${rule}` as "rules.R1") : null;
-  const columns: DataTableColumn<QueueRow>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<QueueRow>[] = [
     {
       id: "date",
       header: t("date"),
       card: "subtitle",
+      sortValue: (r) => r.bookingDate,
       cell: (r) => <DateText value={r.bookingDate} />,
     },
     {
@@ -104,6 +103,7 @@ export function BankQueueScreen({
       header: t("counterparty"),
       card: "title",
       hideable: false,
+      sortValue: (r) => r.counterpartyName,
       cell: (r) => (
         <div className="flex min-w-0 flex-col">
           <span className="truncate">{r.counterpartyName ?? "—"}</span>
@@ -118,12 +118,14 @@ export function BankQueueScreen({
     {
       id: "purpose",
       header: t("purpose"),
+      sortValue: (r) => r.purpose,
       cell: (r) => <span className="line-clamp-2 text-label">{r.purpose ?? "—"}</span>,
     },
     {
       id: "amount",
       header: t("amount"),
       align: "end",
+      sortValue: (r) => signedBani(r),
       cell: (r) => (
         <span className="flex flex-col items-end">
           <MoneyText bani={BigInt(r.amountBani)} />
@@ -136,6 +138,7 @@ export function BankQueueScreen({
     {
       id: "target",
       header: t("target"),
+      sortValue: (r) => r.target,
       cell: (r) =>
         r.target ? (
           <span className="flex flex-col">
@@ -152,6 +155,7 @@ export function BankQueueScreen({
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (r) => statusLabel("bankLine", r.status),
       cell: (r) => <StatusBadge domain="bankLine" status={r.status} />,
     },
   ];
@@ -191,7 +195,7 @@ export function BankQueueScreen({
         tableId={`bank-queue-${tab}`}
         label={t(`tabs.${tab}`)}
         columns={columns}
-        page={page}
+        rows={rows}
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}

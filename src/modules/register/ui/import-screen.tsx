@@ -11,7 +11,7 @@ import {
   buttonVariants,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   FilePicker,
   PageHeader,
@@ -19,6 +19,7 @@ import {
   type StatusOf,
   useProblem,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { SHEET_ORDER, TEMPLATE } from "../engine/import-template";
@@ -86,30 +87,35 @@ export function ImportScreen({
     }
   };
 
-  const columns: DataTableColumn<ImportBatchRowView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<ImportBatchRowView>[] = [
     {
       id: "createdAt",
       header: t("uploadedAt"),
       card: "title",
       hideable: false,
+      sortValue: (b) => b.createdAt,
       cell: (b) => <DateText value={b.createdAt} format="datetime" />,
     },
     {
       id: "status",
       header: t("outcome"),
       card: "badge",
+      sortValue: (b) => statusLabel("importBatch", b.status),
       cell: (b) => <StatusBadge domain="importBatch" status={b.status} />,
     },
     {
       id: "rows",
       header: t("rows"),
       align: "end",
+      sortValue: (b) => b.rowCount,
       cell: (b) => <span className="numeric">{b.rowCount ?? "—"}</span>,
     },
     {
       id: "errors",
       header: t("errors"),
       align: "end",
+      sortValue: (b) => b.errorCount,
       cell: (b) => <span className="numeric">{b.errorCount ?? "—"}</span>,
     },
   ];
@@ -202,7 +208,7 @@ export function ImportScreen({
         tableId="register-imports"
         label={t("recent")}
         columns={columns}
-        page={{ items: batches, nextCursor: null }}
+        rows={batches}
         getRowId={(b) => b.id}
         state={state}
         onStateChange={setState}

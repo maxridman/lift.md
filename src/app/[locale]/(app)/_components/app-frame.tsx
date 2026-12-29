@@ -636,6 +636,7 @@ export function AppFrame({
               aria-expanded={asking}
               onClick={() => (asking ? closeAssistant() : setAsking(true))}
               data-testid="assistant-open"
+              className="assistant-pulse"
             >
               <Sparkles />
             </IconButton>

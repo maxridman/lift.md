@@ -9,7 +9,7 @@ import {
   Badge,
   Button,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   PageHeader,
   SchemaFormDrawer,
   useTableUrlState,
@@ -48,12 +48,13 @@ export function ReceivableTypesScreen({
   const [editing, setEditing] = useState<ReceivableTypeRow | null>(null);
   const rows = types.toSorted((a, b) => typeLabel(tt, a).localeCompare(typeLabel(tt, b), locale));
 
-  const columns: DataTableColumn<ReceivableTypeRow>[] = [
+  const columns: SortableColumn<ReceivableTypeRow>[] = [
     {
       id: "name",
       header: t("name"),
       hideable: false,
       card: "title",
+      sortValue: (r) => typeLabel(tt, r),
       cell: (r) => (
         <span className="flex items-center gap-2 font-medium">
           {typeLabel(tt, r)}
@@ -65,6 +66,7 @@ export function ReceivableTypesScreen({
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (r) => t(r.archivedAt ? "archived" : "active"),
       cell: (r) =>
         r.archivedAt ? (
           <Badge tone="neutral">{t("archived")}</Badge>
@@ -76,6 +78,7 @@ export function ReceivableTypesScreen({
       id: "actions",
       header: t("edit"),
       hideable: false,
+      sortable: false,
       cell: (r) =>
         canManage ? (
           <Button variant="ghost" size="sm" iconLeft={<Pencil />} onClick={() => setEditing(r)}>
@@ -108,7 +111,7 @@ export function ReceivableTypesScreen({
         tableId="billing-receivable-types"
         label={t("title")}
         columns={columns}
-        page={{ items: rows, nextCursor: null }}
+        rows={rows}
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}

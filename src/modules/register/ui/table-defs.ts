@@ -8,7 +8,16 @@ import { defineTableState, type QuerySpec, runQuery, type TableState } from "@/u
  * (`runQuery` with the specs below).
  */
 export const clientTableDef = defineTableState({
-  sortable: ["name", "shortName", "idno", "buildings", "elevators", "agreement", "archived"],
+  sortable: [
+    "name",
+    "shortName",
+    "idno",
+    "buildings",
+    "elevators",
+    "agreement",
+    "paperwork",
+    "archived",
+  ],
   defaultSort: [{ id: "name", desc: false }],
   filters: { archived: "boolean", agreement: "single", paperwork: "single" },
   pageSizes: [25, 50, 100, 200],
@@ -27,6 +36,7 @@ export const elevatorTableDef = defineTableState({
     "contract",
     "fee",
     "status",
+    "paperwork",
   ],
   defaultSort: [{ id: "code", desc: false }],
   filters: { status: "single", agreement: "single", equipment: "single", paperwork: "single" },
@@ -36,7 +46,6 @@ export const elevatorTableDef = defineTableState({
 
 /** Recent imports: one fixed page, newest first. */
 export const importBatchTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [20],
@@ -45,7 +54,7 @@ export const importBatchTableDef = defineTableState({
 
 /** Rows of one import: errors only by default (`only=all` shows every row). */
 export const importRowTableDef = defineTableState({
-  sortable: [],
+  sortable: ["sheet", "row", "key", "outcome", "problems"],
   defaultSort: [],
   filters: { only: "single" },
   pageSizes: [100, 200],
@@ -54,7 +63,6 @@ export const importRowTableDef = defineTableState({
 
 /** Register > Import > Contract files preview: every dropped file on one page (ADR-101). */
 export const contractFilesPreviewTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: { only: "single" },
   pageSizes: [2000],
@@ -63,7 +71,6 @@ export const contractFilesPreviewTableDef = defineTableState({
 
 /** Company Search: the server's ranked hits for `q`, one page of up to 20. */
 export const companySearchTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [20],
@@ -80,6 +87,8 @@ export const clientSortSpec: QuerySpec<{
   buildingCount: number;
   elevatorCount: number;
   agreementKinds: string[];
+  contractFileMissing: boolean;
+  draftContract: boolean;
 }> = {
   id: (c) => c.id,
   search: () => "",
@@ -90,6 +99,7 @@ export const clientSortSpec: QuerySpec<{
     buildings: (c) => c.buildingCount,
     elevators: (c) => c.elevatorCount,
     agreement: (c) => agreementSortKey(c.agreementKinds),
+    paperwork: paperworkSortKey,
     archived: (c) => c.archived,
   },
 };
@@ -108,6 +118,8 @@ export const elevatorSortSpec: QuerySpec<{
   contractNumber: string | null;
   monthlyFeeBani: bigint | null;
   status: string;
+  contractFileMissing: boolean;
+  draftContract: boolean;
 }> = {
   id: (e) => e.id,
   search: () => "",
@@ -123,8 +135,15 @@ export const elevatorSortSpec: QuerySpec<{
     // Bani fit a double exactly up to 90 trillion lei.
     fee: (e) => (e.monthlyFeeBani === null ? null : Number(e.monthlyFeeBani)),
     status: (e) => e.status,
+    paperwork: paperworkSortKey,
   },
 };
+
+/** Marked rows first, both marks before one; rows without a mark sort last (null). */
+function paperworkSortKey(row: { contractFileMissing: boolean; draftContract: boolean }) {
+  if (row.contractFileMissing) return row.draftContract ? 1 : 2;
+  return row.draftContract ? 3 : null;
+}
 
 /** Maintenance before installation; rows with neither sort last (null). */
 function agreementSortKey(kinds: readonly string[]): string | null {

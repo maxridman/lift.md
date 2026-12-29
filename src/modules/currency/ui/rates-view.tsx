@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { formatAmount, fromBani, parseMoney, parseRateE6, toBani } from "@/platform/money";
 import { formatDate } from "@/platform/dates";
-import { DateText, Field, Input, Select } from "@/ui";
+import { DateText, Field, Input, Select, SortTh, useRowSort } from "@/ui";
 
 import { FOREIGN_CURRENCIES, type ForeignCurrency } from "../engine/currencies";
 import type { CurrentRates } from "../service/rates";
@@ -17,13 +17,14 @@ export function rateText(rate: string, locale: string): string {
   return `${whole}${locale === "en" ? "." : ","}${digits}`;
 }
 
-/** The same with two decimals, rounded, for a phone's top bar. */
+/** The same with two decimals, rounded, for the top bar. */
 export function shortText(rate: string, locale: string): string {
   const text = formatAmount(toBani(100n, parseRateE6(rate) ?? 0n));
   return locale === "en" ? text.replace(",", ".") : text;
 }
 
 const cell = "px-2 py-1.5 text-end tabular-nums";
+const head = "px-2 py-1.5 font-medium";
 
 /** One rate; a day other than today is written under it. */
 function Figure({ rate, day, today }: { rate: string; day: string; today: string }) {
@@ -47,6 +48,12 @@ export function RatesTable({ rates }: { rates: CurrentRates }) {
   const official = new Map(rates.official.map((r) => [r.currency, r]));
   const bank = new Map(rates.bank.map((r) => [r.currency, r]));
   const shown = FOREIGN_CURRENCIES.filter((c) => official.has(c) || bank.has(c));
+  const { rows, by } = useRowSort(shown, {
+    code: (c) => c,
+    official: (c) => parseRateE6(official.get(c)?.rate ?? ""),
+    buy: (c) => parseRateE6(bank.get(c)?.buy ?? ""),
+    sell: (c) => parseRateE6(bank.get(c)?.sell ?? ""),
+  });
   const typed = rates.bank.filter((r) => r.source === "typed").map((r) => r.currency);
   if (shown.length === 0) return <p className="text-body text-text-muted">{t("empty")}</p>;
   return (
@@ -54,22 +61,22 @@ export function RatesTable({ rates }: { rates: CurrentRates }) {
       <table className="w-full text-body text-text">
         <thead className="text-label text-text-muted">
           <tr className="border-b border-border">
-            <th scope="col" className="py-1.5 text-start font-medium">
+            <SortTh {...by("code")} className="py-1.5 font-medium">
               {t("code")}
-            </th>
-            <th scope="col" className={`${cell} font-medium`}>
+            </SortTh>
+            <SortTh {...by("official")} align="end" className={head}>
               {t("official")}
-            </th>
-            <th scope="col" className={`${cell} font-medium`}>
+            </SortTh>
+            <SortTh {...by("buy")} align="end" className={head}>
               {t("bankBuys")}
-            </th>
-            <th scope="col" className={`${cell} font-medium`}>
+            </SortTh>
+            <SortTh {...by("sell")} align="end" className={head}>
               {t("bankSells")}
-            </th>
+            </SortTh>
           </tr>
         </thead>
         <tbody>
-          {shown.map((currency) => {
+          {rows.map((currency) => {
             const o = official.get(currency);
             const b = bank.get(currency);
             return (

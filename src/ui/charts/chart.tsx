@@ -40,7 +40,7 @@ const SparkImpl = dynamic(() => import("./adapter").then((m) => m.SparklineImpl)
 export function ChartLegend({
   items,
 }: {
-  items: readonly { key: string; label: ReactNode; value?: ReactNode }[];
+  items: readonly { key: string; label: ReactNode; value?: ReactNode; slot?: number }[];
 }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-secondary text-text-muted">
@@ -49,7 +49,7 @@ export function ChartLegend({
           <span
             aria-hidden="true"
             className="size-2.5 rounded-sm border border-chart-stroke"
-            style={{ background: seriesColor(i) }}
+            style={{ background: seriesColor(it.slot ?? i) }}
           />
           <span>{it.label}</span>
           {it.value !== undefined ? <span className="text-text numeric">{it.value}</span> : null}
@@ -78,7 +78,9 @@ function DataTableFallback({ label, data, categoryKey, series, format }: Cartesi
           <tr key={i}>
             <th scope="row">{String(d[categoryKey])}</th>
             {series.map((s) => (
-              <td key={s.key}>{formatValue(Number(d[s.key] ?? 0), format)}</td>
+              <td key={s.key}>
+                {d[s.key] === null ? "—" : formatValue(Number(d[s.key] ?? 0), format)}
+              </td>
             ))}
           </tr>
         ))}
@@ -90,11 +92,14 @@ function DataTableFallback({ label, data, categoryKey, series, format }: Cartesi
 function Frame({
   label,
   legend,
+  table,
   children,
   className,
 }: {
   label: string;
   legend?: ReactNode;
+  /** The figures for a screen reader, outside the hidden drawing. */
+  table: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -102,6 +107,7 @@ function Frame({
     <figure aria-label={label} className={cn("flex min-w-0 flex-col gap-3", className)}>
       {legend}
       <div aria-hidden="true">{children}</div>
+      {table}
     </figure>
   );
 }
@@ -111,9 +117,9 @@ export function LineChart(props: CartesianChartProps) {
     <Frame
       label={props.label}
       legend={props.series.length > 1 ? <ChartLegend items={props.series} /> : null}
+      table={<DataTableFallback {...props} />}
     >
       <LineImpl {...props} />
-      <DataTableFallback {...props} />
     </Frame>
   );
 }
@@ -123,9 +129,9 @@ export function BarChart(props: CartesianChartProps) {
     <Frame
       label={props.label}
       legend={props.series.length > 1 ? <ChartLegend items={props.series} /> : null}
+      table={<DataTableFallback {...props} />}
     >
       <BarImpl {...props} />
-      <DataTableFallback {...props} />
     </Frame>
   );
 }
