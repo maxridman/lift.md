@@ -2,6 +2,7 @@ import fc from "fast-check";
 
 import type { ActEditInput } from "./act-edits";
 import {
+  deleteAct,
   distribute,
   type EditableAct,
   gridRow,
@@ -46,6 +47,20 @@ const lines = [
   { contractUnitId: "u1", netBani: "100000" },
   { contractUnitId: "u2", netBani: "50000" },
 ];
+
+describe("deleting an act", () => {
+  it("replaces every other edit and leaves no elevators", () => {
+    const priced = setPrice(act(), [], "u1", "90000", newId);
+    expect(gridRow(act(), priced).deletion).toBeUndefined();
+    const edits = deleteAct("sent twice", newId);
+    expect(edits).toEqual([{ id: expect.any(String), kind: "act_delete", reason: "sent twice" }]);
+    expect(gridRow(act(), edits)).toMatchObject({
+      deletion: { reason: "sent twice" },
+      elevators: 0,
+      elevatorsBefore: 2,
+    });
+  });
+});
 
 describe("typing into the grid", () => {
   it("shows and changes a quarter's amount, never the monthly price", () => {

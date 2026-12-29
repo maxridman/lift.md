@@ -10,6 +10,7 @@ import {
   approveStatements,
   assertDirectEdit,
   checkActs,
+  createCorrection,
   discardDrafts,
   generatePeriod,
   getCloseBlockers,
@@ -35,6 +36,7 @@ import {
   EQUIPMENT_KINDS,
   getContract,
   setMonthlyFee,
+  terminateContract,
 } from "../../src/modules/register";
 import { IDLE_REASONS } from "../../src/modules/servicing";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
@@ -432,6 +434,99 @@ describeWithDb("edits of acts with approval", () => {
       ]),
     ).rejects.toMatchObject({ code: "act_edit_other_client" });
     expect((await actOf(a.statementId)).set).toBeNull();
+  });
+
+  const deletion: EditDraft = { kind: "act_delete", reason: "the client left" };
+
+  it("deletes an act only once approved, and leaves the contract alone", async () => {
+    const a = await actWith([100_000, 50_000]);
+    const set = (await save(a.statementId, [deletion]))!;
+    expect(set).toMatchObject({ netBani: "0", totalBani: "0" });
+    // Only tried out: the draft is still there, and sent edits change nothing either.
+    expect((await actOf(a.statementId)).act!.netBani).toBe("150000");
+    await send(a.statementId);
+    expect((await actOf(a.statementId)).act!.netBani).toBe("150000");
+    expect((await approve(a.statementId)).refused).toEqual([]);
+
+    expect(await actOf(a.statementId)).toBeUndefined();
+    const versions = await bySql<{ status: string }>(
+      sql`SELECT status FROM billing.statement_version WHERE statement_id = ${a.statementId}`,
+    );
+    expect(versions).toEqual([{ status: "cancelled" }]);
+    const audit = await bySql<{ reason: string }>(sql`
+      SELECT reason FROM audit.audit_log
+       WHERE entity_id = ${a.statementId} AND action = 'billing.statement.discard_draft'`);
+    expect(audit).toEqual([{ reason: "the client left" }]);
+    expect((await getContract(db, admin, a.contractId)).units).toHaveLength(2);
+    // The contract still bills, so the next generation makes the act again.
+    await generatePeriod(db, admin, { month: MONTH, contractIds: [a.contractId] }, clock);
+    expect((await actOf(a.statementId)).act!.netBani).toBe("150000");
+  });
+
+  it("lets a deletion be returned or taken back, and never mixes it with other edits", async () => {
+    const a = await actWith([100_000]);
+    const fee: EditDraft = {
+      kind: "fee",
+      contractUnitId: a.units[0]!,
+      scope: "onward",
+      amountBani: "90000",
+    };
+    await expect(save(a.statementId, [deletion, fee])).rejects.toThrow(/actEditDeleted/);
+    await expect(
+      save(a.statementId, [{ ...deletion, reason: "x" } as EditDraft]),
+    ).rejects.toThrow();
+    await save(a.statementId, [deletion]);
+    await send(a.statementId);
+    const sent = await sentOf(a.statementId);
+    const back = { setId: sent.id, version: sent.version, note: "it is needed" };
+    await returnActEdits(db, head, back, clock);
+    expect(await actOf(a.statementId)).toMatchObject({
+      act: { netBani: "100000" },
+      set: { status: "returned", decisionNote: "it is needed" },
+    });
+    // The other edits can follow: nothing of the deletion is left.
+    await applied(a.statementId, [fee]);
+    expect((await read(a.statementId)).current.netBani).toBe(90_000n);
+  });
+
+  it("doesn't delete an act that was computed again meanwhile", async () => {
+    const a = await actWith([100_000]);
+    await save(a.statementId, [deletion]);
+    await send(a.statementId);
+    const fee = { contractUnitId: a.units[0]!, fromMonth: MONTH, monthlyFeeBani: 120_000 };
+    await setMonthlyFee(db, admin, fee, deps);
+    await generatePeriod(db, admin, { month: MONTH, contractIds: [a.contractId] }, clock);
+    expect((await approve(a.statementId)).refused).toMatchObject([{ code: "act_edit_outdated" }]);
+    expect((await actOf(a.statementId)).act!.netBani).toBe("120000");
+  });
+
+  it("deletes the act of a contract that bills nothing any more", async () => {
+    const a = await actWith([100_000]);
+    await terminateContract(
+      db,
+      admin,
+      { contractId: a.contractId, lastDay: "2026-11-30", reason: "the client left" },
+      deps,
+    );
+    await applied(a.statementId, [deletion]);
+    expect(await actOf(a.statementId)).toBeUndefined();
+  });
+
+  it("deletes a correction and keeps the approved act", async () => {
+    const a = await actWith([100_000]);
+    const month = { month: MONTH, statementIds: [a.statementId] };
+    expect((await approveStatements(db, accountant, month, clock)).refused).toEqual([]);
+    const correct = { statementId: a.statementId, reason: "price was wrong" };
+    await createCorrection(db, accountant, correct, clock);
+    const view = await actOf(a.statementId);
+    expect(view.correction).toBe(true);
+    const set = await applied(a.statementId, [deletion]);
+    expect(set.netBani).toBe("100000");
+    expect(set.edits[0]!.old.approvedTotalBani).toBe(view.act!.totalBani);
+    expect((await read(a.statementId)).current).toMatchObject({
+      status: "approved",
+      netBani: 100_000n,
+    });
   });
 
   it("blocks approving the act and closing the month while edits are open", async () => {

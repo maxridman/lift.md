@@ -52,6 +52,8 @@ export interface ActGridRow {
   /** Null when its buildings differ. */
   type: ActUnit["buildingType"] | null;
   typeEdited: boolean;
+  /** Set when the act is to be deleted. */
+  deletion: EditOf<"act_delete"> | undefined;
 }
 
 export function gridRow(act: ActState, edits: readonly ActEditInput[]): ActGridRow {
@@ -78,17 +80,24 @@ export function gridRow(act: ActState, edits: readonly ActEditInput[]): ActGridR
   });
   const added = editsOf(edits, "unit_add");
   const kinds = new Set(units.map((u) => u.type));
+  const deletion = editsOf(edits, "act_delete")[0];
   return {
     number: number?.number ?? act.number,
     numberEdited: number !== undefined,
     units,
     added,
-    elevators: units.filter((u) => !u.removed).length + added.length,
+    elevators: deletion ? 0 : units.filter((u) => !u.removed).length + added.length,
     elevatorsBefore: units.length,
     type: kinds.size === 1 ? [...kinds][0]! : null,
     typeEdited: units.some((u) => u.typeEdited),
+    deletion,
   };
 }
+
+/** Deletes the whole act; its other edits go, as nothing would be left of them. */
+export const deleteAct = (reason: string, newId: () => string): ActEditInput[] => [
+  { id: newId(), kind: "act_delete", reason },
+];
 
 const without = (edits: readonly ActEditInput[], drop: (e: ActEditInput) => boolean) =>
   edits.filter((e) => !drop(e));

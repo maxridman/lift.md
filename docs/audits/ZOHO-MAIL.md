@@ -39,7 +39,7 @@ Next permitted step: one test mailbox connected on crm.lift.md
 | Module boundaries, authorize first | PASS | `sql:check`, lint, `permission-coverage.test.ts` |
 | No outside call in a request | PASS | the password is only sealed in the request; the worker tries it |
 | Audit row per change | PASS | connect, disconnect, pause and send keep their rows; no address or password in them |
-| UI, docs, help, status | PASS | `@/ui` only, three languages, two help articles with pictures, CRM update 2026.12.29.3, owning docs |
+| UI, docs, help, status | PASS | `@/ui` only, three languages, two help articles with pictures, CRM update 2026.12.29.5, owning docs |
 
 ## 3. Open items
 

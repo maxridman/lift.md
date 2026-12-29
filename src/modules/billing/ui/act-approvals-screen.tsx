@@ -105,6 +105,9 @@ export function ActApprovalsScreen({
   // Acts decided in part need a reason, so they are approved on their own card.
   const whole = visible.filter((i) => choiceOf(i).left.size === 0);
   const ticked = whole.filter((i) => selected.has(i.set!.id));
+  const deletions = ticked.filter((i) =>
+    i.set!.edits.some((e) => e.edit.kind === "act_delete"),
+  ).length;
   const months = [...new Set(visible.map((i) => i.month))];
 
   /** Asks what the act comes to with the ticked edits; the newest answer wins. */
@@ -253,10 +256,15 @@ export function ActApprovalsScreen({
           open
           onOpenChange={(open) => !open && setAsking(null)}
           title={t("approveTitle", { count: ticked.length })}
-          description={t("approveBody", {
-            before: formatMoney(sum(ticked.map((i) => i.set!.beforeTotalBani))),
-            after: formatMoney(sum(ticked.map(totalOf))),
-          })}
+          description={
+            <>
+              {t("approveBody", {
+                before: formatMoney(sum(ticked.map((i) => i.set!.beforeTotalBani))),
+                after: formatMoney(sum(ticked.map(totalOf))),
+              })}
+              {deletions > 0 ? <b> {t("approveDeletes", { count: deletions })}</b> : null}
+            </>
+          }
           confirmLabel={t("approve")}
           onConfirm={async () => {
             await approve(ticked);

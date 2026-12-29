@@ -90,7 +90,7 @@ export const companyProfileSchema = z.object({
 });
 
 /** A reason the audit log keeps (reopen, correction, manual line). */
-const reasonSchema = z.string().trim().min(5).max(500);
+export const reasonSchema = z.string().trim().min(5).max(500);
 
 /** Closing a month (M2 phase 9, ADR-025). */
 export const closePeriodSchema = z.object({ month: billingMonthSchema });
