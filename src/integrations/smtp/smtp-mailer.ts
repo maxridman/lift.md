@@ -9,6 +9,7 @@ export interface SmtpMessage {
   to: string;
   subject: string;
   text: string;
+  html?: string;
   replyTo?: string;
   attachments?: readonly { filename: string; content: Uint8Array; contentType: string }[];
 }
@@ -41,6 +42,7 @@ export function createSmtpMailer(options: { url: string; from: string }): {
         to: message.to,
         subject: message.subject,
         text: message.text,
+        ...(message.html ? { html: message.html } : {}),
         ...(message.replyTo ? { replyTo: message.replyTo } : {}),
         ...(message.attachments?.length
           ? {

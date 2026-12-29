@@ -535,11 +535,14 @@
     "signature": "lift.md Operations",
     "ignore": "Dacă nu așteptați acest e-mail, ignorați-l: nimic nu se schimbă până nu este folosit linkul.",
     "ignoreCode": "Dacă nu ați încercat să vă autentificați, ignorați acest email și anunțați administratorul: cineva ar putea să vă cunoască parola. Nu comunicați nimănui acest cod.",
+    "linkFallback": "Dacă butonul nu funcționează, deschideți acest link:",
     "setPassword": {
+      "button": "Setați Parola",
       "subject": "Contul dvs. lift.md Operations",
       "body": "A fost creat un cont pentru dvs. în lift.md Operations. Deschideți acest link pentru a vă seta parola:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
     },
     "resetPassword": {
+      "button": "Alegeți Parola Nouă",
       "subject": "Resetarea parolei lift.md Operations",
       "body": "Cineva a cerut resetarea parolei contului dvs. lift.md Operations. Deschideți acest link pentru a alege o parolă nouă:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
     },

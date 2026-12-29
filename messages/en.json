@@ -535,11 +535,14 @@
     "signature": "lift.md Operations",
     "ignore": "If you did not expect this email, ignore it: nothing changes until the link is used.",
     "ignoreCode": "If you did not try to sign in, ignore this email and tell your administrator: someone may know your password. Never share this code.",
+    "linkFallback": "If the button does not work, open this link:",
     "setPassword": {
+      "button": "Set Password",
       "subject": "Your lift.md Operations account",
       "body": "An account was created for you on lift.md Operations. Open this link to set your password:\n\n{link}\n\nThe link works once and expires in {hours, plural, one {# hour} other {# hours}}."
     },
     "resetPassword": {
+      "button": "Choose New Password",
       "subject": "Reset your lift.md Operations password",
       "body": "Someone asked to reset the password of your lift.md Operations account. Open this link to choose a new password:\n\n{link}\n\nThe link works once and expires in {hours, plural, one {# hour} other {# hours}}."
     },
