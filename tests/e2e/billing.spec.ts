@@ -21,7 +21,10 @@ async function axe(page: Page) {
     // Colours are measured at rest: a toast fading in or out blends its text
     // with the page and reads as low contrast.
     await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
+      document
+        .getAnimations()
+        // The AI assistant button pulses without end (ADR-115).
+        .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
     );
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
