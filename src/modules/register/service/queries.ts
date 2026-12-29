@@ -363,6 +363,7 @@ export interface ElevatorLabel {
   /** "str. Ismail 5, sc. 2, Chișinău" */
   address: string;
   buildingType: "residential" | "commercial";
+  clientId: string;
   clientName: string;
 }
 
@@ -383,6 +384,7 @@ export async function describeElevators(
     internalCode: r.internalCode,
     address: [r.addressLine, r.entrance, r.locality].filter(Boolean).join(", "),
     buildingType: r.buildingType as ElevatorLabel["buildingType"],
+    clientId: r.clientId,
     clientName: r.clientName,
   }));
 }

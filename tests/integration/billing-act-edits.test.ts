@@ -21,6 +21,7 @@ import {
   recallActEdits,
   returnActEdits,
   saveActEdits,
+  saveManyActEdits,
   saveCompanyProfile,
   sendActEdits,
 } from "../../src/modules/billing";
@@ -116,11 +117,17 @@ describeWithDb("edits of acts with approval", () => {
 
   const withId = (edit: EditDraft) => ({ id: newId(), ...edit }) as ActEditInput;
   const save = async (statementId: string, edits: EditDraft[], version = 0) => {
-    const input = { statementId, version, edits: edits.map(withId) };
+    const setId = version === 0 ? null : await openSetId(statementId);
+    const input = { statementId, setId, version, edits: edits.map(withId) };
     return (await saveActEdits(db, accountant, input, clock)).set;
   };
-  const send = (statementId: string) =>
-    sendActEdits(db, accountant, { month: MONTH, statementIds: [statementId] }, clock);
+  const setsOf = async (...statementIds: string[]) =>
+    (await listActs(db, accountant, { month: MONTH }))
+      .filter((a) => statementIds.includes(a.statementId))
+      .map((a) => ({ setId: a.set!.id, version: a.set!.version }));
+  const openSetId = async (statementId: string) => (await setsOf(statementId))[0]!.setId;
+  const send = async (statementId: string) =>
+    sendActEdits(db, accountant, { month: MONTH, sets: await setsOf(statementId) }, clock);
   const sentOf = async (statementId: string) => {
     const { items } = await listSentActEdits(db, head);
     return items.find((i) => i.statementId === statementId)!.set!;
@@ -294,7 +301,7 @@ describeWithDb("edits of acts with approval", () => {
 
   it("moves an elevator from another contract and corrects that act too", async () => {
     const from = await actWith([100_000, 40_000]);
-    const to = await actWith([10_000]);
+    const to = await actWith([10_000], from);
     const set = await applied(to.statementId, [
       {
         kind: "unit_add",
@@ -441,6 +448,111 @@ describeWithDb("edits of acts with approval", () => {
     await discardDrafts(db, accountant, { ...input, reason: "made by mistake" }, clock);
     expect(await actOf(a.statementId)).toMatchObject({ act: null, set: { status: "draft" } });
     expect(await save(a.statementId, [], 1)).toBeNull();
+    // Deleting the draft is no way around the approval.
+    for (const target of [{ contractId: a.contractId }, { buildingId: a.buildingId }]) {
+      await expect(assertDirectEdit(db, accountant, target)).rejects.toMatchObject({
+        code: "needs_act_edit",
+      });
+    }
+  });
+
+  it("applies the rest of the edits when another act already changed the shared building", async () => {
+    const a = await actWith([100_000]);
+    const b = await actWith([100_000], { clientId: a.clientId, buildingId: a.buildingId });
+    const type = { kind: "building_type", buildingId: a.buildingId, type: "residential" } as const;
+    await save(a.statementId, [type]);
+    const set = await save(b.statementId, [
+      type,
+      { kind: "fee", contractUnitId: b.units[0]!, scope: "onward", amountBani: "200000" },
+    ]);
+    // The approver is told which other act changes with it.
+    expect(set!.edits[0]!.old).toEqual({ type: "commercial", alsoOn: a.number });
+    await send(a.statementId);
+    await send(b.statementId);
+    expect((await approve(a.statementId)).refused).toEqual([]);
+    expect((await approve(b.statementId)).refused).toEqual([]);
+    expect((await actOf(b.statementId)).act!.units[0]).toMatchObject({
+      buildingType: "residential",
+      feeBani: "200000",
+    });
+  });
+
+  it("saves several acts at once and tells each refusal on its own", async () => {
+    const a = await actWith([100_000]);
+    const b = await actWith([100_000]);
+    const item = (x: typeof a, version: number) => ({
+      statementId: x.statementId,
+      setId: null,
+      version,
+      edits: [
+        withId({
+          kind: "fee",
+          contractUnitId: x.units[0]!,
+          scope: "onward",
+          amountBani: "90000",
+        }),
+      ],
+    });
+    const saved = await saveManyActEdits(
+      db,
+      accountant,
+      { items: [item(a, 7), item(b, 0)] },
+      clock,
+    );
+    expect(saved[0]!.result).toEqual({ code: "act_edits_changed", editId: null });
+    expect(saved[1]!.result).toMatchObject({ set: { netBani: "90000" } });
+  });
+
+  it("doesn't overwrite or send edits a colleague started again", async () => {
+    const a = await actWith([100_000]);
+    const fee = (amountBani: string): EditDraft => ({
+      kind: "fee",
+      contractUnitId: a.units[0]!,
+      scope: "onward",
+      amountBani,
+    });
+    const mine = await save(a.statementId, [fee("90000")]);
+    await save(a.statementId, [], 1);
+    await save(a.statementId, [fee("80000")]);
+    const old = { setId: mine!.id, version: 1 };
+    const again = { statementId: a.statementId, ...old, edits: [withId(fee("70000"))] };
+    await expect(saveActEdits(db, accountant, again, clock)).rejects.toMatchObject({
+      code: "act_edits_changed",
+    });
+    await expect(
+      sendActEdits(db, accountant, { month: MONTH, sets: [old] }, clock),
+    ).rejects.toMatchObject({ code: "act_edits_changed" });
+  });
+
+  it("refuses stops that reach outside the act, and another client's elevator", async () => {
+    const a = await actWith([100_000]);
+    const other = await actWith([100_000]);
+    const stop = (from: string, lastDay: string): EditDraft => ({
+      kind: "stop_add",
+      elevatorId: a.elevators[0]!,
+      from,
+      lastDay,
+      reason: "breakdown",
+    });
+    for (const [from, lastDay] of [
+      [`${MONTH}-12`, "2027-12-16"],
+      ["2025-01-01", `${MONTH}-16`],
+    ] as const) {
+      await expect(save(a.statementId, [stop(from, lastDay)])).rejects.toMatchObject({
+        code: "act_edit_dates",
+      });
+    }
+    await expect(
+      save(a.statementId, [
+        {
+          kind: "unit_add",
+          elevatorId: other.elevators[0]!,
+          newElevator: null,
+          coverageFrom: `${MONTH}-01`,
+          feeBani: "100000",
+        },
+      ]),
+    ).rejects.toMatchObject({ code: "act_edit_other_client" });
   });
 
   it("keeps the tick only while the act stays as it was checked", async () => {
@@ -461,7 +573,7 @@ describeWithDb("edits of acts with approval", () => {
       scope: "onward",
       amountBani: "1",
     } as const;
-    const input = { statementId: a.statementId, version: 0, edits: [withId(fee)] };
+    const input = { statementId: a.statementId, setId: null, version: 0, edits: [withId(fee)] };
     await expect(saveActEdits(db, head, input, clock)).rejects.toMatchObject({ code: "forbidden" });
     await expect(listActs(db, head, { month: MONTH })).rejects.toMatchObject({ code: "forbidden" });
     await expect(listSentActEdits(db, accountant)).rejects.toMatchObject({ code: "forbidden" });
@@ -506,7 +618,12 @@ describeWithDb("edits of acts with approval", () => {
       ]);
     }
     const statementIds = [a.statementId, b.statementId];
-    await sendActEdits(db, accountant, { month: MONTH, statementIds }, clock);
+    await sendActEdits(
+      db,
+      accountant,
+      { month: MONTH, sets: await setsOf(...statementIds) },
+      clock,
+    );
     const items = [];
     for (const id of statementIds) {
       const set = await sentOf(id);

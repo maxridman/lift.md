@@ -69,6 +69,7 @@ export {
   needsActEdit,
   recallActEdits,
   saveActEdits,
+  saveManyActEdits,
   sendActEdits,
 } from "./service/act-edits";
 export {

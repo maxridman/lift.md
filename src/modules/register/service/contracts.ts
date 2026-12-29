@@ -44,7 +44,14 @@ import {
   updateContractSchema,
 } from "../schemas";
 import { liveClient } from "./clients";
-import { actingUserId, assertOpenFrom, type Deps, mapConflicts, nowOf } from "./common";
+import {
+  actingUserId,
+  assertOpenFrom,
+  type Deps,
+  lockPeriodsFirst,
+  mapConflicts,
+  nowOf,
+} from "./common";
 
 /**
  * Contracts, the elevators they cover and the monthly fees
@@ -246,6 +253,7 @@ export async function attachElevatorToContract(
   const id = newId();
   await mapConflicts(() =>
     db.transaction(async (tx) => {
+      await lockPeriodsFirst(tx, deps, data.coverageFrom);
       const contract = await openContract(tx, data.contractId);
       // Installation and supply contracts are paid by milestones, never monthly (ADR-059).
       if (contract.kind !== "servicing") throw new Conflict("contract_not_servicing");
@@ -342,6 +350,7 @@ export async function endCoverage(
   await db.transaction(async (tx) => {
     const peek = await selectContractUnit(tx, contractUnitId);
     if (!peek) throw new NotFound();
+    await lockPeriodsFirst(tx, deps, lastDay);
     await openContract(tx, peek.contractId);
     const ended = await endUnit(tx, ctx, contractUnitId, lastDay, { refuseLater: true }, deps);
     if (ended) await contractChanged(tx, ctx, peek.contractId, addDays(lastDay, 1));
@@ -360,6 +369,7 @@ export async function cancelContractUnitEntry(
   await db.transaction(async (tx) => {
     const peek = await selectContractUnit(tx, contractUnitId);
     if (!peek || peek.cancelledAt) throw new NotFound();
+    await lockPeriodsFirst(tx, deps, parseRange(peek.coverage).from);
     await openContract(tx, peek.contractId);
     await cancelUnit(tx, ctx, contractUnitId, reason, deps);
     await contractChanged(tx, ctx, peek.contractId, parseRange(peek.coverage).from);
@@ -392,6 +402,7 @@ export async function terminateContract(
   const { contractId, lastDay, reason } = terminateContractSchema.parse(input);
   const by = actingUserId(ctx, CONTRACT);
   await db.transaction(async (tx) => {
+    await lockPeriodsFirst(tx, deps, lastDay);
     const contract = await selectContract(tx, contractId, true);
     if (!contract) throw new NotFound();
     if (contract.status === "terminated") throw new Conflict("already_terminated");

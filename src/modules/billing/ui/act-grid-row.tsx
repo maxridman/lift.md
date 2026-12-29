@@ -21,7 +21,7 @@ import {
   type UnitRow,
 } from "../act-edits-model";
 import type { ActView } from "../service/act-edits";
-import { GridCell, lei, StopsCell } from "./act-grid-cells";
+import { GridCell, lei, StopsCell, type PasteColumn } from "./act-grid-cells";
 import type { ActEntry } from "./use-act-edits";
 
 export const newEditId = () => crypto.randomUUID();
@@ -45,7 +45,9 @@ export interface ActRowProps {
   onCheck: (id: string, checked: boolean) => void;
   onChange: ChangeEdits;
   onComment: (id: string, comment: string) => void;
-  onPasteColumn: (values: { rowKey: string; amountBani: string }[]) => void;
+  onPasteColumn: PasteColumn;
+  /** Being sent: what is typed now would not go along. */
+  sending: boolean;
   onRecall: (id: string) => void;
   onAddElevator: (id: string) => void;
   onRemoveElevator: (id: string, contractUnitId: string) => void;
@@ -60,22 +62,25 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
   // Its draft was deleted meanwhile: only taking the edits back is left.
   if (!act) return <LostAct {...props} />;
   const row = gridRow(act, entry.edits);
-  const locked = entry.set?.status === "sent";
+  const locked = entry.set?.status === "sent" || props.sending;
   const net = entry.set && entry.set.status !== "returned" ? entry.set.netBani : act.netBani;
-  const counted = view.lines.reduce((sum, l) => sum + l.idleDays, 0);
   const Fold = open ? ChevronDown : ChevronRight;
 
   const commitTotal = (text: string) => {
     const bani = parseMoney(text);
     if (bani === null || bani < 0n) return false;
-    const next = setActTotal(act, view.lines, entry.edits, String(bani), newEditId);
+    const next = setActTotal(act, view.lines, entry.edits, String(bani), newEditId, month);
     if (!next) return false;
     onChange(id, () => next);
     return true;
   };
 
   return (
-    <div className="border-t border-border" data-guide="act-edits.act">
+    <div
+      // Hundreds of open acts: the browser lays out only those on the screen.
+      className="border-t border-border [contain-intrinsic-size:auto_5rem] [content-visibility:auto]"
+      data-guide="act-edits.act"
+    >
       <div className={cn(GRID, "py-2", open && "bg-surface-muted")}>
         <span className="flex h-control-sm items-center">
           <Checkbox
@@ -137,7 +142,7 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
           )}
         </span>
         <span className="pt-1.5 text-end text-text-muted numeric">
-          {t("days", { count: stoppedDays(act, row, counted, month) })}
+          {t("days", { count: stoppedDays(act, row, view.lines, month) })}
         </span>
         <GridCell
           value={lei(net)}
@@ -145,6 +150,7 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
           rowKey={id}
           numeric
           label={t("cells.total", { client })}
+          hint={t("wrongTotal")}
           disabled={locked || act.units.length === 0}
           was={net === act.netBani ? null : lei(act.netBani)}
           onCommit={commitTotal}
@@ -391,7 +397,9 @@ function UnitCells({
           onCommit={price}
           onPasteColumn={onPasteColumn}
         />
-        {row.fee && !act.quarterly ? (
+        {act.quarterly ? (
+          <span className="text-end text-secondary text-text-muted">{t("perQuarter")}</span>
+        ) : row.fee ? (
           <Select<FeeScope>
             size="sm"
             aria-label={t("scope.label", { code: unit.code })}
@@ -481,22 +489,27 @@ function AddedUnit({
       </span>
       <span />
       <span />
-      <GridCell
-        value={lei(edit.feeBani)}
-        column="price"
-        rowKey={`${id}|${edit.id}`}
-        numeric
-        label={t("cells.price", { code: saved?.label ?? "" })}
-        disabled={locked}
-        onCommit={(text) => {
-          const bani = parseMoney(text);
-          if (bani === null || bani < 0n) return false;
-          onChange(id, (edits) =>
-            edits.map((e) => (e.id === edit.id ? { ...edit, feeBani: String(bani) } : e)),
-          );
-          return true;
-        }}
-      />
+      <span className="flex flex-col gap-1">
+        <GridCell
+          value={lei(edit.feeBani)}
+          column="price"
+          rowKey={`${id}|${edit.id}`}
+          numeric
+          label={t("cells.price", { code: saved?.label ?? "" })}
+          disabled={locked}
+          onCommit={(text) => {
+            const bani = parseMoney(text);
+            if (bani === null || bani < 0n) return false;
+            onChange(id, (edits) =>
+              edits.map((e) => (e.id === edit.id ? { ...edit, feeBani: String(bani) } : e)),
+            );
+            return true;
+          }}
+        />
+        {view.act?.quarterly ? (
+          <span className="text-end text-secondary text-text-muted">{t("perMonth")}</span>
+        ) : null}
+      </span>
       <span className="flex justify-end">
         <IconButton
           size="sm"
@@ -512,7 +525,7 @@ function AddedUnit({
   );
 }
 
-function LostAct({ view, entry, client, onChange }: ActRowProps) {
+function LostAct({ view, entry, client, onChange, onRecall }: ActRowProps) {
   const t = useTranslations("billing.actEdits");
   return (
     <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
@@ -521,6 +534,10 @@ function LostAct({ view, entry, client, onChange }: ActRowProps) {
       {entry.set?.status === "draft" ? (
         <Button size="sm" variant="secondary" onClick={() => onChange(view.statementId, () => [])}>
           {t("undoAll")}
+        </Button>
+      ) : entry.set?.status === "sent" ? (
+        <Button size="sm" variant="secondary" onClick={() => onRecall(view.statementId)}>
+          {t("recall")}
         </Button>
       ) : null}
     </div>

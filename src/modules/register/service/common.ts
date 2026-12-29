@@ -28,6 +28,14 @@ export async function assertOpenFrom(tx: Tx, deps: Deps, day: string): Promise<v
   if (await deps.periodLock.isLockedFrom(tx, day)) throw new PeriodLocked();
 }
 
+/**
+ * Takes the shared period key before any contract row. Billing takes the key
+ * first and the contract after (ADR-114), so the other order could deadlock.
+ */
+export async function lockPeriodsFirst(tx: Tx, deps: Deps, day: string): Promise<void> {
+  await deps.periodLock?.isLockedFrom(tx, day);
+}
+
 /** The person behind a change: a user, or the user a worker acts for. */
 export function actingUserId(ctx: ActorContext, permission: string): string {
   if (ctx.kind === "user") return ctx.userId;

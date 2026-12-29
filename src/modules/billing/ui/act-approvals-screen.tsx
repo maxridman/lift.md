@@ -80,9 +80,14 @@ export function ActApprovalsScreen({
   >(null);
   const counted = useRef(new Map<string, number>());
 
-  const choiceOf = (item: SentActEdits) => choices[item.set!.id] ?? AS_SENT;
-  const patch = (setId: string, change: Partial<Choice>) =>
-    setChoices((now) => ({ ...now, [setId]: { ...(now[setId] ?? AS_SENT), ...change } }));
+  // Edits taken back and sent again are looked at afresh.
+  const keyOf = (item: SentActEdits) => `${item.set!.id}:${item.set!.version}`;
+  const choiceOf = (item: SentActEdits) => choices[keyOf(item)] ?? AS_SENT;
+  const patch = (item: SentActEdits, change: Partial<Choice>) =>
+    setChoices((now) => {
+      const key = keyOf(item);
+      return { ...now, [key]: { ...(now[key] ?? AS_SENT), ...change } };
+    });
   const totalOf = (item: SentActEdits) => choiceOf(item).totalBani ?? item.set!.totalBani;
   const kept = (item: SentActEdits, left = choiceOf(item).left) =>
     item.set!.edits.map((e) => e.edit.id).filter((id) => !left.has(id));
@@ -109,13 +114,13 @@ export function ActApprovalsScreen({
     counted.current.set(setId, turn);
     const accept = kept(item, left);
     if (accept.length === 0) {
-      return patch(setId, { left, totalBani: null, counting: false, refused: null });
+      return patch(item, { left, totalBani: null, counting: false, refused: null });
     }
-    patch(setId, { left, counting: true, refused: refused ?? null });
+    patch(item, { left, counting: true, refused: refused ?? null });
     const result = await callAction(() => actions.preview({ setId, accept }));
     if (counted.current.get(setId) !== turn) return;
-    if (result.ok) return patch(setId, { totalBani: result.data.totalBani, counting: false });
-    patch(setId, { counting: false, refused: result.problem.code });
+    if (result.ok) return patch(item, { totalBani: result.data.totalBani, counting: false });
+    patch(item, { counting: false, refused: result.problem.code });
   };
 
   const approve = async (chosen: readonly SentActEdits[], note?: string) => {
@@ -150,7 +155,7 @@ export function ActApprovalsScreen({
     for (const { setId, code } of refused) {
       const item = chosen.find((c) => c.set!.id === setId)!;
       if (code === "act_edit_total_changed") void recount(item, choiceOf(item).left, code);
-      else patch(setId, { refused: code });
+      else patch(item, { refused: code });
     }
     setSelected(new Set());
     router.refresh();

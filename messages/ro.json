@@ -3022,7 +3022,7 @@
       "month": "Luna",
       "send": "Trimite spre aprobare ({count})",
       "sentToast": "{count, plural, one {# act trimis} few {# acte trimise} other {# de acte trimise}} spre aprobare",
-      "sendUnsaved": "Unele corectări nu sunt salvate. Repară-le pe cele marcate cu roșu și trimite din nou",
+      "sendUnsaved": "Unele corectări nu sunt salvate. Corectați ce este marcat cu roșu și încercați din nou",
       "needsRegeneration": "Datele unor acte s-au schimbat după generare. Generează luna din nou, apoi corectează-le.",
       "filters": {
         "all": "Toate",
@@ -3108,7 +3108,8 @@
         "hint": "Zilele lunii, prima și ultima incluse. Altă lună: 28.11-3.12",
         "wrong": "Scrie zilele ca 12, 12-16 sau 28.11-3.12",
         "reason": "Motiv",
-        "add": "Adaugă zilele"
+        "add": "Adaugă zilele",
+        "byHand": "Suma acestui ascensor este pusă manual pentru acest act, deci zilele de oprire nu o micșorează."
       },
       "removeDialog": {
         "title": "Scoți {code} din act?",
@@ -3162,9 +3163,17 @@
         "newElevator": "Nou: {kind}, {about}",
         "added": "din {from}, {amount} pe lună",
         "removeElevator": "Scoate ascensorul {about}",
-        "removed": "ultima zi {lastDay}"
+        "removed": "ultima zi {lastDay}",
+        "alsoOn": "Se schimbă și actele contractelor {numbers}"
       },
-      "onAct": "{amount} în acest act"
+      "onAct": "{amount} în acest act",
+      "wrong": "Scrieți o sumă, de exemplu 1 250,00",
+      "wrongTotal": "Suma nu poate fi folosită: verificați numărul. Dacă un ascensor intră sau iese la mijlocul lunii, schimbați prețurile ascensoarelor",
+      "perQuarter": "pe trimestru",
+      "perMonth": "pe lună",
+      "pasted": "Prețuri lipite: {count}",
+      "pasteSkipped": "Rânduri sărite: {count}. Nu sunt sume, au căzut pe rânduri blocate sau sub listă",
+      "quartersSkipped": "Acte trimestriale neschimbate: {count}. Puneți prețurile lor în rândurile ascensoarelor"
     },
     "actApprovals": {
       "title": "Corectări De Acte",

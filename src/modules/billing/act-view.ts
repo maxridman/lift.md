@@ -22,6 +22,8 @@ export interface ActUnit {
   feeBani: string;
   /** This act's amount, when set by hand (ADR-104). */
   overrideBani: string | null;
+  /** What a quarter's act bills for it, all months together (ADR-113); null on a monthly act. */
+  quarterBani: string | null;
 }
 
 export interface ActStop {
@@ -68,13 +70,15 @@ const inputSchema = z.object({
     .default([]),
 });
 
-export function actState(engineInput: unknown): ActState {
+/** `amounts`: what the act's lines bill, by contract unit. */
+export function actState(engineInput: unknown, amounts: ReadonlyMap<string, string>): ActState {
   const input = inputSchema.parse(engineInput);
   const overrides = new Map(input.feeOverrides.map((o) => [o.contractUnitId, o.amountBani]));
+  const quarterly = input.periodFrom !== undefined;
   return {
     number: input.contract.number,
     validUntil: input.contract.validity.to && addDays(input.contract.validity.to, -1),
-    quarterly: input.periodFrom !== undefined,
+    quarterly,
     units: input.units.map((u) => ({
       contractUnitId: u.contractUnitId,
       elevatorId: u.elevatorId,
@@ -86,6 +90,7 @@ export function actState(engineInput: unknown): ActState {
       coverageTo: u.coverage.to,
       feeBani: u.monthlyFeeBani,
       overrideBani: overrides.get(u.contractUnitId) ?? null,
+      quarterBani: quarterly ? (amounts.get(u.contractUnitId) ?? "0") : null,
     })),
     stops: input.idlePeriods.map((p) => ({
       id: p.id,

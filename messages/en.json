@@ -3022,7 +3022,7 @@
       "month": "Month",
       "send": "Send for approval ({count})",
       "sentToast": "{count, plural, one {# statement} other {# statements}} sent for approval",
-      "sendUnsaved": "Some edits are not saved. Fix the ones marked in red, then send again",
+      "sendUnsaved": "Some edits are not saved. Correct what is marked red and try again",
       "needsRegeneration": "Data of some statements changed after they were generated. Generate the month again, then edit them.",
       "filters": {
         "all": "All",
@@ -3108,7 +3108,8 @@
         "hint": "Days of the month, first and last included. Another month: 28.11-3.12",
         "wrong": "Write the days as 12, 12-16 or 28.11-3.12",
         "reason": "Reason",
-        "add": "Add days"
+        "add": "Add days",
+        "byHand": "This elevator's amount is set by hand for this statement, so stopped days won't lower it."
       },
       "removeDialog": {
         "title": "Take {code} off the statement?",
@@ -3162,9 +3163,17 @@
         "newElevator": "New: {kind}, {about}",
         "added": "from {from}, {amount} a month",
         "removeElevator": "Take off elevator {about}",
-        "removed": "last day {lastDay}"
+        "removed": "last day {lastDay}",
+        "alsoOn": "Statements of contracts {numbers} change too"
       },
-      "onAct": "{amount} on this statement"
+      "onAct": "{amount} on this statement",
+      "wrong": "Type a value like 1 250,00",
+      "wrongTotal": "This amount can't be used: check the number. If an elevator joins or leaves mid-month, change the elevators' prices instead",
+      "perQuarter": "per quarter",
+      "perMonth": "per month",
+      "pasted": "Prices pasted: {count}",
+      "pasteSkipped": "Lines skipped: {count}. They are not amounts, or fell on locked rows or below the list",
+      "quartersSkipped": "Quarterly statements left unchanged: {count}. Set their prices on the elevators' rows"
     },
     "actApprovals": {
       "title": "Statement Edits",

@@ -28,7 +28,7 @@ export function useEditText(month: string) {
       case "fee":
         return {
           what: t("texts.fee", { about }),
-          was: money(old.overrideBani ?? old.feeBani),
+          was: money(old.quarterBani ?? old.overrideBani ?? old.feeBani),
           now: t(edit.scope === "month" ? "texts.feeMonth" : "texts.feeOnward", {
             amount: money(edit.amountBani)!,
           }),
@@ -37,7 +37,10 @@ export function useEditText(month: string) {
         return { what: t("texts.number"), was: old.number ?? null, now: edit.number };
       case "building_type":
         return {
-          what: t("texts.type", { about }),
+          what: [
+            t("texts.type", { about }),
+            ...(old.alsoOn ? [t("texts.alsoOn", { numbers: old.alsoOn })] : []),
+          ].join(". "),
           was: old.type === "commercial" ? t("types.commercial") : t("types.residential"),
           now: t(`types.${edit.type}`),
         };

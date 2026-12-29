@@ -101,7 +101,7 @@ export type ActEditInput = z.output<typeof actEditInputSchema>;
 export type ActEditKind = ActEditInput["kind"];
 
 /** What the edit changes, so a set never holds two answers to one question. */
-export function actEditTarget(edit: ActEditInput): string {
+function actEditTarget(edit: ActEditInput): string {
   switch (edit.kind) {
     case "fee":
       return `fee:${edit.contractUnitId}`;
@@ -129,7 +129,8 @@ const EDIT_ISSUES = {
 
 export const saveActEditsSchema = z.object({
   statementId: z.uuid(),
-  /** The version last read; 0 when the act has no open edits yet. */
+  /** The open set last read and its version; null and 0 when the act had none. */
+  setId: z.uuid().nullable(),
   version: z.number().int().min(0),
   comment: optionalText(500),
   /** The whole list, replacing what was saved; empty takes the edits back. */
@@ -164,7 +165,19 @@ export const saveActEditsSchema = z.object({
 });
 
 const statementIds = z.array(z.uuid()).min(1).max(500);
-export const sendActEditsSchema = z.object({ month: billingMonthSchema, statementIds });
+/** Several acts saved in one request, each on its own: a bulk change or a pasted column. */
+export const ACT_SAVE_BATCH = 20;
+export const saveManyActEditsSchema = z.object({
+  items: z.array(saveActEditsSchema).min(1).max(ACT_SAVE_BATCH),
+});
+export const sendActEditsSchema = z.object({
+  month: billingMonthSchema,
+  /** The sets as the sender sees them: one a colleague changed meanwhile isn't sent. */
+  sets: z
+    .array(z.object({ setId: z.uuid(), version: z.number().int().min(1) }))
+    .min(1)
+    .max(500),
+});
 export const recallActEditsSchema = z.object({ statementId: z.uuid() });
 export const checkActsSchema = z.object({ statementIds, checked: z.boolean() });
 export const listActEditsSchema = z.object({ month: billingMonthSchema });

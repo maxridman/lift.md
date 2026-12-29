@@ -648,6 +648,7 @@ export async function selectElevatorLabels(db: DbExecutor, ids: readonly string[
       addressLine: building.addressLine,
       locality: building.locality,
       buildingType: building.type,
+      clientId: client.id,
       clientName: sql<string>`coalesce(${client.shortName}, ${client.legalName})`,
     })
     .from(elevator)

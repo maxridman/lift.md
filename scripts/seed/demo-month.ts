@@ -119,6 +119,7 @@ async function seedActEdits(
   const acts = (await listActs(db, actor, { month }))
     .filter((a) => a.act && a.act.units.length > 0 && a.act.stops.length === 0)
     .slice(0, 6);
+  const sets: { setId: string; version: number }[] = [];
   for (const [i, { statementId, act }] of acts.entries()) {
     const unit = act!.units[0]!;
     const fee = {
@@ -136,22 +137,19 @@ async function seedActEdits(
       lastDay: `${month}-16`,
       reason: "breakdown" as const,
     };
-    await saveActEdits(
+    const { set } = await saveActEdits(
       db,
       actor,
       {
         statementId,
+        setId: null,
         version: 0,
         comment: i % 2 === 0 ? "Price from the new annex" : null,
         edits: i % 2 === 0 ? [fee, stop] : [fee],
       },
       { now },
     );
+    if (set) sets.push({ setId: set.id, version: set.version });
   }
-  await sendActEdits(
-    db,
-    actor,
-    { month, statementIds: acts.slice(0, 4).map((a) => a.statementId) },
-    { now },
-  );
+  await sendActEdits(db, actor, { month, sets: sets.slice(0, 4) }, { now });
 }

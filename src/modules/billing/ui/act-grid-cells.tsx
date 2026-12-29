@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ClipboardEvent, type KeyboardEvent, useState } from "react";
+import { type ClipboardEvent, type KeyboardEvent, useId, useState } from "react";
 
 import { addDays } from "@/platform/dates";
 import { formatAmount } from "@/platform/money";
@@ -23,24 +23,29 @@ import type { ActStop } from "../act-view";
 
 export const lei = (bani: string) => formatAmount(BigInt(bani));
 
-/** The inputs of a grid column, in the order they are shown. */
+/** The inputs of a grid column, in the order they are shown, locked ones too. */
 function column(cell: HTMLInputElement): HTMLInputElement[] {
   const grid = cell.closest("[data-act-grid]");
   if (!grid) return [cell];
   const name = cell.dataset.gridColumn ?? "";
   return [...grid.querySelectorAll<HTMLInputElement>("input[data-grid-column]")].filter(
-    (input) => input.dataset.gridColumn === name && !input.disabled,
+    (input) => input.dataset.gridColumn === name,
   );
 }
 
 function move(cell: HTMLInputElement, step: 1 | -1) {
-  const cells = column(cell);
+  const cells = column(cell).filter((input) => !input.disabled);
   const next = cells[cells.indexOf(cell) + step];
   if (next) {
     next.focus();
     next.select();
   } else cell.blur();
 }
+
+export type PasteColumn = (
+  values: { rowKey: string; amountBani: string }[],
+  skipped: number,
+) => void;
 
 export interface GridCellProps {
   /** Shown while not typing. */
@@ -52,8 +57,10 @@ export interface GridCellProps {
   label: string;
   /** Takes the typed text; false marks it wrong and keeps it. */
   onCommit: (text: string) => boolean;
-  /** A pasted column: each amount with the row it lands on. */
-  onPasteColumn?: (values: { rowKey: string; amountBani: string }[]) => void;
+  /** A pasted column: each amount with the row it lands on, and how many found no place. */
+  onPasteColumn?: PasteColumn;
+  /** Told under the cell when the typed text can't be used. */
+  hint?: string;
   /** The value before the edit, shown under the cell. */
   was?: string | null;
   invalid?: boolean;
@@ -69,6 +76,7 @@ export function GridCell({
   label,
   onCommit,
   onPasteColumn,
+  hint,
   was,
   invalid,
   disabled,
@@ -98,20 +106,25 @@ export function GridCell({
   };
   const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
     const text = event.clipboardData.getData("text");
-    if (!onPasteColumn || !text.trimEnd().includes("\n")) return;
+    if (!text.trimEnd().includes("\n")) return;
+    // One value a cell: joined lines would read as one huge number.
     event.preventDefault();
+    if (!onPasteColumn) return setWrong(true);
     const cells = column(event.currentTarget);
     const start = cells.indexOf(event.currentTarget);
     setDraft(null);
-    onPasteColumn(
-      parsePastedAmounts(text).flatMap((amountBani, i) => {
-        const key = cells[start + i]?.dataset.rowKey;
-        return key !== undefined && amountBani !== null ? [{ rowKey: key, amountBani }] : [];
-      }),
-    );
+    const amounts = parsePastedAmounts(text);
+    // A locked row takes its line and drops it, so the lines below stay in their rows.
+    const landed = amounts.flatMap((amountBani, i) => {
+      const cell = cells[start + i];
+      const key = cell?.disabled ? undefined : cell?.dataset.rowKey;
+      return key !== undefined && amountBani !== null ? [{ rowKey: key, amountBani }] : [];
+    });
+    onPasteColumn(landed, amounts.length - landed.length);
   };
 
   const changed = was !== undefined && was !== null;
+  const hintId = useId();
   return (
     <span className="flex min-w-0 flex-col">
       <Input
@@ -123,6 +136,7 @@ export function GridCell({
         data-row-key={rowKey}
         value={draft ?? value}
         invalid={wrong || invalid}
+        aria-describedby={wrong ? hintId : undefined}
         disabled={disabled}
         onChange={(e) => setDraft(e.target.value)}
         onFocus={(e) => e.currentTarget.select()}
@@ -134,6 +148,11 @@ export function GridCell({
           changed && !wrong && !invalid && "border-warning bg-warning-subtle font-semibold",
         )}
       />
+      {wrong ? (
+        <span id={hintId} className="text-secondary text-danger" role="alert">
+          {hint ?? t("wrong")}
+        </span>
+      ) : null}
       {changed ? (
         <span className={cn("text-secondary text-text-muted", numeric && "text-end numeric")}>
           {t("was", { value: was })}
@@ -244,6 +263,9 @@ export function StopsCell({
             </li>
           ))}
         </ul>
+        {row.unit.overrideBani !== null || row.fee?.scope === "month" ? (
+          <p className="text-secondary text-warning">{t("stops.byHand")}</p>
+        ) : null}
         <div className="flex flex-col gap-2">
           <Input
             size="sm"

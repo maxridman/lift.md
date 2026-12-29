@@ -23,8 +23,9 @@ export interface ActLine {
 const editsOf = <K extends ActEditInput["kind"]>(edits: readonly ActEditInput[], kind: K) =>
   edits.filter((e): e is EditOf<K> => e.kind === kind);
 
-/** What a unit's price cell held before any edit. */
-export const currentPrice = (unit: ActUnit) => unit.overrideBani ?? unit.feeBani;
+/** What a unit's price cell held before any edit: a month's price, or a quarter's amount. */
+export const currentPrice = (unit: ActUnit) =>
+  unit.quarterBani ?? unit.overrideBani ?? unit.feeBani;
 
 export interface UnitRow {
   unit: ActUnit;
@@ -120,7 +121,9 @@ export function setPrice(
   // A price of an elevator that leaves the act would change nothing.
   const leaves = edits.some((e) => e.kind === "unit_remove" && e.contractUnitId === contractUnitId);
   if (!unit || leaves || amountBani === null) return rest;
-  const next = act.quarterly ? "month" : (scope ?? old?.scope ?? "onward");
+  // An amount set by hand for this act stays one: it never becomes the contract's price unasked.
+  const usual: FeeScope = unit.overrideBani === null ? "onward" : "month";
+  const next = act.quarterly ? "month" : (scope ?? old?.scope ?? usual);
   if (amountBani === currentPrice(unit)) return rest;
   return [
     ...rest,
@@ -198,12 +201,13 @@ export function parseStopDays(
   return from && lastDay && from <= lastDay ? { from, lastDay } : null;
 }
 
-const shortDay = (day: string, month: string) =>
-  day.startsWith(month)
-    ? String(Number(day.slice(8)))
-    : `${Number(day.slice(8))}.${day.slice(5, 7)}`;
+const shortDay = (day: string, month: string) => {
+  if (day.startsWith(month)) return String(Number(day.slice(8)));
+  const year = day.slice(0, 4) === month.slice(0, 4) ? "" : `.${day.slice(0, 4)}`;
+  return `${Number(day.slice(8))}.${day.slice(5, 7)}${year}`;
+};
 
-/** "12–16", with the month where it is not the act's; "12–…" while still stopped. */
+/** "12–16", with the month and year where they are not the act's; "12–…" while still stopped. */
 export function stopLabel(from: string, lastDay: string | null, month: string): string {
   if (from === lastDay) return shortDay(from, month);
   return `${shortDay(from, month)}–${lastDay === null ? "…" : shortDay(lastDay, month)}`;
@@ -211,12 +215,13 @@ export function stopLabel(from: string, lastDay: string | null, month: string): 
 
 /**
  * The act's stopped days with the edits on top: what the draft counted, plus
- * the days added and less those taken off, inside the act's own period.
+ * the days added and less those taken off, inside the act's own period. An
+ * elevator that leaves the act counts no more.
  */
 export function stoppedDays(
   act: ActState,
   row: ActGridRow,
-  counted: number,
+  counted: readonly { contractUnitId: string; idleDays: number }[],
   month: string,
 ): number {
   const end = lastDayOfMonth(month);
@@ -234,9 +239,10 @@ export function stoppedDays(
     .reduce(
       (sum, u) =>
         sum +
+        (counted.find((l) => l.contractUnitId === u.unit.contractUnitId)?.idleDays ?? 0) +
         u.stopsAdded.reduce((a, s) => a + days(s.from, s.lastDay), 0) -
         u.stopsRemoved.reduce((a, s) => a + days(s.from, s.until && addDays(s.until, -1)), 0),
-      counted,
+      0,
     );
 }
 
@@ -277,7 +283,8 @@ export function distribute(total: bigint, weights: readonly bigint[]): bigint[] 
  * A new sum for the whole act, shared out over its elevators in proportion.
  * It becomes their price from this month on where each bills its full price;
  * with stopped or partial days, or by quarter, it holds for this act only.
- * Null when parts and hand-made lines alone already cost more.
+ * Null when parts and hand-made lines alone already cost more, or when an
+ * elevator joins or leaves in the middle of the act: its share is not known here.
  */
 export function setActTotal(
   act: EditableAct,
@@ -285,7 +292,14 @@ export function setActTotal(
   edits: readonly ActEditInput[],
   totalBani: string,
   newId: () => string,
+  month: string,
 ): ActEditInput[] | null {
+  const partial = edits.some(
+    (e) =>
+      (e.kind === "unit_add" && (act.quarterly || e.coverageFrom > `${month}-01`)) ||
+      (e.kind === "unit_remove" && (act.quarterly || e.lastDay >= `${month}-01`)),
+  );
+  if (partial) return null;
   const removed = new Set(editsOf(edits, "unit_remove").map((e) => e.contractUnitId));
   const units = act.units.filter((u) => !removed.has(u.contractUnitId));
   if (units.length === 0) return null;

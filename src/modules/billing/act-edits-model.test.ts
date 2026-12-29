@@ -31,6 +31,7 @@ const unit = (n: number, feeBani: string, buildingId = "b1") => ({
   coverageTo: null,
   feeBani,
   overrideBani: null as string | null,
+  quarterBani: null as string | null,
 });
 const act = (over: Partial<EditableAct> = {}): EditableAct => ({
   number: "318",
@@ -47,6 +48,36 @@ const lines = [
 ];
 
 describe("typing into the grid", () => {
+  it("shows and changes a quarter's amount, never the monthly price", () => {
+    const quarter = act({
+      quarterly: true,
+      units: [{ ...unit(1, "100000"), quarterBani: "300000" }],
+    });
+    expect(gridRow(quarter, []).units[0]!.priceBani).toBe("300000");
+    expect(setPrice(quarter, [], "u1", "300000", newId)).toEqual([]);
+    expect(setPrice(quarter, [], "u1", "330000", newId)).toMatchObject([
+      { scope: "month", amountBani: "330000" },
+    ]);
+  });
+
+  it("keeps a hand-set amount to this act unless asked otherwise", () => {
+    const byHand = act({ units: [{ ...unit(1, "100000"), overrideBani: "50000" }] });
+    expect(setPrice(byHand, [], "u1", "52500", newId)).toMatchObject([{ scope: "month" }]);
+    expect(setPrice(byHand, [], "u1", "52500", newId, "onward")).toMatchObject([
+      { scope: "onward" },
+    ]);
+  });
+
+  it("refuses a new sum when an elevator joins or leaves in the middle of the act", () => {
+    const leaves = (lastDay: string): ActEditInput[] => [
+      { id: "x", kind: "unit_remove", contractUnitId: "u2", lastDay },
+    ];
+    expect(setActTotal(act(), lines, leaves("2026-12-10"), "90000", newId, "2026-12")).toBeNull();
+    expect(setActTotal(act(), lines, leaves("2026-11-30"), "90000", newId, "2026-12")).toHaveLength(
+      2,
+    );
+  });
+
   it("makes an edit, keeps its id while typing on, and drops it when the old value is back", () => {
     const first = setPrice(act(), [], "u1", "80000", newId);
     expect(first).toMatchObject([{ kind: "fee", scope: "onward", amountBani: "80000" }]);
@@ -148,22 +179,24 @@ describe("amounts", () => {
   });
 
   it("turns a new sum of the act into prices from this month on", () => {
-    expect(setActTotal(act(), lines, [], "300000", newId)).toMatchObject([
+    expect(setActTotal(act(), lines, [], "300000", newId, "2026-12")).toMatchObject([
       { contractUnitId: "u1", scope: "onward", amountBani: "200000" },
       { contractUnitId: "u2", scope: "onward", amountBani: "100000" },
     ]);
-    expect(setActTotal(act(), lines, [], "150000", newId)).toEqual([]);
+    expect(setActTotal(act(), lines, [], "150000", newId, "2026-12")).toEqual([]);
   });
 
   it("keeps the sum to this act when days were stopped, and leaves parts alone", () => {
     const stopped = [lines[0]!, { contractUnitId: "u2", netBani: "40000" }];
-    const edits = setActTotal(act({ netBani: "150000" }), stopped, [], "290000", newId)!;
+    const edits = setActTotal(act({ netBani: "150000" }), stopped, [], "290000", newId, "2026-12")!;
     // 100 lei of parts stay; 2800 lei are shared 100 to 40.
     expect(edits).toMatchObject([
       { scope: "month", amountBani: "200000" },
       { scope: "month", amountBani: "80000" },
     ]);
-    expect(setActTotal(act({ netBani: "150000" }), stopped, [], "9999", newId)).toBeNull();
+    expect(
+      setActTotal(act({ netBani: "150000" }), stopped, [], "9999", newId, "2026-12"),
+    ).toBeNull();
   });
 
   it("changes a price by a percentage", () => {
@@ -176,14 +209,24 @@ describe("amounts", () => {
 });
 
 describe("an act's stopped days", () => {
+  const COUNTED = [{ contractUnitId: "u2", idleDays: 2 }];
   const stop = { id: "n", kind: "stop_add", elevatorId: "e1", reason: "breakdown" } as const;
   const days = (over: Partial<EditableAct>, edits: ActEditInput[]) =>
-    stoppedDays(act(over), gridRow(act(over), edits), 2, "2026-12");
+    stoppedDays(act(over), gridRow(act(over), edits), COUNTED, "2026-12");
 
   it("adds the days typed in, both ends included, and takes off the removed ones", () => {
     expect(days({}, [])).toBe(2);
     expect(days({}, [{ ...stop, from: "2026-12-12", lastDay: "2026-12-16" }])).toBe(7);
     expect(days({}, [{ id: "r", kind: "stop_remove", idlePeriodId: "s1" }])).toBe(0);
+  });
+
+  it("leaves out an elevator taken off the act", () => {
+    const gone = { id: "g", kind: "unit_remove", contractUnitId: "u2", lastDay: "2026-11-30" };
+    expect(days({}, [gone as ActEditInput])).toBe(0);
+  });
+
+  it("shows the year of a stop from another one", () => {
+    expect(stopLabel("2025-12-12", "2026-12-16", "2026-12")).toBe("12.12.2025–16");
   });
 
   it("counts only the act's own month, or its quarter", () => {

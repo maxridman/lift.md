@@ -6,13 +6,15 @@ import { contractOfUnit } from "@/modules/register";
 import { actingUser, type ActorContext, authorize, can, systemActor } from "@/platform/actor";
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
-import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
+import { logger } from "@/platform/logger";
+import { Conflict, DomainError, NotFound, PeriodLocked } from "@/platform/problem";
 
 import {
   checkActsSchema,
   listActEditsSchema,
   recallActEditsSchema,
   saveActEditsSchema,
+  saveManyActEditsSchema,
   sendActEditsSchema,
 } from "../act-edits";
 import { type ActState, actState, type StoredEdit, storedEditsSchema } from "../act-view";
@@ -23,6 +25,7 @@ import {
   clearActCheck,
   contractHasAct,
   insertActEditSet,
+  selectActEditSet,
   selectActRows,
   selectCurrentActEditSets,
   selectOpenActEditSet,
@@ -109,14 +112,14 @@ export async function saveActEdits(
     const act = await openAct(tx, data.statementId);
     const open = await selectOpenActEditSet(tx, act.statementId);
     if (open?.status === "sent") throw new Conflict("act_edits_sent");
-    if ((open?.version ?? 0) !== data.version) throw new Conflict("act_edits_changed");
+    if ((open?.id ?? null) !== data.setId || (open?.version ?? 0) !== data.version) {
+      throw new Conflict("act_edits_changed");
+    }
     if (!act.hasDraft && data.edits.length > 0) throw new Conflict("not_draft");
 
     const people = { requestId: ctx.requestId, proposer: by, approver: by };
-    const edits =
-      data.edits.length === 0
-        ? []
-        : await describeEdits(tx, act, await liveState(tx, act, people), data.edits, people);
+    const state = data.edits.length === 0 ? undefined : await liveState(tx, act, people);
+    const edits = state ? await describeEdits(tx, act, state, data.edits, people) : [];
     if (edits.length === 0) {
       if (open) await withdraw(tx, ctx, open, by, now);
       return { set: null };
@@ -124,7 +127,7 @@ export async function saveActEdits(
 
     const setId = open?.id ?? newId();
     const [before] = await selectActRows(tx, { statementIds: [act.statementId] });
-    const after = await previewEdits(tx, { act, edits, people, setId, now });
+    const after = await previewEdits(tx, { act, edits, people, setId, now, state });
     const values = {
       edits,
       comment: data.comment ?? null,
@@ -135,7 +138,10 @@ export async function saveActEdits(
       updatedAt: now,
     };
     if (open) {
-      const saved = await updateActEditSet(tx, open, values);
+      const saved = await updateActEditSet(tx, open, {
+        ...values,
+        editors: [...new Set([...open.editors, by])],
+      });
       if (!saved) throw new Conflict("act_edits_changed");
     } else {
       await insertActEditSet(tx, {
@@ -143,6 +149,7 @@ export async function saveActEdits(
         statementId: act.statementId,
         ...values,
         createdBy: by,
+        editors: [by],
         createdAt: now,
       });
     }
@@ -156,6 +163,41 @@ export async function saveActEdits(
     });
     return { set: setView((await selectOpenActEditSet(tx, act.statementId))!) };
   });
+}
+
+export interface SavedActEdits {
+  statementId: string;
+  /** What is saved now, or why it was refused and which edit is at fault. */
+  result: { set: ActEditSetView | null } | { code: string; editId: string | null };
+}
+
+/** Saves several acts in one request; one that is refused doesn't hold back the rest. */
+export async function saveManyActEdits(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof saveManyActEditsSchema>,
+  deps: ActEditDeps = {},
+): Promise<SavedActEdits[]> {
+  authorize(ctx, WRITE);
+  const { items } = saveManyActEditsSchema.parse(input);
+  const saved: SavedActEdits[] = [];
+  for (const item of items) {
+    const { statementId } = item;
+    try {
+      saved.push({ statementId, result: await saveActEdits(db, ctx, item, deps) });
+    } catch (error) {
+      const editId = error instanceof DomainError ? (error.errors?.[0]?.path ?? null) : null;
+      saved.push({ statementId, result: { code: refusalCode(error, statementId), editId } });
+    }
+  }
+  return saved;
+}
+
+/** A refusal's own code; anything unexpected is logged and told as "internal". */
+export function refusalCode(error: unknown, entityId: string): string {
+  if (error instanceof DomainError) return error.code;
+  logger().error({ err: error, entityId }, "act edits: one of several failed");
+  return "internal";
 }
 
 async function withdraw(tx: Tx, ctx: ActorContext, open: ActEditSetRow, by: string, now: Date) {
@@ -178,17 +220,20 @@ export async function sendActEdits(
   deps: ActEditDeps = {},
 ): Promise<{ sent: number }> {
   authorize(ctx, WRITE);
-  const { month, statementIds } = sendActEditsSchema.parse(input);
+  const { month, sets } = sendActEditsSchema.parse(input);
   const by = actingUser(ctx, WRITE);
   const now = clock(deps);
   return db.transaction(async (tx) => {
     await lockPeriodsExclusive(tx);
     if ((await selectPeriodStatus(tx, `${month}-01`)) === "closed") throw new PeriodLocked();
-    const acts = await selectActRows(tx, { statementIds: [...new Set(statementIds)] });
-    if (acts.some((a) => a.month !== month)) throw new NotFound();
-    for (const act of acts) {
-      const open = await selectOpenActEditSet(tx, act.statementId);
-      if (open?.status !== "draft") throw new Conflict("act_edits_changed");
+    for (const { setId, version } of sets) {
+      const open = await selectActEditSet(tx, setId);
+      if (!open) throw new NotFound();
+      if (open.status !== "draft" || open.version !== version) {
+        throw new Conflict("act_edits_changed");
+      }
+      const [act] = await selectActRows(tx, { statementIds: [open.statementId] });
+      if (act?.month !== month) throw new NotFound();
       await updateActEditSet(tx, open, {
         status: "sent",
         sentBy: by,
@@ -203,18 +248,16 @@ export async function sendActEdits(
         after: { status: "sent", setId: open.id, totalBani: String(open.totalBani) },
       });
     }
-    if (acts.length > 0) {
-      // Telling the approvers needs their right, which accounting lacks.
-      const notifier = systemActor("worker:billing.act-edits", [APPROVE], {
-        requestId: ctx.requestId,
-        onBehalfOf: by,
-      });
-      await notifyPermissionHolders(tx, notifier, {
-        template: "billing.act_edits.sent",
-        data: { month, count: acts.length },
-      });
-    }
-    return { sent: acts.length };
+    // Telling the approvers needs their right, which accounting lacks.
+    const notifier = systemActor("worker:billing.act-edits", [APPROVE], {
+      requestId: ctx.requestId,
+      onBehalfOf: by,
+    });
+    await notifyPermissionHolders(tx, notifier, {
+      template: "billing.act_edits.sent",
+      data: { month, count: sets.length },
+    });
+    return { sent: sets.length };
   });
 }
 
@@ -308,7 +351,7 @@ export function actView(row: ActRow, set: ActEditSetRow | undefined): ActView {
     contractId: row.contractId,
     clientId: row.clientId,
     act: draft && {
-      ...actState(draft.snapshot),
+      ...actState(draft.snapshot, new Map(draft.lines.map((l) => [l.sourceId, l.netBani]))),
       netBani: String(draft.netBani),
       totalBani: String(draft.totalBani),
     },

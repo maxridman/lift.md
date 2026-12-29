@@ -5,7 +5,7 @@ import { notifyUsers } from "@/modules/notifications";
 import { actingUser, type ActorContext, authorize, can, systemActor } from "@/platform/actor";
 import { type Db, type DbExecutor, postgresError, type Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
-import { Conflict, DomainError, NotFound, ValidationFailed } from "@/platform/problem";
+import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
 
 import { approveActEditsSchema, previewActEditsSchema, returnActEditsSchema } from "../act-edits";
 import { type StoredEdit, storedEditsSchema } from "../act-view";
@@ -18,7 +18,15 @@ import {
   updateActEditSet,
 } from "../db/act-edits";
 import { lockPeriodsExclusive } from "../db/statements";
-import { type ActEditDeps, type ActView, actView, clock, DIRECT, openAct } from "./act-edits";
+import {
+  type ActEditDeps,
+  type ActView,
+  actView,
+  clock,
+  DIRECT,
+  openAct,
+  refusalCode,
+} from "./act-edits";
 import { applyEdits, previewEdits } from "./act-edits-apply";
 
 /** The Head of Servicing's side of editing acts (ADR-114): see, apply or send back. */
@@ -111,7 +119,7 @@ async function approveOne(
   return db.transaction(async (tx) => {
     await lockPeriodsExclusive(tx);
     const set = await sentSet(tx, item.setId, item.version);
-    if ((set.sentBy === by || set.createdBy === by) && !can(ctx, DIRECT)) {
+    if ((set.sentBy === by || set.editors.includes(by)) && !can(ctx, DIRECT)) {
       throw new Conflict("act_edit_own");
     }
     const act = await openAct(tx, set.statementId);
@@ -183,6 +191,7 @@ async function returnRest(
     netBani: set.netBani,
     totalBani: set.totalBani,
     createdBy: set.createdBy,
+    editors: set.editors,
     createdAt: decision.now,
     updatedAt: decision.now,
     sentBy: set.sentBy,
@@ -226,8 +235,7 @@ export async function approveActEdits(
       decided.push(await approveWithRetry(db, ctx, item, now));
       result.approved.push(item.setId);
     } catch (error) {
-      if (!(error instanceof DomainError)) throw error;
-      result.refused.push({ setId: item.setId, code: error.code });
+      result.refused.push({ setId: item.setId, code: refusalCode(error, item.setId) });
     }
   }
   await notifyDecided(db, ctx, decided);

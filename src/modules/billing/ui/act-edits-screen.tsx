@@ -20,6 +20,7 @@ import {
   PageHeader,
   Select,
   Tabs,
+  UnsavedChangesGuard,
   useActionRunner,
   useProblem,
   useToast,
@@ -34,6 +35,7 @@ import {
   type FindElevators,
   RemoveElevatorDialog,
 } from "./act-edits-dialogs";
+import type { PasteColumn } from "./act-grid-cells";
 import { ActRow, GRID, newEditId } from "./act-grid-row";
 import { type ActEntry, type SaveActEdits, useActEdits } from "./use-act-edits";
 
@@ -85,7 +87,10 @@ export function ActEditsScreen({
   const run = useActionRunner();
   const report = useProblem();
   const toast = useToast();
-  const { entries, change, setComment, replace, flushAll } = useActEdits(acts, actions.save);
+  const { entries, change, setComment, replace, flushAll, setsOf, refused } = useActEdits(
+    acts,
+    actions.save,
+  );
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState(search);
   const [open, setOpen] = useState<ReadonlySet<string>>(
@@ -100,7 +105,8 @@ export function ActEditsScreen({
   const [bulk, setBulk] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ id: string; contractUnitId: string } | null>(null);
-  const [sending, setSending] = useState(false);
+  /** The acts on their way to approval. */
+  const [sending, setSending] = useState<ReadonlySet<string> | null>(null);
 
   const byId = useMemo(() => new Map(acts.map((a) => [a.statementId, a])), [acts]);
   const isChecked = (a: ActView) =>
@@ -172,9 +178,7 @@ export function ActEditsScreen({
       mark(!checked);
       report(result.problem);
     },
-    // `report` is new on every render and holds no state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [acts, actions, byId, replace],
+    [acts, actions, byId, replace, report],
   );
   const checkOne = useCallback(
     (id: string, checked: boolean) => void check([id], checked),
@@ -190,13 +194,12 @@ export function ActEditsScreen({
         router.refresh();
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [actions, replace, router],
+    [actions, replace, report, router],
   );
   const recallOne = useCallback((id: string) => void recall(id), [recall]);
 
-  const paste = useCallback(
-    (values: { rowKey: string; amountBani: string }[]) => {
+  const paste = useCallback<PasteColumn>(
+    (values, skipped) => {
       for (const { rowKey, amountBani } of values) {
         const [id, unit] = rowKey.split("|") as [string, string];
         const act = byId.get(id)?.act;
@@ -209,8 +212,13 @@ export function ActEditsScreen({
             : setPrice(act, edits, unit, amountBani, newEditId),
         );
       }
+      toast.add({
+        tone: skipped > 0 ? "warning" : "success",
+        title: t("pasted", { count: values.length }),
+        description: skipped > 0 ? t("pasteSkipped", { count: skipped }) : undefined,
+      });
     },
-    [byId, change],
+    [byId, change, t, toast],
   );
 
   const remove = useCallback(
@@ -220,8 +228,11 @@ export function ActEditsScreen({
 
   const applyBulk = (what: BulkChange): boolean => {
     if (what.kind === "percent" && percentOf("0", what.percent) === null) return false;
+    // A quarter's prices are for three months: one monthly price doesn't fit them.
+    const quarters = what.kind === "price" ? ticked.filter((a) => a.act?.quarterly).length : 0;
     for (const { statementId, act } of ticked) {
       if (!act || states.get(statementId) === "sent") continue;
+      if (what.kind === "price" && act.quarterly) continue;
       change(statementId, (edits) => {
         if (what.kind === "type") return setType(act, edits, what.type, newEditId);
         return gridRow(act, edits).units.reduce(
@@ -237,20 +248,23 @@ export function ActEditsScreen({
         );
       });
     }
+    if (quarters > 0) {
+      toast.add({ tone: "warning", title: t("quartersSkipped", { count: quarters }) });
+    }
     setBulk(false);
     return true;
   };
 
   const send = async () => {
-    setSending(true);
     const ids = drafts.map((a) => a.statementId);
+    setSending(new Set(ids));
     try {
       if (!(await flushAll(ids))) {
         toast.add({ tone: "danger", title: t("sendUnsaved") });
         return;
       }
       await run(
-        () => actions.send({ month, statementIds: ids }),
+        () => actions.send({ month, sets: setsOf(ids) }),
         ({ sent }) => t("sentToast", { count: sent }),
       );
       setSelected(new Set());
@@ -258,8 +272,13 @@ export function ActEditsScreen({
       // The runner showed why; the list may be behind.
       router.refresh();
     } finally {
-      setSending(false);
+      setSending(null);
     }
+  };
+
+  const openMonth = async (value: string) => {
+    if (await flushAll()) router.push(`?month=${value}`);
+    else toast.add({ tone: "danger", title: t("sendUnsaved") });
   };
 
   const allOpen = visible.length > 0 && visible.every((a) => open.has(a.statementId));
@@ -271,6 +290,7 @@ export function ActEditsScreen({
 
   return (
     <div className="flex flex-col gap-section">
+      <UnsavedChangesGuard when={refused} />
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -280,13 +300,13 @@ export function ActEditsScreen({
               <Select
                 aria-label={t("month")}
                 value={month}
-                onChange={(value) => value && router.push(`?month=${value}`)}
+                onChange={(value) => value && void openMonth(value)}
                 options={months.map((m) => ({ value: m, label: formatMonth(m, locale) }))}
               />
             </span>
             <Button
               iconLeft={<Send />}
-              loading={sending}
+              loading={sending !== null}
               disabled={drafts.length === 0}
               onClick={() => void send()}
               data-guide="act-edits.send"
@@ -416,6 +436,7 @@ export function ActEditsScreen({
                   onChange={change}
                   onComment={setComment}
                   onPasteColumn={paste}
+                  sending={sending?.has(a.statementId) ?? false}
                   onRecall={recallOne}
                   onAddElevator={setAdding}
                   onRemoveElevator={remove}

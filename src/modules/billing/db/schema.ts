@@ -594,6 +594,8 @@ export const actEditSet = billingSchema.table(
     totalBani: bani("total_bani").notNull(),
     version: integer().notNull().default(1),
     createdBy: uuid("created_by").notNull(),
+    /** Everyone who changed the edits: none of them approves them. */
+    editors: uuid().array().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
     sentBy: uuid("sent_by"),
@@ -625,7 +627,7 @@ export const actEditSet = billingSchema.table(
     ),
     check(
       "act_edit_set_note_ck",
-      sql`${t.status} <> 'returned' OR length(${t.decisionNote}) BETWEEN 3 AND 500`,
+      sql`${t.status} <> 'returned' OR coalesce(length(${t.decisionNote}), 0) BETWEEN 3 AND 500`,
     ),
     uniqueIndex("act_edit_set_open_uq")
       .on(t.statementId)

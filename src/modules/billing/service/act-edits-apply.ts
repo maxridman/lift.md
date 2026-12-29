@@ -3,6 +3,7 @@ import {
   cancelContractUnitEntry,
   createElevator,
   describeBuildings,
+  describeContracts,
   describeElevators,
   elevatorCoverage,
   type ElevatorCoverage,
@@ -20,6 +21,7 @@ import { newId } from "@/platform/ids";
 import { Conflict, DomainError, ValidationFailed } from "@/platform/problem";
 
 import type { ActEditInput, ActEditKind } from "../act-edits";
+import { currentPrice } from "../act-edits-model";
 import { type ActState, actState, type StoredEdit } from "../act-view";
 import { selectActRows } from "../db/act-edits";
 import { insertFeeOverride, removeFeeOverride } from "../db/fee-override";
@@ -86,7 +88,10 @@ export async function liveState(tx: Tx, act: Act, people: EditPeople): Promise<A
   const ctx = editActor(people.requestId, people.approver);
   const { computed } = await computeMonth(tx, ctx, act.month, [act.contractId]);
   if (!computed[0]) throw new Conflict("statement_not_computed");
-  return actState(computed[0].input);
+  const amounts = computed[0].result.lines.flatMap((l) =>
+    l.kind === "service_fee" ? [[l.sourceId, String(l.netBani)] as const] : [],
+  );
+  return actState(computed[0].input, new Map(amounts));
 }
 
 const firstDay = (act: Act, state: ActState) =>
@@ -108,6 +113,16 @@ async function otherContract(
     throw new Conflict("coverage_overlap");
   }
   return units[0];
+}
+
+/** The month's other acts a building's type changes too, by contract number. */
+async function otherActsOf(tx: Tx, ctx: SystemActor, act: Act, buildingId: string) {
+  const key = { buildingId, fromMonth: `${act.month}-01` };
+  const ids = (await selectAffectedStatements(tx, key))
+    .filter((s) => s.month === act.month && s.contractId !== act.contractId)
+    .map((s) => s.contractId);
+  if (ids.length === 0) return "";
+  return (await describeContracts(tx, ctx, { ids })).map((c) => c.number).join(", ");
 }
 
 /** Checks the edit against the act as it is and notes what it replaces; null when it changes nothing. */
@@ -132,9 +147,13 @@ async function describe(
       const same =
         edit.scope === "onward"
           ? u.overrideBani === null && u.feeBani === edit.amountBani
-          : u.overrideBani === edit.amountBani;
+          : currentPrice(u) === edit.amountBani && (state.quarterly || u.overrideBani !== null);
       if (same) return null;
-      const old = { feeBani: u.feeBani, overrideBani: u.overrideBani };
+      const old: StoredEdit["old"] = {
+        feeBani: u.feeBani,
+        overrideBani: u.overrideBani,
+        ...(u.quarterBani === null ? {} : { quarterBani: u.quarterBani }),
+      };
       return { edit, old, label: u.code, address: u.address };
     }
     case "number":
@@ -144,7 +163,9 @@ async function describe(
       const u = state.units.find((x) => x.buildingId === edit.buildingId);
       if (!u) throw new Conflict("act_edit_outdated");
       if (u.buildingType === edit.type) return null;
-      return { edit, old: { type: u.buildingType }, label: u.address, address: null };
+      const alsoOn = await otherActsOf(tx, ctx, act, edit.buildingId);
+      const old = { type: u.buildingType, ...(alsoOn === "" ? {} : { alsoOn }) };
+      return { edit, old, label: u.address, address: null };
     }
     case "stop_remove": {
       const stop = state.stops.find((s) => s.id === edit.idlePeriodId);
@@ -157,7 +178,10 @@ async function describe(
       return { edit, old, label: u?.code ?? "", address: u?.address ?? null };
     }
     case "stop_add": {
-      if (edit.from > end || edit.lastDay < start) throw new Conflict("act_edit_dates");
+      // Longer ones would quietly lower other acts; those days belong on the acts of their months.
+      const earliest = `${addDays(start, -1).slice(0, 7)}-01`;
+      if (edit.from < earliest || edit.lastDay > end || edit.lastDay < start)
+        throw new Conflict("act_edit_dates");
       const [found] = await describeElevators(tx, ctx, { ids: [edit.elevatorId] });
       if (!found) throw new Conflict("elevator_not_on_contract");
       return { edit, old: {}, label: found.internalCode, address: found.address };
@@ -182,6 +206,7 @@ async function describe(
       }
       const [found] = await describeElevators(tx, ctx, { ids: [edit.elevatorId!] });
       if (!found) throw new Conflict("elevator_not_on_contract");
+      if (found.clientId !== act.clientId) throw new Conflict("act_edit_other_client");
       const other = await otherContract(tx, ctx, act, edit);
       const old: StoredEdit["old"] = other
         ? { contractUnitId: other.contractUnitId, contractNumber: other.contractNumber }
@@ -220,7 +245,8 @@ export async function describeEdits(
 }
 
 const sameOld = (a: StoredEdit["old"], b: StoredEdit["old"]) => {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  // Which other acts share the building is only told to the reader.
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)].filter((k) => k !== "alsoOn"));
   return [...keys].every((k) => (a[k] ?? null) === (b[k] ?? null));
 };
 
@@ -363,11 +389,19 @@ async function totals(tx: Tx, statementId: string): Promise<ActTotals> {
 /** Applies stored edits and generates the act, and the acts they reach, again. */
 export async function applyEdits(
   tx: Tx,
-  input: { act: Act; edits: readonly StoredEdit[]; people: EditPeople; setId: string; now: Date },
+  input: {
+    act: Act;
+    edits: readonly StoredEdit[];
+    people: EditPeople;
+    setId: string;
+    now: Date;
+    /** The act as it is, when the caller has just read it. */
+    state?: ActState;
+  },
   options: { preview: boolean },
 ): Promise<ActTotals> {
   const { act, people, now, setId } = input;
-  const state = await liveState(tx, act, people);
+  const state = input.state ?? (await liveState(tx, act, people));
   const ctx = editActor(people.requestId, people.approver);
   let number = 100_000;
   const run: Run = {
@@ -387,13 +421,17 @@ export async function applyEdits(
     (a, b) => ORDER.indexOf(a.edit.kind) - ORDER.indexOf(b.edit.kind),
   );
   // All compared with the act before the first change: one edit must not outdate the next.
+  const left: StoredEdit[] = [];
   for (const stored of edits) {
     await forEdit(stored.edit, async () => {
       const live = await describe(tx, ctx, act, state, stored.edit);
+      // Another act's approval may already have changed the building they share.
+      if (!live && (stored.edit.kind === "building_type" || stored.edit.kind === "number")) return;
       if (!live || !sameOld(live.old, stored.old)) throw new Conflict("act_edit_outdated");
+      left.push(stored);
     });
   }
-  for (const stored of edits) await forEdit(stored.edit, () => applyOne(tx, run, stored));
+  for (const stored of left) await forEdit(stored.edit, () => applyOne(tx, run, stored));
   await regenerate(tx, ctx, run, now);
   return totals(tx, act.statementId);
 }

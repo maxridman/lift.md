@@ -6,11 +6,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "@/platform/action";
 import { callAction, useProblem } from "@/ui";
 
-import type { ActEditInput } from "../act-edits";
-import type { ActEditSetView, ActView } from "../service/act-edits";
+import { ACT_SAVE_BATCH, type ActEditInput } from "../act-edits";
+import type { ActEditSetView, ActView, SavedActEdits } from "../service/act-edits";
 
-/** How long after the last change an act is saved. */
-const SAVE_AFTER_MS = 500;
+/** How long after the last change the acts are saved, and when a failed request is tried again. */
+const SAVE_AFTER_MS = 800;
+const RETRY_AFTER_MS = 5_000;
 
 export interface ActEntry {
   edits: ActEditInput[];
@@ -22,9 +23,12 @@ export interface ActEntry {
   problem: { code: string; editId: string | null } | null;
 }
 
-export type SaveActEdits = (
-  values: unknown,
-) => Promise<ActionResult<{ set: ActEditSetView | null }>>;
+export type SaveActEdits = (values: unknown) => Promise<ActionResult<SavedActEdits[]>>;
+
+/** Someone else changed or sent this act: theirs is shown, not overwritten. */
+const NOT_OURS = new Set(["act_edits_changed", "act_edits_sent"]);
+/** The whole request failed and may pass later. */
+const PASSING = new Set(["rate_limited", "network"]);
 
 const entryOf = (set: ActEditSetView | null): ActEntry => ({
   edits: set?.edits.map((e) => e.edit) ?? [],
@@ -37,86 +41,130 @@ type Entries = Record<string, ActEntry>;
 const entriesOf = (acts: readonly ActView[]): Entries =>
   Object.fromEntries(acts.map((a) => [a.statementId, entryOf(a.set)]));
 
+/** Fresh data from the server, except where something is still being typed. */
+const merge = (acts: readonly ActView[], now: Entries): Entries =>
+  Object.fromEntries(
+    Object.entries(entriesOf(acts)).map(([id, entry]) => {
+      const typed = now[id];
+      return [id, typed?.unsaved ? typed : entry];
+    }),
+  );
+
 /**
- * The edits of every act on the grid, saved by themselves (ADR-114): one save
- * per act at a time, the newest list wins, and a refused list stays on the
- * screen with its reason until it is put right.
+ * The edits of every act on the grid, saved by themselves (ADR-114). Requests
+ * run one after another, each with many acts, so changing hundreds at once
+ * stays far from the limit on requests. The newest list wins, and a refused
+ * one stays on the screen with its reason until it is put right.
  */
 export function useActEdits(acts: readonly ActView[], save: SaveActEdits) {
   const report = useProblem();
   const router = useRouter();
-  const [entries, setEntries] = useState<Entries>(() => entriesOf(acts));
+  const [stored, setStored] = useState<Entries>(() => entriesOf(acts));
   const [synced, setSynced] = useState(acts);
-  // Fresh data from the server replaces everything that isn't being typed.
+  let entries = stored;
   if (synced !== acts) {
+    entries = merge(acts, stored);
     setSynced(acts);
-    const fresh = entriesOf(acts);
-    setEntries((now) =>
-      Object.fromEntries(
-        Object.entries(fresh).map(([id, entry]) => [id, now[id]?.unsaved ? now[id] : entry]),
-      ),
-    );
+    setStored(entries);
   }
 
   const latest = useRef(entries);
   useEffect(() => {
     latest.current = entries;
   }, [entries]);
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const running = useRef(new Map<string, Promise<void>>());
+  const waiting = useRef(new Set<string>());
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const running = useRef<Promise<void>>(Promise.resolve());
 
   const put = useCallback((id: string, change: (entry: ActEntry) => ActEntry) => {
     const entry = latest.current[id];
     if (!entry) return;
     latest.current = { ...latest.current, [id]: change(entry) };
-    setEntries(latest.current);
+    setStored(latest.current);
   }, []);
 
-  const flush = useCallback(
-    async (id: string): Promise<void> => {
-      clearTimeout(timers.current.get(id));
-      timers.current.delete(id);
-      await running.current.get(id);
-      const entry = latest.current[id];
-      if (!entry?.unsaved) return;
-      const { edits, comment, set } = entry;
-      const version = set && set.status !== "returned" ? set.version : 0;
-      const work = callAction(() => save({ statementId: id, version, edits, comment })).then(
-        (result) => {
-          put(id, (now) => {
-            const typedOn = now.edits !== edits || now.comment !== comment;
-            if (!result.ok) {
-              const editId = result.problem.errors?.[0]?.path ?? null;
-              return { ...now, problem: { code: result.problem.code, editId } };
-            }
-            const saved = entryOf(result.data.set);
-            return typedOn ? { ...now, set: saved.set, problem: null } : saved;
-          });
-          if (!result.ok && result.problem.code === "act_edits_changed") {
-            // Someone else changed this act: theirs is shown, not overwritten.
-            put(id, (now) => ({ ...now, unsaved: false }));
-            report(result.problem);
-            router.refresh();
+  /** Saves one batch; false when the request itself failed. */
+  const saveBatch = useCallback(
+    async (ids: readonly string[]): Promise<boolean> => {
+      const typed = new Map(ids.map((id) => [id, latest.current[id]!]));
+      const items = [...typed].map(([statementId, { edits, comment, set }]) => {
+        const open = set && set.status !== "returned" ? set : null;
+        return {
+          statementId,
+          setId: open?.id ?? null,
+          version: open?.version ?? 0,
+          edits,
+          comment,
+        };
+      });
+      const answer = await callAction(() => save({ items }));
+      if (!answer.ok) {
+        const { code } = answer.problem;
+        for (const id of ids) {
+          put(id, (now) => ({ ...now, problem: { code, editId: null } }));
+          if (PASSING.has(code)) waiting.current.add(id);
+        }
+        return false;
+      }
+      let theirs: string | null = null;
+      for (const { statementId: id, result } of answer.data) {
+        const { edits, comment } = typed.get(id)!;
+        put(id, (now) => {
+          if ("code" in result) {
+            if (!NOT_OURS.has(result.code)) return { ...now, problem: result };
+            theirs = result.code;
+            return { ...now, unsaved: false };
           }
-        },
-      );
-      running.current.set(id, work);
-      await work;
-      if (running.current.get(id) === work) running.current.delete(id);
+          const saved = entryOf(result.set);
+          const typedOn = now.edits !== edits || now.comment !== comment;
+          // What was typed stays as typed: the server trims the note.
+          return typedOn
+            ? { ...now, set: saved.set, problem: null }
+            : { ...saved, comment: saved.set ? now.comment : "" };
+        });
+      }
+      if (theirs) {
+        report({ type: "about:blank", title: theirs, status: 409, code: theirs, requestId: "" });
+        router.refresh();
+      }
+      return true;
     },
     [put, report, router, save],
   );
 
+  const flush = useCallback((): Promise<void> => {
+    clearTimeout(timer.current);
+    running.current = running.current.then(async () => {
+      while (waiting.current.size > 0) {
+        const ids = [...waiting.current].slice(0, ACT_SAVE_BATCH);
+        for (const id of ids) waiting.current.delete(id);
+        const dirty = ids.filter((id) => latest.current[id]?.unsaved);
+        if (dirty.length > 0 && !(await saveBatch(dirty))) return;
+      }
+    });
+    return running.current;
+  }, [saveBatch]);
+
   const schedule = useCallback(
     (id: string) => {
-      clearTimeout(timers.current.get(id));
-      timers.current.set(
-        id,
-        setTimeout(() => void flush(id), SAVE_AFTER_MS),
-      );
+      waiting.current.add(id);
+      clearTimeout(timer.current);
+      const save = () =>
+        void flush().then(() => {
+          // Only a request that failed leaves something waiting.
+          if (waiting.current.size > 0) timer.current = setTimeout(save, RETRY_AFTER_MS);
+        });
+      timer.current = setTimeout(save, SAVE_AFTER_MS);
     },
     [flush],
   );
+
+  // Leaving the page saves what was typed last.
+  const leave = useRef(flush);
+  useEffect(() => {
+    leave.current = flush;
+  }, [flush]);
+  useEffect(() => () => void leave.current(), []);
 
   const change = useCallback(
     (id: string, next: (edits: ActEditInput[]) => ActEditInput[]) => {
@@ -145,13 +193,23 @@ export function useActEdits(acts: readonly ActView[], save: SaveActEdits) {
     [put],
   );
 
-  /** Saves what is still waiting; true when every listed act is saved. */
+  /** Saves what is still waiting; true when every listed act (or every act) is saved. */
   const flushAll = useCallback(
-    async (ids: readonly string[]): Promise<boolean> => {
-      await Promise.all(ids.map((id) => flush(id)));
+    async (ids: readonly string[] = Object.keys(latest.current)): Promise<boolean> => {
+      for (const id of ids) if (latest.current[id]?.unsaved) waiting.current.add(id);
+      await flush();
       return ids.every((id) => !latest.current[id]?.unsaved);
     },
     [flush],
+  );
+  /** The open sets of the listed acts, as last saved. */
+  const setsOf = useCallback(
+    (ids: readonly string[]) =>
+      ids.flatMap((id) => {
+        const set = latest.current[id]?.set;
+        return set ? [{ setId: set.id, version: set.version }] : [];
+      }),
+    [],
   );
 
   const unsaved = Object.values(entries).some((e) => e.unsaved);
@@ -162,5 +220,7 @@ export function useActEdits(acts: readonly ActView[], save: SaveActEdits) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
 
-  return { entries, change, setComment, replace, flushAll };
+  /** Refused edits: leaving the page would lose them. */
+  const refused = Object.values(entries).some((e) => e.unsaved && e.problem);
+  return { entries, change, setComment, replace, flushAll, setsOf, refused };
 }

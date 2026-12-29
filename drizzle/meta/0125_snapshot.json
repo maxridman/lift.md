@@ -2058,6 +2058,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "editors": {
+          "name": "editors",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2198,7 +2204,7 @@
         },
         "act_edit_set_note_ck": {
           "name": "act_edit_set_note_ck",
-          "value": "\"billing\".\"act_edit_set\".\"status\" <> 'returned' OR length(\"billing\".\"act_edit_set\".\"decision_note\") BETWEEN 3 AND 500"
+          "value": "\"billing\".\"act_edit_set\".\"status\" <> 'returned' OR coalesce(length(\"billing\".\"act_edit_set\".\"decision_note\"), 0) BETWEEN 3 AND 500"
         }
       },
       "isRLSEnabled": false

@@ -183,13 +183,14 @@ export async function clearActCheck(db: DbExecutor, statementId: string) {
   await db.update(actCheck).set({ inputsHash: "" }).where(eq(actCheck.statementId, statementId));
 }
 
-/** True when a statement of works was ever generated for the contract and not deleted. */
+/**
+ * True when a statement of works was ever generated for the contract. A deleted
+ * draft counts too, or deleting it would open the way around the approval.
+ */
 export async function contractHasAct(db: DbExecutor, contractId: string): Promise<boolean> {
   const { rows } = await db.execute<{ found: boolean }>(sql`
     SELECT EXISTS (SELECT 1 FROM billing.statement s
-        JOIN billing.statement_version v ON v.statement_id = s.id
-       WHERE s.contract_id = ${contractId}::uuid AND s.source = 'period'
-         AND v.status <> 'cancelled') AS found`);
+       WHERE s.contract_id = ${contractId}::uuid AND s.source = 'period') AS found`);
   return rows[0]!.found;
 }
 
@@ -199,7 +200,6 @@ export async function buildingHasAct(db: DbExecutor, buildingId: string): Promis
     SELECT EXISTS (SELECT 1 FROM billing.statement_line l
         JOIN billing.statement_version v ON v.id = l.statement_version_id
         JOIN billing.statement s ON s.id = v.statement_id
-       WHERE l.building_id = ${buildingId}::uuid AND s.source = 'period'
-         AND v.status <> 'cancelled') AS found`);
+       WHERE l.building_id = ${buildingId}::uuid AND s.source = 'period') AS found`);
   return rows[0]!.found;
 }

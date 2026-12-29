@@ -20,6 +20,7 @@ CREATE TABLE "billing"."act_edit_set" (
 	"total_bani" bigint NOT NULL,
 	"version" integer DEFAULT 1 NOT NULL,
 	"created_by" uuid NOT NULL,
+	"editors" uuid[] NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
 	"sent_by" uuid,
@@ -35,7 +36,7 @@ CREATE TABLE "billing"."act_edit_set" (
         OR "billing"."act_edit_set"."status" = 'withdrawn'),
 	CONSTRAINT "act_edit_set_decided_ck" CHECK (("billing"."act_edit_set"."decided_at" IS NULL) = ("billing"."act_edit_set"."decided_by" IS NULL)
         AND ("billing"."act_edit_set"."decided_at" IS NOT NULL) = ("billing"."act_edit_set"."status" IN ('applied','returned','withdrawn'))),
-	CONSTRAINT "act_edit_set_note_ck" CHECK ("billing"."act_edit_set"."status" <> 'returned' OR length("billing"."act_edit_set"."decision_note") BETWEEN 3 AND 500)
+	CONSTRAINT "act_edit_set_note_ck" CHECK ("billing"."act_edit_set"."status" <> 'returned' OR coalesce(length("billing"."act_edit_set"."decision_note"), 0) BETWEEN 3 AND 500)
 );
 --> statement-breakpoint
 ALTER TABLE "billing"."act_check" ADD CONSTRAINT "act_check_statement_id_statement_id_fk" FOREIGN KEY ("statement_id") REFERENCES "billing"."statement"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint

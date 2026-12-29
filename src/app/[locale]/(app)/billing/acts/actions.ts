@@ -5,8 +5,8 @@ import {
   checkActsSchema,
   recallActEdits,
   recallActEditsSchema,
-  saveActEdits,
-  saveActEditsSchema,
+  saveManyActEdits,
+  saveManyActEditsSchema,
   sendActEdits,
   sendActEditsSchema,
 } from "@/modules/billing";
@@ -24,7 +24,7 @@ import { getDb } from "@/platform/db";
 const FOUND = 20;
 
 export async function saveActEditsAction(raw: unknown) {
-  return runAction(raw, saveActEditsSchema, (ctx, i) => saveActEdits(getDb(), ctx, i), {
+  return runAction(raw, saveManyActEditsSchema, (ctx, i) => saveManyActEdits(getDb(), ctx, i), {
     name: "billing.saveActEdits",
   });
 }
