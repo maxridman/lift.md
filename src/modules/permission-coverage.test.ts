@@ -126,6 +126,7 @@ const NOT_SERVICES: Record<string, string> = {
   "register.moldovanE164": "pure helper (normalises a Moldovan phone number, ADR-086)",
   "mail.sweepExpiredOauthCodes": "worker sweep, no actor",
   "mail.gatewayErrorCode": "pure helper (reads an error's code)",
+  "mail.mailboxName": "pure helper (a mailbox's name in lists: its name or its address)",
   "bank.dedupHash": "pure engine",
   "bank.summarizeStatement": "pure engine",
   "bank.suggestCategory": "pure engine",
