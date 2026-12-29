@@ -15,7 +15,12 @@ export const SET_PASSWORD_LINK_HOURS = 24;
  * one segment (Max 2026-12-29, ADR-069). Stored hashed like the emailed token;
  * guessing is held back by the link's life and the reset endpoint's rate limit.
  */
-const SMS_TOKEN_LENGTH = 10;
+export const SMS_TOKEN_LENGTH = 10;
+/**
+ * What the reset-password page accepts as a token: Better Auth's emailed
+ * token (longer) or the SMS one (SMS_TOKEN_LENGTH). The server checks it.
+ */
+export const PASSWORD_LINK_TOKEN = new RegExp(`^[A-Za-z0-9_-]{${SMS_TOKEN_LENGTH},128}$`);
 const SMS_TOKEN_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 export function smsToken(): string {

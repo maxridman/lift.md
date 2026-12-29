@@ -619,7 +619,7 @@
       "submit": "Save the password",
       "done": "Your password is saved. Sign in with it now.",
       "invalidToken": "This link has expired or was already used. Ask for a new one.",
-      "missingToken": "This page needs the link from your email.",
+      "missingToken": "This page needs the link from your email or SMS.",
       "signIn": "Sign in",
       "latinOnly": "Only Latin letters are allowed: switch the keyboard to English. Other characters were removed.",
       "rules": {

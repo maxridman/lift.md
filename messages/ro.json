@@ -619,7 +619,7 @@
       "submit": "Salvează parola",
       "done": "Parola este salvată. Autentificați-vă acum cu ea.",
       "invalidToken": "Linkul a expirat sau a fost deja folosit. Cereți unul nou.",
-      "missingToken": "Această pagină are nevoie de linkul din e-mail.",
+      "missingToken": "Această pagină are nevoie de linkul din e-mail sau SMS.",
       "signIn": "Autentificare",
       "latinOnly": "Sunt permise doar litere latine: comutați tastatura pe engleză. Celelalte caractere au fost șterse.",
       "rules": {

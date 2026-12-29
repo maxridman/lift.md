@@ -11,7 +11,11 @@ export { effectivePermissions, type PermissionOverride } from "./engine/effectiv
 export { actorForSession, actorOnBehalfOf, type SessionLookup } from "./service/actor";
 export { type Auth, createAuth, DISABLED_AUTH_PATHS } from "./auth/config";
 export { currentActor, getAuth } from "./auth/server";
-export { issueSetPasswordLink, SET_PASSWORD_LINK_HOURS } from "./auth/set-password";
+export {
+  issueSetPasswordLink,
+  PASSWORD_LINK_TOKEN,
+  SET_PASSWORD_LINK_HOURS,
+} from "./auth/set-password";
 export {
   checkSession,
   SESSION_CLASSES,

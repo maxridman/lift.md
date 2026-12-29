@@ -1,5 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { PASSWORD_LINK_TOKEN } from "@/modules/identity";
+
 import { ResetForm } from "../_components/reset-form";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -18,6 +20,6 @@ export default async function ResetPasswordPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const { token } = await searchParams;
-  const valid = typeof token === "string" && /^[A-Za-z0-9_-]{16,128}$/.test(token);
+  const valid = typeof token === "string" && PASSWORD_LINK_TOKEN.test(token);
   return <ResetForm token={valid ? token : null} />;
 }
