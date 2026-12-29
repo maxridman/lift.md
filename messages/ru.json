@@ -3456,6 +3456,31 @@
       "billingActEditsDecided": {
         "title": "По вашим правкам актов есть решение",
         "body": "{month}: согласовано {approved}, возвращено {returned}"
+      },
+      "meetingInvited": {
+        "title": "Приглашение на встречу",
+        "body": "{title}, {when}"
+      },
+      "meetingChanged": {
+        "title": "Встреча изменена",
+        "body": "{title}, теперь {when}"
+      },
+      "meetingCancelled": {
+        "title": "Встреча отменена",
+        "body": "{title}, {when}"
+      },
+      "meetingReminder": {
+        "title": "Напоминание о встрече",
+        "body": "{title}, {when}"
+      },
+      "meetingAnswered": {
+        "title": "Ответ на приглашение",
+        "body": "{name}: {answer}. {title}, {when}"
+      },
+      "meetingAnswers": {
+        "going": "придёт",
+        "not_going": "не придёт",
+        "maybe": "возможно"
       }
     },
     "clientTemplates": {

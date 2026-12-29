@@ -2,7 +2,9 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
+  chisinauInstant,
   chisinauTimeOn,
+  chisinauWall,
   monthsBetween,
   addDays,
   lastDayOfMonth,
@@ -188,6 +190,35 @@ describe("chisinauTimeOn", () => {
   it("refuses a bad day or hour", () => {
     expect(() => chisinauTimeOn("2026-02-30", 8)).toThrow(RangeError);
     expect(() => chisinauTimeOn("2026-02-01", 24)).toThrow(RangeError);
+  });
+});
+
+describe("chisinauWall and chisinauInstant", () => {
+  it("reads and builds 09:30 Chisinau in winter and summer", () => {
+    expect(chisinauInstant({ day: "2027-01-04", minute: 570 }).toISOString()).toBe(
+      "2027-01-04T07:30:00.000Z",
+    );
+    expect(chisinauInstant({ day: "2027-07-05", minute: 570 }).toISOString()).toBe(
+      "2027-07-05T06:30:00.000Z",
+    );
+    expect(chisinauWall(new Date("2027-07-05T06:30:00.000Z"))).toEqual({
+      day: "2027-07-05",
+      minute: 570,
+    });
+  });
+  it("round-trips any whole minute (the autumn repeated hour gives its first instance)", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 5_000_000 }), (m) => {
+        const instant = new Date(Date.UTC(2026, 0, 1) + m * 60_000);
+        const back = chisinauInstant(chisinauWall(instant));
+        const diff = instant.getTime() - back.getTime();
+        return diff === 0 || diff === 3_600_000;
+      }),
+    );
+  });
+  it("refuses a bad day or minute", () => {
+    expect(() => chisinauInstant({ day: "2026-02-30", minute: 0 })).toThrow(RangeError);
+    expect(() => chisinauInstant({ day: "2026-02-01", minute: 1440 })).toThrow(RangeError);
   });
 });
 

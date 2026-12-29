@@ -318,6 +318,16 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Reminders before meetings and timed tasks (ADR-099): every minute, one run at a
+    // time; a reminder sent is recorded, so a retry sends nothing twice.
+    name: "tasks.calendar-reminders",
+    policy: "exclusive",
+    retryLimit: 1,
+    retryDelay: 20,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Task reminders (CRM revision 2 PR F, ADR-083): every 15 minutes, one run at a time.
     name: "tasks.reminders",
     policy: "exclusive",

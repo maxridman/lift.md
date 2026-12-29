@@ -13,6 +13,51 @@ export {
   titleFrom,
 } from "./engine/tasks";
 export {
+  DEFAULT_REMINDERS,
+  formatMinute,
+  MAX_PARTICIPANTS,
+  MEETING_ANSWERS,
+  type MeetingAnswer,
+  parseMinute,
+  REMINDER_CHOICES,
+  REPEAT_KINDS,
+  type RepeatKind,
+  type RepeatRule,
+} from "./engine/calendar";
+export {
+  answerMeetingSchema,
+  cancelMeetingSchema,
+  createMeetingSchema,
+  findBusySchema,
+  listCalendarSchema,
+  meetingIdSchema,
+  moveMeetingSchema,
+  rescheduleTaskSchema,
+  setMeetingRemindersSchema,
+  updateMeetingSchema,
+} from "./schemas";
+export {
+  answerMeeting,
+  type Busy,
+  cancelMeeting,
+  createMeeting,
+  findBusy,
+  getMeeting,
+  type Meeting,
+  moveMeeting,
+  type Participant,
+  setMeetingReminders,
+  updateMeeting,
+} from "./service/meetings";
+export {
+  type CalendarBusy,
+  type CalendarItem,
+  type CalendarMeeting,
+  type CalendarTask,
+  listCalendar,
+  sendCalendarReminders,
+} from "./service/calendar";
+export {
   addTaskNoteSchema,
   createTaskSchema,
   setTaskReminderSchema,
@@ -42,6 +87,7 @@ export {
   listLinkedTasks,
   listTasks,
   reassignTask,
+  rescheduleTask,
   setTaskStatus,
   startTask,
   type Task,

@@ -3456,6 +3456,31 @@
       "billingActEditsDecided": {
         "title": "Corectările tale de acte au fost decise",
         "body": "{month}: aprobate {approved}, returnate {returned}"
+      },
+      "meetingInvited": {
+        "title": "Invitație la ședință",
+        "body": "{title}, {when}"
+      },
+      "meetingChanged": {
+        "title": "Ședință modificată",
+        "body": "{title}, acum {when}"
+      },
+      "meetingCancelled": {
+        "title": "Ședință anulată",
+        "body": "{title}, {when}"
+      },
+      "meetingReminder": {
+        "title": "Memento ședință",
+        "body": "{title}, {when}"
+      },
+      "meetingAnswered": {
+        "title": "Răspuns la ședință",
+        "body": "{name}: {answer}. {title}, {when}"
+      },
+      "meetingAnswers": {
+        "going": "vine",
+        "not_going": "nu vine",
+        "maybe": "poate"
       }
     },
     "clientTemplates": {

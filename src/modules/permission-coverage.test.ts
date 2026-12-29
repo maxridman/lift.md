@@ -99,6 +99,10 @@ const NOT_SERVICES: Record<string, string> = {
   "register.startParamOfCode": "pure engine (Telegram link to one elevator, ADR-102)",
   "tasks.compareTasks": "pure engine",
   "tasks.isOverdue": "pure engine",
+  "tasks.formatMinute": "pure engine (a due time's HH:MM, ADR-099)",
+  "tasks.parseMinute": "pure engine (HH:MM to minutes, ADR-099)",
+  "tasks.sendCalendarReminders":
+    "worker cron, no actor; rings the bell as its own tasks.work actor before meetings and timed tasks (ADR-099)",
   "tasks.sendDueReminders":
     "worker cron, no actor; rings the bell as its own tasks.work actor for reminders people set",
   "servicing.idleReasonKind": "pure engine (stop kind per reason, ADR-077)",

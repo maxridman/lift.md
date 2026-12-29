@@ -47,7 +47,7 @@ import {
 } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { VISIT_RECORDED_SUBSCRIBER } from "@/modules/roster";
-import { sendDueReminders } from "@/modules/tasks";
+import { sendCalendarReminders, sendDueReminders } from "@/modules/tasks";
 import {
   sendIdleReminders,
   sweepTelegramInbox,
@@ -422,6 +422,15 @@ async function main(): Promise<void> {
   });
   // Every 15 minutes; the job itself keeps to 08:00 to 20:00 Chisinau (ADR-083).
   await boss.schedule("tasks.reminders", "*/15 * * * *", null, { tz: "Europe/Chisinau" });
+  await boss.work("tasks.calendar-reminders", async ([job]) => {
+    if (!job) return;
+    const sent = await sendCalendarReminders(db, {
+      onError: (itemId, error) => log.error({ itemId, err: error }, "calendar reminder failed"),
+    });
+    if (sent > 0) log.info({ jobId: job.id, sent }, "calendar reminders sent");
+  });
+  // Every minute (ADR-099): reminders come at the time each person chose, 5 minutes before too.
+  await boss.schedule("tasks.calendar-reminders", "* * * * *", null, { tz: "Europe/Chisinau" });
   const telegram = telegramFromEnv(env);
   if (telegram) {
     const send = sendHandler(db, telegram);
