@@ -6,7 +6,7 @@
 | **Required by** | Max's mandatory ECC quality gates ([quality-gates.md](../../.claude/rules/quality-gates.md)) |
 | **Scope** | [ADR-114](../DECISIONS.md#adr-114), plan [act-edits.plan.md](../../.claude/plans/act-edits.plan.md), migration `0125` |
 | **ECC** | skills `tdd-workflow`, `verification-loop`; agents `architect`, `typescript-reviewer` (twice), `database-reviewer`, `security-reviewer` |
-| **Result** | **in review**: the merge, `billing:reproduce` on live data and the first real month are open |
+| **Result** | **in review**: merged and live 2026-12-29; `billing:reproduce` on live data and the first real month are open |
 
 Format follows [ECC-COMPLIANCE.md](ECC-COMPLIANCE.md): PASS, PARTIAL, FAIL or NOT VERIFIED, with evidence.
 
@@ -30,7 +30,7 @@ Guides:    the three new ones play; issue-invoices needs the worker, which did n
 Security:  PASS no secrets, no console.log in the change
 Overall:   READY for review
 Target:    NOT PERFORMED on crm.lift.md (not merged)
-Next permitted step: Max's go-ahead for the merge, not on January 1 to 3
+Later:     merged on Max's card 2026-12-29; Railway app and worker deployed without errors
 ```
 
 ## 2. Mandatory gates

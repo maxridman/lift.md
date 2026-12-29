@@ -54,6 +54,17 @@ test("accounting edits an act and the Head of Servicing approves it", async ({ b
   await acc.goto(`/en/billing/acts?month=${MONTH}`);
   await expect(acc.getByRole("heading", { name: "Edit Statements" })).toBeVisible();
   await acc.getByRole("searchbox", { name: /Client, contract/ }).fill(tag);
+  // One even line for an act without edits, also on a small laptop, with every type in full.
+  await acc.setViewportSize({ width: 1280, height: 800 });
+  const line = acc.locator('[data-guide="act-edits.act"] > div').first();
+  expect((await line.boundingBox())!.height).toBeLessThan(56);
+  await acc.goto(`/ru/billing/acts?month=${MONTH}&q=${tag}`);
+  const type = line.getByRole("combobox");
+  await expect(type).toBeVisible();
+  const cut = (el: Element) =>
+    [el, ...el.querySelectorAll("span")].some((e) => e.scrollWidth > e.clientWidth + 1);
+  expect(await type.evaluate(cut)).toBe(false);
+  await acc.goto(`/en/billing/acts?month=${MONTH}&q=${tag}`);
   await acc
     .getByRole("button", { name: `Show the elevators of statement ${seeded.contractNumber}` })
     .click();

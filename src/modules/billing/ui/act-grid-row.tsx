@@ -28,9 +28,9 @@ export const newEditId = () => crypto.randomUUID();
 export type ChangeEdits = (id: string, next: (edits: ActEditInput[]) => ActEditInput[]) => void;
 type BuildingType = UnitRow["type"];
 
-/** One layout for the head, the acts and their elevators. */
+/** One layout for the head, the acts and their elevators; an act without edits is one line. */
 export const GRID =
-  "grid grid-cols-[1.25rem_minmax(14rem,1.7fr)_9.5rem_5rem_8.5rem_10.5rem_minmax(9rem,1fr)] items-start gap-3 px-4";
+  "grid grid-cols-[1.25rem_minmax(10rem,1fr)_minmax(7rem,9rem)_10rem_4.25rem_6rem_minmax(8.5rem,10.5rem)_minmax(8rem,9rem)] items-start gap-2 px-4";
 
 export interface ActRowProps {
   view: ActView;
@@ -78,7 +78,7 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
   return (
     <div
       // Hundreds of open acts: the browser lays out only those on the screen.
-      className="border-t border-border [contain-intrinsic-size:auto_5rem] [content-visibility:auto]"
+      className="border-t border-border [contain-intrinsic-size:auto_3rem] [content-visibility:auto]"
       data-guide="act-edits.act"
     >
       <div className={cn(GRID, "py-2", open && "bg-surface-muted")}>
@@ -89,7 +89,7 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
             onCheckedChange={(value) => props.onSelect(id, value)}
           />
         </span>
-        <span className="flex min-w-0 items-start gap-2">
+        <span className="flex min-w-0 items-start gap-1">
           <IconButton
             size="sm"
             variant="ghost"
@@ -99,32 +99,29 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
           >
             <Fold />
           </IconButton>
-          <span className="flex min-w-0 flex-col gap-1">
-            <button
-              type="button"
-              className="line-clamp-2 pt-1.5 text-start font-semibold"
-              title={client}
-              onClick={() => props.onToggle(id)}
-            >
-              {client}
-            </button>
-            <span className="w-36 max-w-full">
-              <GridCell
-                value={row.number}
-                column="number"
-                rowKey={id}
-                label={t("cells.number", { client })}
-                disabled={locked}
-                was={row.numberEdited ? act.number : null}
-                onCommit={(text) => {
-                  if (text.trim() === "") return false;
-                  onChange(id, (edits) => setNumber(act, edits, text, newEditId));
-                  return true;
-                }}
-              />
-            </span>
-          </span>
+          <button
+            type="button"
+            // Two lines of a long name are as high as the cells beside it.
+            className="-my-0.5 flex min-h-9 min-w-0 items-center text-start font-semibold"
+            title={client}
+            onClick={() => props.onToggle(id)}
+          >
+            <span className="line-clamp-2 leading-tight">{client}</span>
+          </button>
         </span>
+        <GridCell
+          value={row.number}
+          column="number"
+          rowKey={id}
+          label={t("cells.number", { client })}
+          disabled={locked}
+          was={row.numberEdited ? act.number : null}
+          onCommit={(text) => {
+            if (text.trim() === "") return false;
+            onChange(id, (edits) => setNumber(act, edits, text, newEditId));
+            return true;
+          }}
+        />
         <TypeCell
           value={row.type}
           edited={row.typeEdited}
@@ -342,7 +339,7 @@ function UnitCells({
   return (
     <div className={cn(GRID, "border-t border-border py-1.5")}>
       <span />
-      <span className={cn("min-w-0 truncate ps-10 pt-1.5", off && "line-through")}>
+      <span className={cn("col-span-2 min-w-0 truncate ps-9 pt-1.5", off && "line-through")}>
         <span className="font-medium numeric">{unit.code}</span>{" "}
         <span className="text-text-muted" title={unit.address}>
           {unit.address}
@@ -475,7 +472,7 @@ function AddedUnit({
   return (
     <div className={cn(GRID, "border-t border-border py-1.5")}>
       <span />
-      <span className="min-w-0 truncate ps-10 pt-1.5">
+      <span className="col-span-2 min-w-0 truncate ps-9 pt-1.5">
         <span className="font-medium numeric">
           {edit.newElevator
             ? t("newElevator", { registrationNo: edit.newElevator.registrationNo ?? "" })

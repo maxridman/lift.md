@@ -3047,7 +3047,8 @@
       "emptyHint": "Generate the month under Billing Months first.",
       "nothingFound": "No statements match",
       "columns": {
-        "act": "Statement and client",
+        "act": "Client",
+        "number": "Contract",
         "type": "Type",
         "elevators": "Elevators",
         "stops": "Stopped days",

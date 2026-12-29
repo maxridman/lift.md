@@ -3047,7 +3047,8 @@
       "emptyHint": "Generează mai întâi luna în Luni De Facturare.",
       "nothingFound": "Niciun act găsit",
       "columns": {
-        "act": "Act și client",
+        "act": "Client",
+        "number": "Contract",
         "type": "Tip",
         "elevators": "Ascensoare",
         "stops": "Zile de oprire",

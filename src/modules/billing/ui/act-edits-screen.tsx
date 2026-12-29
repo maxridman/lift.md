@@ -398,7 +398,7 @@ export function ActEditsScreen({
           />
         ) : (
           <div className="overflow-x-auto">
-            <div className="min-w-256" data-act-grid>
+            <div className="min-w-242" data-act-grid>
               <div
                 className={cn(
                   GRID,
@@ -413,7 +413,8 @@ export function ActEditsScreen({
                     setSelected(on ? new Set(visible.map((a) => a.statementId)) : new Set())
                   }
                 />
-                <span className="ps-10">{t("columns.act")}</span>
+                <span className="ps-9">{t("columns.act")}</span>
+                <span>{t("columns.number")}</span>
                 <span>{t("columns.type")}</span>
                 <span className="text-end">{t("columns.elevators")}</span>
                 <span className="text-end">{t("columns.stops")}</span>

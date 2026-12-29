@@ -50,7 +50,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Строка акта",
-          text: "Номер договора, клиент, тип здания, лифты, дни простоя, сумма и статус. Поля меняются прямо здесь. Изменённое поле жёлтое, под ним написано, что было.",
+          text: "Клиент, номер договора, тип здания, лифты, дни простоя, сумма и статус. Поля меняются прямо здесь. Изменённое поле жёлтое, под ним написано, что было.",
         },
         {
           label: "Строка лифта",
@@ -149,7 +149,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Rândul actului",
-          text: "Numărul contractului, clientul, tipul clădirii, ascensoarele, zilele de oprire, suma și starea. Câmpurile se schimbă chiar aici. Un câmp schimbat e galben, iar sub el scrie ce era.",
+          text: "Clientul, numărul contractului, tipul clădirii, ascensoarele, zilele de oprire, suma și starea. Câmpurile se schimbă chiar aici. Un câmp schimbat e galben, iar sub el scrie ce era.",
         },
         {
           label: "Rândul ascensorului",
@@ -248,7 +248,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Statement row",
-          text: "Contract number, client, building type, elevators, stopped days, amount and status. The fields change right here. A changed field turns yellow, with the old value under it.",
+          text: "Client, contract number, building type, elevators, stopped days, amount and status. The fields change right here. A changed field turns yellow, with the old value under it.",
         },
         {
           label: "Elevator row",
