@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { Alert, Card, Field, PageHeader, Select } from "@/ui";
 
+import { senderText } from "../engine/mailbox-name";
 import { ComposeForm, type SendAction } from "./compose-form";
 import type { ComposeDraft, ComposeSender } from "./types";
 
@@ -52,7 +53,7 @@ export function MailComposeScreen({
                   value={sender.mailboxId}
                   options={senders.map((s) => ({
                     value: s.mailboxId,
-                    label: `${s.label} <${s.address}>`,
+                    label: senderText(s),
                   }))}
                   onChange={(value) => {
                     if (value) setFrom(value);

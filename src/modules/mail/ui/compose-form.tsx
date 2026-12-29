@@ -29,6 +29,7 @@ import {
   MAX_OUTGOING_FILES,
   MAX_RECIPIENTS,
 } from "../engine/model";
+import { senderText } from "../engine/mailbox-name";
 import type { ComposeDraft, ComposeSender } from "./types";
 
 export type SendAction = (values: unknown) => Promise<ActionResult<{ id: string }>>;
@@ -181,9 +182,7 @@ export function ComposeForm({
       }}
     >
       <UnsavedChangesGuard when={dirty && !sending} />
-      <p className="text-sm text-text-muted">
-        {t("from", { address: `${sender.label} <${sender.address}>` })}
-      </p>
+      <p className="text-sm text-text-muted">{t("from", { address: senderText(sender) })}</p>
       <div ref={first} className="flex flex-col gap-4">
         {recipientField("to")}
         {copies ? (

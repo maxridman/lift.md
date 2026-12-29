@@ -8,7 +8,7 @@ const done = async () => ({ ok: true as const, data: null });
 const SENDER: ComposeSender = {
   mailboxId: "m1",
   address: "admin@lift.md",
-  label: "My Mailbox",
+  label: "admin@lift.md",
   signatureHtml: "<p>Admin<br>lift.md<br>+373 22 000 000</p>",
 };
 // Whole hours, so the server and the browser render the same times.

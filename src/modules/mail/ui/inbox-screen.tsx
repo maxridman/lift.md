@@ -35,6 +35,7 @@ import {
   Select,
 } from "@/ui";
 
+import { mailboxName } from "../engine/mailbox-name";
 import { OutgoingList } from "./outgoing-list";
 import {
   FOLDER_TABS,
@@ -131,9 +132,7 @@ export function MailInboxScreen({
   }
 
   const current = mailboxes.find((m) => m.id === mailboxId) ?? mailboxes[0]!;
-  const label = (m: InboxMailboxItem) =>
-    m.kind === "personal" ? t("myMailbox") : (m.displayName ?? m.address);
-  const railProps = { folder, current, mailboxes, href, label };
+  const railProps = { folder, current, mailboxes, href };
 
   return (
     <div className="flex flex-col gap-3">
@@ -208,8 +207,10 @@ export function MailInboxScreen({
           <Card padding="none">
             <div className="flex h-10 items-center justify-between gap-2 border-b border-border px-4">
               <span className="text-sm min-w-0 truncate">
-                <span className="font-semibold">{label(current)}</span>
-                <span className="ml-2 text-text-muted">{current.address}</span>
+                <span className="font-semibold">{mailboxName(current)}</span>
+                {current.displayName ? (
+                  <span className="ml-2 text-text-muted">{current.address}</span>
+                ) : null}
               </span>
               <span className="flex shrink-0 items-center gap-1">
                 {paged ? (
@@ -260,14 +261,12 @@ function MailRail({
   current,
   mailboxes,
   href,
-  label,
   onNavigate,
 }: {
   folder: FolderTab;
   current: InboxMailboxItem;
   mailboxes: InboxMailboxItem[];
   href: (over: Record<string, string | null>) => string;
-  label: (m: InboxMailboxItem) => string;
   onNavigate?: () => void;
 }) {
   const t = useTranslations("mail.inbox");
@@ -285,7 +284,7 @@ function MailRail({
         value={current.id}
         options={mailboxes.map((m) => ({
           value: m.id,
-          label: waiting(m) > 0 ? `${label(m)} (${waiting(m)})` : label(m),
+          label: waiting(m) > 0 ? `${mailboxName(m)} (${waiting(m)})` : mailboxName(m),
         }))}
         onChange={(id) => {
           if (!id || id === current.id) return;

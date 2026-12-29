@@ -55,7 +55,7 @@ export const mail: HelpArticle = {
         },
         {
           label: "Список переписок",
-          text: "Слева выбор ящика («Мой Ящик» или общий) кнопка «Написать Письмо» и папки «Входящие», «Отправленные», «Архив», «Корзина». У общего ящика вместо «Входящих» и «Архива» папки «Открытые», «Назначенные» и «Закрытые». Сверху поиск по отправителю, адресу или теме. Ниже по строке на переписку: отправитель, клиент, тема, начало письма и дата. Непрочитанные выделены жирным. Стрелки «Раньше» и «Новее» листают по 50 переписок. Пока ящик не подключён, здесь кнопка «Подключить Мой Ящик».",
+          text: "Слева выбор ящика (ваш подписан адресом, общий названием), кнопка «Написать Письмо» и папки «Входящие», «Отправленные», «Архив», «Корзина». У общего ящика вместо «Входящих» и «Архива» папки «Открытые», «Назначенные» и «Закрытые». Сверху поиск по отправителю, адресу или теме. Ниже по строке на переписку: отправитель, клиент, тема, начало письма и дата. Непрочитанные выделены жирным. Стрелки «Раньше» и «Новее» листают по 50 переписок. Пока ящик не подключён, здесь кнопка «Подключить Мой Ящик».",
         },
         {
           label: "Мой Ящик",
@@ -227,7 +227,7 @@ export const mail: HelpArticle = {
         },
         {
           label: "Lista conversațiilor",
-          text: "În stânga alegeți cutia („Cutia Mea Poștală” sau una comună) butonul „Mesaj Nou” și dosarele „Primite”, „Trimise”, „Arhivă”, „Coș”. La o cutie comună, în loc de „Primite” și „Arhivă” sunt „Deschise”, „Atribuite” și „Închise”. Sus, căutarea după expeditor, adresă sau subiect. Mai jos câte un rând pe conversație: expeditor, client, subiect, începutul mesajului și data. Cele necitite sunt îngroșate. Săgețile „Mai vechi” și „Mai noi” răsfoiesc câte 50 de conversații. Cât cutia nu e conectată, aici este butonul „Conectează Cutia Mea”.",
+          text: "În stânga alegeți cutia (a dvs. apare cu adresa, una comună cu numele), butonul „Mesaj Nou” și dosarele „Primite”, „Trimise”, „Arhivă”, „Coș”. La o cutie comună, în loc de „Primite” și „Arhivă” sunt „Deschise”, „Atribuite” și „Închise”. Sus, căutarea după expeditor, adresă sau subiect. Mai jos câte un rând pe conversație: expeditor, client, subiect, începutul mesajului și data. Cele necitite sunt îngroșate. Săgețile „Mai vechi” și „Mai noi” răsfoiesc câte 50 de conversații. Cât cutia nu e conectată, aici este butonul „Conectează Cutia Mea”.",
         },
         {
           label: "Cutia Mea Poștală",
@@ -402,7 +402,7 @@ export const mail: HelpArticle = {
         },
         {
           label: "Conversation list",
-          text: "On the left, pick the mailbox (“My Mailbox” or a shared one) press “New Message” or pick a folder: “Inbox”, “Sent”, “Archive”, “Trash”. A shared inbox has “Open”, “Assigned” and “Done” instead of “Inbox” and “Archive”. On top, search by sender, address or subject. Below, one row per conversation: sender, client, subject, the start of the message and the date. Unread ones are bold. The “Older” and “Newer” arrows page through 50 at a time. Until a mailbox is connected, the “Connect My Mailbox” button is here.",
+          text: "On the left, pick the mailbox (yours shows its address, a shared one its name), press “New Message” or pick a folder: “Inbox”, “Sent”, “Archive”, “Trash”. A shared inbox has “Open”, “Assigned” and “Done” instead of “Inbox” and “Archive”. On top, search by sender, address or subject. Below, one row per conversation: sender, client, subject, the start of the message and the date. Unread ones are bold. The “Older” and “Newer” arrows page through 50 at a time. Until a mailbox is connected, the “Connect My Mailbox” button is here.",
         },
         {
           label: "My Mailbox",

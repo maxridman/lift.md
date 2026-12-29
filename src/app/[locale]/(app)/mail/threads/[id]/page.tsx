@@ -8,6 +8,7 @@ import { currentActor, listStaff } from "@/modules/identity";
 import {
   getThread,
   listMySignatures,
+  mailboxName,
   listOutgoing,
   listThreadAssignees,
   type ThreadView,
@@ -63,7 +64,6 @@ export default async function MailThreadPage({
     if (error instanceof NotFound) notFound();
     throw error;
   });
-  const t = await getTranslations("mail.inbox");
   const tn = await getTranslations("nav");
   const [signatures, outgoing, targets, queue, links, create] = await Promise.all([
     view.canWork ? listMySignatures(db, actor, { contacts: staffContacts }) : [],
@@ -73,10 +73,7 @@ export default async function MailThreadPage({
     threadLinks(db, actor, view.id),
     view.canWork ? createMenu(actor, locale, view) : null,
   ]);
-  const label =
-    view.mailbox.kind === "personal"
-      ? t("myMailbox")
-      : (view.mailbox.displayName ?? view.mailbox.address);
+  const label = mailboxName(view.mailbox);
   const names = await clientNames(
     db,
     actor,
