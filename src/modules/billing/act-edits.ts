@@ -43,6 +43,27 @@ const editMoney = z
   .refine((v) => lineWithinLimit("1", BigInt(v)), "errors.lineTooLarge");
 const contractNumber = z.string().trim().min(1).max(60);
 
+const newBuildingSchema = z.object({
+  type: z.enum(BUILDING_TYPES),
+  addressLine: z.string().trim().min(1).max(300),
+  locality: z.string().trim().min(1).max(120),
+});
+export type NewBuilding = z.output<typeof newBuildingSchema>;
+
+/** One address in two spellings: case, diacritics, punctuation and spaces don't count; "28/2" is not "28". */
+export const sameAddress = (
+  a: Pick<NewBuilding, "addressLine" | "locality">,
+  b: Pick<NewBuilding, "addressLine" | "locality">,
+) => addressKey(a) === addressKey(b);
+const addressKey = (b: Pick<NewBuilding, "addressLine" | "locality">) =>
+  `${b.addressLine}|${b.locality}`
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}/]+/gu, " ")
+    // A space only matters between two numbers: "5 A" is "5A", "1 11" isn't "11 1".
+    .replace(/(?<!\p{N}) | (?!\p{N})/gu, "");
+
 export const feeEditSchema = z.object({
   ...editId,
   kind: z.literal("fee"),
@@ -69,14 +90,18 @@ export const actEditInputSchema = z.discriminatedUnion("kind", [
     reason: z.enum(ACT_STOP_REASONS),
   }),
   z.object({ ...editId, kind: z.literal("stop_remove"), idlePeriodId: z.uuid() }),
-  /** An elevator of the register (moved off its other contract), or a new one in a building. */
+  /**
+   * An elevator of the register (moved off its other contract), or a new one in
+   * a building of the client, itself made on approval when it is new too.
+   */
   z.object({
     ...editId,
     kind: z.literal("unit_add"),
     elevatorId: z.uuid().nullable(),
     newElevator: z
       .object({
-        buildingId: z.uuid(),
+        buildingId: z.uuid().nullable(),
+        newBuilding: newBuildingSchema.nullable().default(null),
         kind: z.enum(ACT_ELEVATOR_KINDS),
         registrationNo: z
           .string()
@@ -159,7 +184,9 @@ export const saveActEditsSchema = z.object({
         if (edit.kind === "stop_add" && edit.lastDay < edit.from) add(index, EDIT_ISSUES.order);
         if (
           edit.kind === "unit_add" &&
-          (edit.elevatorId === null) === (edit.newElevator === null)
+          ((edit.elevatorId === null) === (edit.newElevator === null) ||
+            (edit.newElevator !== null &&
+              (edit.newElevator.buildingId === null) === (edit.newElevator.newBuilding === null)))
         ) {
           add(index, EDIT_ISSUES.elevator);
         }

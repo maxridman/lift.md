@@ -6,6 +6,7 @@ import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
 
+import { actKey } from "../act-key";
 import {
   insertManualCharge,
   markManualChargeRemoved,
@@ -25,6 +26,15 @@ import { actingUser } from "./generate";
 const MANUAL = "billing.statement.manual_line" as const;
 const GENERATE = "billing.statement.generate" as const;
 
+export interface ChangedCharge {
+  chargeId: string;
+  /** "YYYY-MM". */
+  month: string;
+  contractId: string;
+  /** `actKey`s of the acts it is on: the ones to generate again. */
+  acts: string[];
+}
+
 /**
  * Manual lines (M2 phase 9, ARCHITECTURE 5.6): an accountant adds work the
  * engine can't know about, with a reason. The charge is an engine input for
@@ -38,7 +48,7 @@ export async function addManualCharge(
   ctx: ActorContext,
   input: z.input<typeof addManualChargeSchema>,
   deps: { now?: () => Date } = {},
-): Promise<{ chargeId: string; month: string }> {
+): Promise<ChangedCharge> {
   authorize(ctx, MANUAL);
   authorize(ctx, GENERATE);
   const data = addManualChargeSchema.parse(input);
@@ -54,7 +64,12 @@ export async function addManualCharge(
     if ((await selectPeriodStatus(tx, target.periodMonth)) === "closed") throw new PeriodLocked();
     const month = target.periodMonth.slice(0, 7);
     const contract = await dueContract(tx, ctx, month, target.contractId);
-    if (!contract?.units.some((u) => u.elevatorId === data.elevatorId)) {
+    const onAct = contract?.units.some(
+      (u) =>
+        u.elevatorId === data.elevatorId &&
+        (target.buildingId === null || u.building.id === target.buildingId),
+    );
+    if (!onAct) {
       throw new Conflict("elevator_not_on_contract", [
         { path: "elevatorId", code: "elevator_not_on_contract" },
       ]);
@@ -89,7 +104,12 @@ export async function addManualCharge(
       },
       reason: data.reason,
     });
-    return { chargeId, month };
+    return {
+      chargeId,
+      month,
+      contractId: target.contractId,
+      acts: [actKey(target.contractId, target.buildingId)],
+    };
   });
 }
 
@@ -98,7 +118,7 @@ export async function removeManualCharge(
   ctx: ActorContext,
   input: z.input<typeof removeManualChargeSchema>,
   deps: { now?: () => Date } = {},
-): Promise<{ chargeId: string; month: string }> {
+): Promise<ChangedCharge> {
   authorize(ctx, MANUAL);
   authorize(ctx, GENERATE);
   const { chargeId, reason } = removeManualChargeSchema.parse(input);
@@ -111,12 +131,19 @@ export async function removeManualCharge(
     if (charge.removedAt) throw new Conflict("already_removed");
     if ((await selectPeriodStatus(tx, charge.periodMonth)) === "closed") throw new PeriodLocked();
     await markManualChargeRemoved(tx, chargeId, by, now, reason);
-    const [row] = await selectMonthStatements(tx, charge.periodMonth, [charge.contractId]);
-    if (row) {
+    const month = charge.periodMonth.slice(0, 7);
+    const contract = await dueContract(tx, ctx, month, charge.contractId);
+    const buildingId = contract?.units.find((u) => u.elevatorId === charge.elevatorId)?.building.id;
+    // Its elevator may have left the contract: then any of its acts may hold the line.
+    const rows = (await selectMonthStatements(tx, charge.periodMonth, [charge.contractId])).filter(
+      (s) => s.buildingId === null || !buildingId || s.buildingId === buildingId,
+    );
+    const row = rows.find((s) => s.draft || s.live) ?? rows[0];
+    for (const s of rows) {
       await flag(tx, {
-        statementId: row.id,
-        hasDraft: row.draft !== null,
-        liveVersionId: row.live?.id ?? null,
+        statementId: s.id,
+        hasDraft: s.draft !== null,
+        liveVersionId: s.live?.id ?? null,
       });
     }
     await recordAudit(tx, ctx, {
@@ -131,7 +158,10 @@ export async function removeManualCharge(
       after: null,
       reason,
     });
-    return { chargeId, month: charge.periodMonth.slice(0, 7) };
+    const acts = rows
+      .filter((s) => s.draft || s.live)
+      .map((s) => actKey(s.contractId, s.buildingId));
+    return { chargeId, month, contractId: charge.contractId, acts };
   });
 }
 

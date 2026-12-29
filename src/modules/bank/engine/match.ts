@@ -5,14 +5,15 @@
  *   already paid, together they owe exactly the amount, and the payer is not
  *   a different known client.
  * - R2 suggest: something is quoted but R1 does not hold; per quoted client,
- *   the quoted statements first, then the client's oldest.
+ *   the quoted statements first, then the rest of their invoices, then the oldest.
  * - R3 suggest: the payer is known by IBAN, IDNO or a quoted contract; the
- *   amount pays one statement or the oldest ones exactly, else client credit.
+ *   amount pays one statement, one invoice or the oldest ones exactly, else
+ *   client credit.
  * - R4: nothing known; the line waits in the unmatched queue.
  * Plans never exceed the amount or what a statement owes.
  */
 
-export const ENGINE_VERSION = "bank-match-1";
+export const ENGINE_VERSION = "bank-match-2";
 
 export interface OpenStatement {
   id: string;
@@ -21,6 +22,8 @@ export interface OpenStatement {
   number: string | null;
   /** The invoice's e-Factura number as an `efacturaKey`, once e-Factura gave one. */
   efacturaKey: string | null;
+  /** The invoice that covers it: a month's acts of one client, one per address, share it. */
+  invoiceId: string | null;
   periodMonth: string;
   outstandingBani: bigint;
 }
@@ -77,18 +80,29 @@ function fill(amount: bigint, first: OpenStatement[], rest: OpenStatement[]): Pl
 
 const sum = (list: readonly OpenStatement[]) => list.reduce((t, s) => t + s.outstandingBani, 0n);
 
-/** One statement owing exactly the amount, or the oldest ones adding up to it; else none. */
+const inFull = (list: readonly OpenStatement[]): PlannedAllocation[] =>
+  list.map((s) => ({ statementId: s.id, amountBani: s.outstandingBani }));
+
+/** The quoted statements, then the others on the same invoices: a client quotes one act and pays all. */
+function withInvoice(quoted: OpenStatement[], open: readonly OpenStatement[]): OpenStatement[] {
+  const invoices = new Set(quoted.map((s) => s.invoiceId));
+  const rest = open.filter((s) => s.invoiceId !== null && invoices.has(s.invoiceId));
+  return [...quoted, ...rest.sort(oldestFirst)];
+}
+
+/** One statement or one invoice owing exactly the amount, or the oldest ones adding up to it; else none. */
 function exactPlan(amount: bigint, open: readonly OpenStatement[]): PlannedAllocation[] {
   const list = owing(open).sort(oldestFirst);
   const one = list.find((s) => s.outstandingBani === amount);
   if (one) return [{ statementId: one.id, amountBani: amount }];
+  for (const invoiceId of new Set(list.map((s) => s.invoiceId))) {
+    const covered = invoiceId === null ? [] : list.filter((s) => s.invoiceId === invoiceId);
+    if (covered.length > 0 && sum(covered) === amount) return inFull(covered);
+  }
   let total = 0n;
   for (const [i, s] of list.entries()) {
     total += s.outstandingBani;
-    if (total === amount)
-      return list
-        .slice(0, i + 1)
-        .map((x) => ({ statementId: x.id, amountBani: x.outstandingBani }));
+    if (total === amount) return inFull(list.slice(0, i + 1));
     if (total > amount) break;
   }
   return [];
@@ -115,9 +129,7 @@ export function matchCredit(input: MatchInput): MatchResult {
     const client = quotedClients[0]!;
     const otherPayer = [...knownPayers].some((id) => id !== client);
     if (!otherPayer && !quotedPaid && sum(referenced) === amount) {
-      const plan = [...referenced]
-        .sort(oldestFirst)
-        .map((s) => ({ statementId: s.id, amountBani: s.outstandingBani }));
+      const plan = inFull([...referenced].sort(oldestFirst));
       return { kind: "auto", rule: "R1", clientId: client, plan };
     }
   }
@@ -127,7 +139,10 @@ export function matchCredit(input: MatchInput): MatchResult {
     clientId: client,
     plan: fill(
       amount,
-      referenced.filter((s) => s.clientId === client).sort(oldestFirst),
+      withInvoice(
+        referenced.filter((s) => s.clientId === client).sort(oldestFirst),
+        input.openByClient[client] ?? [],
+      ),
       input.openByClient[client] ?? [],
     ),
   }));

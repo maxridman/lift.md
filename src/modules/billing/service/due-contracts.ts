@@ -29,9 +29,14 @@ export async function listDueContracts(
     };
   }
   const due = new Map(covered.map((c) => [c.id, c]));
+  const known = (c: CoveredContract, id: string) => c.buildings.some((b) => b.id === id);
   for (const earlier of quarterMonths(month).slice(0, 2)) {
     for (const c of await listCoveredContracts(db, ctx, { month: earlier })) {
-      if (c.quarterly && !due.has(c.id)) due.set(c.id, c);
+      if (!c.quarterly) continue;
+      // An address left in January still has its act in March.
+      const last = due.get(c.id) ?? { ...c, buildings: [] };
+      const gone = c.buildings.filter((b) => !known(last, b.id));
+      due.set(c.id, { ...last, buildings: [...last.buildings, ...gone] });
     }
   }
   return { due: [...due.values()], later: [] };

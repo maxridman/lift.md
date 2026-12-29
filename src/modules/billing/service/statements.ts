@@ -129,7 +129,7 @@ export async function getStatement(
   const snapshot = current.snapshot as {
     contract?: { number?: string };
     periodFrom?: string;
-    units?: { elevatorId: string; elevatorCode: string }[];
+    units?: { elevatorId: string; elevatorCode: string; building?: { address: string } }[];
   };
   const codes = new Map((snapshot.units ?? []).map((u) => [u.elevatorId, u.elevatorCode]));
   const lines: StatementLineView[] = (await selectLines(db, current.id)).map((l) => {
@@ -176,6 +176,8 @@ export async function getStatement(
     id: statement.id,
     contractId: statement.contractId,
     clientId: statement.clientId,
+    /** The address it bills (ADR-115); null for a whole contract's act or a milestone. */
+    address: statement.buildingId ? (snapshot.units?.[0]?.building?.address ?? null) : null,
     /** The sales milestone it bills (source `milestone`, M8), else null. */
     milestoneId: statement.milestoneId,
     month: statement.periodMonth.slice(0, 7),

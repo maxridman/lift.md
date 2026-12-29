@@ -7,8 +7,11 @@ export interface CloseBlockers {
   invoicesNotSent: number;
   /** Acts with edits not sent or not decided yet (ADR-114). */
   openEdits: number;
-  /** Contracts due this month without a statement: closing would leave them unbilled (ADR-113). */
-  notBilled: { contractId: string; number: string }[];
+  /**
+   * Contracts due this month without a statement, or the addresses of one that
+   * lack theirs (ADR-115): closing would leave them unbilled (ADR-113).
+   */
+  notBilled: { contractId: string; number: string; address: string | null }[];
   /** Quarterly contracts with a stop or part of this month still to decide (ADR-113). */
   undecided: { contractId: string; number: string }[];
 }

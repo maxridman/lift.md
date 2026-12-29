@@ -85,6 +85,7 @@ const toOpen = (s: MatchableStatement): OpenStatement => ({
   clientId: s.clientId,
   number: s.number,
   efacturaKey: s.efacturaKeys[0] ?? null,
+  invoiceId: s.invoiceId,
   periodMonth: s.periodMonth,
   outstandingBani: s.outstandingBani,
 });

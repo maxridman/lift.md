@@ -69,6 +69,8 @@ interface Outcome {
   result: GenerationResult;
   /** The statements of the ticked clients (empty for the whole month). */
   statementIds: string[];
+  /** Contracts whose ticked act covered several addresses: it was split into new ones (ADR-115). */
+  splitContracts: string[];
 }
 
 /** The review filter, applied on the loaded month (a few hundred rows). */
@@ -152,6 +154,11 @@ export function MonthScreen({
     ? closeBlockers.notSent + closeBlockers.invoicesNotSent + closeBlockers.draftInvoices
     : 0;
 
+  // Contracts with an act for each of several addresses (ADR-115): those rows name theirs.
+  const several = useMemo(() => {
+    const ids = rows.map((r) => r.contractId);
+    return new Set(ids.filter((id, i) => ids.indexOf(id) !== i));
+  }, [rows]);
   const show = state.filters.show as ReviewFilter | undefined;
   const q = state.q.trim().toLocaleLowerCase();
   const visible = useMemo(
@@ -160,7 +167,9 @@ export function MonthScreen({
         if (!matchesReview(r, show)) return false;
         if (!q) return true;
         const c = contracts[r.contractId];
-        return [c?.number, c?.clientName, r.number].some((v) => v?.toLocaleLowerCase().includes(q));
+        return [c?.number, c?.clientName, r.number, r.address].some((v) =>
+          v?.toLocaleLowerCase().includes(q),
+        );
       }),
     [rows, show, q, contracts],
   );
@@ -169,7 +178,7 @@ export function MonthScreen({
     setBusy(true);
     try {
       const result = await run(() => generate({ month: checklist.month }), summary);
-      setOutcome({ result: result as GenerationResult, statementIds: [] });
+      setOutcome({ result: result as GenerationResult, statementIds: [], splitContracts: [] });
     } catch {
       // The runner already showed the problem.
     } finally {
@@ -179,20 +188,21 @@ export function MonthScreen({
 
   // Only the ticked clients' statements are generated again (remark 8); the others stay as they are.
   const onGenerateSelected = async (statementIds: readonly string[]) => {
-    const byId = new Map(rows.map((r) => [r.id, r.contractId]));
-    const contractIds = [
-      ...new Set(
-        statementIds.flatMap((id) => {
-          const contractId = byId.get(id);
-          return contractId ? [contractId] : [];
-        }),
-      ),
-    ];
-    if (contractIds.length === 0) return;
+    if (statementIds.length === 0) return;
     setBusy(true);
     try {
-      const result = await run(() => generate({ month: checklist.month, contractIds }), summary);
-      setOutcome({ result: result as GenerationResult, statementIds: [...statementIds] });
+      const result = await run(
+        () => generate({ month: checklist.month, statementIds: [...statementIds] }),
+        summary,
+      );
+      const splitContracts = rows
+        .filter((r) => r.address === null && statementIds.includes(r.id))
+        .map((r) => r.contractId);
+      setOutcome({
+        result: result as GenerationResult,
+        statementIds: [...statementIds],
+        splitContracts,
+      });
     } catch {
       // The runner already showed the problem.
     } finally {
@@ -216,7 +226,12 @@ export function MonthScreen({
       hideable: false,
       sortValue: (r) => contracts[r.contractId]?.clientName,
       cell: (r) => (
-        <span className="font-medium">{contracts[r.contractId]?.clientName ?? "—"}</span>
+        <span className="flex flex-col">
+          <span className="font-medium">{contracts[r.contractId]?.clientName ?? "—"}</span>
+          {r.address && several.has(r.contractId) ? (
+            <span className="text-secondary text-text-muted">{r.address}</span>
+          ) : null}
+        </span>
       ),
     },
     {
@@ -417,7 +432,9 @@ export function MonthScreen({
             {closeBlockers.notBilled.length > 0 ? (
               <p>
                 {t("close.notBilled", {
-                  contracts: closeBlockers.notBilled.map((c) => c.number).join(", "),
+                  contracts: closeBlockers.notBilled
+                    .map((c) => (c.address ? `${c.number} (${c.address})` : c.number))
+                    .join(", "),
                 })}
               </p>
             ) : null}
@@ -669,7 +686,9 @@ function GenerationOutcome({
 }) {
   const to = useTranslations("billing.month.outcome");
   const { result } = outcome;
-  const picked = rows.filter((r) => outcome.statementIds.includes(r.id));
+  const picked = rows.filter(
+    (r) => outcome.statementIds.includes(r.id) || outcome.splitContracts.includes(r.contractId),
+  );
   const changed = result.created + result.regenerated;
   return (
     <Alert
@@ -691,6 +710,7 @@ function GenerationOutcome({
                   {contracts[r.contractId]?.clientName ?? "—"}
                 </span>
                 <span className="numeric">{contracts[r.contractId]?.number ?? ""}</span>
+                {r.address ? <span>{r.address}</span> : null}
                 <MoneyText bani={r.totalBani} />
                 <Link
                   href={`/billing/statements/${r.id}`}

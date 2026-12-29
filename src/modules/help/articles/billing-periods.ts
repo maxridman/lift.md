@@ -143,11 +143,11 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Список актов",
-          text: "Акт каждого договора: клиент, договор, статус, лифты, дни простоя (синим, с суммой, снятой за простой), запчасти, итого, разница с прошлым актом и предупреждения. «Квартальный» отмечает акт за три месяца; он сравнивается с прошлым кварталом. Поиск по клиенту или договору и фильтр «Показать». Отметьте строки и нажмите «Сформировать для выбранных», чтобы пересчитать только их, или «Удалить выбранные черновики». Нажмите на строку, чтобы открыть акт.",
+          text: "По одному акту на каждый адрес договора: клиент (и адрес, если у договора несколько актов), договор, статус, лифты, дни простоя (синим, с суммой, снятой за простой), запчасти, итого, разница с прошлым актом и предупреждения. «Квартальный» отмечает акт за три месяца; он сравнивается с прошлым кварталом. Поиск по клиенту, договору или адресу и фильтр «Показать». Отметьте строки и нажмите «Сформировать для выбранных», чтобы пересчитать только их, или «Удалить выбранные черновики». Нажмите на строку, чтобы открыть акт.",
         },
         {
           label: "Счета-фактуры",
-          text: "Счета месяца по клиентам: статус, состояние в e-Factura, сумма и проблемы (например, нет IDNO клиента). Кнопки «Выставить N счетов», «Отправить в e-Factura», «Скачать XML» и «Отметить выгруженными».",
+          text: "Счета месяца: у клиента один счёт на все его акты. Статус, состояние в e-Factura, сумма и проблемы (например, нет IDNO клиента). Кнопки «Выставить N счетов», «Отправить в e-Factura», «Скачать XML» и «Отметить выгруженными».",
         },
         {
           label: "Отправленные письма",
@@ -306,7 +306,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Lista actelor",
-          text: "Actul fiecărui contract: client, contract, stare, ascensoare, zile de oprire (cu albastru, cu suma scăzută pentru oprire), piese, total, diferența față de actul precedent și avertismente. „Trimestrial” arată un act pentru trei luni; el se compară cu trimestrul precedent. Căutare după client sau contract și filtrul „Arată”. Bifați rânduri și apăsați „Generează pentru selectați” ca să le recalculați doar pe ele sau „Șterge ciornele selectate”. Apăsați rândul pentru a deschide actul.",
+          text: "Câte un act pentru fiecare adresă a contractului: client (și adresa, dacă contractul are mai multe acte), contract, stare, ascensoare, zile de oprire (cu albastru, cu suma scăzută pentru oprire), piese, total, diferența față de actul precedent și avertismente. „Trimestrial” arată un act pentru trei luni; el se compară cu trimestrul precedent. Căutare după client, contract sau adresă și filtrul „Arată”. Bifați rânduri și apăsați „Generează pentru selectați” ca să le recalculați doar pe ele sau „Șterge ciornele selectate”. Apăsați rândul pentru a deschide actul.",
         },
         {
           label: "Facturi",
@@ -472,7 +472,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Statements list",
-          text: "One statement per contract: client, contract, status, elevators, idle days (in blue, with the amount taken off for the stop), parts, total, change vs the previous statement and warnings. “Quarterly” marks a statement for three months; it is compared with the quarter before. Search by client or contract and the “Show” filter. Tick rows and click “Generate for selected” to recompute only those, or “Delete selected drafts”. Click a row to open the statement.",
+          text: "One statement per address of a contract: client (and the address, when the contract has several statements), contract, status, elevators, idle days (in blue, with the amount taken off for the stop), parts, total, change vs the previous statement and warnings. “Quarterly” marks a statement for three months; it is compared with the quarter before. Search by client, contract or address and the “Show” filter. Tick rows and click “Generate for selected” to recompute only those, or “Delete selected drafts”. Click a row to open the statement.",
         },
         {
           label: "Invoices",

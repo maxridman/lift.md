@@ -8,6 +8,7 @@ import { getDb } from "@/platform/db";
 import { billingReader, clientNames, monthParam } from "../_lib";
 import {
   checkActsAction,
+  findBuildingsAction,
   findElevatorsAction,
   recallActEditsAction,
   saveActEditsAction,
@@ -58,6 +59,7 @@ export default async function ActEditsPage({
         recall: recallActEditsAction,
         check: checkActsAction,
         findElevators: findElevatorsAction,
+        findBuildings: findBuildingsAction,
       }}
     />
   );

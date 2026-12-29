@@ -434,6 +434,8 @@ export interface MatchableStatement {
   number: string | null;
   /** e-Factura numbers of invoices covering the live version, as `SERIA:digits`. */
   efacturaKeys: string[];
+  /** The newest invoice covering the live version, an issued one first: a client's acts of a month share it. */
+  invoiceId: string | null;
   periodMonth: string;
   outstandingBani: bigint;
 }
@@ -476,13 +478,17 @@ export async function selectMatchableStatements(
     period_month: string;
     outstanding_bani: string;
     efactura_keys: string[] | null;
+    invoice_id: string | null;
   }>(sql`
     SELECT s.id, s.client_id, s.number, s.period_month::text AS period_month,
            (s.total_bani - s.paid_bani)::text AS outstanding_bani,
            (SELECT array_agg(DISTINCT upper(e.seria) || ':' || regexp_replace(e.number, '^0+(?=[0-9])', ''))
               FROM billing.invoice_statement x
               JOIN billing.efactura_submission e ON e.invoice_id = x.invoice_id
-             WHERE x.statement_version_id = s.live_version_id AND e.seria IS NOT NULL) AS efactura_keys
+             WHERE x.statement_version_id = s.live_version_id AND e.seria IS NOT NULL) AS efactura_keys,
+           (SELECT i.id FROM billing.invoice_statement x JOIN billing.invoice i ON i.id = x.invoice_id
+             WHERE x.statement_version_id = s.live_version_id
+             ORDER BY (i.status = 'draft'), i.version_no DESC LIMIT 1) AS invoice_id
       FROM billing.statement s
      WHERE s.live_version_id IS NOT NULL AND (${sql.join(conds, sql` OR `)})
      ORDER BY s.period_month, s.id
@@ -494,6 +500,7 @@ export async function selectMatchableStatements(
     clientId: r.client_id,
     number: r.number,
     efacturaKeys: r.efactura_keys ?? [],
+    invoiceId: r.invoice_id,
     periodMonth: r.period_month,
     outstandingBani: BigInt(r.outstanding_bani),
   }));

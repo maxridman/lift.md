@@ -37,10 +37,14 @@ export const billingMonthSchema = z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/)
  * accountant ticks clients on the month screen, CRM revision 1 remark 8).
  * Statements of contracts not listed stay as they are.
  */
-export const generatePeriodSchema = z.object({
-  month: billingMonthSchema,
-  contractIds: z.array(z.uuid()).min(1).max(5000).optional(),
-});
+export const generatePeriodSchema = z
+  .object({
+    month: billingMonthSchema,
+    contractIds: z.array(z.uuid()).min(1).max(5000).optional(),
+    /** Only these acts (ADR-115): the contract's other addresses stay as they are. */
+    statementIds: z.array(z.uuid()).min(1).max(5000).optional(),
+  })
+  .refine((v) => !(v.contractIds && v.statementIds), { path: ["statementIds"] });
 
 /**
  * Bulk approval (M2 phase 8): all ready drafts of the month or the listed

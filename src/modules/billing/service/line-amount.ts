@@ -7,6 +7,7 @@ import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
 
+import { actKey } from "../act-key";
 import { insertFeeOverride, removeFeeOverride } from "../db/fee-override";
 import { selectCorrectionTarget } from "../db/period";
 import { lockPeriodsExclusive, selectPeriodStatus } from "../db/statements";
@@ -138,6 +139,8 @@ export async function resetLineAmount(
 
 interface DraftLine {
   contractId: string;
+  /** `actKey` of the statement. */
+  act: string;
   /** First day of the statement's month. */
   periodMonth: string;
   /** "YYYY-MM". */
@@ -162,10 +165,15 @@ async function lockDraftLine(
   if (!target.hasDraft) throw new Conflict("not_draft");
   const month = target.periodMonth.slice(0, 7);
   const contract = await dueContract(tx, ctx, month, target.contractId);
-  const unit = contract?.units.find((u) => u.contractUnitId === key.contractUnitId);
+  const unit = contract?.units.find(
+    (u) =>
+      u.contractUnitId === key.contractUnitId &&
+      (target.buildingId === null || u.building.id === target.buildingId),
+  );
   if (!unit) throw new Conflict("elevator_not_on_contract");
   return {
     contractId: target.contractId,
+    act: actKey(target.contractId, target.buildingId),
     periodMonth: target.periodMonth,
     month,
     elevatorCode: unit.elevatorCode,
@@ -179,7 +187,7 @@ async function regenerate(tx: Tx, ctx: ActorContext, line: DraftLine, now: Date)
     tx,
     ctx,
     { month: line.month, contractIds: [line.contractId] },
-    { now: () => now },
+    { now: () => now, scope: { acts: new Set([line.act]), siblings: false } },
   );
   // Refused by the engine: roll the change back rather than report an amount the draft lacks.
   if (failed.length > 0) throw new Conflict("statement_not_computed");

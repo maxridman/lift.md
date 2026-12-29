@@ -235,6 +235,48 @@ describeWithDb("edits of acts with approval", () => {
     });
   });
 
+  it("adds elevators of a building that isn't in the register yet, making it once", async () => {
+    const a = await actWith([100_000]);
+    const add = (addressLine: string, type: "commercial" | "residential"): EditDraft => ({
+      kind: "unit_add",
+      elevatorId: null,
+      newElevator: {
+        buildingId: null,
+        newBuilding: { type, addressLine, locality: "Chișinău" },
+        kind: "passenger_elevator",
+        registrationNo: null,
+      },
+      coverageFrom: "2026-12-01",
+      feeBani: "30000",
+    });
+    const buildings = () =>
+      bySql<{ address_line: string; type: string }>(
+        sql`SELECT address_line, type FROM register.building
+             WHERE client_id = ${a.clientId} AND id <> ${a.buildingId}`,
+      );
+    await save(a.statementId, [
+      add("str. Nouă 7", "commercial"),
+      add("Str Noua,  7 ", "commercial"),
+    ]);
+    expect(await buildings()).toEqual([]);
+    await send(a.statementId);
+    expect((await approve(a.statementId)).refused).toEqual([]);
+    expect(await buildings()).toEqual([{ address_line: "str. Nouă 7", type: "commercial" }]);
+    // Another address: both stand on an act of its own (ADR-115), this one keeps its elevator.
+    expect((await actOf(a.statementId)).act!.units).toHaveLength(1);
+    const acts = (await listActs(db, accountant, { month: MONTH })).filter(
+      (x) => x.contractId === a.contractId,
+    );
+    expect(acts.map((x) => x.act!.netBani).sort()).toEqual(["100000", "60000"]);
+    // The same address with another type would change the VAT unseen.
+    await expect(save(a.statementId, [add("str. Nouă 7", "residential")])).rejects.toMatchObject({
+      code: "act_edit_building_exists",
+    });
+    const both = { ...add("str. A 1", "commercial") } as Extract<EditDraft, { kind: "unit_add" }>;
+    both.newElevator!.buildingId = a.buildingId;
+    await expect(save(a.statementId, [both])).rejects.toThrow(/required/);
+  });
+
   it("changes one month only when asked", async () => {
     const a = await actWith([100_000]);
     await applied(a.statementId, [
@@ -284,7 +326,12 @@ describeWithDb("edits of acts with approval", () => {
       {
         kind: "unit_add",
         elevatorId: null,
-        newElevator: { buildingId: a.buildingId, kind: "passenger_elevator", registrationNo: "77" },
+        newElevator: {
+          buildingId: a.buildingId,
+          newBuilding: null,
+          kind: "passenger_elevator",
+          registrationNo: "77",
+        },
         coverageFrom: "2026-12-01",
         feeBani: "30000",
       },
@@ -427,7 +474,12 @@ describeWithDb("edits of acts with approval", () => {
         {
           kind: "unit_add",
           elevatorId: null,
-          newElevator: { buildingId: b.buildingId, kind: "escalator", registrationNo: null },
+          newElevator: {
+            buildingId: b.buildingId,
+            newBuilding: null,
+            kind: "escalator",
+            registrationNo: null,
+          },
           coverageFrom: "2026-12-01",
           feeBani: "1",
         },

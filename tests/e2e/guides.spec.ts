@@ -453,7 +453,7 @@ test.describe("the player", () => {
         Promise.allSettled(
           document
             .getAnimations()
-            // The AI assistant button pulses without end (ADR-115).
+            // The AI assistant button pulses without end (ADR-116).
             .filter((a) => a.effect?.getTiming().iterations !== Infinity)
             .map((a) => a.finished),
         ),

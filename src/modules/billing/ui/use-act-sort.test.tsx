@@ -39,6 +39,7 @@ const view = (id: string, number: string, netBani: string, idleDays = 0): ActVie
   needsRegeneration: false,
   checked: false,
   correction: false,
+  address: "",
   set: null,
 });
 const entry = (edits: ActEditInput[] = []) => ({ edits, set: null }) as unknown as ActEntry;

@@ -362,6 +362,7 @@ export interface ElevatorLabel {
   internalCode: string;
   /** "str. Ismail 5, sc. 2, Chișinău" */
   address: string;
+  buildingId: string;
   buildingType: "residential" | "commercial";
   clientId: string;
   clientName: string;
@@ -383,6 +384,7 @@ export async function describeElevators(
     id: r.id,
     internalCode: r.internalCode,
     address: [r.addressLine, r.entrance, r.locality].filter(Boolean).join(", "),
+    buildingId: r.buildingId,
     buildingType: r.buildingType as ElevatorLabel["buildingType"],
     clientId: r.clientId,
     clientName: r.clientName,
@@ -411,11 +413,12 @@ export type BuildingLabel = BuildingLabelRow;
 export async function describeBuildings(
   db: Db,
   ctx: ActorContext,
-  input: { ids?: readonly string[] } = {},
+  input: { ids?: readonly string[]; clientId?: string } = {},
 ): Promise<BuildingLabel[]> {
   authorize(ctx, READ);
   const ids = input.ids ? z.array(z.uuid()).max(2000).parse(input.ids) : undefined;
-  return selectBuildingLabels(db, { ids: ids && [...new Set(ids)], limit: 2000 });
+  const clientId = z.uuid().optional().parse(input.clientId);
+  return selectBuildingLabels(db, { ids: ids && [...new Set(ids)], clientId, limit: 2000 });
 }
 
 /** Display name and IDNO of the given clients (billing lists). Unknown ids are left out. */

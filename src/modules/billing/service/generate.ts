@@ -8,11 +8,12 @@ import {
   authorize,
   type PermissionCode,
 } from "@/platform/actor";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
-import { PeriodLocked } from "@/platform/problem";
+import { NotFound, PeriodLocked } from "@/platform/problem";
 
+import { actKey } from "../act-key";
 import {
   type AffectedKey,
   cancelDraftVersions,
@@ -22,6 +23,7 @@ import {
   insertVersions,
   lockPeriodsExclusive,
   markPeriodGenerated,
+  type MonthStatementRow,
   selectAffectedStatements,
   selectMonthStatements,
   selectPeriodStatus,
@@ -52,7 +54,7 @@ export interface GenerationResult {
   unchanged: number;
   cancelled: number;
   stale: number;
-  /** Contracts the engine refused (bad data, logged); their drafts are flagged. */
+  /** Acts the engine refused (bad data, logged); their drafts are flagged. */
   failed: FailedContract[];
 }
 
@@ -94,6 +96,47 @@ export function lineValues(versionId: string, c: Computed) {
   }));
 }
 
+/**
+ * Which acts a run for one change touches. Without it every act of the month's
+ * (or the listed) contracts is made or refreshed. An act that was deleted, or
+ * never made for its address, is made only when `acts` names it.
+ */
+export interface GenerationScope {
+  /** `actKey`s to make or refresh. */
+  acts: ReadonlySet<string>;
+  /** Refresh the contracts' other acts too, as far as they exist. */
+  siblings: boolean;
+  /** Contracts whose act is split by address in this run: all their acts are made. */
+  splitContracts?: ReadonlySet<string>;
+}
+
+function wantedActs(rows: readonly MonthStatementRow[], scope: GenerationScope | undefined) {
+  if (!scope) return () => true;
+  const present = new Set(
+    rows.filter((s) => s.draft || s.issued).map((s) => actKey(s.contractId, s.buildingId)),
+  );
+  return (key: string, contractId: string) =>
+    scope.acts.has(key) ||
+    (scope.siblings && present.has(key)) ||
+    (scope.splitContracts?.has(contractId) ?? false);
+}
+
+/** An unissued draft for a whole contract: generating the month splits it (ADR-115). */
+const mustSplit = (s: MonthStatementRow) => s.buildingId === null && !s.issued;
+
+/** The acts a person ticked; one that still covers a whole contract is split. */
+async function listedActs(tx: Tx, monthStart: string, statementIds: readonly string[]) {
+  const ids = new Set(statementIds);
+  const rows = (await selectMonthStatements(tx, monthStart)).filter((s) => ids.has(s.id));
+  if (rows.length !== ids.size) throw new NotFound();
+  const scope: GenerationScope = {
+    acts: new Set(rows.map((s) => actKey(s.contractId, s.buildingId))),
+    siblings: false,
+    splitContracts: new Set(rows.filter(mustSplit).map((s) => s.contractId)),
+  };
+  return { scope, contractIds: [...new Set(rows.map((s) => s.contractId))] };
+}
+
 export function actingUser(ctx: ActorContext, permission: PermissionCode = GENERATE): string {
   return platformActingUser(ctx, permission);
 }
@@ -106,10 +149,10 @@ export async function generatePeriod(
   db: Db,
   ctx: ActorContext,
   input: z.input<typeof generatePeriodSchema>,
-  deps: { now?: () => Date } = {},
+  deps: { now?: () => Date; scope?: GenerationScope } = {},
 ): Promise<GenerationResult> {
   authorize(ctx, GENERATE);
-  const { month, contractIds } = generatePeriodSchema.parse(input);
+  const { month, statementIds, ...rest } = generatePeriodSchema.parse(input);
   const by = actingUser(ctx);
   const now = (deps.now ?? (() => new Date()))();
   const start = monthStart(month);
@@ -117,10 +160,19 @@ export async function generatePeriod(
     await lockPeriodsExclusive(tx);
     if ((await selectPeriodStatus(tx, start)) === "closed") throw new PeriodLocked();
     await markPeriodGenerated(tx, start, now);
-    // With a list, only those contracts are computed and compared, so others keep their drafts.
-    const { computed, failed } = await computeMonth(tx, ctx, month, contractIds);
+    // With a list, only those acts are computed and compared, so others keep their drafts.
+    const listed = statementIds && (await listedActs(tx, start, statementIds));
+    const scope = deps.scope ?? listed?.scope;
+    const contractIds = rest.contractIds ?? listed?.contractIds;
+    const all = await computeMonth(tx, ctx, month, contractIds, { split: !deps.scope });
+    const rows = await selectMonthStatements(tx, start, contractIds);
+    const wanted = wantedActs(rows, scope);
+    const computed = all.computed.filter((c) => wanted(c.key, c.contract.id));
+    const failed = all.failed.filter((f) => wanted(f.key, f.contractId));
     const existing = new Map(
-      (await selectMonthStatements(tx, start, contractIds)).map((s) => [s.contractId, s]),
+      rows
+        .map((s) => [actKey(s.contractId, s.buildingId), s] as const)
+        .filter(([key, s]) => wanted(key, s.contractId)),
     );
     const result: GenerationResult = {
       month,
@@ -156,14 +208,15 @@ export async function generatePeriod(
     };
 
     for (const c of computed) {
-      seen.add(c.contract.id);
-      const s = existing.get(c.contract.id);
+      seen.add(c.key);
+      const s = existing.get(c.key);
       if (!s) {
         const statementId = newId();
         newStatements.push({
           id: statementId,
           contractId: c.contract.id,
           clientId: c.contract.clientId,
+          buildingId: c.buildingId,
           periodMonth: start,
           createdBy: by,
           updatedBy: by,
@@ -178,7 +231,7 @@ export async function generatePeriod(
           replaced.push({ versionId: s.draft.id, c });
           result.regenerated++;
         }
-        if (s.needsRegeneration) clearFlags.push(s.id);
+        if (s.needsRegeneration && !mustSplit(s)) clearFlags.push(s.id);
       } else if (s.live) {
         if (s.live.inputsHash !== c.result.inputsHash) {
           result.stale++;
@@ -190,16 +243,16 @@ export async function generatePeriod(
         result.created++;
       }
     }
-    // Statements whose contract no longer bills this month (or was refused).
-    const failedIds = new Set(failed.map((f) => f.contractId));
-    const orphans = [...existing.values()].filter(
-      (s) => !seen.has(s.contractId) && !failedIds.has(s.contractId),
-    );
+    // Statements whose contract or address no longer bills this month (or was refused).
+    const failedKeys = new Set(failed.map((f) => f.key));
+    const orphans = [...existing]
+      .filter(([key]) => !seen.has(key) && !failedKeys.has(key))
+      .map(([, s]) => s);
     const cancelIds = orphans.flatMap((s) => (s.draft ? [s.draft.id] : []));
     // A refused contract keeps its old draft: flag it so the checklist blocks approval.
-    const refusedDrafts = [...existing.values()].filter(
-      (s) => failedIds.has(s.contractId) && s.draft && !s.needsRegeneration,
-    );
+    const refusedDrafts = [...existing]
+      .filter(([key, s]) => failedKeys.has(key) && s.draft && !s.needsRegeneration)
+      .map(([, s]) => s);
     result.cancelled = cancelIds.length;
     // A cancelled draft has nothing left to generate again: its flag would block closing.
     clearFlags.push(...orphans.filter((s) => s.draft && s.needsRegeneration).map((s) => s.id));
@@ -237,6 +290,7 @@ export async function generatePeriod(
       ...result,
       failed: result.failed.length,
       ...(contractIds ? { contractIds: contractIds.length } : {}),
+      ...(statementIds ? { statementIds: statementIds.length } : {}),
     };
     await recordAudit(tx, ctx, {
       action: "billing.period.generate",
@@ -307,14 +361,20 @@ export async function refreshAfterChange(
     let flagged = 0;
     for (const [month, contractIds] of byMonth) {
       const { computed } = await computeMonth(tx, ctx, month, contractIds);
-      const hashes = new Map(computed.map((c) => [c.contract.id, c.result.inputsHash]));
+      const hashes = new Map(computed.map((c) => [c.key, c.result.inputsHash]));
       const rows = await selectMonthStatements(tx, monthStart(month), contractIds);
       const regen: string[] = [];
       const stale: string[] = [];
+      // An address that never had its act: the contract's drafts say "generate again".
+      const known = new Set(rows.map((s) => actKey(s.contractId, s.buildingId)));
+      const newAddress = new Set(
+        computed.filter((c) => !known.has(c.key)).map((c) => c.contract.id),
+      );
       for (const s of rows) {
         // No longer billable (no hash) counts as changed.
-        const hash = hashes.get(s.contractId);
-        if (s.draft && s.draft.inputsHash !== hash && !s.needsRegeneration) regen.push(s.id);
+        const hash = hashes.get(actKey(s.contractId, s.buildingId));
+        const changed = s.draft?.inputsHash !== hash || newAddress.has(s.contractId);
+        if (s.draft && changed && !s.needsRegeneration) regen.push(s.id);
         if (s.live && s.live.inputsHash !== hash && !s.inputsStale) stale.push(s.id);
       }
       await setStatementFlags(tx, regen, { needsRegeneration: true });

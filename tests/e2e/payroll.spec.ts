@@ -33,7 +33,7 @@ async function axe(page: Page) {
     await page.waitForFunction(() =>
       document
         .getAnimations()
-        // The AI assistant button pulses without end (ADR-115).
+        // The AI assistant button pulses without end (ADR-116).
         .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
     );
     const result = await new AxeBuilder({ page })

@@ -4,6 +4,7 @@ import { recordAudit } from "@/modules/audit";
 import {
   type DocumentDelivery,
   listDocumentDeliveries,
+  MAX_DOCUMENTS,
   requestDocumentEmail,
 } from "@/modules/notifications";
 import { type DocumentRecipients, getDocumentRecipients } from "@/modules/register";
@@ -30,7 +31,8 @@ import {
 const SEND = "billing.email.send" as const;
 const READ = "billing.read" as const;
 
-export type SkipReason = "invoice_not_sent" | "pdf_pending" | "no_address" | "already_sent";
+export type SkipReason =
+  "invoice_not_sent" | "pdf_pending" | "no_address" | "already_sent" | "too_many_acts";
 
 /** One request queues at most this many emails (a month is about 250 clients). */
 const MAX_EMAILS = 1000;
@@ -51,6 +53,8 @@ function reasonOf(inv: SendableInvoice, to: DocumentRecipients | undefined): Ski
   // The fiscal invoice must exist outside the platform before the client hears of it.
   if (inv.status === "approved") return "invoice_not_sent";
   if (!inv.statements.length || inv.statements.some((s) => !s.pdfFileId)) return "pdf_pending";
+  // One client with too many acts waits alone, instead of holding up everybody's mail.
+  if (inv.statements.length > MAX_DOCUMENTS) return "too_many_acts";
   if (!to?.emails.length) return "no_address";
   return null;
 }

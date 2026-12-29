@@ -10,9 +10,9 @@ import {
   sendActEdits,
   sendActEditsSchema,
 } from "@/modules/billing";
-import type { FoundElevator } from "@/modules/billing/ui/act-edits-dialogs";
+import type { ClientBuilding, FoundElevator } from "@/modules/billing/ui/act-edits-dialogs";
 import { runAction } from "@/modules/identity";
-import { listElevators, listElevatorsSchema } from "@/modules/register";
+import { describeBuildings, listElevators, listElevatorsSchema } from "@/modules/register";
 import { getDb } from "@/platform/db";
 
 /**
@@ -63,5 +63,19 @@ export async function findElevatorsAction(raw: unknown) {
       }));
     },
     { name: "billing.findElevators" },
+  );
+}
+
+/** The client's buildings, for a new elevator: also those without an act yet. */
+export async function findBuildingsAction(raw: unknown) {
+  return runAction(
+    raw,
+    listElevatorsSchema.pick({ clientId: true }).required(),
+    async (ctx, { clientId }): Promise<ClientBuilding[]> =>
+      (await describeBuildings(getDb(), ctx, { clientId })).map((b) => ({
+        id: b.id,
+        address: `${b.addressLine}, ${b.locality}`,
+      })),
+    { name: "billing.findBuildings" },
   );
 }

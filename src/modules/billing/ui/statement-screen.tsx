@@ -19,6 +19,7 @@ import {
   PageHeader,
   PdfFrame,
   StatusBadge,
+  useRefreshWhile,
   useTableUrlState,
   useStatusLabel,
 } from "@/ui";
@@ -94,6 +95,9 @@ export function StatementScreen({
   const editable = !["cancelled", "superseded"].includes(c.status);
   // An approved statement takes a new amount through a correction, a milestone's is fixed.
   const isDraft = c.status === "draft" && !statement.milestoneId;
+  // The worker makes the PDF a few seconds after approval; the page picks it up by itself.
+  const pdfPending = !c.pdfFileId && c.status !== "draft" && c.status !== "cancelled";
+  useRefreshWhile(pdfPending);
   const elevators = [
     ...new Map(
       statement.lines
@@ -287,7 +291,7 @@ export function StatementScreen({
           contract,
           month: periodLabel(statement.month, statement.quarterly, locale),
         })}
-        description={clientName ?? undefined}
+        description={[clientName, statement.address].filter(Boolean).join(" · ") || undefined}
         breadcrumbs={[
           { label: tn("groupBilling") },
           { label: t("periods.title"), href: "/billing/periods" },
@@ -305,7 +309,7 @@ export function StatementScreen({
                 <Download aria-hidden />
                 {t("statement.downloadPdf")}
               </a>
-            ) : c.status !== "draft" && c.status !== "cancelled" ? (
+            ) : pdfPending ? (
               <span className="text-secondary text-text-muted">{t("statement.pdfPending")}</span>
             ) : null}
             {editHref ? (
@@ -387,6 +391,9 @@ export function StatementScreen({
                   contract
                 ),
               },
+              ...(statement.address
+                ? [{ label: t("review.address"), value: statement.address }]
+                : []),
               ...(milestone
                 ? [
                     {
@@ -422,6 +429,7 @@ export function StatementScreen({
         {c.pdfFileId ? (
           <Card title={t("statement.preview")}>
             <PdfFrame
+              key={c.pdfFileId}
               src={`/api/v1/files/${c.pdfFileId}?view=1`}
               title={statement.number ?? t("statement.preview")}
               openLabel={t("statement.openPdf")}
