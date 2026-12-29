@@ -20,6 +20,7 @@ import {
   useActionRunner,
 } from "@/ui";
 
+import { formatMinute, MAX_REMINDERS, REMINDER_CHOICES } from "../engine/calendar";
 import { MAX_NOTE, MAX_REMIND_HOURS, TASK_PRIORITIES } from "../engine/tasks";
 import { setTaskReminderSchema, type TaskTargetHit, updateTaskSchema } from "../schemas";
 import type { TaskView } from "./tasks-screen";
@@ -82,6 +83,49 @@ export function targetOption(
         ? { elevatorId: hit.id, projectId: null }
         : { elevatorId: null, projectId: hit.id },
   };
+}
+
+const DUE_TIMES = Array.from({ length: 96 }, (_, i) => formatMinute(i * 15)).map((v) => ({
+  value: v,
+  label: v,
+}));
+
+/**
+ * A due time (optional, on a 15-minute step) and the assignee's reminders
+ * before it (ADR-099): shown once there is a day, and reminders once there is a time.
+ */
+export function dueTimeFields(
+  t: (key: string, values?: Record<string, number>) => string,
+): FieldSpec[] {
+  return [
+    {
+      name: "dueTime",
+      label: t("dueTime"),
+      kind: "search",
+      hint: t("dueTimeHint"),
+      options: DUE_TIMES,
+      when: (v) => Boolean(v.dueOn),
+    },
+    {
+      name: "remindBefore",
+      label: t("calendar.reminders"),
+      kind: "multi",
+      hint: t("remindBeforeHint"),
+      options: REMINDER_CHOICES.map((m) => ({
+        value: String(m),
+        label:
+          m === 0
+            ? t("calendar.remindAtStart")
+            : m % 1440 === 0
+              ? t("calendar.remindDays", { count: m / 1440 })
+              : m % 60 === 0
+                ? t("calendar.remindHours", { count: m / 60 })
+                : t("calendar.remindMinutes", { count: m }),
+      })),
+      max: MAX_REMINDERS,
+      when: (v) => Boolean(v.dueOn) && Boolean(v.dueTime),
+    },
+  ];
 }
 
 /**
@@ -284,6 +328,8 @@ export function TaskDrawer({
             title: task.title,
             description: task.description ?? "",
             dueOn: task.dueOn,
+            dueTime: task.dueMinute === null ? null : formatMinute(task.dueMinute),
+            remindBefore: task.remindBefore.map(String),
             priority: task.priority,
             // The link travels only when this reader may change it; otherwise the task keeps it.
             ...(relink
@@ -306,6 +352,7 @@ export function TaskDrawer({
             priorityField(t),
             ...(relink ? [targetField(t, relink)] : []),
             { name: "dueOn", label: t("dueOn"), kind: "date" },
+            ...dueTimeFields(t),
             { name: "description", label: t("descriptionField"), kind: "textarea" },
           ]}
           action={actions.update}

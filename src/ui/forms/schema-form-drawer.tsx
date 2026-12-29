@@ -33,6 +33,7 @@ import { FormDrawer } from "./form-drawer";
 import { LookupInput, type LookupOption } from "./lookup-input";
 import { MoneyInput } from "./money-input";
 import { announceSaved } from "./saved-event";
+import { MultiSelect } from "./multi-select";
 import { SearchableSelect } from "./searchable-select";
 import { useIdempotencyKey } from "./use-idempotency-key";
 import { callAction, useProblem } from "./use-problem";
@@ -54,6 +55,8 @@ export type FieldKind =
   | "textarea"
   | "select"
   | "search"
+  /** Several picks from `options` (chips); the value is the list of picked values. */
+  | "multi"
   | "date"
   | "month"
   | "money"
@@ -77,6 +80,8 @@ export interface FieldSpec {
   /** For "date": the latest day the calendar offers (e.g. today). */
   maxDate?: IsoDate;
   options?: readonly { value: string; label: string; hint?: string }[];
+  /** For "multi": at most this many picks. */
+  max?: number;
   /** For "files": the upload purpose, picker filter, camera button and cap. */
   upload?: {
     purpose: string;
@@ -423,6 +428,18 @@ function FieldInput({ spec, guideId }: { spec: FieldSpec; guideId?: string }) {
                 onChange={onChange}
                 placeholder={t("choose")}
                 options={spec.options ?? []}
+              />
+            );
+          case "multi":
+            return (
+              <MultiSelect
+                {...aria}
+                invalid={invalid}
+                value={Array.isArray(value) ? (value as string[]) : []}
+                onChange={onChange}
+                placeholder={t("choose")}
+                options={spec.options ?? []}
+                {...(spec.max !== undefined ? { max: spec.max } : {})}
               />
             );
           case "lookup": {

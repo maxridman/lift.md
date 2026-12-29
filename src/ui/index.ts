@@ -142,6 +142,7 @@ export { DateRangePicker, isValidRange, type DateRange } from "./forms/date-rang
 export { Form, FormField, useFieldError } from "./forms/form";
 export { MoneyInput } from "./forms/money-input";
 export { SearchableSelect, type SearchableOption } from "./forms/searchable-select";
+export { MultiSelect, type MultiSelectProps } from "./forms/multi-select";
 export {
   SearchCombobox,
   type SearchComboboxOption,
@@ -181,6 +182,18 @@ export {
   type PermissionMatrixRow,
 } from "./patterns/permission-matrix";
 
+// Calendar (ADR-099)
+export { Calendar } from "./calendar/calendar";
+export {
+  CALENDAR_VIEWS,
+  type CalendarEntry,
+  type CalendarMove,
+  type CalendarProps,
+  type CalendarRange,
+  type CalendarSlot,
+  type CalendarTone,
+  type CalendarView,
+} from "./calendar/types";
 // Maps (ADR-071)
 export { LocationPicker, MapView } from "./map/map-view";
 export type {

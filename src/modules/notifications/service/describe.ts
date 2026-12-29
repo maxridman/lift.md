@@ -59,7 +59,9 @@ function meeting(key: string): Describe {
         title: str(data.title),
         when: valid ? formatDateTime(startsAt) : "",
         name: str(data.name),
-        answer: t(`meetingAnswers.${["going", "not_going", "maybe"].includes(str(data.answer)) ? str(data.answer) : "going"}`),
+        answer: t(
+          `meetingAnswers.${["going", "not_going", "maybe"].includes(str(data.answer)) ? str(data.answer) : "going"}`,
+        ),
       }),
       href: meetingId ? `/tasks?view=calendar&meeting=${meetingId}` : undefined,
     };

@@ -15,14 +15,27 @@ import {
   type Task,
   type TaskPriority,
 } from "@/modules/tasks";
+import { CalendarScreen } from "@/modules/tasks/ui/calendar-screen";
 import { type TasksSide, TasksScreen, type TaskView } from "@/modules/tasks/ui/tasks-screen";
 import { type ActorContext, can } from "@/platform/actor";
-import { todayInChisinau } from "@/platform/dates";
+import { type IsoDate, todayInChisinau } from "@/platform/dates";
+import { CALENDAR_VIEWS, type CalendarView } from "@/ui";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
 import { departmentLabeller } from "../projects/_lib";
 import {
+  answerMeetingAction,
+  cancelMeetingAction,
+  createMeetingAction,
+  findBusyAction,
+  getMeetingAction,
+  listCalendarAction,
+  moveMeetingAction,
+  rescheduleTaskAction,
+  searchMeetingTargetsAction,
+  setMeetingRemindersAction,
+  updateMeetingAction,
   addTaskNoteAction,
   createTaskAction,
   loadTaskNotesAction,
@@ -47,7 +60,14 @@ export default async function TasksPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ side?: string; task?: string }>;
+  searchParams: Promise<{
+    side?: string;
+    task?: string;
+    view?: string;
+    cv?: string;
+    d?: string;
+    meeting?: string;
+  }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -57,6 +77,9 @@ export default async function TasksPage({
   const canSeeAll = can(actor, "tasks.manage");
   const db = getDb();
   const me = actor.kind === "user" ? actor.userId : null;
+  if (query.view === "calendar" || query.meeting) {
+    return calendarPage(actor, me, locale, query);
+  }
   const asked = SIDES.find((s) => s === query.side) ?? (await sideOf(actor, me, query.task));
   const side = asked === "all" && !canSeeAll ? "mine" : asked;
   const [rows, staff, projectTasks, department] = await Promise.all([
@@ -90,6 +113,8 @@ export default async function TasksPage({
       assignee: names.get(task.assigneeId) ?? "—",
       givenBy: names.get(task.createdBy) ?? "—",
       dueOn: task.dueOn,
+      dueMinute: task.dueMinute,
+      remindBefore: task.remindBefore,
       createdAt: task.createdAt.toISOString(),
       doneAt: task.doneAt?.toISOString() ?? null,
       source: task.source as TaskView["source"],
@@ -143,6 +168,8 @@ export default async function TasksPage({
         : "—",
     givenBy: "—",
     dueOn: task.dueOn,
+    dueMinute: null,
+    remindBefore: [],
     createdAt: task.createdAt.toISOString(),
     doneAt: null,
     source: "project",
@@ -189,6 +216,50 @@ export default async function TasksPage({
         loadNotes: loadTaskNotesAction,
         setReminder: setTaskReminderAction,
         stopReminder: stopTaskReminderAction,
+      }}
+    />
+  );
+}
+
+const UUID = /^[0-9a-f-]{36}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The calendar view (ADR-099): its items load through actions as the user moves. */
+async function calendarPage(
+  actor: ActorContext,
+  me: string | null,
+  locale: string,
+  query: { side?: string; cv?: string; d?: string; meeting?: string },
+) {
+  const staff = await listStaff(getDb(), actor, { permission: "tasks.work" });
+  const view = CALENDAR_VIEWS.find((v) => v === query.cv) ?? null;
+  const date: IsoDate =
+    query.d && DAY.test(query.d) && !Number.isNaN(Date.parse(query.d))
+      ? query.d
+      : todayInChisinau(new Date());
+  const canLink = can(actor, "register.read") || can(actor, "projects.read");
+  return (
+    <CalendarScreen
+      initialView={view as CalendarView | null}
+      initialDate={date}
+      side={query.side === "given" ? "given" : "mine"}
+      staff={staff
+        .map((s) => ({ value: s.id, label: s.name }))
+        .sort((a, b) => a.label.localeCompare(b.label, locale))}
+      self={me}
+      openMeetingId={query.meeting && UUID.test(query.meeting) ? query.meeting : null}
+      actions={{
+        list: listCalendarAction,
+        reschedule: rescheduleTaskAction,
+        move: moveMeetingAction,
+        get: getMeetingAction,
+        create: createMeetingAction,
+        update: updateMeetingAction,
+        cancel: cancelMeetingAction,
+        answer: answerMeetingAction,
+        setReminders: setMeetingRemindersAction,
+        findBusy: findBusyAction,
+        ...(canLink ? { searchTargets: searchMeetingTargetsAction } : {}),
       }}
     />
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
@@ -9,11 +9,13 @@ import type { ActionResult } from "@/platform/action";
 import {
   Badge,
   Button,
+  buttonVariants,
   DataTable,
   type SortableColumn,
   DateText,
   defineTableState,
   FilterBar,
+  Icon,
   inList,
   PageHeader,
   type FilterSpec,
@@ -29,6 +31,7 @@ import {
 import { TASK_PRIORITIES, type TaskPriority, TASK_STATUSES } from "../engine/tasks";
 import { createTaskSchema } from "../schemas";
 import {
+  dueTimeFields,
   priorityField,
   PRIORITY_TONE,
   TaskDrawer,
@@ -59,6 +62,10 @@ export interface TaskView {
   assignee: string;
   givenBy: string;
   dueOn: string | null;
+  /** Minutes after midnight (Chisinau), or null for a whole-day task (ADR-099). */
+  dueMinute: number | null;
+  /** The assignee's reminders, in minutes before the due time. */
+  remindBefore: number[];
   createdAt: string;
   doneAt: string | null;
   source: TaskSourceView;
@@ -335,9 +342,19 @@ export function TasksScreen({
         description={t("description")}
         breadcrumbs={[{ label: tn("groupOverview") }, { label: t("pageTitle") }]}
         actions={
-          <Button iconLeft={<Plus />} onClick={() => setCreating(true)} data-guide="tasks.new">
-            {t("new")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={side === "given" ? "/tasks?view=calendar&side=given" : "/tasks?view=calendar"}
+              className={buttonVariants({ variant: "secondary" })}
+              data-guide="tasks.calendar"
+            >
+              <Icon icon={CalendarDays} />
+              {t("calendar.calendarView")}
+            </Link>
+            <Button iconLeft={<Plus />} onClick={() => setCreating(true)} data-guide="tasks.new">
+              {t("new")}
+            </Button>
+          </div>
         }
       />
       <Tabs<TasksSide>
@@ -373,6 +390,8 @@ export function TasksScreen({
             title: "",
             assigneeId: "",
             dueOn: null,
+            dueTime: null,
+            remindBefore: [],
             description: "",
             priority: "standard",
             about: null,
@@ -391,6 +410,7 @@ export function TasksScreen({
             },
             ...(actions.searchTargets ? [targetField(t, actions.searchTargets)] : []),
             { name: "dueOn", label: t("dueOn"), kind: "date" },
+            ...dueTimeFields(t),
             { name: "description", label: t("descriptionField"), kind: "textarea" },
           ]}
           action={actions.create}

@@ -45,7 +45,8 @@ const taskTarget = {
 
 /** A hit of the task forms' "Elevator or Project" search (the tasks page's search action). */
 export interface TaskTargetHit {
-  kind: "elevator" | "project";
+  /** A client is offered for meetings only (tasks link an elevator or a project). */
+  kind: "elevator" | "project" | "client";
   id: string;
   label: string;
   /** The elevator's client; nothing for a project. */
