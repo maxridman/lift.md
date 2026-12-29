@@ -12,7 +12,7 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   useActionRunner,
   useTableUrlState,
@@ -60,12 +60,13 @@ export function DeferralsList({
     (a, b) => Number(b.status === "requested") - Number(a.status === "requested"),
   );
 
-  const columns: DataTableColumn<Deferral>[] = [
+  const columns: SortableColumn<Deferral>[] = [
     {
       id: "item",
       header: tr("item"),
       hideable: false,
       card: "title",
+      sortValue: (d) => d.itemLabel,
       cell: (d) =>
         d.statementId ? (
           <Link href={`/billing/statements/${d.statementId}`} className="font-medium underline">
@@ -79,12 +80,14 @@ export function DeferralsList({
       id: "client",
       header: tr("client"),
       card: "subtitle",
+      sortValue: (d) => clients[d.clientId],
       cell: (d) => clients[d.clientId] ?? "—",
     },
     {
       id: "dates",
       header: t("dates"),
       nowrap: true,
+      sortValue: (d) => d.toDue,
       cell: (d) => (
         <span className="flex items-center gap-1">
           <DateText value={d.fromDue} />
@@ -97,6 +100,7 @@ export function DeferralsList({
     {
       id: "reason",
       header: t("reason"),
+      sortValue: (d) => d.reason,
       cell: (d) => (
         <span className="flex flex-col gap-0.5">
           <span>{d.reason}</span>
@@ -121,18 +125,21 @@ export function DeferralsList({
       id: "requestedAt",
       header: t("requestedAt"),
       nowrap: true,
+      sortValue: (d) => d.requestedAt,
       cell: (d) => <DateText value={d.requestedAt} format="list" />,
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (d) => t(`statuses.${d.status}`),
       cell: (d) => <Badge tone={TONE[d.status]}>{t(`statuses.${d.status}`)}</Badge>,
     },
     {
       id: "actions",
       header: t("decide"),
       hideable: false,
+      sortable: false,
       cell: (d) =>
         canApprove && d.status === "requested" ? (
           <span className="flex flex-wrap gap-1">
@@ -171,7 +178,7 @@ export function DeferralsList({
         tableId="billing-deferrals"
         label={t("title")}
         columns={columns}
-        page={{ items: rows, nextCursor: null }}
+        rows={rows}
         getRowId={(d) => d.id}
         state={state}
         onStateChange={setState}

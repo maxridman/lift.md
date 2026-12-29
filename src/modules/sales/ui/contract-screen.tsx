@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   defineTableState,
   DescriptionList,
   EmptyState,
@@ -18,6 +18,7 @@ import {
   PageHeader,
   StatusBadge,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { type ContractRowView, EditMilestonesDrawer, reference } from "./contracts-screen";
@@ -26,7 +27,6 @@ import { useDueLabel } from "./offers-panel";
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50],
@@ -85,24 +85,36 @@ export function ContractScreen({
   const [editing, setEditing] = useState(false);
   const [state, setState] = useTableUrlState(tableDef);
   const ref = reference(contract);
-  const columns: DataTableColumn<ContractMilestoneView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<ContractMilestoneView>[] = [
     {
       id: "label",
       header: tm("milestone"),
       card: "title",
       hideable: false,
+      sortValue: (m) => m.label,
       cell: (m) => <span className="font-medium">{m.label}</span>,
     },
     {
       id: "amount",
       header: tm("amount"),
       align: "end",
+      sortValue: (m) => m.amountBani,
       cell: (m) => <MoneyText bani={m.amountBani} />,
     },
-    { id: "when", header: tm("when"), cell: (m) => dueLabel(m) },
+    {
+      id: "when",
+      header: tm("when"),
+      sortValue: (m) => m.dueOn,
+      cell: (m) => dueLabel(m),
+    },
     {
       id: "status",
       header: tm("status"),
+      sortValue: (m) =>
+        m.statement
+          ? statusLabel("payment", m.statement.paymentStatus)
+          : statusLabel("milestone", m.due ? "due" : "upcoming"),
       cell: (m) =>
         m.statement ? (
           <StatusBadge domain="payment" status={m.statement.paymentStatus} />
@@ -114,6 +126,7 @@ export function ContractScreen({
       id: "statement",
       header: tm("statement"),
       nowrap: true,
+      sortValue: (m) => m.statement?.number,
       cell: (m) =>
         m.statement ? (
           <Link
@@ -213,7 +226,7 @@ export function ContractScreen({
             tableId="sales-contract-milestones"
             label={t("milestonesTitle")}
             columns={columns}
-            page={{ items: milestones, nextCursor: null }}
+            rows={milestones}
             getRowId={(m) => m.id}
             state={state}
             onStateChange={setState}

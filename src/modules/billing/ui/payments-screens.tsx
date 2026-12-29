@@ -14,7 +14,7 @@ import {
   Card,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   DescriptionList,
   FilterBar,
@@ -25,6 +25,7 @@ import {
   useActionRunner,
   useIdempotencyKey,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { PAYMENT_METHODS } from "../db/schema";
@@ -73,12 +74,14 @@ export function PaymentsScreen({
   const [open, setOpen] = useState(false);
   const names: ClientName = Object.fromEntries(clients.map((c) => [c.id, c.name]));
 
-  const columns: DataTableColumn<PaymentView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<PaymentView>[] = [
     {
       id: "receivedOn",
       header: t("receivedOn"),
       nowrap: true,
       card: "subtitle",
+      sortValue: (p) => p.receivedOn,
       cell: (p) => <DateText value={p.receivedOn} />,
     },
     {
@@ -86,26 +89,40 @@ export function PaymentsScreen({
       header: t("client"),
       hideable: false,
       card: "title",
+      sortValue: (p) => (p.clientId ? names[p.clientId] : null),
       cell: (p) => <span className="font-medium">{(p.clientId && names[p.clientId]) || "—"}</span>,
     },
     {
       id: "amount",
       header: t("amount"),
       align: "end",
+      sortValue: (p) => p.amountBani,
       cell: (p) => <MoneyText bani={p.amountBani} />,
     },
     {
       id: "credit",
       header: t("credit"),
       align: "end",
+      sortValue: (p) => p.creditBani,
       cell: (p) => <MoneyText bani={p.creditBani} />,
     },
-    { id: "method", header: t("method"), cell: (p) => t(`methods.${p.method}`) },
-    { id: "reference", header: t("reference"), cell: (p) => p.reference ?? "—" },
+    {
+      id: "method",
+      header: t("method"),
+      sortValue: (p) => t(`methods.${p.method}`),
+      cell: (p) => t(`methods.${p.method}`),
+    },
+    {
+      id: "reference",
+      header: t("reference"),
+      sortValue: (p) => p.reference,
+      cell: (p) => p.reference ?? "—",
+    },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (p) => statusLabel("paymentRecord", p.voidedAt ? "voided" : "recorded"),
       cell: (p) => (
         <StatusBadge domain="paymentRecord" status={p.voidedAt ? "voided" : "recorded"} />
       ),
@@ -135,7 +152,7 @@ export function PaymentsScreen({
         tableId="billing-payments"
         label={t("title")}
         columns={columns}
-        page={{ items: payments, nextCursor: null }}
+        rows={payments}
         getRowId={(p) => p.id}
         state={state}
         onStateChange={setState}
@@ -258,12 +275,13 @@ export function PaymentScreen({
   const [tableState, setTableState] = useTableUrlState(plainTableDef, "a");
 
   type Row = (typeof view.allocations)[number];
-  const columns: DataTableColumn<Row>[] = [
+  const columns: SortableColumn<Row>[] = [
     {
       id: "statement",
       header: t("statement"),
       hideable: false,
       card: "title",
+      sortValue: (a) => (a.statementId ? a.number : a.description),
       cell: (a) =>
         a.statementId ? (
           <Link href={`/billing/statements/${a.statementId}`} className="font-medium underline">
@@ -279,6 +297,7 @@ export function PaymentScreen({
       id: "month",
       header: t("month"),
       card: "subtitle",
+      sortValue: (a) => a.periodMonth,
       cell: (a) =>
         a.periodMonth ? periodLabel(a.periodMonth.slice(0, 7), a.quarterly, locale) : "—",
     },
@@ -286,18 +305,21 @@ export function PaymentScreen({
       id: "amount",
       header: t("amount"),
       align: "end",
+      sortValue: (a) => a.amountBani,
       cell: (a) => <MoneyText bani={a.amountBani} />,
     },
     {
       id: "state",
       header: t("status"),
       card: "badge",
+      sortValue: (a) => t(a.reversedAt ? "reversed" : "applied"),
       cell: (a) => (a.reversedAt ? t("reversed") : t("applied")),
     },
     {
       id: "actions",
       header: t("actions"),
       hideable: false,
+      sortable: false,
       cell: (a) =>
         canWrite && !a.reversedAt && !voided ? (
           <Button
@@ -377,7 +399,7 @@ export function PaymentScreen({
         tableId="billing-payment-allocations"
         label={t("allocations")}
         columns={columns}
-        page={{ items: view.allocations, nextCursor: null }}
+        rows={view.allocations}
         getRowId={(a) => a.id}
         state={tableState}
         onStateChange={setTableState}
@@ -467,18 +489,21 @@ export function ReceivablesScreen({
   const overdue = rows.reduce((sum, r) => sum + r.overdueBani, 0n);
   const outstanding = rows.reduce((sum, r) => sum + r.outstandingBani, 0n);
 
-  const columns: DataTableColumn<ReceivableView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<ReceivableView>[] = [
     {
       id: "client",
       header: t("client"),
       hideable: false,
       card: "title",
+      sortValue: (r) => r.clientName,
       cell: (r) => <span className="font-medium">{r.clientName ?? "—"}</span>,
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (r) => statusLabel("receivable", r.status),
       cell: (r) => <StatusBadge domain="receivable" status={r.status} />,
     },
     {
@@ -486,30 +511,35 @@ export function ReceivablesScreen({
       header: t("outstanding"),
       align: "end",
       card: "subtitle",
+      sortValue: (r) => r.outstandingBani,
       cell: (r) => <MoneyText bani={r.outstandingBani} />,
     },
     {
       id: "overdue",
       header: t("overdue"),
       align: "end",
+      sortValue: (r) => r.overdueBani,
       cell: (r) => <MoneyText bani={r.overdueBani} />,
     },
     {
       id: "oldest",
       header: t("oldestOverdue"),
       nowrap: true,
+      sortValue: (r) => r.oldestOverdue,
       cell: (r) => (r.oldestOverdue ? <DateText value={r.oldestOverdue} /> : "—"),
     },
     {
       id: "statements",
       header: t("statements"),
       align: "end",
+      sortValue: (r) => r.statements,
       cell: (r) => <span className="numeric">{r.statements}</span>,
     },
     {
       id: "credit",
       header: t("credit"),
       align: "end",
+      sortValue: (r) => r.creditBani,
       cell: (r) => <MoneyText bani={r.creditBani} />,
     },
   ];
@@ -546,7 +576,7 @@ export function ReceivablesScreen({
         tableId="billing-receivables"
         label={t("title")}
         columns={columns}
-        page={{ items: shown, nextCursor: null }}
+        rows={shown}
         getRowId={(r) => r.clientId}
         state={state}
         onStateChange={setState}
@@ -612,12 +642,14 @@ export function ClientAccountScreen({
   const [sState, setSState] = useTableUrlState(plainTableDef, "s");
   const [pState, setPState] = useTableUrlState(plainTableDef, "p");
   type S = (typeof account.statements)[number];
-  const statementColumns: DataTableColumn<S>[] = [
+  const statusLabel = useStatusLabel();
+  const statementColumns: SortableColumn<S>[] = [
     {
       id: "number",
       header: t("statement"),
       hideable: false,
       card: "title",
+      sortValue: (s) => s.number,
       cell: (s) => (
         <Link href={`/billing/statements/${s.id}`} className="font-medium underline">
           {s.number ?? "—"}
@@ -628,25 +660,39 @@ export function ClientAccountScreen({
       id: "month",
       header: t("month"),
       card: "subtitle",
+      sortValue: (s) => s.periodMonth,
       cell: (s) => periodLabel(s.periodMonth.slice(0, 7), s.quarterly, locale),
     },
     {
       id: "due",
       header: t("dueDate"),
       nowrap: true,
+      sortValue: (s) => s.dueDate,
       cell: (s) => (s.dueDate ? <DateText value={s.dueDate} /> : "—"),
     },
     {
       id: "total",
       header: t("total"),
       align: "end",
+      sortValue: (s) => s.totalBani,
       cell: (s) => <MoneyText bani={s.totalBani} />,
     },
-    { id: "paid", header: t("paid"), align: "end", cell: (s) => <MoneyText bani={s.paidBani} /> },
+    {
+      id: "paid",
+      header: t("paid"),
+      align: "end",
+      sortValue: (s) => s.paidBani,
+      cell: (s) => <MoneyText bani={s.paidBani} />,
+    },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (s) =>
+        statusLabel(
+          "payment",
+          s.overdue ? "overdue" : (s.paymentStatus as "paid" | "partial" | "unpaid"),
+        ),
       cell: (s) => (
         <StatusBadge
           domain="payment"
@@ -655,30 +701,39 @@ export function ClientAccountScreen({
       ),
     },
   ];
-  const paymentColumns: DataTableColumn<PaymentView>[] = [
+  const paymentColumns: SortableColumn<PaymentView>[] = [
     {
       id: "receivedOn",
       header: tp("receivedOn"),
       card: "title",
+      sortValue: (p) => p.receivedOn,
       cell: (p) => <DateText value={p.receivedOn} />,
     },
     {
       id: "amount",
       header: tp("amount"),
       align: "end",
+      sortValue: (p) => p.amountBani,
       cell: (p) => <MoneyText bani={p.amountBani} />,
     },
     {
       id: "credit",
       header: tp("credit"),
       align: "end",
+      sortValue: (p) => p.creditBani,
       cell: (p) => <MoneyText bani={p.creditBani} />,
     },
-    { id: "reference", header: tp("reference"), cell: (p) => p.reference ?? "—" },
+    {
+      id: "reference",
+      header: tp("reference"),
+      sortValue: (p) => p.reference,
+      cell: (p) => p.reference ?? "—",
+    },
     {
       id: "status",
       header: tp("status"),
       card: "badge",
+      sortValue: (p) => statusLabel("paymentRecord", p.voidedAt ? "voided" : "recorded"),
       cell: (p) => (
         <StatusBadge domain="paymentRecord" status={p.voidedAt ? "voided" : "recorded"} />
       ),
@@ -700,7 +755,7 @@ export function ClientAccountScreen({
         tableId="billing-account-statements"
         label={t("statements")}
         columns={statementColumns}
-        page={{ items: account.statements, nextCursor: null }}
+        rows={account.statements}
         getRowId={(s) => s.id}
         state={sState}
         onStateChange={setSState}
@@ -711,7 +766,7 @@ export function ClientAccountScreen({
         tableId="billing-account-payments"
         label={t("payments")}
         columns={paymentColumns}
-        page={{ items: account.payments, nextCursor: null }}
+        rows={account.payments}
         getRowId={(p) => p.id}
         state={pState}
         onStateChange={setPState}

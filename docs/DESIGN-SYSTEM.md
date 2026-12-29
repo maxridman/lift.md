@@ -8,7 +8,7 @@ A premium enterprise CRM/ERP interface in the spirit of Apple, Linear and Stripe
 
 1. **Calm and dense.** Neutral backgrounds, subtle 1 px borders, high information density without clutter. Compact layouts for daily operational work.
 2. **Structure over decoration.** Borders and spacing separate content; shadows only for floating layers (menus, dialogs, drawers). No gradients, no oversized cards, no decorative illustrations.
-3. **Motion only for meaning.** Short transitions for state changes (open, close, expand); nothing animates on its own. `prefers-reduced-motion` turns motion off.
+3. **Motion only for meaning.** Short transitions for state changes (open, close, expand); nothing animates on its own, except the AI assistant's button (section 2.6). `prefers-reduced-motion` turns motion off.
 4. **Money and status are never ambiguous.** Amounts are right-aligned with tabular figures and currency; statuses always carry text, never colour alone.
 5. **Consistent dimensions.** Every control, row and panel uses the size tokens in section 2; nothing is sized by hand.
 6. **Light and dark.** Both themes are supported from Phase 2; light is the default; the user's choice is persisted.
@@ -123,7 +123,7 @@ Defined once as `--text-*` tokens with their line height, weight and tracking (M
 | `duration-slow` | 240 ms | dialogs, drawers and folding sidebar sections (`.fold-panel`: grid rows 0fr to 1fr with a fade, focus ring drawn inside) |
 | `ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | all of the above |
 
-Skeletons pulse gently; no other looping animation. All durations become 0 under `prefers-reduced-motion`.
+Skeletons pulse gently. The AI assistant's button in the top bar has a `primary` halo that swells and fades once in 5 s (`.assistant-pulse`, asked by Max 2026-12-29). No other looping animation. All durations become 0 under `prefers-reduced-motion`.
 
 ### 2.7 Names of roles, types and statuses
 Role names, types, kinds, statuses and permission groups are written with a capital letter at the start of every word, in all three languages ("Global Admin", "Head Of Servicing", "Șef Deservire", "Частично Оплачено"). Choice lists of them (selects, filters) are in alphabetical order of the translated label (`sortByLabel` from `@/ui`). Sentences, hints, permission names and options that read as phrases (e.g. idle-fee policies) keep sentence case and their given order. Decided by Max 2026-12-12 ([ADR-044](DECISIONS.md#adr-044)).

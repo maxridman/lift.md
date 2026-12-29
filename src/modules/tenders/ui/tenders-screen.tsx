@@ -8,16 +8,17 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import {
   buttonVariants,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   FilterBar,
   PageHeader,
-  type QuerySpec,
-  runQuery,
+  type FilterSpec,
+  filterRows,
   StatusBadge,
   Tabs,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { daysUntil, TENDER_TABS } from "../engine/tenders";
@@ -25,17 +26,14 @@ import { TenderValue } from "./tender-value";
 import { mtenderUrl, type TenderRowView, type TenderTab } from "./view";
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50, 200],
   defaultPageSize: 50,
 });
 
-const spec: QuerySpec<TenderRowView> = {
-  id: (r) => r.id,
+const spec: FilterSpec<TenderRowView> = {
   search: (r) => `${r.title} ${r.buyer ?? ""} ${r.region ?? ""} ${r.ocid}`,
-  sort: {},
   filter: {},
 };
 
@@ -65,7 +63,7 @@ export function TendersScreen({
   const router = useRouter();
   const pathname = usePathname();
   const [state, setState] = useTableUrlState(tableDef);
-  const page = useMemo(() => runQuery(rows, state, spec), [rows, state]);
+  const found = useMemo(() => filterRows(rows, state, spec), [rows, state]);
   const nowAt = new Date(now);
 
   const daysLeft = (deadline: string | null) => {
@@ -74,27 +72,37 @@ export function TendersScreen({
     return days >= 0 ? t("daysLeft", { count: days }) : null;
   };
 
-  const columns: DataTableColumn<TenderRowView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<TenderRowView>[] = [
     {
       id: "title",
       header: t("tender"),
       card: "title",
       hideable: false,
+      sortValue: (r) => r.title,
       cell: (r) => <span className="line-clamp-2 font-medium">{r.title}</span>,
     },
-    { id: "buyer", header: t("buyer"), card: "subtitle", cell: (r) => r.buyer ?? "—" },
-    { id: "region", header: t("region"), cell: (r) => r.region ?? "—" },
+    {
+      id: "buyer",
+      header: t("buyer"),
+      card: "subtitle",
+      sortValue: (r) => r.buyer,
+      cell: (r) => r.buyer ?? "—",
+    },
+    { id: "region", header: t("region"), sortValue: (r) => r.region, cell: (r) => r.region ?? "—" },
     {
       id: "value",
       header: t("value"),
       align: "end",
       nowrap: true,
+      sortValue: (r) => r.valueBani,
       cell: (r) => <TenderValue bani={r.valueBani} currency={r.currency} />,
     },
     {
       id: "deadline",
       header: t("bidDeadline"),
       nowrap: true,
+      sortValue: (r) => r.bidDeadline,
       cell: (r) =>
         r.bidDeadline ? (
           <span className="flex flex-col">
@@ -107,11 +115,19 @@ export function TendersScreen({
           "—"
         ),
     },
-    { id: "cpv", header: t("cpv"), nowrap: true, cell: (r) => r.cpv ?? "—" },
+    {
+      id: "cpv",
+      header: t("cpv"),
+      nowrap: true,
+      sortValue: (r) => r.cpv,
+      cell: (r) => r.cpv ?? "—",
+    },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (r) =>
+        r.bidStatus ? statusLabel("tenderBid", r.bidStatus) : statusLabel("tender", r.decision),
       cell: (r) =>
         r.bidStatus ? (
           <StatusBadge domain="tenderBid" status={r.bidStatus} />
@@ -120,13 +136,22 @@ export function TendersScreen({
         ),
     },
     ...(tab === "participating"
-      ? [{ id: "lead", header: t("lead"), cell: (r: TenderRowView) => r.lead ?? "—" }]
+      ? [
+          {
+            id: "lead",
+            header: t("lead"),
+            sortValue: (r: TenderRowView) => r.lead,
+            cell: (r: TenderRowView) => r.lead ?? "—",
+          },
+        ]
       : []),
     ...(tab === "declined"
       ? [
           {
             id: "reason",
             header: t("declineReason"),
+            sortValue: (r: TenderRowView) =>
+              r.declineReason ? t(`reasons.${r.declineReason}`) : null,
             cell: (r: TenderRowView) => (r.declineReason ? t(`reasons.${r.declineReason}`) : "—"),
           },
         ]
@@ -135,6 +160,7 @@ export function TendersScreen({
       id: "source",
       header: t("onMtender"),
       nowrap: true,
+      sortable: false as const,
       cell: (r) => (
         <a
           href={mtenderUrl(r.ocid)}
@@ -184,7 +210,7 @@ export function TendersScreen({
         tableId={`tenders-${tab}`}
         label={t(`tabs.${tab}`)}
         columns={columns}
-        page={page}
+        rows={found}
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}

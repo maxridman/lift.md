@@ -29,6 +29,8 @@ const axisTick = { fill: "var(--text-muted)", fontSize: 12 };
 const linePadding = { left: 16, right: 16 };
 /** Every other category label once there are more than 6, so ticks stay evenly spaced. */
 const tickInterval = (n: number) => (n > 6 ? 1 : 0);
+/** More labels than months in a year: as many as fit, evenly spaced. */
+const MANY = 12;
 
 interface TooltipPayloadItem {
   name?: string | number;
@@ -77,6 +79,7 @@ export function LineChartImpl({
   series,
   format,
   height = 280,
+  baseline = "zero",
 }: CartesianChartProps) {
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -92,7 +95,8 @@ export function LineChartImpl({
           tickLine={false}
           axisLine={false}
           tickMargin={8}
-          interval={tickInterval(data.length)}
+          interval={data.length > MANY ? "equidistantPreserveStart" : tickInterval(data.length)}
+          minTickGap={24}
           padding={linePadding}
         />
         <YAxis
@@ -100,6 +104,7 @@ export function LineChartImpl({
           tickLine={false}
           axisLine={false}
           width={56}
+          domain={baseline === "data" ? ["auto", "auto"] : undefined}
           tickFormatter={(v: number) => formatAxis(v, format)}
         />
         <Tooltip
@@ -113,6 +118,7 @@ export function LineChartImpl({
             key={`${s.key}-casing`}
             type="monotone"
             dataKey={s.key}
+            connectNulls
             stroke="var(--chart-stroke)"
             strokeWidth={4}
             dot={false}
@@ -125,8 +131,9 @@ export function LineChartImpl({
             key={s.key}
             type="monotone"
             dataKey={s.key}
+            connectNulls
             name={s.label}
-            stroke={seriesColor(i)}
+            stroke={seriesColor(s.slot ?? i)}
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--chart-stroke)" }}
@@ -180,7 +187,7 @@ export function BarChartImpl({
             key={s.key}
             dataKey={s.key}
             name={s.label}
-            fill={seriesColor(i)}
+            fill={seriesColor(s.slot ?? i)}
             stackId={stacked ? "stack" : undefined}
             stroke="var(--chart-stroke)"
             strokeWidth={1}

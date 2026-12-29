@@ -9,7 +9,7 @@ import { formatDate, todayInChisinau } from "@/platform/dates";
 import { buttonVariants, cn, Popover, PopoverContent, PopoverTrigger } from "@/ui";
 
 import type { CurrentRates } from "../service/rates";
-import { RateCalculator, RatesTable, rateText, shortText } from "./rates-view";
+import { RateCalculator, RatesTable, shortText } from "./rates-view";
 
 /** The two currencies always in sight in the top bar. */
 const IN_BAR = ["EUR", "USD"] as const;
@@ -17,7 +17,8 @@ const IN_BAR = ["EUR", "USD"] as const;
 /**
  * Today's rates in the top bar of every window (Max 2026-12-26): our bank's
  * selling rate, which contracts follow, or the National Bank's until
- * today's is read or typed. Opens the full table and the calculator.
+ * today's is read or typed. Two decimals here (Max 2026-12-29); the popover
+ * it opens has the full rates and the calculator.
  */
 export function RatesButton({ rates }: { rates: CurrentRates }) {
   const t = useTranslations("currency");
@@ -29,7 +30,7 @@ export function RatesButton({ rates }: { rates: CurrentRates }) {
     const rate = fromBank
       ? rates.bank.find((r) => r.currency === currency)?.sell
       : rates.official.find((r) => r.currency === currency)?.rate;
-    return rate ? [{ currency, text: rateText(rate, locale), short: shortText(rate, locale) }] : [];
+    return rate ? [{ currency, text: shortText(rate, locale) }] : [];
   });
   // A phone has room for one figure: the euro.
   const euro = shown.find((r) => r.currency === "EUR");
@@ -61,7 +62,7 @@ export function RatesButton({ rates }: { rates: CurrentRates }) {
         {/* The name is the visible text with this before it: no aria-label, which must repeat it exactly. */}
         <span className="sr-only">{t("title")}</span>
         {euro ? (
-          <span className="tabular-nums lg:hidden">€{euro.short}</span>
+          <span className="tabular-nums lg:hidden">€{euro.text}</span>
         ) : (
           <ArrowRightLeft className="lg:hidden" />
         )}

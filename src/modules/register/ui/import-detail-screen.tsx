@@ -26,6 +26,8 @@ import {
   useRefreshWhile,
   useToast,
   withFilter,
+  SortTh,
+  useRowSort,
 } from "@/ui";
 
 import type { RowError, SheetKey } from "../engine/import-template";
@@ -138,6 +140,7 @@ export function ImportDetailScreen({
     {
       id: "sheet",
       header: t("sheet"),
+      sortable: true,
       card: "subtitle",
       hideable: false,
       cell: (r) => sheetLabel(r.sheet),
@@ -145,18 +148,21 @@ export function ImportDetailScreen({
     {
       id: "row",
       header: t("row"),
+      sortable: true,
       align: "end",
       cell: (r) => <span className="numeric">{r.rowNo}</span>,
     },
     {
       id: "key",
       header: t("key"),
+      sortable: true,
       card: "title",
       cell: (r) => <span className="font-mono">{r.key ?? "—"}</span>,
     },
     {
       id: "outcome",
       header: t("outcome"),
+      sortable: true,
       card: "badge",
       cell: (r) => (
         <Badge tone={OUTCOME_TONE[r.outcome as keyof typeof OUTCOME_TONE] ?? "neutral"}>
@@ -169,6 +175,7 @@ export function ImportDetailScreen({
     {
       id: "problems",
       header: t("problem"),
+      sortable: true,
       cell: (r) =>
         r.errors.length ? (
           <ul className="flex flex-col gap-0.5">
@@ -254,30 +261,7 @@ export function ImportDetailScreen({
       ) : null}
       {!working && batch.status !== "failed" ? (
         <Card title={done ? t("summaryDone") : t("summary")} padding="none">
-          <table className="w-full text-left text-body">
-            <thead>
-              <tr className="border-b border-border text-label text-text-muted">
-                <th className="px-4 py-2 font-medium">{t("sheet")}</th>
-                {(["create", "update", "unchanged", "error"] as const).map((o) => (
-                  <th key={o} className="px-4 py-2 text-right font-medium">
-                    {t(o)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {SHEET_ORDER.map((s) => (
-                <tr key={s} className="border-b border-border last:border-0">
-                  <td className="px-4 py-2">{sheetLabel(s)}</td>
-                  {(["create", "update", "unchanged", "error"] as const).map((o) => (
-                    <td key={o} className="px-4 py-2 text-right numeric">
-                      {batch.summary[s]?.[o] ?? 0}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Summary summary={batch.summary} />
         </Card>
       ) : null}
       {!working && batch.status !== "failed" ? (
@@ -286,6 +270,7 @@ export function ImportDetailScreen({
           label={t("errorsTitle")}
           columns={columns}
           page={rows}
+          singleSort
           getRowId={(r) => `${r.sheet}:${r.rowNo}`}
           state={state}
           onStateChange={setState}
@@ -326,5 +311,48 @@ export function ImportDetailScreen({
         onConfirm={commit}
       />
     </>
+  );
+}
+
+const OUTCOMES = ["create", "update", "unchanged", "error"] as const;
+
+/** What the file changes, a row per sheet. */
+function Summary({ summary }: { summary: ImportDetailView["summary"] }) {
+  const t = useTranslations("register.import");
+  const count = (o: Outcome) => (s: SheetKey) => summary[s]?.[o] ?? 0;
+  const { rows, by } = useRowSort(SHEET_ORDER, {
+    sheet: (s) => t(`sheets.${s}`),
+    create: count("create"),
+    update: count("update"),
+    unchanged: count("unchanged"),
+    error: count("error"),
+  });
+  return (
+    <table className="w-full text-left text-body">
+      <thead>
+        <tr className="border-b border-border text-label text-text-muted">
+          <SortTh {...by("sheet")} className="px-4 py-2 font-medium">
+            {t("sheet")}
+          </SortTh>
+          {OUTCOMES.map((o) => (
+            <SortTh key={o} {...by(o)} align="end" className="px-4 py-2 font-medium">
+              {t(o)}
+            </SortTh>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((s) => (
+          <tr key={s} className="border-b border-border last:border-0">
+            <td className="px-4 py-2">{t(`sheets.${s}`)}</td>
+            {OUTCOMES.map((o) => (
+              <td key={o} className="px-4 py-2 text-right numeric">
+                {summary[s]?.[o] ?? 0}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

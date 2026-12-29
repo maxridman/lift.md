@@ -1,7 +1,7 @@
 "use client";
 /*
- * DataTable on TanStack Table (headless) with server-side keyset pagination,
- * multi-sort, column visibility, row selection with bulk actions, density,
+ * DataTable on TanStack Table (headless): a page the server sorted and cut
+ * (`page`), or every row, sorted and paged here (`rows`); multi-sort, column visibility, row selection with bulk actions, density,
  * loading/empty/error states and a card list below md.
  * Styling adapted from TailAdmin free v2.5.2 (MIT) table.tsx.
  */
@@ -15,7 +15,7 @@ import {
   type RowData,
   type RowSelectionState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, X } from "lucide-react";
+import { Columns3, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import type { Page } from "@/platform/pagination";
@@ -33,7 +33,9 @@ import {
 } from "../../primitives/dropdown-menu";
 import { Skeleton } from "../../primitives/skeleton";
 import { Pagination } from "../pagination";
+import { SortButton, type SortDirection } from "../sort-header";
 import { EmptyState, ErrorState } from "../states";
+import { pageRows, sortRows, type SortValue } from "./state/in-memory-query";
 import { toggleSort, withCursor, type TableState } from "./state/table-state";
 import { SavedViewsMenu } from "./saved-views-menu";
 import { useTablePrefs } from "./use-table-prefs";
@@ -42,11 +44,10 @@ import { useTablePrefs } from "./use-table-prefs";
 const ROW_CONTROLS =
   "a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[role=menuitem],[tabindex='0']";
 
-export interface DataTableColumn<T> {
+interface Column<T> {
   id: string;
   header: string;
   cell: (row: T) => ReactNode;
-  sortable?: boolean;
   align?: "start" | "end";
   /** Can the user hide it (default true)? */
   hideable?: boolean;
@@ -58,6 +59,19 @@ export interface DataTableColumn<T> {
   className?: string;
 }
 
+/** A column of a table whose server sorts: `sortable` when the server can sort by it. */
+export interface DataTableColumn<T> extends Column<T> {
+  sortable?: boolean;
+}
+
+/**
+ * A column of a table that has every row. Every column sorts (Max
+ * 2026-12-29): `sortValue` is what it sorts by, the way the cell reads.
+ * `sortable: false` is for a column of buttons only.
+ */
+export type SortableColumn<T> = Column<T> &
+  ({ sortValue: (row: T) => SortValue; sortable?: true } | { sortValue?: never; sortable: false });
+
 export interface BulkAction {
   id: string;
   label: string;
@@ -67,12 +81,10 @@ export interface BulkAction {
   onRun: (ids: string[]) => void;
 }
 
-export interface DataTableProps<T> {
+interface TableProps<T> {
   tableId: string;
   /** Accessible name of the table. */
   label: string;
-  columns: readonly DataTableColumn<T>[];
-  page: Page<T> | undefined;
   getRowId: (row: T) => string;
   state: TableState;
   onStateChange: (state: TableState) => void;
@@ -94,6 +106,25 @@ export interface DataTableProps<T> {
   rowTone?: (row: T) => RowTone | undefined;
 }
 
+export type DataTableProps<T> = TableProps<T> &
+  (
+    | {
+        /** One page, already sorted and cut by the server. */
+        page: Page<T> | undefined;
+        /** The server sorts by one column only: Shift+click replaces it. */
+        singleSort?: boolean;
+        columns: readonly DataTableColumn<T>[];
+        rows?: never;
+      }
+    | {
+        /** Every row after search and filters: the table sorts and pages them. */
+        rows: readonly T[];
+        columns: readonly SortableColumn<T>[];
+        page?: never;
+        singleSort?: never;
+      }
+  );
+
 /** Start-edge bar colours a row can carry. */
 export type RowTone = "warning";
 
@@ -101,16 +132,18 @@ const ROW_TONE_BAR: Record<RowTone, string> = {
   warning: "border-s-4 border-s-warning",
 };
 
-type ColumnMeta = { col: DataTableColumn<unknown> };
+type ColumnMeta = { col: Column<unknown>; sortable: boolean };
 
 const features = tableFeatures({ columnVisibilityFeature, rowSelectionFeature });
 type Features = typeof features;
 
 export function DataTable<T extends RowData>({
+  singleSort = false,
   tableId,
   label,
   columns,
-  page,
+  page: serverPage,
+  rows,
   getRowId,
   state,
   onStateChange,
@@ -148,6 +181,14 @@ export function DataTable<T extends RowData>({
   );
   const [prefs, setPrefs] = useTablePrefs(tableId, defaultPrefs);
 
+  const page = useMemo(() => {
+    if (!rows) return serverPage && { ...serverPage, first: state.cursor === null };
+    const all: readonly { id: string }[] = columns;
+    const valueOf = (id: string) =>
+      (all.find((c) => c.id === id) as SortableColumn<T> | undefined)?.sortValue;
+    return pageRows(sortRows(rows, state.sort, valueOf), state);
+  }, [rows, serverPage, columns, state]);
+
   const columnVisibility: Record<string, boolean> = useMemo(
     () => Object.fromEntries(prefs.hiddenColumns.map((id) => [id, false])),
     [prefs.hiddenColumns],
@@ -159,7 +200,11 @@ export function DataTable<T extends RowData>({
       header: col.header,
       cell: ({ row }) => col.cell(row.original),
       enableHiding: col.hideable !== false,
-      meta: { col: col as DataTableColumn<unknown> } satisfies ColumnMeta,
+      meta: {
+        col: col as Column<unknown>,
+        // Every row is here: a column sorts unless it says it can't.
+        sortable: rows ? col.sortable !== false : col.sortable === true,
+      } satisfies ColumnMeta,
     }));
     if (!selectable) return base;
     return [
@@ -184,7 +229,7 @@ export function DataTable<T extends RowData>({
       },
       ...base,
     ];
-  }, [columns, selectable, t]);
+  }, [columns, rows, selectable, t]);
 
   const items = useMemo(() => page?.items ?? [], [page]);
   const table = useTable({
@@ -210,22 +255,15 @@ export function DataTable<T extends RowData>({
     setPrefs({ ...prefs, hiddenColumns: [...hidden] });
   };
 
-  const sortIcon = (id: string) => {
-    const idx = state.sort.findIndex((s) => s.id === id);
-    const s = state.sort[idx];
-    if (!s) return <ChevronsUpDown aria-hidden="true" className="size-3.5 text-text-subtle" />;
-    const Arrow = s.desc ? ArrowDown : ArrowUp;
-    return (
-      <span className="inline-flex items-center text-text">
-        <Arrow aria-hidden="true" className="size-3.5" />
-        {state.sort.length > 1 ? <span className="text-secondary numeric">{idx + 1}</span> : null}
-      </span>
-    );
-  };
-
-  const ariaSort = (id: string): "ascending" | "descending" | "none" => {
+  const ariaSort = (id: string): SortDirection => {
     const s = state.sort.find((x) => x.id === id);
     return !s ? "none" : s.desc ? "descending" : "ascending";
+  };
+
+  /** The place among several sorted columns; one alone needs no number. */
+  const sortRank = (id: string): number | undefined => {
+    const place = state.sort.findIndex((x) => x.id === id) + 1;
+    return state.sort.length > 1 && place > 0 ? place : undefined;
   };
 
   const onRowClick = (e: MouseEvent<HTMLTableRowElement>) => {
@@ -301,6 +339,7 @@ export function DataTable<T extends RowData>({
           tableId={tableId}
           state={state}
           hiddenColumns={prefs.hiddenColumns}
+          defaultHidden={defaultPrefs.hiddenColumns}
           onApply={(view) => {
             setPrefs({ ...prefs, hiddenColumns: [...view.hiddenColumns] });
             onStateChange({ ...state, ...view.state, cursor: null });
@@ -379,8 +418,9 @@ export function DataTable<T extends RowData>({
                 {table.getHeaderGroups().map((hg) => (
                   <tr key={hg.id}>
                     {hg.headers.map((h) => {
-                      const col = (h.column.columnDef.meta as ColumnMeta | undefined)?.col;
-                      const sortable = col?.sortable;
+                      const meta = h.column.columnDef.meta as ColumnMeta | undefined;
+                      const col = meta?.col;
+                      const sortable = meta?.sortable;
                       return (
                         <th
                           key={h.id}
@@ -393,20 +433,19 @@ export function DataTable<T extends RowData>({
                           )}
                         >
                           {sortable ? (
-                            <button
-                              type="button"
-                              title={t("sortHint")}
+                            <SortButton
+                              title={t(singleSort ? "sortHintSingle" : "sortHint")}
+                              direction={ariaSort(h.column.id)}
+                              rank={sortRank(h.column.id)}
+                              align={col?.align}
                               onClick={(e) =>
-                                onStateChange(toggleSort(state, h.column.id, e.shiftKey))
+                                onStateChange(
+                                  toggleSort(state, h.column.id, e.shiftKey && !singleSort),
+                                )
                               }
-                              className={cn(
-                                "inline-flex items-center gap-1 rounded-sm hover:text-text",
-                                col?.align === "end" && "flex-row-reverse",
-                              )}
                             >
                               {flexRender(h.column.columnDef.header, h.getContext())}
-                              {sortIcon(h.column.id)}
-                            </button>
+                            </SortButton>
                           ) : (
                             flexRender(h.column.columnDef.header, h.getContext())
                           )}
@@ -524,7 +563,7 @@ export function DataTable<T extends RowData>({
         <div className="border-t border-border px-4 py-2.5">
           <Pagination
             nextCursor={page?.nextCursor ?? null}
-            isFirstPage={state.cursor === null}
+            isFirstPage={page?.first ?? true}
             onNext={(c) => onStateChange(withCursor(state, c))}
             onFirst={() => onStateChange(withCursor(state, null))}
             summary={summary}

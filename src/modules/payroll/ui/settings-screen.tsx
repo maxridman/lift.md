@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   MoneyText,
@@ -25,7 +25,6 @@ import type { BonusRateView } from "./view";
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [1000],
@@ -54,13 +53,14 @@ export function PayrollSettingsScreen({
   const [open, setOpen] = useState(false);
   const sorted = [...rates].sort((a, b) => b.from.localeCompare(a.from));
 
-  const columns: DataTableColumn<BonusRateView>[] = [
+  const columns: SortableColumn<BonusRateView>[] = [
     {
       id: "amount",
       header: t("amount"),
       card: "title",
       hideable: false,
       align: "end",
+      sortValue: (r) => r.amountBani,
       cell: (r) => <MoneyText bani={r.amountBani} />,
     },
     {
@@ -68,18 +68,26 @@ export function PayrollSettingsScreen({
       header: t("from"),
       card: "subtitle",
       nowrap: true,
+      sortValue: (r) => r.from,
       cell: (r) => <DateText value={r.from} />,
     },
     {
       id: "to",
       header: t("to"),
       nowrap: true,
+      sortValue: (r) => r.to,
       cell: (r) => (r.to ? <DateText value={r.to} /> : "—"),
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (r) =>
+        r.from <= today && (r.to === null || r.to > today)
+          ? t("current")
+          : r.from > today
+            ? t("upcoming")
+            : t("past"),
       cell: (r) =>
         r.from <= today && (r.to === null || r.to > today) ? (
           <Badge tone="success">{t("current")}</Badge>
@@ -115,7 +123,7 @@ export function PayrollSettingsScreen({
           tableId="payroll-bonus-rates"
           label={t("ratesTitle")}
           columns={columns}
-          page={{ items: sorted, nextCursor: null }}
+          rows={sorted}
           getRowId={(r) => r.id}
           state={state}
           onStateChange={setState}

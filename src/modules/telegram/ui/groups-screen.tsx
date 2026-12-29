@@ -11,7 +11,7 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   PageHeader,
@@ -26,7 +26,6 @@ import type { TelegramGroup } from "../service/chats";
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [1000],
@@ -60,29 +59,33 @@ export function TelegramGroupsScreen({
   const [approving, setApproving] = useState<TelegramGroup | null>(null);
   const [blocking, setBlocking] = useState<TelegramGroup | null>(null);
 
-  const columns: DataTableColumn<TelegramGroup>[] = [
+  const columns: SortableColumn<TelegramGroup>[] = [
     {
       id: "title",
       header: t("group"),
       card: "title",
       hideable: false,
+      sortValue: (g) => g.title,
       cell: (g) => <span className="font-medium">{g.title ?? t("untitled")}</span>,
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (g) => t(`statuses.${g.status}`),
       cell: (g) => <Badge tone={STATUS_TONE[g.status]}>{t(`statuses.${g.status}`)}</Badge>,
     },
     {
       id: "context",
       header: t("context"),
       card: "subtitle",
+      sortValue: (g) => (g.context ? t(`contexts.${g.context}`) : null),
       cell: (g) => (g.context ? t(`contexts.${g.context}`) : ""),
     },
     {
       id: "bot",
       header: t("bot"),
+      sortValue: (g) => g.botMember,
       cell: (g) =>
         g.botMember === "left" ? (
           <Badge tone="neutral">{t("botLeft")}</Badge>
@@ -95,12 +98,14 @@ export function TelegramGroupsScreen({
       id: "added",
       header: t("added"),
       nowrap: true,
+      sortValue: (g) => g.createdAt,
       cell: (g) => <DateText value={g.createdAt} />,
     },
     {
       id: "actions",
       header: t("actions"),
       align: "end",
+      sortable: false,
       cell: (g) => (
         <span className="inline-flex gap-1">
           <Button
@@ -139,7 +144,7 @@ export function TelegramGroupsScreen({
         tableId="telegram-groups"
         label={t("title")}
         columns={columns}
-        page={{ items: groups, nextCursor: null }}
+        rows={groups}
         getRowId={(g) => g.id}
         state={state}
         onStateChange={setState}

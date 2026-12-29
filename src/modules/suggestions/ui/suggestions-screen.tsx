@@ -10,19 +10,20 @@ import {
   Badge,
   Button,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   FilterBar,
   inList,
   PageHeader,
-  type QuerySpec,
-  runQuery,
+  type FilterSpec,
+  filterRows,
   StatusBadge,
   Tabs,
   useActionRunner,
   useTableUrlState,
   useToast,
+  useStatusLabel,
 } from "@/ui";
 
 import {
@@ -66,20 +67,18 @@ export type StaffSide = "all" | "mine";
 export type ManageSide = "new" | "review" | "planned" | "in_progress" | "closed";
 export type SuggestionsSide = StaffSide | ManageSide;
 
+const URGENCY_ORDER = { low: 0, normal: 1, high: 2 } as const;
 const URGENCY_TONE = { low: "neutral", normal: "info", high: "danger" } as const;
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: { status: "multi", kind: "multi" },
   pageSizes: [50, 200],
   defaultPageSize: 50,
 });
 
-const spec: QuerySpec<SuggestionView> = {
-  id: (s) => s.id,
+const spec: FilterSpec<SuggestionView> = {
   search: (s) => `#${s.number} ${s.title} ${s.pageLabel ?? ""} ${s.author}`,
-  sort: {},
   filter: {
     status: (s, v) => inList(v, s.status),
     kind: (s, v) => inList(v, s.kind),
@@ -117,7 +116,7 @@ export function SuggestionsScreen({
   const toast = useToast();
   const [state, setState] = useTableUrlState(tableDef);
   const [form, setForm] = useState<SuggestionWindow | null>(newWindow);
-  const page = useMemo(() => runQuery(rows, state, spec), [rows, state]);
+  const found = useMemo(() => filterRows(rows, state, spec), [rows, state]);
   const defaultSide = sides[0];
 
   const support = (row: SuggestionView) =>
@@ -136,11 +135,13 @@ export function SuggestionsScreen({
     }
   };
 
-  const columns: DataTableColumn<SuggestionView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<SuggestionView>[] = [
     {
       id: "title",
       header: t("title"),
       card: "title",
+      sortValue: (s) => s.title,
       cell: (s) => (
         <div className="flex min-w-0 flex-col gap-0.5">
           <Link href={`/suggestions/${s.id}`} className="font-medium text-primary hover:underline">
@@ -155,12 +156,14 @@ export function SuggestionsScreen({
     {
       id: "kind",
       header: t("kind"),
+      sortValue: (s) => t(`kinds.${s.kind}`),
       cell: (s) => <Badge tone="neutral">{t(`kinds.${s.kind}`)}</Badge>,
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (s) => statusLabel("suggestion", s.status),
       cell: (s) => (
         <span className="flex flex-col items-start gap-0.5">
           <StatusBadge domain="suggestion" status={s.status} />
@@ -175,6 +178,7 @@ export function SuggestionsScreen({
       id: "author",
       header: t("author"),
       card: "subtitle",
+      sortValue: (s) => s.author,
       cell: (s) => (
         <span className="flex flex-col">
           <span>{s.author}</span>
@@ -185,12 +189,14 @@ export function SuggestionsScreen({
     {
       id: "urgency",
       header: t("urgency"),
+      sortValue: (s) => URGENCY_ORDER[s.urgency],
       cell: (s) => <Badge tone={URGENCY_TONE[s.urgency]}>{t(`urgencies.${s.urgency}`)}</Badge>,
     },
     {
       id: "votes",
       header: t("support"),
       nowrap: true,
+      sortValue: (s) => s.votes,
       cell: (s) =>
         s.mine ? (
           <span className="text-text-muted numeric">{t("votes", { n: s.votes })}</span>
@@ -210,6 +216,7 @@ export function SuggestionsScreen({
       id: "createdAt",
       header: t("createdAt"),
       nowrap: true,
+      sortValue: (s) => s.createdAt,
       cell: (s) => <DateText value={s.createdAt} format="relative" />,
     },
   ];
@@ -219,7 +226,7 @@ export function SuggestionsScreen({
       tableId={`suggestions-${mode}`}
       label={t(mode === "manage" ? "manageTitle" : "pageTitle")}
       columns={columns}
-      page={page}
+      rows={found}
       getRowId={(s) => s.id}
       state={state}
       onStateChange={setState}

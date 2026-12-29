@@ -21,7 +21,10 @@ async function axe(page: Page) {
     // Colours are measured at rest: a toast fading in or out blends its text
     // with the page and reads as low contrast.
     await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
+      document
+        .getAnimations()
+        // The AI assistant button pulses without end (ADR-116).
+        .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
     );
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -86,7 +89,7 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   await axe(page);
 
   // M2 phase 9: a correction starts a new draft version with a reason.
-  await page.getByRole("button", { name: "Correct" }).click();
+  await page.getByRole("button", { name: "Correct", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: /Reason/ }).fill("Fee agreed lower");
   await dialog.getByRole("button", { name: "Start correction" }).click();

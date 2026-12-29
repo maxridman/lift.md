@@ -14,6 +14,8 @@ import { parseTableState } from "@/ui";
 import { firstPageOnBadCursor, orNotFound, toSearchParams } from "../../_lib";
 import { commitImportAction } from "../actions";
 
+type ImportSort = NonNullable<Parameters<typeof listImportRows>[2]["sort"]>;
+
 export const dynamic = "force-dynamic";
 
 /** One import: status, what changes, and the rows with errors (register.import). */
@@ -31,11 +33,13 @@ export default async function ImportDetailPage({
   const db = getDb();
   const batch = await orNotFound(getImportBatch(db, actor, id));
   const state = parseTableState(toSearchParams(await searchParams), importRowTableDef);
+  const [by] = state.sort;
   const rows = await firstPageOnBadCursor(
     (cursor) =>
       listImportRows(db, actor, {
         batchId: id,
         onlyErrors: state.filters.only !== "all",
+        sort: by && { by: by.id as ImportSort["by"], desc: by.desc },
         cursor,
         limit: state.pageSize,
       }),

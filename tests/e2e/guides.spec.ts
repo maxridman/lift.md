@@ -450,7 +450,13 @@ test.describe("the player", () => {
       }
       // Not half-way through the bubble's or the drawer's fade.
       await page.evaluate(() =>
-        Promise.allSettled(document.getAnimations().map((a) => a.finished)),
+        Promise.allSettled(
+          document
+            .getAnimations()
+            // The AI assistant button pulses without end (ADR-116).
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((a) => a.finished),
+        ),
       );
       const axe = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

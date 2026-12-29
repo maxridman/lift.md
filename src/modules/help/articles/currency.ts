@@ -34,7 +34,7 @@ export const currency: HelpArticle = {
     ru: {
       title: "Курсы Валют",
       captions: [
-        "Страница «Курсы Валют»: курс в верхней панели, последние курсы, калькулятор, кнопка «Вписать Курс Банка» и история.",
+        "Страница «Курсы Валют»: курс в верхней панели, последние курсы, калькулятор, кнопка «Вписать Курс Банка» и график.",
         "Окно, которое открывается по нажатию на курс в верхней панели.",
       ],
       purpose:
@@ -46,7 +46,7 @@ export const currency: HelpArticle = {
       screen: [
         {
           label: "Курс в верхней панели",
-          text: "Виден в каждом окне: сколько стоят евро и доллар, когда банк их продаёт. Пока курса FinComBank на сегодня нет, показан курс Национального банка с пометкой «НБМ». На телефоне виден только евро. Нажатие открывает все курсы и калькулятор.",
+          text: "Виден в каждом окне: сколько стоят евро и доллар, когда банк их продаёт, с двумя цифрами после запятой. Полный курс в открывшемся окне и на странице. Пока курса FinComBank на сегодня нет, показан курс Национального банка с пометкой «НБМ». На телефоне виден только евро. Нажатие открывает все курсы и калькулятор.",
         },
         {
           label: "Последние Курсы",
@@ -61,8 +61,8 @@ export const currency: HelpArticle = {
           text: "Открывает форму с курсами покупки и продажи на день, если нужен другой курс или CRM его не получила. Кнопку видят только те, кто может исправить курс.",
         },
         {
-          label: "Последние 30 Дней",
-          text: "Курсы выбранной валюты по дням, если договор подписан раньше.",
+          label: "История Курсов",
+          text: "График выбранной валюты за неделю, 30 дней, квартал или год: курс Нацбанка и курсы, по которым банк продаёт и покупает. Наведите на график, чтобы увидеть курс дня. Ниже те же дни таблицей, например для договора, подписанного раньше.",
         },
       ],
       howTo: [
@@ -99,7 +99,7 @@ export const currency: HelpArticle = {
     ro: {
       title: "Cursuri Valutare",
       captions: [
-        "Pagina Cursuri Valutare: cursul din bara de sus, ultimele cursuri, calculatorul, butonul Introdu Cursul Băncii și istoricul.",
+        "Pagina Cursuri Valutare: cursul din bara de sus, ultimele cursuri, calculatorul, butonul Introdu Cursul Băncii și graficul.",
         "Fereastra care se deschide la un clic pe cursul din bara de sus.",
       ],
       purpose:
@@ -111,7 +111,7 @@ export const currency: HelpArticle = {
       screen: [
         {
           label: "Cursul din bara de sus",
-          text: "Se vede în fiecare fereastră: cât costă euro și dolarul când banca le vinde. Cât timp lipsește cursul FinComBank de azi, apare cel al Băncii Naționale, cu „BNM”. Pe telefon se vede doar euro. Un clic deschide toate cursurile și calculatorul.",
+          text: "Se vede în fiecare fereastră: cât costă euro și dolarul când banca le vinde, cu două zecimale. Cursul complet este în fereastra care se deschide și pe pagină. Cât timp lipsește cursul FinComBank de azi, apare cel al Băncii Naționale, cu „BNM”. Pe telefon se vede doar euro. Un clic deschide toate cursurile și calculatorul.",
         },
         {
           label: "Ultimele Cursuri",
@@ -126,8 +126,8 @@ export const currency: HelpArticle = {
           text: "Deschide formularul cu cursul de cumpărare și de vânzare pentru o zi, dacă trebuie alt curs sau CRM nu l-a primit. Butonul îl văd doar cei care pot corecta cursul.",
         },
         {
-          label: "Ultimele 30 De Zile",
-          text: "Cursurile valutei alese pe zile, pentru un contract semnat mai devreme.",
+          label: "Istoricul Cursurilor",
+          text: "Graficul valutei alese pe o săptămână, 30 de zile, un trimestru sau un an: cursul Băncii Naționale și cursurile la care banca vinde și cumpără. Treceți cu mouse-ul peste grafic pentru cursul zilei. Mai jos, aceleași zile în tabel, de exemplu pentru un contract semnat mai devreme.",
         },
       ],
       howTo: [
@@ -164,7 +164,7 @@ export const currency: HelpArticle = {
     en: {
       title: "Exchange Rates",
       captions: [
-        "The Exchange Rates page: the rate in the top bar, the latest rates, the calculator, the Set Bank Rates button and the history.",
+        "The Exchange Rates page: the rate in the top bar, the latest rates, the calculator, the Set Bank Rates button and the chart.",
         "The window that opens from the rate in the top bar.",
       ],
       purpose:
@@ -176,7 +176,7 @@ export const currency: HelpArticle = {
       screen: [
         {
           label: "The rate in the top bar",
-          text: "In every window: what the euro and the dollar cost when the bank sells them. While there is no FinComBank rate for today, it shows the National Bank's, marked NBM. On a phone only the euro is shown. A click opens all rates and the calculator.",
+          text: "In every window: what the euro and the dollar cost when the bank sells them, with two decimals. The full rate is in the window it opens and on the page. While there is no FinComBank rate for today, it shows the National Bank's, marked NBM. On a phone only the euro is shown. A click opens all rates and the calculator.",
         },
         {
           label: "Latest Rates",
@@ -191,8 +191,8 @@ export const currency: HelpArticle = {
           text: "Opens the form with the buying and selling rates of a day, for when you need another rate or the CRM didn't get one. Only those who can correct the rate see the button.",
         },
         {
-          label: "Last 30 Days",
-          text: "The chosen currency's rates by day, for a contract signed earlier.",
+          label: "Rate History",
+          text: "A chart of the chosen currency over a week, 30 days, a quarter or a year: the National Bank's rate and the rates the bank sells and buys at. Point at the chart to see a day's rate. Below it are the same days in a table, for example for a contract signed earlier.",
         },
       ],
       howTo: [

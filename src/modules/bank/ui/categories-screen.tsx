@@ -11,7 +11,7 @@ import {
   Card,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   PageHeader,
@@ -42,14 +42,12 @@ export interface RuleView {
 }
 
 const rulesDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [1000],
   defaultPageSize: 1000,
 });
 const categoriesDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [1000],
@@ -76,22 +74,24 @@ export function BankCategoriesScreen({
   const t = useTranslations("bank.categories");
   const tn = useTranslations("nav");
   const run = useActionRunner();
-  const [ruleState, setRuleState] = useTableUrlState(rulesDef);
-  const [catState, setCatState] = useTableUrlState(categoriesDef);
+  const [ruleState, setRuleState] = useTableUrlState(rulesDef, "r");
+  const [catState, setCatState] = useTableUrlState(categoriesDef, "c");
   const [archiving, setArchiving] = useState<RuleView | null>(null);
 
-  const ruleColumns: DataTableColumn<RuleView>[] = [
+  const ruleColumns: SortableColumn<RuleView>[] = [
     {
       id: "category",
       header: t("category"),
       card: "title",
       hideable: false,
+      sortValue: (r) => r.category,
       cell: (r) => <span className="font-medium">{r.category}</span>,
     },
     {
       id: "matcher",
       header: t("matcher"),
       card: "subtitle",
+      sortValue: (r) => r.counterpartyIban ?? r.counterpartyIdno ?? r.purposeContains,
       cell: (r) =>
         r.counterpartyIban !== null ? (
           <span className="numeric">{groupIban(r.counterpartyIban)}</span>
@@ -105,6 +105,7 @@ export function BankCategoriesScreen({
       id: "created",
       header: t("created"),
       nowrap: true,
+      sortValue: (r) => r.createdAt,
       cell: (r) => <DateText value={r.createdAt} />,
     },
     ...(canWrite
@@ -113,6 +114,7 @@ export function BankCategoriesScreen({
             id: "actions",
             header: t("actions"),
             align: "end" as const,
+            sortable: false as const,
             cell: (r: RuleView) => (
               <Button
                 data-guide="bank-rules.archive"
@@ -130,19 +132,26 @@ export function BankCategoriesScreen({
       : []),
   ];
 
-  const categoryColumns: DataTableColumn<CategoryView>[] = [
+  const categoryColumns: SortableColumn<CategoryView>[] = [
     {
       id: "name",
       header: t("name"),
       card: "title",
       hideable: false,
+      sortValue: (c) => c.name,
       cell: (c) => <span className="font-medium">{c.name}</span>,
     },
-    { id: "appliesTo", header: t("appliesTo"), cell: (c) => t(`applies.${c.appliesTo}`) },
+    {
+      id: "appliesTo",
+      header: t("appliesTo"),
+      sortValue: (c) => t(`applies.${c.appliesTo}`),
+      cell: (c) => t(`applies.${c.appliesTo}`),
+    },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (c) => t(c.archived ? "archived" : "active"),
       cell: (c) =>
         c.archived ? (
           <Badge tone="neutral">{t("archived")}</Badge>
@@ -165,7 +174,7 @@ export function BankCategoriesScreen({
             tableId="bank-rules"
             label={t("rulesTitle")}
             columns={ruleColumns}
-            page={{ items: rules, nextCursor: null }}
+            rows={rules}
             getRowId={(r) => r.id}
             state={ruleState}
             onStateChange={setRuleState}
@@ -178,7 +187,7 @@ export function BankCategoriesScreen({
             tableId="bank-categories"
             label={t("categoriesTitle")}
             columns={categoryColumns}
-            page={{ items: categories, nextCursor: null }}
+            rows={categories}
             getRowId={(c) => c.id}
             state={catState}
             onStateChange={setCatState}

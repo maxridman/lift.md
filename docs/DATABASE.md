@@ -740,7 +740,8 @@ CREATE TABLE audit.audit_log (
 CREATE INDEX audit_entity_idx ON audit.audit_log (entity_type, entity_id, occurred_at DESC);
 CREATE INDEX audit_actor_idx  ON audit.audit_log (actor_id, occurred_at DESC);
 CREATE INDEX audit_time_idx   ON audit.audit_log (occurred_at DESC);
--- Administration > Audit (searchAudit) pages by id DESC and filters row by row: module
+-- Administration > Audit (searchAudit) pages by id DESC (sorted by another column: the matching
+-- rows are sorted and paged by OFFSET) and filters row by row: module
 -- (action LIKE 'x.%') and text (ILIKE '%q%') have no index, and the person list reads
 -- DISTINCT actor_id over audit_actor_idx. Accepted for a log of tens of thousands of rows;
 -- add (action text_pattern_ops) or a pg_trgm index if the page gets slow.

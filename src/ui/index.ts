@@ -77,15 +77,28 @@ export {
   type BulkAction,
   type DataTableColumn,
   type RowTone,
+  type SortableColumn,
 } from "./data/data-table/data-table";
 export * from "./data/data-table/state/table-state";
 export {
   countQuery,
+  filterRows,
+  type FilterSpec,
   inList,
   runQuery,
   type QuerySpec,
+  sortRows,
+  type SortValue,
 } from "./data/data-table/state/in-memory-query";
 export { useTableUrlState } from "./data/data-table/use-table-url-state";
+export {
+  nextSort,
+  SortButton,
+  type SortDirection,
+  sortDirection,
+  SortTh,
+  useRowSort,
+} from "./data/sort-header";
 export { DateText } from "./data/date-text";
 export { DescriptionList, type DescriptionItem } from "./data/description-list";
 export { FilterBar, type FilterDef } from "./data/filter-bar";
@@ -110,7 +123,7 @@ export { Pagination } from "./data/pagination";
 export { hasRemoteImages, SafeHtmlFrame, type SafeHtmlFrameProps } from "./data/safe-html-frame";
 export { PdfFrame, type PdfFrameProps } from "./data/pdf-frame";
 export { EmptyState, ErrorState } from "./data/states";
-export { StatusBadge } from "./data/status-badge";
+export { StatusBadge, useStatusLabel } from "./data/status-badge";
 export { FinancialSummary, type FinancialRow } from "./data/financial-summary";
 export { Timeline, type TimelineItem } from "./data/timeline";
 export {

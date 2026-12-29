@@ -1032,6 +1032,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Which rate a contract follows** (selling or buying) is Max's or the accountant's to confirm; until then the selling rate is in the bar and both are in the table. The CRM does not put a rate into contracts yet.
 - **Calculator:** "We buy" counts by the rate the bank sells at, "We sell" by the rate it buys at, or by the National Bank's. Counted in the browser with the same integer functions (`platform/money/exchange.ts`), nothing is stored.
 - **Quotes (ADR-106):** an empty rate takes the National Bank's rate of exactly the day chosen, and asks for one when that day isn't known; a typed rate stays. The quote keeps the rate it was saved with.
+- **Amended 2026-12-29** (Max): the top bar shows two decimals, the popover and the page four. The history is a year, as charts and days, and the worker reads the missing days of a year. FinComBank's lines start where its readings do: its service has a monthly limit, so the past is not bought back.
 - **Rejected:** a paid rates service *(taken after all in [ADR-110](#adr-110))*; scraping the bank's site; one table for both kinds, which would let a rate for reference be taken for the contract's.
 
 ### ADR-108
@@ -1163,6 +1164,17 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
   - **Deferrals** stay per act: a client with three acts needs one for each.
 - **Rejected:** splitting issued acts (numbers, payments and e-Factura already refer to them); an invoice per address (Max chose one per client); a virtual split only in the PDF (one debt and one number for several documents).
 - **Not solved:** the attachments of one email may still be 10 MB in all; a client above that makes the sending fail as before.
+
+### ADR-116
+
+**Every column with data sorts.** Accepted 2026-12-29 by Max ("на всех полях где есть колонны надо чтобы работала сортировка").
+
+- **Context.** Sorting was opt-in per column, so most lists had none and each new list could forget it.
+- **Decision.** A list held whole in the browser is given to `DataTable` as `rows`, and its column type requires a `sortValue` or an explicit `sortable: false` (buttons only). A list paged by the server sorts in SQL.
+- **What a column sorts by** is what the reader sees: statuses by their label in the reader's language, stages and priorities by their order, amounts by value, bank lines with their sign. Empty values are last both ways.
+- **Audit log.** Newest first keeps its keyset cursor. Other orders page by offset: the page passes people, actions and objects in the order of their names, because names live in `identity` and labels in the messages, and no join crosses schemas.
+- **Edit Statements** works out the order at the click and keeps it, so a row does not jump away while its price is typed.
+- **Rejected:** sorting only the page on the screen (wrong as soon as there is a second page); a lint rule (the type already refuses it).
 
 ## Open decisions
 

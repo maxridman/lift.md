@@ -4,7 +4,7 @@
  * search, sort and filter set plus hidden columns, stored per user and table.
  * Shown only on signed-in pages (inside PreferencesProvider).
  */
-import { Bookmark, BookmarkPlus, Trash2 } from "lucide-react";
+import { Bookmark, BookmarkPlus, Check, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { SavedView } from "@/platform/prefs";
@@ -31,7 +31,11 @@ function viewState(state: TableState): SavedView["state"] {
   return { q: state.q, sort: state.sort, filters: state.filters };
 }
 
-function sameView(view: SavedView, state: TableState, hidden: readonly string[]): boolean {
+function sameView(
+  view: Pick<SavedView, "state" | "hiddenColumns">,
+  state: TableState,
+  hidden: readonly string[],
+): boolean {
   const norm = (cols: readonly string[]) => [...cols].sort().join(",");
   return (
     JSON.stringify(view.state) === JSON.stringify(viewState(state)) &&
@@ -43,7 +47,9 @@ interface SavedViewsMenuProps {
   tableId: string;
   state: TableState;
   hiddenColumns: readonly string[];
-  onApply: (view: SavedView) => void;
+  /** Columns hidden until the user shows them. */
+  defaultHidden: readonly string[];
+  onApply: (view: Pick<SavedView, "state" | "hiddenColumns">) => void;
 }
 
 export function SavedViewsMenu(props: SavedViewsMenuProps) {
@@ -55,6 +61,7 @@ function Menu({
   tableId,
   state,
   hiddenColumns,
+  defaultHidden,
   onApply,
   prefs,
 }: SavedViewsMenuProps & { prefs: NonNullable<ReturnType<typeof usePreferences>> }) {
@@ -66,6 +73,19 @@ function Menu({
   const [busy, setBusy] = useState(false);
   const views = prefs.views(tableId);
   const active = views.find((v) => sameView(v, state, hiddenColumns));
+  /** The table as it opens for the first time: no search or filters, its own order and columns. */
+  const standard = {
+    state: { q: "", sort: [...(state.defaultSort ?? [])], filters: {} },
+    hiddenColumns: [...defaultHidden],
+  };
+  const isStandard = sameView(standard, state, hiddenColumns);
+  const mark = (on: boolean) =>
+    on ? (
+      <>
+        <Check className="ms-auto text-primary" aria-hidden />
+        <span className="sr-only">{t("current")}</span>
+      </>
+    ) : null;
 
   const failed = (code: string) =>
     toast.add({
@@ -117,6 +137,12 @@ function Menu({
           }
         />
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => onApply(standard)}>
+            <RotateCcw />
+            {t("default")}
+            {mark(isStandard)}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuLabel>{t("savedViews")}</DropdownMenuLabel>
             {views.length === 0 ? (
@@ -126,6 +152,7 @@ function Menu({
                 <DropdownMenuItem key={v.name} onClick={() => onApply(v)}>
                   <Bookmark />
                   {v.name}
+                  {mark(v === active)}
                 </DropdownMenuItem>
               ))
             )}

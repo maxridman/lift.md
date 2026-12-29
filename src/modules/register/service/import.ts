@@ -22,6 +22,7 @@ import {
   replaceRows,
   selectBatch,
   selectBatchPage,
+  IMPORT_ROW_SORTS,
   selectRowPage,
   selectRows,
   transitionBatch,
@@ -626,9 +627,12 @@ export async function listImportBatches(db: Db, ctx: ActorContext): Promise<Impo
 export const listImportRowsSchema = z.object({
   batchId: z.uuid(),
   onlyErrors: z.boolean().default(true),
+  /** Left out: the file's own order. */
+  sort: z.object({ by: z.enum(IMPORT_ROW_SORTS), desc: z.boolean() }).optional(),
+  /** `sheet:row` of the last row, or with `sort` the number of rows before the page. */
   cursor: z
     .string()
-    .regex(/^[1-5]:[0-9]{1,7}$/)
+    .regex(/^([1-5]:)?[0-9]{1,7}$/)
     .nullable()
     .default(null),
   limit: z.number().int().min(1).max(200).default(100),
@@ -642,16 +646,20 @@ export async function listImportRows(
   authorize(ctx, IMPORT);
   const q = listImportRowsSchema.parse(input);
   if (!(await selectBatch(db, q.batchId))) throw new NotFound();
-  const after = q.cursor
-    ? { rank: Number(q.cursor.split(":")[0]), rowNo: Number(q.cursor.split(":")[1]) }
-    : null;
+  // A cursor of the other order (an edited link) starts again from the first page.
+  const [rank, rowNo] = q.cursor?.includes(":") ? q.cursor.split(":").map(Number) : [];
+  const after = !q.sort && rank !== undefined && rowNo !== undefined ? { rank, rowNo } : null;
+  const offset = q.sort && q.cursor && !q.cursor.includes(":") ? Number(q.cursor) : 0;
   const rows = await selectRowPage(db, q.batchId, {
     onlyErrors: q.onlyErrors,
     after,
+    sort: q.sort,
+    offset,
     limit: q.limit + 1,
   });
   const page = rows.slice(0, q.limit);
   const last = page.at(-1);
+  const next = () => (q.sort ? String(offset + q.limit) : `${last!.rank}:${last!.rowNo}`);
   return {
     items: page.map((r) => ({
       sheet: r.sheet as SheetKey,
@@ -660,7 +668,7 @@ export async function listImportRows(
       outcome: r.outcome,
       errors: r.errors as RowError[],
     })),
-    nextCursor: rows.length > q.limit && last ? `${last.rank}:${last.rowNo}` : null,
+    nextCursor: rows.length > q.limit && last ? next() : null,
   };
 }
 

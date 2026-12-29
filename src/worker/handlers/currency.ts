@@ -18,7 +18,7 @@ const workerActor = () =>
 
 /**
  * `currency.official-rates` (ADR-107): the National Bank's rates of the last
- * 30 days that aren't kept yet. Fails, so it is tried again, while today's
+ * year that aren't kept yet, one request a day of rates. Fails, so it is tried again, while today's
  * are missing; the days it did read stay.
  */
 export function officialRatesHandler(

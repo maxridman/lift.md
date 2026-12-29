@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   Field,
@@ -18,12 +18,12 @@ import {
   PageHeader,
   StatusBadge,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import type { PayrollMonthListItem } from "./view";
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [1000],
@@ -53,43 +53,50 @@ export function PayrollMonthsScreen({
   const [month, setMonth] = useState(suggested);
   const valid = MONTH.test(month);
 
-  const columns: DataTableColumn<PayrollMonthListItem>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<PayrollMonthListItem>[] = [
     {
       id: "month",
       header: t("months.month"),
       card: "title",
       hideable: false,
       nowrap: true,
+      sortValue: (m) => m.month,
       cell: (m) => <span className="font-medium">{formatMonth(m.month, locale)}</span>,
     },
     {
       id: "status",
       header: t("months.status"),
       card: "badge",
+      sortValue: (m) => statusLabel("payrollMonth", m.status),
       cell: (m) => <StatusBadge domain="payrollMonth" status={m.status} />,
     },
     {
       id: "generated",
       header: t("months.generatedAt"),
       nowrap: true,
+      sortValue: (m) => m.generatedAt,
       cell: (m) => (m.generatedAt ? <DateText value={m.generatedAt} format="datetime" /> : "—"),
     },
     {
       id: "approved",
       header: t("months.approvedAt"),
       nowrap: true,
+      sortValue: (m) => m.approvedAt,
       cell: (m) => (m.approvedAt ? <DateText value={m.approvedAt} format="datetime" /> : "—"),
     },
     {
       id: "paid",
       header: t("months.paidAt"),
       nowrap: true,
+      sortValue: (m) => m.paidAt,
       cell: (m) => (m.paidAt ? <DateText value={m.paidAt} format="datetime" /> : "—"),
     },
     {
       id: "reopened",
       header: t("months.reopened"),
       align: "end",
+      sortValue: (m) => m.reopenCount,
       cell: (m) => <span className="numeric">{m.reopenCount}</span>,
     },
   ];
@@ -141,7 +148,7 @@ export function PayrollMonthsScreen({
           tableId="payroll-months"
           label={t("months.title")}
           columns={columns}
-          page={{ items: months, nextCursor: null }}
+          rows={months}
           getRowId={(m) => m.month}
           state={state}
           onStateChange={setState}

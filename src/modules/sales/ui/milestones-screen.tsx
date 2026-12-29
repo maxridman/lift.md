@@ -10,7 +10,7 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   MoneyText,
@@ -20,6 +20,7 @@ import {
   useActionRunner,
   useIdempotencyKey,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { formatAmount } from "@/platform/money";
@@ -56,7 +57,6 @@ export interface MilestoneRowView {
 type Issue = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50, 200],
@@ -121,24 +121,28 @@ export function MilestonesScreen({
   const router = useRouter();
   const pathname = usePathname();
   const [state, setState] = useTableUrlState(tableDef);
-  const start = state.cursor ? Number(state.cursor) : 0;
-  const page = {
-    items: rows.slice(start, start + state.pageSize),
-    nextCursor: start + state.pageSize < rows.length ? String(start + state.pageSize) : null,
-  };
-  const columns: DataTableColumn<MilestoneRowView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<MilestoneRowView>[] = [
     {
       id: "label",
       header: t("milestone"),
       card: "title",
       hideable: false,
+      sortValue: (m) => m.label,
       cell: (m) => <span className="font-medium">{m.label}</span>,
     },
-    { id: "client", header: t("client"), card: "subtitle", cell: (m) => m.client },
+    {
+      id: "client",
+      header: t("client"),
+      card: "subtitle",
+      sortValue: (m) => m.client,
+      cell: (m) => m.client,
+    },
     {
       id: "contract",
       header: t("contract"),
       nowrap: true,
+      sortValue: (m) => [m.registerNumber, m.offerNumber].filter(Boolean).join(" · "),
       cell: (m) => {
         const label =
           [m.registerNumber, m.offerNumber].filter((x): x is string => !!x).join(" · ") || "—";
@@ -149,11 +153,12 @@ export function MilestonesScreen({
         );
       },
     },
-    { id: "when", header: t("when"), cell: (m) => when(m) },
+    { id: "when", header: t("when"), sortValue: (m) => m.dueOn, cell: (m) => when(m) },
     {
       id: "dueAt",
       header: t("dueSince"),
       nowrap: true,
+      sortValue: (m) => m.dueAt ?? (m.due ? m.dueOn : null),
       cell: (m) =>
         m.dueAt ? (
           <DateText value={m.dueAt} />
@@ -168,12 +173,17 @@ export function MilestonesScreen({
       header: t("amount"),
       align: "end",
       nowrap: true,
+      sortValue: (m) => m.amountBani,
       cell: (m) => <MoneyText bani={m.amountBani} />,
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (m) =>
+        m.statement
+          ? statusLabel("payment", m.statement.paymentStatus)
+          : statusLabel("milestone", m.due ? "due" : "upcoming"),
       cell: (m) =>
         m.statement ? (
           <StatusBadge domain="payment" status={m.statement.paymentStatus} />
@@ -185,6 +195,7 @@ export function MilestonesScreen({
       id: "statement",
       header: t("statement"),
       nowrap: true,
+      sortValue: (m) => m.statement?.number,
       cell: (m) =>
         m.statement ? (
           <Link
@@ -220,7 +231,7 @@ export function MilestonesScreen({
         tableId={`sales-milestones-${tab}`}
         label={t(`tabs.${tab}`)}
         columns={columns}
-        page={page}
+        rows={rows}
         getRowId={(m) => m.id}
         state={state}
         onStateChange={setState}

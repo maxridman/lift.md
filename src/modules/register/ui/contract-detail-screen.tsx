@@ -20,6 +20,8 @@ import {
   usePermissions,
   SchemaFormDrawer,
   useActionRunner,
+  SortTh,
+  useRowSort,
 } from "@/ui";
 
 import {
@@ -103,11 +105,6 @@ export function ContractDetailScreen({
   const canFee = live && !viaActs && permissions.has("register.fee.write");
   const covered = new Set(k.units.map((u) => u.elevatorId));
   const params = idleParams(k.idleFeeParams);
-  const range = (from: string, until: string | null) => (
-    <>
-      <DateText value={from} /> – {until ? <DateText value={until} /> : t("contract.openEnded")}
-    </>
-  );
 
   return (
     <>
@@ -123,7 +120,9 @@ export function ContractDetailScreen({
         meta={
           <>
             <span>{t(`contract.kinds.${k.kind}`)}</span>
-            <span>{range(k.validFrom, k.validUntil)}</span>
+            <span>
+              <Range from={k.validFrom} until={k.validUntil} />
+            </span>
           </>
         }
         actions={
@@ -241,7 +240,8 @@ export function ContractDetailScreen({
                       {u.internalCode}
                     </Link>
                     <span className="text-secondary text-text-muted">
-                      {t("contract.coverage")}: {range(u.coverageFrom, u.coverageUntil)}
+                      {t("contract.coverage")}:{" "}
+                      <Range from={u.coverageFrom} until={u.coverageUntil} />
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -281,31 +281,7 @@ export function ContractDetailScreen({
                   u.fees.length === 0 ? (
                     <span className="text-secondary text-warning">{t("fee.none")}</span>
                   ) : (
-                    <table className="w-full max-w-xl text-table">
-                      <caption className="sr-only">
-                        {t("fee.periods", { code: u.internalCode })}
-                      </caption>
-                      <thead className="text-table-head text-text-muted">
-                        <tr>
-                          <th scope="col" className="py-1 text-start">
-                            {t("fee.period")}
-                          </th>
-                          <th scope="col" className="py-1 text-end">
-                            {t("fee.monthly")}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {u.fees.map((f) => (
-                          <tr key={f.from} className="border-t border-border">
-                            <td className="py-1">{range(f.from, f.until)}</td>
-                            <td className="py-1 text-end">
-                              <MoneyText bani={BigInt(f.monthlyFeeBani)} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <FeePeriods code={u.internalCode} fees={u.fees} />
                   )
                 ) : null}
               </li>
@@ -449,5 +425,50 @@ export function ContractDetailScreen({
         }}
       />
     </>
+  );
+}
+
+function Range({ from, until }: { from: string; until: string | null }) {
+  const t = useTranslations("register");
+  return (
+    <>
+      <DateText value={from} /> – {until ? <DateText value={until} /> : t("contract.openEnded")}
+    </>
+  );
+}
+
+/** One elevator's fees by period. */
+function FeePeriods({ code, fees }: { code: string; fees: Unit["fees"] }) {
+  const t = useTranslations("register");
+  const { rows, by } = useRowSort(fees, {
+    period: (f) => f.from,
+    monthly: (f) => BigInt(f.monthlyFeeBani),
+  });
+  return (
+    <table className="w-full max-w-xl text-table">
+      <caption className="sr-only">{t("fee.periods", { code: code })}</caption>
+      <thead className="text-table-head text-text-muted">
+        <tr>
+          <SortTh {...by("period")} className="py-1">
+            {t("fee.period")}
+          </SortTh>
+          <SortTh {...by("monthly")} align="end" className="py-1">
+            {t("fee.monthly")}
+          </SortTh>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((f) => (
+          <tr key={f.from} className="border-t border-border">
+            <td className="py-1">
+              <Range from={f.from} until={f.until} />
+            </td>
+            <td className="py-1 text-end">
+              <MoneyText bani={BigInt(f.monthlyFeeBani)} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

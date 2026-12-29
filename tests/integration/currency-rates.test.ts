@@ -94,15 +94,15 @@ describeWithDb("exchange rates", () => {
     return { id, input, quote: (await getQuotes(db, buyer, { id }, deps)).quotes[0]! };
   };
 
-  it("keeps a week of rates and asks only for the days it lacks", async () => {
+  it("keeps a year of rates and asks only for the days it lacks", async () => {
     const first = bank();
     expect(await syncOfficialRates(db, worker, { feed: first, ...deps })).toEqual({
-      added: 30,
+      added: 365,
       todayMissing: false,
       failed: [],
     });
     expect(first.asked[0]).toBe("2026-12-26");
-    expect(first.asked).toHaveLength(30);
+    expect(first.asked).toHaveLength(365);
     const again = bank();
     await syncOfficialRates(db, worker, { feed: again, ...deps });
     expect(again.asked).toEqual([]);
@@ -117,7 +117,7 @@ describeWithDb("exchange rates", () => {
   it("keeps the days it could read when one fails", async () => {
     const result = await syncOfficialRates(db, worker, { feed: bank(["2026-12-26"]), ...deps });
     expect(result).toEqual({
-      added: 29,
+      added: 364,
       todayMissing: true,
       failed: [{ day: "2026-12-26", reason: "no rates" }],
     });
@@ -130,6 +130,13 @@ describeWithDb("exchange rates", () => {
       added: 0,
     });
     expect(down.asked).toEqual(days);
+  });
+
+  it("days that can't be read here and there don't stop the older ones", async () => {
+    const down = ["2026-12-26", "2026-12-20", "2026-11-10", "2026-10-01"];
+    const result = await syncOfficialRates(db, worker, { feed: bank(down), ...deps });
+    expect(result.added).toBe(365 - down.length);
+    expect(result.failed.map((f) => f.day)).toEqual(down);
   });
 
   it("an empty rate takes the bank's, of exactly the chosen day", async () => {

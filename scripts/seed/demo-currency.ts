@@ -1,5 +1,5 @@
 /**
- * Demo exchange rates (ADR-107): a month of invented National Bank rates and
+ * Demo exchange rates (ADR-107): a year of invented National Bank rates and
  * two weeks of bank rates near the real ones of December 2026, so the top bar, the calculator
  * and the history have something to show. Runs once: when any rate exists it
  * changes nothing. It never runs on a live system, whose worker reads the
@@ -13,8 +13,9 @@ const DAYS = 14;
 /** Lei for one unit, in ten-thousandths. */
 const BASE = { EUR: 200_812, USD: 188_010, RON: 39_400, CNY: 26_500, GBP: 229_900 };
 const text = (e4: number) => (e4 / 10_000).toFixed(4);
-/** A small daily move, the same on every run. */
-const moved = (e4: number, back: number) => Math.round(e4 * (1 + ((back % 5) - 2) / 1_000));
+/** Slow waves over the year with small daily moves, the same on every run. */
+const moved = (e4: number, back: number) =>
+  Math.round(e4 * (1 + 0.012 * Math.sin(back / 58) + 0.002 * Math.sin(back / 6)));
 
 export async function seedDemoCurrency(
   db: Db,

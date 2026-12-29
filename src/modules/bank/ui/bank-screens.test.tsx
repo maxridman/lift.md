@@ -359,7 +359,9 @@ describe("BankCategoriesScreen", () => {
         <BankCategoriesScreen categories={categories} rules={rules} canWrite archive={archive} />
       </ToastProvider>,
     );
-    await user.click(screen.getAllByRole("button", { name: "Archive the rule for Bank Fees" })[0]!);
+    await user.click(
+      screen.getAllByRole("button", { name: "Archive: the rule for Bank Fees" })[0]!,
+    );
     const dialog = await screen.findByRole("dialog", { name: "Archive this rule?" });
     await user.click(within(dialog).getByRole("button", { name: "Archive" }));
     expect(archive).toHaveBeenCalledWith({ id: "r1" });

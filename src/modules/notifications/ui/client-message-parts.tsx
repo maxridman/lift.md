@@ -11,7 +11,7 @@ import {
   Button,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   SchemaFormDrawer,
@@ -263,7 +263,6 @@ export function NoticePrompt({
 }
 
 const logDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [100],
@@ -276,19 +275,28 @@ export function ClientMessagesCard({ messages }: { messages: ClientMessageRow[] 
   const tp = useTranslations("notifications.clientTemplates.purposes");
   const tc = useTranslations("notifications.clientTemplates.channels");
   const [state, setState] = useTableUrlState(logDef, "m");
-  const columns: DataTableColumn<ClientMessageRow>[] = [
+  const columns: SortableColumn<ClientMessageRow>[] = [
     {
       id: "at",
       header: t("at"),
       card: "title",
       nowrap: true,
+      sortValue: (m) => m.createdAt,
       cell: (m) => <DateText value={m.createdAt} format="datetime" />,
     },
-    { id: "purpose", header: t("purpose"), card: "subtitle", cell: (m) => tp(m.purpose) },
+    {
+      id: "purpose",
+      header: t("purpose"),
+      card: "subtitle",
+      sortValue: (m) => tp(m.purpose),
+      cell: (m) => tp(m.purpose),
+    },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (m) =>
+        m.status === "sent" ? t("sent", { n: m.recipients.length }) : t("postponed"),
       cell: (m) =>
         m.status === "sent" ? (
           <Badge tone="success">{t("sent", { n: m.recipients.length })}</Badge>
@@ -296,10 +304,16 @@ export function ClientMessagesCard({ messages }: { messages: ClientMessageRow[] 
           <Badge tone="neutral">{t("postponed")}</Badge>
         ),
     },
-    { id: "channel", header: t("channel"), cell: (m) => (m.channel ? tc(m.channel) : "—") },
+    {
+      id: "channel",
+      header: t("channel"),
+      sortValue: (m) => (m.channel ? tc(m.channel) : null),
+      cell: (m) => (m.channel ? tc(m.channel) : "—"),
+    },
     {
       id: "text",
       header: t("text"),
+      sortValue: (m) => m.body,
       cell: (m) => <span className="line-clamp-2 text-text-muted">{m.body ?? "—"}</span>,
     },
   ];
@@ -309,7 +323,7 @@ export function ClientMessagesCard({ messages }: { messages: ClientMessageRow[] 
         tableId="client-messages"
         label={t("title")}
         columns={columns}
-        page={{ items: messages, nextCursor: null }}
+        rows={messages}
         getRowId={(m) => m.id}
         state={state}
         onStateChange={setState}

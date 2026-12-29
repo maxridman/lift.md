@@ -197,6 +197,35 @@
   }
 }
 
+/* The AI assistant's button (Max 2026-12-29): a blue icon with a halo that swells and
+   fades very slowly. Only opacity and scale move; with reduced motion it stands still. */
+.assistant-pulse {
+  position: relative;
+  isolation: isolate;
+  color: var(--primary);
+}
+.assistant-pulse::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9999px;
+  background: var(--primary);
+  opacity: 0;
+  animation: assistant-pulse 5s ease-in-out infinite;
+}
+@keyframes assistant-pulse {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+}
+
 /* Fold panel (sidebar sections, Max 2026-12-13): the grid row animates between
    0fr and 1fr so the height follows the content. Its child sets min-height: 0
    and overflow: hidden. Focus rings sit inside, so the clip can't cut them. */

@@ -12,7 +12,7 @@ import {
   buttonVariants,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   MoneyText,
@@ -29,7 +29,6 @@ import { type EmployeeView, groupIban } from "./view";
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [1000],
@@ -75,19 +74,27 @@ export function PayrollEmployeesScreen({
   const [archiving, setArchiving] = useState<EmployeeView | null>(null);
   const userNames = new Map(users.map((u) => [u.id, u.name]));
 
-  const columns: DataTableColumn<EmployeeView>[] = [
+  const columns: SortableColumn<EmployeeView>[] = [
     {
       id: "name",
       header: t("name"),
       card: "title",
       hideable: false,
+      sortValue: (e) => e.name,
       cell: (e) => <span className="font-medium">{e.name}</span>,
     },
-    { id: "position", header: t("position"), card: "subtitle", cell: (e) => e.position ?? "" },
+    {
+      id: "position",
+      header: t("position"),
+      card: "subtitle",
+      sortValue: (e) => e.position,
+      cell: (e) => e.position ?? "",
+    },
     {
       id: "iban",
       header: t("iban"),
       nowrap: true,
+      sortValue: (e) => e.iban,
       cell: (e) =>
         e.iban ? (
           <span className="numeric">{groupIban(e.iban)}</span>
@@ -100,6 +107,7 @@ export function PayrollEmployeesScreen({
       header: t("salary"),
       align: "end",
       nowrap: true,
+      sortValue: (e) => e.salary?.amountBani,
       cell: (e) =>
         e.salary ? (
           <span className="flex flex-col items-end">
@@ -116,6 +124,7 @@ export function PayrollEmployeesScreen({
       id: "employed",
       header: t("employed"),
       nowrap: true,
+      sortValue: (e) => e.employedFrom,
       cell: (e) => (
         <span>
           <DateText value={e.employedFrom} /> –{" "}
@@ -126,12 +135,21 @@ export function PayrollEmployeesScreen({
     {
       id: "user",
       header: t("user"),
+      sortValue: (e) => (e.userId ? (userNames.get(e.userId) ?? t("linked")) : null),
       cell: (e) => (e.userId ? (userNames.get(e.userId) ?? t("linked")) : ""),
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (e) =>
+        t(
+          e.archived
+            ? "archived"
+            : e.employedTo !== null && e.employedTo < today
+              ? "left"
+              : "active",
+        ),
       cell: (e) =>
         e.archived ? (
           <Badge tone="neutral">{t("archived")}</Badge>
@@ -147,6 +165,7 @@ export function PayrollEmployeesScreen({
             id: "actions",
             header: t("actions"),
             align: "end" as const,
+            sortable: false as const,
             cell: (e: EmployeeView) =>
               e.archived ? null : (
                 <span className="flex flex-wrap justify-end gap-1">
@@ -239,7 +258,7 @@ export function PayrollEmployeesScreen({
         tableId="payroll-employees"
         label={t("title")}
         columns={columns}
-        page={{ items: employees, nextCursor: null }}
+        rows={employees}
         getRowId={(e) => e.id}
         state={state}
         onStateChange={setState}

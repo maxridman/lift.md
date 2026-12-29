@@ -1,38 +1,19 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
-import {
-  Button,
-  Card,
-  DataTable,
-  type DataTableColumn,
-  DateText,
-  defineTableState,
-  Field,
-  PageHeader,
-  SchemaFormDrawer,
-  Select,
-  useTableUrlState,
-} from "@/ui";
+import { Button, Card, PageHeader, SchemaFormDrawer } from "@/ui";
 
-import { FOREIGN_CURRENCIES, type ForeignCurrency } from "../engine/currencies";
+import { FOREIGN_CURRENCIES } from "../engine/currencies";
 import { setBankRatesSchema } from "../schemas";
 import type { CurrentRates, RateDay } from "../service/rates";
-import { RateCalculator, RatesTable, rateText } from "./rates-view";
+import { RatesHistory } from "./rates-history";
+import { RateCalculator, RatesTable } from "./rates-view";
 
-const tableDef = defineTableState({
-  sortable: [],
-  defaultSort: [],
-  filters: {},
-  pageSizes: [50],
-  defaultPageSize: 50,
-});
-
-/** Overview > Exchange Rates (ADR-107): today's rates, the calculator, the last 30 days. */
+/** Overview > Exchange Rates (ADR-107): today's rates, the calculator, the last year. */
 export function RatesScreen({
   rates,
   history,
@@ -45,17 +26,7 @@ export function RatesScreen({
   setAction: (values: unknown) => Promise<ActionResult<unknown>>;
 }) {
   const t = useTranslations("currency");
-  const locale = useLocale();
   const [setting, setSetting] = useState(false);
-  const [currency, setCurrency] = useState<ForeignCurrency>("EUR");
-  const [state, setState] = useTableUrlState(tableDef);
-  const text = (rate: string | null) => (rate ? rateText(rate, locale) : "—");
-  const columns: DataTableColumn<RateDay>[] = [
-    { id: "day", header: t("day"), cell: (r) => <DateText value={r.day} /> },
-    { id: "official", header: t("official"), align: "end", cell: (r) => text(r.official) },
-    { id: "buy", header: t("bankBuys"), align: "end", cell: (r) => text(r.buy) },
-    { id: "sell", header: t("bankSells"), align: "end", cell: (r) => text(r.sell) },
-  ];
   return (
     <>
       <PageHeader
@@ -81,28 +52,7 @@ export function RatesScreen({
           <RateCalculator rates={rates} />
         </Card>
       </div>
-      <Card title={t("history")} description={t("historyHint")}>
-        <div className="flex flex-col gap-3">
-          <Field label={t("code")} className="max-w-48">
-            <Select<ForeignCurrency>
-              value={currency}
-              onChange={(v) => v && setCurrency(v)}
-              options={FOREIGN_CURRENCIES.map((c) => ({ value: c, label: c }))}
-            />
-          </Field>
-          <DataTable
-            tableId="currency-history"
-            label={t("history")}
-            columns={columns}
-            page={{ items: history.filter((r) => r.currency === currency), nextCursor: null }}
-            getRowId={(r) => r.day}
-            state={state}
-            onStateChange={setState}
-            status="ready"
-            empty={{ title: t("empty") }}
-          />
-        </div>
-      </Card>
+      <RatesHistory history={history} today={rates.today} />
       {setting ? (
         <SchemaFormDrawer
           open

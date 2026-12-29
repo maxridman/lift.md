@@ -22,13 +22,12 @@ import { setBankRatesSchema } from "../schemas";
 
 const READ = "currency.read" as const;
 const MANAGE = "currency.manage" as const;
-/** Days read when they are missing: as far back as the history shows. */
-const FILL_DAYS = 30;
-/** After this many days that can't be read, the site is down: leave the rest to the next run. */
+/** The history goes back a year; missing National Bank days of it are read. */
+const HISTORY_DAYS = 365;
+/** After this many days in a row that can't be read, the site is down: leave the rest to the next run. */
 const MAX_FAILED = 3;
 /** Older rates than this are no longer shown as the latest. */
 const MAX_AGE_DAYS = 7;
-const HISTORY_DAYS = 30;
 /** Our bank's rates can be typed or corrected this far back. */
 const OLDEST_BANK_DAYS = 365;
 
@@ -107,7 +106,7 @@ export interface RateDay {
   sell: string | null;
 }
 
-/** The last 30 days, newest first: a contract may need an earlier day's rate. */
+/** The last year, newest first: a contract may need an earlier day's rate. */
 export async function rateHistory(
   db: DbExecutor,
   ctx: ActorContext,
@@ -155,7 +154,7 @@ export interface SyncResult {
 }
 
 /**
- * Reads the last 30 days that aren't kept yet, today first. A day that can't
+ * Reads the days of the last year that aren't kept yet, today first. A day that can't
  * be read is reported and tried again by the next run.
  */
 export async function syncOfficialRates(
@@ -166,23 +165,26 @@ export async function syncOfficialRates(
   authorize(ctx, MANAGE);
   const at = clock(deps);
   const today = todayInChisinau(at);
-  const days = Array.from({ length: FILL_DAYS }, (_, i) => addDays(today, -i));
+  const days = Array.from({ length: HISTORY_DAYS }, (_, i) => addDays(today, -i));
   const kept = new Set(await selectOfficialDays(db, days.at(-1)!, today));
   let added = 0;
+  let failedInARow = 0;
   const failed: { day: string; reason: string }[] = [];
   for (const day of days.filter((d) => !kept.has(d))) {
-    if (failed.length >= MAX_FAILED) break;
+    if (failedInARow >= MAX_FAILED) break;
     let rates;
     try {
       rates = (await deps.feed.ratesOf(day)).filter((r) => isForeignCurrency(r.currency));
       if (rates.length === 0) throw new Error("none of our currencies");
     } catch (error) {
       failed.push({ day, reason: (error as Error).message });
+      failedInARow += 1;
       continue;
     }
+    failedInARow = 0;
     const rows = rates.map((r) => ({ currency: r.currency, day, rate: r.rate, readAt: at }));
     await db.transaction(async (tx) => {
-      await insertOfficialRates(tx, rows);
+      if ((await insertOfficialRates(tx, rows)) === 0) return;
       await recordAudit(tx, ctx, {
         action: "currency.official_rate.read",
         entityType: "exchange_rate",

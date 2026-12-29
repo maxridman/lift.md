@@ -26,7 +26,7 @@ import {
   Card,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   DescriptionList,
@@ -89,7 +89,6 @@ export interface QuotesCardProps {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50],
@@ -121,7 +120,7 @@ export function QuotesCard(props: QuotesCardProps) {
   const tw = useTranslations("procurement.supplierRequest");
   const ta = useTranslations("procurement.supplierAnswer");
   const run = useActionRunner();
-  const [state, setState] = useTableUrlState(tableDef);
+  const [state, setState] = useTableUrlState(tableDef, "q");
   const [open, setOpen] = useState<Open>(null);
   /** Still wanted after its window is closed: the button opens it again. */
   const [reading, setReading] = useState<SupplierAnswerView | null>(null);
@@ -142,12 +141,13 @@ export function QuotesCard(props: QuotesCardProps) {
     }
   };
 
-  const columns: DataTableColumn<QuoteView>[] = [
+  const columns: SortableColumn<QuoteView>[] = [
     {
       id: "seller",
       header: t("seller"),
       card: "title",
       hideable: false,
+      sortValue: (q) => q.seller,
       cell: (q) => (
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{q.seller}</span>
@@ -164,17 +164,20 @@ export function QuotesCard(props: QuotesCardProps) {
       header: t("delivered"),
       align: "end",
       hideable: false,
+      sortValue: (q) => q.cost.totalBani,
       cell: (q) => <CostText quote={q} bani={q.cost.totalBani} />,
     },
     {
       id: "net",
       header: t("withoutVat"),
       align: "end",
+      sortValue: (q) => q.cost.netBani,
       cell: (q) => <CostText quote={q} bani={q.cost.netBani} />,
     },
     {
       id: "gaps",
       header: t("notKnown"),
+      sortValue: (q) => q.cost.missing.length + (q.coversAll ? 0 : 1),
       cell: (q) => {
         const gaps = [
           ...(q.coversAll ? [] : [t("notAllItems")]),
@@ -187,12 +190,14 @@ export function QuotesCard(props: QuotesCardProps) {
       id: "days",
       header: t("deliveryDays"),
       align: "end",
+      sortValue: (q) => q.deliveryDays,
       cell: (q) => <span className="numeric">{q.deliveryDays ?? "—"}</span>,
     },
     {
       id: "actions",
       header: t("actions"),
       align: "end",
+      sortable: false as const,
       cell: (q) => (
         <span className="flex flex-wrap gap-1 max-md:flex-col max-md:items-start md:justify-end">
           <Button
@@ -332,7 +337,7 @@ export function QuotesCard(props: QuotesCardProps) {
           tableId="procurement-quotes"
           label={t("title")}
           columns={columns}
-          page={{ items: [...quotes], nextCursor: null }}
+          rows={quotes}
           getRowId={(q) => q.id}
           state={state}
           onStateChange={setState}

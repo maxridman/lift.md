@@ -9,7 +9,7 @@ import {
   Badge,
   Button,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   defineTableState,
   type FieldSpec,
   PageHeader,
@@ -29,7 +29,6 @@ import {
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [200],
@@ -71,21 +70,38 @@ export function ClientTemplatesScreen({
   const stageName = (code: string | null) =>
     code ? (stages.find((s) => s.value === code)?.label ?? code) : t("anyStage");
 
-  const columns: DataTableColumn<ClientTemplateRow>[] = [
-    { id: "name", header: t("name"), hideable: false, card: "title", cell: (r) => r.name },
+  const columns: SortableColumn<ClientTemplateRow>[] = [
+    {
+      id: "name",
+      header: t("name"),
+      hideable: false,
+      card: "title",
+      sortValue: (r) => r.name,
+      cell: (r) => r.name,
+    },
     {
       id: "purpose",
       header: t("purpose"),
+      sortValue: (r) =>
+        r.purpose === "stage_notice"
+          ? `${t(`purposes.${r.purpose}`)}: ${stageName(r.stage)}`
+          : t(`purposes.${r.purpose}`),
       cell: (r) =>
         r.purpose === "stage_notice"
           ? `${t(`purposes.${r.purpose}`)}: ${stageName(r.stage)}`
           : t(`purposes.${r.purpose}`),
     },
-    { id: "channel", header: t("channel"), cell: (r) => t(`channels.${r.channel}`) },
+    {
+      id: "channel",
+      header: t("channel"),
+      sortValue: (r) => t(`channels.${r.channel}`),
+      cell: (r) => t(`channels.${r.channel}`),
+    },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (r) => t(r.archivedAt ? "archived" : "active"),
       cell: (r) =>
         r.archivedAt ? (
           <Badge tone="neutral">{t("archived")}</Badge>
@@ -97,6 +113,7 @@ export function ClientTemplatesScreen({
       id: "actions",
       header: t("edit"),
       hideable: false,
+      sortable: false,
       cell: (r) =>
         canManage ? (
           <Button
@@ -172,7 +189,7 @@ export function ClientTemplatesScreen({
         tableId="notifications-client-templates"
         label={t("title")}
         columns={columns}
-        page={{ items: rows, nextCursor: null }}
+        rows={rows}
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}

@@ -8,6 +8,12 @@ describe("chart formatting", () => {
     expect(formatValue(1500)).toBe("1 500");
   });
 
+  it("takes a chart's own format", () => {
+    const own = { value: (n: number) => n.toFixed(4), axis: (n: number) => n.toFixed(2) };
+    expect(formatValue(20.0812, own)).toBe("20.0812");
+    expect(formatAxis(20.0812, own)).toBe("20.08");
+  });
+
   it("shortens axis ticks", () => {
     expect(formatAxis(12_500_000, "money")).toBe("125 k");
     expect(formatAxis(250_000_000, "money")).toBe("2,5 M");
