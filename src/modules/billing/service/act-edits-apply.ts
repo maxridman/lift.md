@@ -1,6 +1,7 @@
 import {
   attachElevatorToContract,
   cancelContractUnitEntry,
+  createBuilding,
   createElevator,
   describeBuildings,
   describeContracts,
@@ -20,7 +21,7 @@ import type { Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { Conflict, DomainError, ValidationFailed } from "@/platform/problem";
 
-import type { ActEditInput, ActEditKind } from "../act-edits";
+import { type ActEditInput, type ActEditKind, type NewBuilding, sameAddress } from "../act-edits";
 import { type ActState, actState, type StoredEdit } from "../act-view";
 import { selectActRows } from "../db/act-edits";
 import { insertFeeOverride, removeFeeOverride } from "../db/fee-override";
@@ -46,6 +47,7 @@ const RIGHTS = [
   "billing.statement.generate",
   "register.read",
   "register.building.set_type",
+  "register.building.write",
   "register.contract.write",
   "register.elevator.write",
   "register.fee.write",
@@ -74,6 +76,7 @@ export interface EditPeople {
 
 /** Every edit but the deletion, which stands alone (act-edits-delete.ts). */
 type ChangeEdit = Exclude<ActEditInput, { kind: "act_delete" }>;
+type NewElevator = NonNullable<Extract<ActEditInput, { kind: "unit_add" }>["newElevator"]>;
 type StoredChange = StoredEdit & { edit: ChangeEdit };
 const isChange = (stored: StoredEdit): stored is StoredChange => stored.edit.kind !== "act_delete";
 
@@ -118,6 +121,17 @@ async function otherContract(
     throw new Conflict("coverage_overlap");
   }
   return units[0];
+}
+
+/**
+ * The client's building at a new building's address: one made meanwhile, or by
+ * an edit before this one, is used and never made twice.
+ */
+async function buildingAt(tx: Tx, ctx: SystemActor, act: Act, wanted: NewBuilding) {
+  const all = await describeBuildings(tx, ctx, { clientId: act.clientId });
+  const found = all.find((b) => sameAddress(b, wanted));
+  if (found && found.type !== wanted.type) throw new Conflict("act_edit_building_exists");
+  return found;
 }
 
 /** The month's other acts a building's type changes too, by contract number. */
@@ -202,12 +216,18 @@ async function describe(
     case "unit_add": {
       if (edit.coverageFrom > end) throw new Conflict("act_edit_dates");
       if (edit.newElevator) {
-        const [building] = await describeBuildings(tx, ctx, { ids: [edit.newElevator.buildingId] });
+        const { buildingId, newBuilding, registrationNo } = edit.newElevator;
+        if (newBuilding) {
+          await buildingAt(tx, ctx, act, newBuilding);
+          const address = `${newBuilding.addressLine}, ${newBuilding.locality}`;
+          return { edit, old: {}, label: registrationNo ?? "", address };
+        }
+        const [building] = await describeBuildings(tx, ctx, { ids: [buildingId!] });
         if (!building || building.clientId !== act.clientId) {
           throw new Conflict("act_edit_other_client");
         }
         const address = `${building.addressLine}, ${building.locality}`;
-        return { edit, old: {}, label: edit.newElevator.registrationNo ?? "", address };
+        return { edit, old: {}, label: registrationNo ?? "", address };
       }
       const [found] = await describeElevators(tx, ctx, { ids: [edit.elevatorId!] });
       if (!found) throw new Conflict("elevator_not_on_contract");
@@ -343,6 +363,20 @@ async function applyOne(tx: Tx, run: Run, { edit }: StoredChange): Promise<void>
   }
 }
 
+async function newElevator(
+  tx: Tx,
+  ctx: SystemActor,
+  act: Act,
+  { buildingId, newBuilding, kind, registrationNo }: NewElevator,
+  deps: Run["deps"],
+): Promise<string> {
+  const inBuilding =
+    buildingId ??
+    (await buildingAt(tx, ctx, act, newBuilding!))?.id ??
+    (await createBuilding(tx, ctx, { clientId: act.clientId, ...newBuilding! }, deps)).id;
+  return (await createElevator(tx, ctx, { buildingId: inBuilding, kind, registrationNo }, deps)).id;
+}
+
 async function addUnit(
   tx: Tx,
   ctx: SystemActor,
@@ -363,7 +397,7 @@ async function addUnit(
     }
   }
   const elevatorId = edit.newElevator
-    ? (await createElevator(tx, ctx, edit.newElevator, deps)).id
+    ? await newElevator(tx, ctx, act, edit.newElevator, deps)
     : edit.elevatorId!;
   run.elevators.add(elevatorId);
   const { contractId } = act;

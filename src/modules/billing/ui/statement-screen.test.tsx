@@ -1,9 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/ui";
 
+import { routerMock } from "../../../../tests/utils/navigation-mock";
 import { renderWithIntl } from "../../../../tests/utils/render";
 import type { StatementDetail, StatementLineView } from "../service/statements";
 import { StatementScreen } from "./statement-screen";
@@ -87,6 +88,30 @@ function renderStatement(
     </ToastProvider>,
   );
 }
+
+describe("StatementScreen PDF", () => {
+  it("is looked for by itself after approval, until it is there", () => {
+    vi.useFakeTimers();
+    try {
+      routerMock.refresh.mockClear();
+      const drawn = (status: string, pdfFileId: string | null) => {
+        const detail = statement(status, [line()]);
+        const { unmount } = renderStatement({
+          ...detail,
+          current: { ...detail.current, pdfFileId },
+        });
+        act(() => vi.advanceTimersByTime(2_500));
+        unmount();
+        return routerMock.refresh.mock.calls.length;
+      };
+      expect(drawn("draft", null)).toBe(0);
+      expect(drawn("approved", id(9))).toBe(0);
+      expect(drawn("approved", null)).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe("StatementScreen amounts and drafts (ADR-104)", () => {
   let changeAmount: ReturnType<typeof action>;

@@ -1059,7 +1059,8 @@
     "act_edit_other_client": "This building or elevator belongs to another client",
     "act_edit_own": "You can't approve your own edits",
     "act_edit_total_changed": "The statement's data changed, so the total was counted again. Check it and approve once more",
-    "needs_act_edit": "This is already on a statement. Change it under Billing, Edit Statements, so the Head of Servicing can approve it"
+    "needs_act_edit": "This is already on a statement. Change it under Billing, Edit Statements, so the Head of Servicing can approve it",
+    "act_edit_building_exists": "The client already has a building at this address, of another type. Pick it from the list"
   },
   "users": {
     "title": "Users",
@@ -3135,7 +3136,13 @@
         "from": "On the statement from",
         "fee": "Price a month without VAT",
         "confirm": "Add",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "newBuilding": "New building",
+        "address": "Address",
+        "addressHint": "Street and number, for example str. Independenței 5",
+        "locality": "Town or city",
+        "buildingType": "Building type",
+        "buildingTypeHint": "VAT depends on it: residential without VAT, commercial with VAT"
       },
       "bulkDialog": {
         "title": "Change {count, plural, one {# statement} other {# statements}}",
@@ -3170,7 +3177,8 @@
         "alsoOn": "Statements of contracts {numbers} change too",
         "deleteAct": "Delete statement. Reason: {reason}",
         "actDeleted": "draft is deleted",
-        "correctionDeleted": "correction is deleted, the approved statement stays"
+        "correctionDeleted": "correction is deleted, the approved statement stays",
+        "newBuilding": "New building: {type}"
       },
       "onAct": "{amount} on this statement",
       "wrong": "Type a value like 1 250,00",

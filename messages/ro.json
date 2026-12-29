@@ -1059,7 +1059,8 @@
     "act_edit_other_client": "Această clădire sau ascensor aparține altui client",
     "act_edit_own": "Nu poți aproba propriile corectări",
     "act_edit_total_changed": "Datele actului s-au schimbat, totalul a fost recalculat. Verifică-l și aprobă încă o dată",
-    "needs_act_edit": "Acest lucru este deja într-un act. Schimbă-l în Corectarea Actelor, ca Șeful Deservirii să aprobe"
+    "needs_act_edit": "Acest lucru este deja într-un act. Schimbă-l în Corectarea Actelor, ca Șeful Deservirii să aprobe",
+    "act_edit_building_exists": "Clientul are deja o clădire la această adresă, dar de alt tip. Alegeți-o din listă"
   },
   "users": {
     "title": "Utilizatori",
@@ -3135,7 +3136,13 @@
         "from": "În act din",
         "fee": "Prețul pe lună fără TVA",
         "confirm": "Adaugă",
-        "cancel": "Anulează"
+        "cancel": "Anulează",
+        "newBuilding": "Clădire nouă",
+        "address": "Adresa",
+        "addressHint": "Strada și numărul, de exemplu str. Independenței 5",
+        "locality": "Localitatea",
+        "buildingType": "Tipul clădirii",
+        "buildingTypeHint": "De el depinde TVA: locativă fără TVA, comercială cu TVA"
       },
       "bulkDialog": {
         "title": "Schimbă {count, plural, one {# act} few {# acte} other {# de acte}}",
@@ -3170,7 +3177,8 @@
         "alsoOn": "Se schimbă și actele contractelor {numbers}",
         "deleteAct": "Șterge actul. Motiv: {reason}",
         "actDeleted": "ciorna se șterge",
-        "correctionDeleted": "corectarea se șterge, rămâne actul aprobat"
+        "correctionDeleted": "corectarea se șterge, rămâne actul aprobat",
+        "newBuilding": "Clădire nouă: {type}"
       },
       "onAct": "{amount} în acest act",
       "wrong": "Scrieți o sumă, de exemplu 1 250,00",

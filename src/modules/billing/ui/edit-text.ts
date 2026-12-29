@@ -61,7 +61,16 @@ export function useEditText(month: string) {
           what: edit.newElevator
             ? t("texts.newElevator", {
                 kind: kinds(edit.newElevator.kind),
-                about: address ?? "",
+                about: [
+                  address,
+                  ...(edit.newElevator.newBuilding
+                    ? [
+                        t("texts.newBuilding", {
+                          type: t(`types.${edit.newElevator.newBuilding.type}`),
+                        }),
+                      ]
+                    : []),
+                ].join(". "),
               })
             : t("texts.addElevator", { about }),
           was: old.contractNumber ? t("movedFrom", { number: old.contractNumber }) : null,

@@ -411,11 +411,12 @@ export type BuildingLabel = BuildingLabelRow;
 export async function describeBuildings(
   db: Db,
   ctx: ActorContext,
-  input: { ids?: readonly string[] } = {},
+  input: { ids?: readonly string[]; clientId?: string } = {},
 ): Promise<BuildingLabel[]> {
   authorize(ctx, READ);
   const ids = input.ids ? z.array(z.uuid()).max(2000).parse(input.ids) : undefined;
-  return selectBuildingLabels(db, { ids: ids && [...new Set(ids)], limit: 2000 });
+  const clientId = z.uuid().optional().parse(input.clientId);
+  return selectBuildingLabels(db, { ids: ids && [...new Set(ids)], clientId, limit: 2000 });
 }
 
 /** Display name and IDNO of the given clients (billing lists). Unknown ids are left out. */

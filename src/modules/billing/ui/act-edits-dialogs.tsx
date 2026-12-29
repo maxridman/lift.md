@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
 import type { IsoDate } from "@/platform/dates";
@@ -19,7 +19,7 @@ import {
   Tabs,
 } from "@/ui";
 
-import { ACT_ELEVATOR_KINDS, type ActEditInput } from "../act-edits";
+import { ACT_ELEVATOR_KINDS, type ActEditInput, type NewBuilding, sameAddress } from "../act-edits";
 import { lastDayBefore } from "../act-edits-model";
 import { newEditId } from "./act-grid-row";
 
@@ -30,6 +30,11 @@ export interface FoundElevator {
   address: string;
   contractNumber: string | null;
 }
+export interface ClientBuilding {
+  id: string;
+  address: string;
+}
+export type FindBuildings = (values: unknown) => Promise<ActionResult<ClientBuilding[]>>;
 export type FindElevators = (values: unknown) => Promise<ActionResult<FoundElevator[]>>;
 
 export function RemoveElevatorDialog({
@@ -73,6 +78,7 @@ export function RemoveElevatorDialog({
   );
 }
 
+const NEW_BUILDING = "new";
 type UnitAdd = Extract<ActEditInput, { kind: "unit_add" }>;
 
 /** Adds an elevator of the register, or a new one in one of the client's buildings. */
@@ -80,16 +86,22 @@ export function AddElevatorDialog({
   client,
   clientId,
   month,
-  buildings,
+  buildings: onActs,
+  typed,
   find,
+  findBuildings,
   onClose,
   onAdd,
 }: {
   client: string;
   clientId: string;
   month: string;
-  buildings: readonly { id: string; address: string }[];
+  /** Those of the client's acts, until all of its buildings are loaded. */
+  buildings: readonly ClientBuilding[];
+  /** New buildings already typed on this act. */
+  typed: readonly NewBuilding[];
   find: FindElevators;
+  findBuildings: FindBuildings;
   onClose: () => void;
   onAdd: (edit: UnitAdd) => void;
 }) {
@@ -97,19 +109,58 @@ export function AddElevatorDialog({
   const kinds = useTranslations("register.elevator.kinds");
   const [mode, setMode] = useState<"register" | "new">("register");
   const [found, setFound] = useState<FoundElevator | null>(null);
-  const [buildingId, setBuildingId] = useState<string | null>(buildings[0]?.id ?? null);
+  const types = useTranslations("billing.actEdits.types");
+  const errors = useTranslations("errors");
+  const [loaded, setLoaded] = useState<readonly ClientBuilding[] | null>(null);
+  const buildings = loaded ?? onActs;
+  /** A building's id, "typed:0" for one typed before, or NEW_BUILDING. */
+  const [chosen, setChosen] = useState<string>(onActs[0]?.id ?? NEW_BUILDING);
+  const [building, setBuilding] = useState<NewBuilding>({
+    type: "residential",
+    addressLine: "",
+    locality: "Chișinău",
+  });
+  useEffect(() => {
+    let left = false;
+    void callAction(() => findBuildings({ clientId })).then((result) => {
+      if (!left && result.ok) setLoaded(result.data);
+    });
+    return () => {
+      left = true;
+    };
+  }, [clientId, findBuildings]);
+  // One building typed for two elevators is one choice.
+  const once = typed.flatMap((b, i) =>
+    typed.findIndex((o) => sameAddress(o, b)) === i ? [{ b, i }] : [],
+  );
+  const before = once.map(({ b, i }) => ({
+    value: `typed:${i}`,
+    label: `${b.addressLine}, ${b.locality}`,
+    building: b,
+  }));
+  const newBuilding =
+    chosen === NEW_BUILDING ? building : before.find((b) => b.value === chosen)?.building;
+  const placed =
+    !newBuilding || (newBuilding.addressLine.trim() !== "" && newBuilding.locality.trim() !== "");
   const [kind, setKind] = useState<(typeof ACT_ELEVATOR_KINDS)[number]>("passenger_elevator");
   const [registrationNo, setRegistrationNo] = useState("");
   const [from, setFrom] = useState<IsoDate | null>(`${month}-01` as IsoDate);
   const [fee, setFee] = useState<bigint | null>(null);
-  const ready =
-    from !== null && fee !== null && (mode === "register" ? found !== null : buildingId !== null);
+  /** Pressed with something missing: the fields say what. */
+  const [pressed, setPressed] = useState(false);
+  const missing = (value: unknown) => (pressed && !value ? errors("required") : undefined);
 
   const add = () => {
-    if (from === null || fee === null) return;
+    const chosenElevator = mode === "register" ? found !== null : placed;
+    if (from === null || fee === null || !chosenElevator) return setPressed(true);
     const newElevator =
-      mode === "new" && buildingId
-        ? { buildingId, kind, registrationNo: registrationNo.trim() || null }
+      mode === "new"
+        ? {
+            buildingId: newBuilding ? null : chosen,
+            newBuilding: newBuilding ?? null,
+            kind,
+            registrationNo: registrationNo.trim() || null,
+          }
         : null;
     onAdd({
       id: newEditId(),
@@ -132,9 +183,7 @@ export function AddElevatorDialog({
           <Button variant="secondary" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button disabled={!ready} onClick={add}>
-            {t("confirm")}
-          </Button>
+          <Button onClick={add}>{t("confirm")}</Button>
         </>
       }
     >
@@ -148,7 +197,12 @@ export function AddElevatorDialog({
               label: t("register"),
               content: (
                 <div className="flex flex-col gap-field pt-3">
-                  <Field label={t("elevator")} hint={t("elevatorHint")} required>
+                  <Field
+                    label={t("elevator")}
+                    hint={t("elevatorHint")}
+                    error={missing(found)}
+                    required
+                  >
                     {({ id, "aria-describedby": describedBy }) => (
                       <SearchCombobox<FoundElevator>
                         id={id}
@@ -182,12 +236,64 @@ export function AddElevatorDialog({
                     {(control) => (
                       <Select
                         {...control}
-                        value={buildingId}
-                        onChange={setBuildingId}
-                        options={buildings.map((b) => ({ value: b.id, label: b.address }))}
+                        value={chosen}
+                        onChange={(value) => value && setChosen(value)}
+                        options={[
+                          { value: NEW_BUILDING, label: t("newBuilding") },
+                          ...before.map(({ value, label }) => ({ value, label })),
+                          ...buildings.map((b) => ({ value: b.id, label: b.address })),
+                        ]}
                       />
                     )}
                   </Field>
+                  {chosen === NEW_BUILDING ? (
+                    <>
+                      <Field
+                        label={t("address")}
+                        hint={t("addressHint")}
+                        error={missing(building.addressLine.trim())}
+                        required
+                      >
+                        {(control) => (
+                          <Input
+                            {...control}
+                            maxLength={300}
+                            value={building.addressLine}
+                            onChange={(e) =>
+                              setBuilding({ ...building, addressLine: e.target.value })
+                            }
+                          />
+                        )}
+                      </Field>
+                      <Field
+                        label={t("locality")}
+                        error={missing(building.locality.trim())}
+                        required
+                      >
+                        {(control) => (
+                          <Input
+                            {...control}
+                            maxLength={120}
+                            value={building.locality}
+                            onChange={(e) => setBuilding({ ...building, locality: e.target.value })}
+                          />
+                        )}
+                      </Field>
+                      <Field label={t("buildingType")} hint={t("buildingTypeHint")} required>
+                        {(control) => (
+                          <Select
+                            {...control}
+                            value={building.type}
+                            onChange={(type) => type && setBuilding({ ...building, type })}
+                            options={(["commercial", "residential"] as const).map((v) => ({
+                              value: v,
+                              label: types(v),
+                            }))}
+                          />
+                        )}
+                      </Field>
+                    </>
+                  ) : null}
                   <Field label={t("kind")} required>
                     {(control) => (
                       <Select
@@ -213,10 +319,10 @@ export function AddElevatorDialog({
             },
           ]}
         />
-        <Field label={t("from")} required>
+        <Field label={t("from")} error={missing(from)} required>
           {(control) => <DateInput {...control} value={from} onChange={setFrom} />}
         </Field>
-        <Field label={t("fee")} required>
+        <Field label={t("fee")} error={missing(fee !== null)} required>
           {(control) => <MoneyInput {...control} value={fee} onChange={setFee} />}
         </Field>
       </div>

@@ -688,14 +688,15 @@ export interface BuildingLabelRow {
   id: string;
   clientId: string;
   clientName: string;
+  type: "residential" | "commercial";
   addressLine: string;
   locality: string;
 }
 
-/** Buildings with their client's display name: active ones, or the given ids (archived too). */
+/** Buildings with their client's display name: active ones (of one client), or the given ids (archived too). */
 export async function selectBuildingLabels(
   db: DbExecutor,
-  opts: { ids?: readonly string[]; limit: number },
+  opts: { ids?: readonly string[]; clientId?: string; limit: number },
 ): Promise<BuildingLabelRow[]> {
   if (opts.ids && opts.ids.length === 0) return [];
   return db
@@ -703,6 +704,7 @@ export async function selectBuildingLabels(
       id: building.id,
       clientId: building.clientId,
       clientName: sql<string>`coalesce(${client.shortName}, ${client.legalName})`,
+      type: sql<BuildingLabelRow["type"]>`${building.type}`,
       addressLine: building.addressLine,
       locality: building.locality,
     })
@@ -711,7 +713,11 @@ export async function selectBuildingLabels(
     .where(
       opts.ids
         ? inArray(building.id, [...opts.ids])
-        : and(isNull(building.archivedAt), isNull(client.archivedAt)),
+        : and(
+            isNull(building.archivedAt),
+            isNull(client.archivedAt),
+            opts.clientId ? eq(building.clientId, opts.clientId) : undefined,
+          ),
     )
     .orderBy(sql`coalesce(${client.shortName}, ${client.legalName})`, building.addressLine)
     .limit(opts.limit);

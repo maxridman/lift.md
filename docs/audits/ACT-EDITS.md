@@ -50,6 +50,8 @@ Later:     merged on Max's card 2026-12-29; Railway app and worker deployed with
 
 Edit kind `act_delete`, no migration. Test first: `billing-act-edits.test.ts` 24 of 24 (5 new), model test, `act-edits.spec.ts` with axe in both themes. Reviews: `typescript-reviewer` and `security-reviewer`, no critical, high or medium finding; the three low ones are fixed (the deletion is tied to what the draft was computed from, a reason is cut to 500 characters, the dialog says other edits are lost right away).
 
+New buildings in `unit_add` and the PDF that shows by itself, the same day: integration 25 of 25, component tests, e2e. Reviews: one medium finding (another spelling of an address made a second building) and one low, both fixed.
+
 ## 4. Open items
 
 1. `pnpm billing:reproduce` on a copy of the live data (the sandbox can't read it).

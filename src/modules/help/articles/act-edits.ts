@@ -64,7 +64,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Добавить лифт и пояснение",
-          text: "Лифт берётся из реестра (с другого договора того же клиента он перейдёт) или создаётся новый. Пояснение увидит Руководитель Обслуживания.",
+          text: "Лифт берётся из реестра (с другого договора того же клиента он перейдёт) или создаётся новый. Если здания ещё нет в реестре, выберите «Новое здание» и впишите адрес и тип: оно появится в реестре после согласования. Пояснение увидит Руководитель Обслуживания.",
         },
       ],
       howTo: [
@@ -172,7 +172,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Adaugă ascensor și nota",
-          text: "Ascensorul se ia din registru (de pe alt contract al aceluiași client se mută) sau se creează unul nou. Nota o vede Șeful Deservirii.",
+          text: "Ascensorul se ia din registru (de pe alt contract al aceluiași client se mută) sau se creează unul nou. Dacă clădirea nu e încă în registru, alegeți „Clădire nouă” și scrieți adresa și tipul: apare în registru după aprobare. Nota o vede Șeful Deservirii.",
         },
       ],
       howTo: [
@@ -280,7 +280,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Add elevator and note",
-          text: "The elevator comes from the register (from another contract of the same client it moves) or is made new. The Head Of Servicing sees the note.",
+          text: "The elevator comes from the register (from another contract of the same client it moves) or is made new. If its building isn't in the register yet, choose New Building and type its address and type: it joins the register once approved. The Head Of Servicing sees the note.",
         },
       ],
       howTo: [
