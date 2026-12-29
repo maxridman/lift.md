@@ -5,7 +5,9 @@
  * the last 90 days. A message goes away here only after two runs in a row did
  * not see it anywhere: moving it between folders, or a server that answers
  * half of a listing once, must not delete anything. Nothing is compared
- * unless every folder could be listed.
+ * unless every folder could be listed. The batch limits only what is
+ * downloaded: every new place of a message already held is noted at once, so
+ * many messages moved together are never taken for deleted.
  */
 import * as loc from "../db/locations";
 import * as q from "../db/sync";
@@ -19,14 +21,8 @@ import {
 } from "../engine/imap";
 import { BACKFILL_DAYS } from "../engine/model";
 import { flagsOf } from "../engine/rules";
-import {
-  type FolderRole,
-  gatewayErrorCode,
-  type ImapEntry,
-  type ImapFolder,
-  type ImapSession,
-} from "../ports";
-import { storeMessage, type SyncRun } from "./store-message";
+import { type FolderRole, type ImapEntry, type ImapFolder, type ImapSession } from "../ports";
+import { isMessageFault, storeMessage, type SyncRun } from "./store-message";
 
 const DAY = 86_400_000;
 /** The stored cursor once the 90 days have been copied. */
@@ -73,18 +69,29 @@ export async function syncImap(
       .filter((f) => !relist && f.state !== null && last.states.get(f.path) === f.state)
       .map((f) => f.path),
   );
+  // Every folder looks as it did, and none has gone.
+  if (last && unchanged.size === folders.length && last.states.size === folders.length) {
+    return { cursor: FOLLOWING, done: true };
+  }
   // Until the comparison is applied, nothing is remembered: a run cut short lists again.
   options.states?.delete(run.mailbox.id);
 
   const found = await listFolders(session, folders, unchanged, since);
-  const stored = await loc.selectLocationsSince(run.db, run.mailbox.id, since);
-  const changes = compare(found, stored, unchanged, since);
-  const batch = changes.fresh.slice(0, options.batch);
+  const stored = await loc.selectLocationsSince(run.db, run.mailbox.id, since, [...unchanged]);
+  const changes = compare(found, stored, since);
   const roles = new Map(folders.map((f) => [f.path, f.role]));
-  const added = await copyMessages(run, session, batch, roles, now);
+  const { added, left, unread } = await copyMessages(run, options, changes.fresh, roles);
+  // Out of the listing by age or moved: moved when it has a new place.
+  const elsewhere = new Set(added);
+  changes.gone.push(...changes.aged.filter((r) => elsewhere.has(r.messageKey)));
+  if (unread > 0) {
+    // A new place nobody could read may be where a missing message went: decided next time.
+    changes.unseen.push(...changes.gone);
+    changes.gone = [];
+  }
   await applyChanges(run, changes, added, roles);
 
-  const done = changes.fresh.length <= options.batch;
+  const done = left === 0;
   if (done) {
     const unsettled = new Set(changes.unseen.map((p) => p.folder));
     options.states?.set(run.mailbox.id, {
@@ -126,12 +133,13 @@ interface Changes {
   unseen: loc.LocationRow[];
   /** Not seen twice in a row. */
   gone: loc.LocationRow[];
+  /** Not seen, but old enough to have left the listing by age. */
+  aged: loc.LocationRow[];
 }
 
 function compare(
   found: readonly Found[],
   stored: readonly loc.LocationRow[],
-  unchanged: ReadonlySet<string>,
   since: Date,
 ): Changes {
   const now = new Map(found.map((f) => [placeId(f), f]));
@@ -144,9 +152,9 @@ function compare(
     changed: [],
     unseen: [],
     gone: [],
+    aged: [],
   };
   for (const row of stored) {
-    if (unchanged.has(row.folder)) continue;
     const entry = now.get(placeId(row));
     if (entry) {
       if (row.missing || entry.seen !== row.seen) {
@@ -155,75 +163,93 @@ function compare(
     } else if (row.internalDate.getTime() >= edge) {
       if (row.missing) out.gone.push(row);
       else out.unseen.push({ ...row, missing: true });
+    } else {
+      out.aged.push(row);
     }
   }
   return out;
 }
 
-/** Copies new messages and notes their places; answers the keys that got a place. */
-async function copyMessages(
-  run: SyncRun,
-  session: ImapSession,
-  batch: readonly Found[],
-  roles: ReadonlyMap<string, FolderRole | null>,
-  now: Date,
-): Promise<string[]> {
+interface Keyed {
+  place: Found;
+  headers: Record<string, string>;
+  key: string;
+}
+
+/** Reads what identifies the messages at these places; one that left meanwhile is left out. */
+async function identify(session: ImapSession, fresh: readonly Found[]): Promise<Keyed[]> {
   const blocks = new Map<string, Record<string, string>>();
-  for (const [, places] of groupBy(batch, (f) => JSON.stringify([f.folder, f.uidValidity]))) {
+  for (const places of groupBy(fresh, (f) => JSON.stringify([f.folder, f.uidValidity])).values()) {
     const { folder, uidValidity } = places[0]!;
-    const headers = await session.headers(
-      folder,
-      `${uidValidity}`,
-      places.map((p) => p.uid),
-    );
+    const uids = places.map((p) => p.uid);
+    const headers = await session.headers(folder, `${uidValidity}`, uids);
     for (const p of places) {
       const block = headers.get(p.uid);
-      // Moved or deleted since the listing: the next run sees where it is.
       if (block) blocks.set(placeId(p), headersOf(block));
     }
   }
-  const keyed = batch.flatMap((place) => {
+  return fresh.flatMap((place) => {
     const headers = blocks.get(placeId(place));
     return headers ? [{ place, headers, key: messageKeyOf(headers, place) }] : [];
   });
-  const held = await q.selectKnownGmailIds(
-    run.db,
-    run.mailbox.id,
-    keyed.map((k) => k.key),
-  );
-  const added: string[] = [];
-  for (const { place, headers, key } of keyed) {
-    if (!held.has(key)) {
-      if (!(await copyMessage(run, session, place, headers, key, roles, now))) continue;
-      held.add(key);
+}
+
+/**
+ * Notes the new places of messages held already, then copies new messages, a
+ * batch at most, each with all its places. Answers the keys that got a place,
+ * how many messages are left for the next run and how many places could not be read.
+ */
+async function copyMessages(
+  run: SyncRun,
+  { session, batch, now }: ImapSyncOptions,
+  fresh: readonly Found[],
+  roles: ReadonlyMap<string, FolderRole | null>,
+): Promise<{ added: string[]; left: number; unread: number }> {
+  const keyed = await identify(session, fresh);
+  const copies = groupBy(keyed, (k) => k.key);
+  const keys = [...copies.keys()];
+  const held = await q.selectKnownGmailIds(run.db, run.mailbox.id, keys);
+  const added = keys.filter((key) => held.has(key));
+  const note = (list: readonly string[]) =>
+    loc.upsertLocations(
+      run.db,
+      list.flatMap((key) =>
+        copies.get(key)!.map(({ place }) => ({
+          mailboxId: run.mailbox.id,
+          folder: place.folder,
+          uidValidity: place.uidValidity,
+          uid: place.uid,
+          messageKey: key,
+          seen: place.seen,
+          internalDate: new Date(place.internalDate),
+        })),
+      ),
+    );
+  await note(added);
+
+  const missing = keys.filter((key) => !held.has(key));
+  let unread = fresh.length - keyed.length;
+  for (const key of missing.slice(0, batch)) {
+    if (!(await copyMessage(run, session, copies.get(key)!, roles, now))) {
+      unread += 1;
+      continue;
     }
     // Only now: a run cut short before this finds the message again and stores nothing twice.
-    await loc.upsertLocations(run.db, [
-      {
-        mailboxId: run.mailbox.id,
-        folder: place.folder,
-        uidValidity: place.uidValidity,
-        uid: place.uid,
-        messageKey: key,
-        seen: place.seen,
-        internalDate: new Date(place.internalDate),
-      },
-    ]);
+    await note([key]);
     added.push(key);
   }
-  return added;
+  return { added, left: Math.max(0, missing.length - batch), unread };
 }
 
 /** False when the message is no longer there. One that can't be read or stored is skipped for good. */
 async function copyMessage(
   run: SyncRun,
   session: ImapSession,
-  place: Found,
-  headers: Record<string, string>,
-  key: string,
+  copies: readonly Keyed[],
   roles: ReadonlyMap<string, FolderRole | null>,
   now: Date,
 ): Promise<boolean> {
+  const { place, headers, key } = copies[0]!;
   if (place.size > MAX_IMAP_BYTES) {
     run.counts.skipped += 1;
     return true;
@@ -240,13 +266,15 @@ async function copyMessage(
       {
         id: key,
         threadId,
-        labelIds: labelsOf([{ role: roles.get(place.folder) ?? null, seen: place.seen }]),
+        labelIds: labelsOf(
+          copies.map((c) => ({ role: roles.get(c.place.folder) ?? null, seen: c.place.seen })),
+        ),
         internalDate: place.internalDate,
         raw,
       },
     );
   } catch (error) {
-    if (gatewayErrorCode(error) !== null) throw error;
+    if (!isMessageFault(error)) throw error;
     run.counts.skipped += 1;
   }
   return true;
@@ -290,6 +318,6 @@ async function applyChanges(
     }
   }
   // Last: a run cut short before this finds the same changes again.
-  await loc.upsertLocations(db, moved);
+  await loc.markLocations(db, mailbox.id, moved);
   await loc.deleteLocations(db, mailbox.id, changes.gone);
 }

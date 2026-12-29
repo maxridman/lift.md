@@ -21,7 +21,7 @@ import {
   type MailboxClient,
 } from "../ports";
 import { gmailOf, imapOf, type MailServers } from "./mail-client";
-import { type SyncRun, storeMessage, tellMembers } from "./store-message";
+import { isMessageFault, type SyncRun, storeMessage, tellMembers } from "./store-message";
 import { type FolderStates, syncImap } from "./sync-imap";
 
 export interface SyncDeps extends MailServers {
@@ -239,17 +239,17 @@ async function relabel(run: Run, gmailId: string, labelIds: string[]) {
 /**
  * Imports one message. A message that can't be parsed or stored (malformed
  * MIME, a value the database refuses) is skipped and counted, so one bad
- * email never stops the mailbox's sync; Google's own failures still throw.
+ * email never stops the mailbox's sync; every other failure throws, and the
+ * next run tries the message again.
  */
 async function importMessage(run: Run, gmailId: string): Promise<void> {
   try {
     const raw = await run.client.getRaw(gmailId);
     if (shouldImport(raw.labelIds)) await storeMessage(run, raw);
   } catch (error) {
-    const code = gatewayErrorCode(error);
     // Deleted in Gmail between the listing and now.
-    if (code === "not_found") return;
-    if (code !== null) throw error;
+    if (gatewayErrorCode(error) === "not_found") return;
+    if (!isMessageFault(error)) throw error;
     run.counts.skipped += 1;
   }
 }

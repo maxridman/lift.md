@@ -28,7 +28,8 @@ export async function selectOutgoing(db: DbExecutor, id: string): Promise<Outgoi
 /**
  * Takes a queued message for one sending attempt. Null when it is no longer
  * queued, or another attempt began after `staleBefore`. The row is as it was
- * before: with `attemptedAt`, an earlier attempt may already have sent it.
+ * before: with `attemptedAt`, an earlier attempt may already have sent it; with
+ * `errorCode` too, its writer saw that and asked for it again.
  */
 export async function claimOutgoing(
   db: DbExecutor,
@@ -42,7 +43,7 @@ export async function claimOutgoing(
     .where(and(eq(outgoing.id, id), eq(outgoing.status, "queued")))
     .for("update");
   if (!before || (before.attemptedAt && before.attemptedAt >= staleBefore)) return null;
-  await db.update(outgoing).set({ attemptedAt: at }).where(eq(outgoing.id, id));
+  await db.update(outgoing).set({ attemptedAt: at, errorCode: null }).where(eq(outgoing.id, id));
   return before;
 }
 
@@ -50,7 +51,7 @@ export async function claimOutgoing(
 export async function releaseOutgoing(db: DbExecutor, row: OutgoingRow, at: Date): Promise<void> {
   await db
     .update(outgoing)
-    .set({ attemptedAt: row.attemptedAt })
+    .set({ attemptedAt: row.attemptedAt, errorCode: row.errorCode })
     .where(
       and(eq(outgoing.id, row.id), eq(outgoing.status, "queued"), eq(outgoing.attemptedAt, at)),
     );

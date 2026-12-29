@@ -5,7 +5,7 @@
 import { recordAudit } from "@/modules/audit";
 import { notifyUsers } from "@/modules/notifications";
 import type { ActorContext } from "@/platform/actor";
-import type { Db } from "@/platform/db/transaction";
+import { type Db, postgresError } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 
 import * as mq from "../db/mailboxes";
@@ -27,6 +27,20 @@ export interface SyncRun {
   following: boolean;
 }
 
+/** The message itself can't be read. */
+class Unreadable extends Error {}
+
+/**
+ * Whether storing failed because of the message (malformed, or a value the
+ * database refuses), so trying again changes nothing. Anything else, like a
+ * lost database connection, must stop the run: skipping would lose the message.
+ */
+export function isMessageFault(error: unknown): boolean {
+  if (error instanceof Unreadable) return true;
+  // Data errors, broken constraints, and a value too large for an index.
+  return /^(22|23|54)/.test(postgresError(error)?.code ?? "");
+}
+
 /** Parses and stores one message with its thread, people, attachments and client links. */
 export async function storeMessage(run: SyncRun, source: RawMessage): Promise<void> {
   const parsed = await parseMessage({
@@ -34,6 +48,8 @@ export async function storeMessage(run: SyncRun, source: RawMessage): Promise<vo
     labelIds: source.labelIds,
     internalDate: source.internalDate,
     mailboxAddress: run.mailbox.address,
+  }).catch((cause: unknown) => {
+    throw new Unreadable("the message could not be parsed", { cause });
   });
   const addresses = [...new Set(parsed.participants.map((p) => p.address))];
   const matches = await run.addressBook.match(run.db, run.ctx, addresses, run.publicDomains);

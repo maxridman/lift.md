@@ -87,10 +87,11 @@ export async function runSend(
   if (!row) throw new Error("an earlier attempt has not finished");
   /** True while an attempt that ends here has surely sent nothing. */
   let unsent = true;
-  const m = await mq.selectMailbox(db, row.mailboxId);
-  const smtp = m?.provider === "zoho";
+  let smtp = false;
 
   try {
+    const m = await mq.selectMailbox(db, row.mailboxId);
+    smtp = m?.provider === "zoho";
     const sealed = m && (await mq.selectSecret(db, m.id));
     if (!sealed || (m.status !== "active" && m.status !== "paused")) {
       throw new Unsendable("mailbox_inactive");
@@ -100,10 +101,9 @@ export async function runSend(
       if (row.attemptedAt) {
         const id = await client.findSent(row.id, messageId);
         if (id) return { id, refused: [] };
-        // Asked for again by the writer after that attempt: they know it may go twice.
-        if (smtp && row.attemptedAt >= row.queuedAt) {
-          throw new Unsendable(UNCONFIRMED);
-        }
+        // Asked for again by the writer after that attempt: they know it may go twice
+        // (the reason they were shown stays on the row until an attempt takes it).
+        if (smtp && row.errorCode === null) throw new Unsendable(UNCONFIRMED);
       }
       const mail = await compose(db, ctx, deps, client, row, m, messageId);
       unsent = false;
@@ -119,7 +119,11 @@ export async function runSend(
       await q.releaseOutgoing(db, row, now);
     }
     if (!final && !options.lastAttempt) throw error;
-    const shown = error instanceof Unsendable ? error.code : (code ?? "unavailable");
+    // It must not read as "not sent" when this attempt, or one before it, may have sent it.
+    const doubt =
+      smtp && (unsent ? row.attemptedAt !== null : code === null || code === UNCONFIRMED);
+    const shown =
+      error instanceof Unsendable ? error.code : doubt ? UNCONFIRMED : (code ?? "unavailable");
     await markFailed(db, ctx, row, shown);
     // Nobody expected this one: the job fails too, so it reaches the log.
     if (code === null) throw error;
@@ -384,7 +388,10 @@ export async function failStuckOutgoing(
   let failed = 0;
   for (const id of await q.selectStuckOutgoing(db, before)) {
     const row = await q.selectOutgoing(db, id);
-    if (row && (await markFailed(db, ctx, row, "unavailable", before))) failed += 1;
+    if (!row) continue;
+    const m = row.attemptedAt && (await mq.selectMailbox(db, row.mailboxId));
+    const code = m && m.provider === "zoho" ? UNCONFIRMED : "unavailable";
+    if (await markFailed(db, ctx, row, code, before)) failed += 1;
   }
   return failed;
 }

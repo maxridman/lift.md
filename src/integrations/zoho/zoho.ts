@@ -65,19 +65,27 @@ interface ImapFault {
   responseText?: string;
 }
 
-/** Sign-in answers that pass by themselves (RFC 5530). */
-const PASSING = new Set(["UNAVAILABLE", "INUSE", "LIMIT", "SERVERBUG", "CONTACTADMIN"]);
+/** Sign-in answers that mean the password is wrong or no longer valid (RFC 5530). */
+const WRONG_PASSWORD = new Set(["AUTHENTICATIONFAILED", "AUTHORIZATIONFAILED", "EXPIRED"]);
+/** The same in words, from a server that gives no code. */
+const WRONG_PASSWORD_TEXT = /invalid credential|password|authentication fail/i;
+const TEMPORARY_TEXT = /too many|temporar|try again|later/i;
 
 function imapError(error: unknown): MailProviderError {
   if (error instanceof MailProviderError) return error;
   const fault = (error ?? {}) as ImapFault;
   if (fault.authenticationFailed) {
-    if (PASSING.has(fault.serverResponseCode?.toUpperCase() ?? "")) {
-      return new MailProviderError("unavailable", "sign-in is not possible right now");
+    const text = fault.responseText ?? "";
+    if (/enable imap/i.test(text)) {
+      return new MailProviderError("imap_off", "IMAP is switched off for the mailbox");
     }
-    return /enable imap/i.test(fault.responseText ?? "")
-      ? new MailProviderError("imap_off", "IMAP is switched off for the mailbox")
-      : new MailProviderError("invalid_grant", "the mail server refused the password");
+    // Only a sure answer stops the mailbox until someone connects it again.
+    const wrong =
+      WRONG_PASSWORD.has(fault.serverResponseCode?.toUpperCase() ?? "") ||
+      WRONG_PASSWORD_TEXT.test(text);
+    return wrong && !TEMPORARY_TEXT.test(text)
+      ? new MailProviderError("invalid_grant", "the mail server refused the password")
+      : new MailProviderError("unavailable", "sign-in is not possible right now");
   }
   return new MailProviderError("unavailable", "the mail server could not be reached");
 }
@@ -104,7 +112,7 @@ function stateOf({ status }: ListResponse): string | null {
   return parts.every((p) => p !== undefined) ? parts.join(":") : null;
 }
 
-/** Runs `use` on a signed-in SMTP connection. */
+/** Runs `work` on a signed-in SMTP connection. */
 async function withSmtp<T>(
   servers: ZohoServers,
   account: ImapAccount,
@@ -164,7 +172,7 @@ function openSession(servers: ZohoServers, account: ImapAccount): ImapSession {
     return client;
   }
 
-  /** Any fault inside `use` is the provider's, never a bad message's. */
+  /** Any fault inside `work` is the provider's, never a bad message's. */
   async function onServer<T>(work: (client: ImapFlow) => Promise<T>): Promise<T> {
     try {
       return await work(await (connecting ??= connect()));
@@ -173,7 +181,7 @@ function openSession(servers: ZohoServers, account: ImapAccount): ImapSession {
     }
   }
 
-  /** Runs `use` with the folder open and its current UIDVALIDITY. */
+  /** Runs `work` with the folder open and its current UIDVALIDITY. */
   function inFolder<T>(
     path: string,
     readOnly: boolean,
@@ -288,7 +296,9 @@ function openSession(servers: ZohoServers, account: ImapAccount): ImapSession {
         if (current !== uidValidity) return;
         for (const part of chunks(uids)) {
           const change = seen ? client.messageFlagsAdd : client.messageFlagsRemove;
-          await change.call(client, part.join(","), ["\\Seen"], { uid: true });
+          if (!(await change.call(client, part.join(","), ["\\Seen"], { uid: true }))) {
+            throw new MailProviderError("bad_response", "read marks could not be changed");
+          }
         }
       }),
 

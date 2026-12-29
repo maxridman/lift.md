@@ -8,6 +8,7 @@ import {
   changeThread,
   connectZoho,
   disconnectMailbox,
+  failStuckOutgoing,
   type FolderStates,
   getThread,
   listMyMailboxes,
@@ -180,11 +181,12 @@ describeWithDb("mail: Zoho", () => {
       expect(rows).toEqual([]);
 
       await disconnectMailbox(w.db, ana, {}, { mailboxId });
-      expect(await runRevoke(w.db, w.worker, deps(), { mailboxId })).toBe("revoked");
+      // At once, not when the worker gets to it: only its owner can end it at Zoho.
       const left = await w.db.execute(
         sql`SELECT 1 FROM mail.mailbox_secret WHERE mailbox_id = ${mailboxId}`,
       );
       expect(left.rows).toEqual([]);
+      expect(await runRevoke(w.db, w.worker, deps(), { mailboxId })).toBe("none");
     });
 
     it("says what was wrong, and takes another password after that", async () => {
@@ -351,6 +353,61 @@ describeWithDb("mail: Zoho", () => {
       expect(await messages(id)).toEqual(before);
     });
 
+    it("keeps more moved or renumbered messages than one run copies", async () => {
+      const { id, address } = await inbox();
+      const uids = ["a", "b", "c", "d", "e"].map((subject) =>
+        zoho.deliver(address, "INBOX", mail({ subject })),
+      );
+      await sync(id);
+      const before = await messages(id);
+      for (const uid of uids) zoho.moveThere(address, "INBOX", uid, "Projects/Alba");
+      for (let i = 0; i < 4; i++) {
+        expect(await sync(id, { batch: 2 })).toMatchObject({ imported: 0, removed: 0 });
+      }
+      zoho.renumber(address, "Projects/Alba");
+      for (let i = 0; i < 4; i++) {
+        expect(await sync(id, { batch: 2 })).toMatchObject({ imported: 0, removed: 0 });
+      }
+      const threads = (rows: Awaited<ReturnType<typeof messages>>) => rows.map((m) => m.thread_id);
+      expect(threads(await messages(id))).toEqual(threads(before));
+    });
+
+    it("tries a message again after a failure that was not the message's", async () => {
+      const { id, address } = await inbox();
+      zoho.deliver(address, "INBOX", mail());
+      const addressBook = {
+        ...clientAddressBook,
+        match: () => Promise.reject(new Error("the database went away")),
+      };
+      await expect(
+        runSync(w.db, w.worker, { ...deps(), addressBook }, { mailboxId: id }),
+      ).rejects.toThrow("went away");
+      expect(await messages(id)).toHaveLength(0);
+      expect(await sync(id)).toMatchObject({ imported: 1, skipped: 0 });
+    });
+
+    it("puts new mail in the queue when a copy in another folder is older", async () => {
+      const { id, address } = await inbox();
+      const raw = mail({ subject: "two places" });
+      const internalDate = Date.now() - MINUTE;
+      zoho.deliver(address, "Projects/Alba", raw, { internalDate: internalDate - MINUTE });
+      zoho.deliver(address, "INBOX", raw, { internalDate });
+      await sync(id);
+      const { items } = await listThreads(w.db, ana, { mailboxId: id });
+      expect(items).toMatchObject([{ status: "open" }]);
+    });
+
+    it("forgets an old place at the edge of the 90 days once the message lies elsewhere", async () => {
+      const { id, address } = await inbox();
+      const uid = zoho.deliver(address, "INBOX", mail(), {
+        internalDate: Date.now() - 89 * DAY,
+      });
+      await sync(id);
+      zoho.moveThere(address, "INBOX", uid, "Projects/Alba");
+      await sync(id);
+      expect(await messages(id)).toMatchObject([{ label_ids: ["UNREAD"] }]);
+    });
+
     it("joins answers to their conversation, also when they come first", async () => {
       const { id, address } = await inbox();
       zoho.deliver(address, "INBOX", mail({ id: "r2", subject: "2", refs: "<r1@firma.md>" }));
@@ -439,6 +496,17 @@ describeWithDb("mail: Zoho", () => {
         { subject: "a", trashed: false },
         { subject: "b", trashed: false },
       ]);
+    });
+
+    it("changes a message that was moved in Zoho since the last run", async () => {
+      const { id, address } = await inbox();
+      const uid = zoho.deliver(address, "INBOX", mail());
+      await sync(id);
+      zoho.moveThere(address, "INBOX", uid, "Projects/Alba");
+      const { items } = await listThreads(w.db, ana, { mailboxId: id });
+      expect(await apply(items[0]!.id, "trash")).toBe("applied");
+      expect(zoho.folder(address, "Projects/Alba")).toHaveLength(0);
+      expect(zoho.folder(address, "Trash")).toHaveLength(1);
     });
 
     it("fetches an attachment, also after the message was moved", async () => {
@@ -555,6 +623,43 @@ describeWithDb("mail: Zoho", () => {
       await retryOutgoing(w.db, ana, { outgoingId });
       expect(await send(outgoingId, at(4))).toMatchObject({ outcome: "sent" });
       expect(sentBy(address)).toHaveLength(1);
+    });
+
+    it("never calls a doubtful message unsent when the mailbox can't be asked", async () => {
+      const { id, address } = await inbox();
+      const outgoingId = await write(id);
+      zoho.nextSend(address, { lost: "delivered" });
+      await expect(send(outgoingId)).rejects.toMatchObject({ code: "unconfirmed" });
+      zoho.failNext(address, "unavailable");
+      expect(await send(outgoingId, at(2), true)).toEqual({
+        outcome: "failed",
+        code: "unconfirmed",
+      });
+    });
+
+    it("asks the writer about a doubtful message whose job was lost", async () => {
+      const { id, address } = await inbox();
+      const outgoingId = await write(id);
+      zoho.nextSend(address, { lost: "delivered" });
+      await expect(send(outgoingId)).rejects.toMatchObject({ code: "unconfirmed" });
+      await failStuckOutgoing(w.db, w.worker, at(3 * 60));
+      expect(await outgoing(id)).toMatchObject([{ status: "failed", errorCode: "unconfirmed" }]);
+    });
+
+    it("does not send again by itself when the writer's own retry is in doubt too", async () => {
+      const { id, address } = await inbox();
+      const outgoingId = await write(id);
+      zoho.nextSend(address, { lost: "undelivered" });
+      await expect(send(outgoingId)).rejects.toMatchObject({ code: "unconfirmed" });
+      await send(outgoingId, at(2));
+      await w.db.execute(sql`
+        UPDATE mail.outgoing SET attempted_at = now() - interval '5 minutes' WHERE id = ${outgoingId}`);
+      await retryOutgoing(w.db, ana, { outgoingId });
+      zoho.nextSend(address, { lost: "undelivered" });
+      // The worker's clock may run behind: the retry's time must not matter.
+      await expect(send(outgoingId, at(-3))).rejects.toMatchObject({ code: "unconfirmed" });
+      expect(await send(outgoingId, at(6))).toEqual({ outcome: "failed", code: "unconfirmed" });
+      expect(sentBy(address)).toHaveLength(0);
     });
 
     it("tells who did not get a message the others got", async () => {

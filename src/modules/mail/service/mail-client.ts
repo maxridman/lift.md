@@ -68,7 +68,7 @@ export function imapOf(deps: MailServers, m: MailboxRow, sealed: SealedRow): Ima
   return deps.imap.open({ address: m.address, password });
 }
 
-/** Runs `use` with the mailbox's client and closes the connection afterwards. */
+/** Runs `work` with the mailbox's client and closes the connection afterwards. */
 export async function withMailbox<T>(
   db: Db,
   deps: MailServers,
@@ -117,25 +117,71 @@ function gmailClient(client: MailboxClient): MailClient {
   };
 }
 
+/** Looks for a message in every folder by its Message-ID. */
+async function* searchPlaces(
+  db: Db,
+  m: MailboxRow,
+  session: ImapSession,
+  key: string,
+): AsyncGenerator<loc.LocationRow> {
+  const id = (await loc.selectMessageIdentity(db, m.id, key))?.rfcMessageId;
+  if (!id) return;
+  for (const { path } of await session.folders()) {
+    const { uidValidity, messages } = await session.findByHeader(path, "Message-ID", `<${id}>`);
+    const uids = messages.map((x) => x.uid);
+    const blocks = await session.headers(path, uidValidity, uids);
+    for (const x of messages) {
+      const block = blocks.get(x.uid);
+      // The same Message-ID can be on another message.
+      if (block && messageKeyOf(headersOf(block), x) === key) {
+        yield {
+          mailboxId: m.id,
+          folder: path,
+          uidValidity: Number(uidValidity),
+          uid: x.uid,
+          messageKey: key,
+          seen: x.seen,
+          internalDate: new Date(x.internalDate),
+          missing: false,
+        };
+      }
+    }
+  }
+}
+
+/**
+ * The places these messages really have now: the known ones the server still
+ * confirms, and for a message moved since the last sync, wherever it is found.
+ */
+async function currentPlaces(
+  db: Db,
+  m: MailboxRow,
+  session: ImapSession,
+  keys: readonly string[],
+): Promise<loc.LocationRow[]> {
+  const folders = new Set((await session.folders()).map((f) => f.path));
+  const known = (await loc.selectLocationsOf(db, m.id, keys)).filter((p) => folders.has(p.folder));
+  const out: loc.LocationRow[] = [];
+  for (const group of groupBy(known, (p) => JSON.stringify([p.folder, p.uidValidity])).values()) {
+    const { folder, uidValidity } = group[0]!;
+    const uids = group.map((p) => p.uid);
+    const there = await session.headers(folder, `${uidValidity}`, uids);
+    out.push(...group.filter((p) => there.has(p.uid)));
+  }
+  const confirmed = new Set(out.map((p) => p.messageKey));
+  for (const key of keys) {
+    if (confirmed.has(key)) continue;
+    for await (const place of searchPlaces(db, m, session, key)) out.push(place);
+  }
+  return out;
+}
+
 function imapClient(db: Db, m: MailboxRow, session: ImapSession): MailClient {
   /** Where a message was last seen, then wherever its Message-ID is found now. */
   async function* placesOf(key: string): AsyncGenerator<loc.Place> {
     const known = await loc.selectLocationsOf(db, m.id, [key]);
     yield* known.sort((a, b) => Number(a.missing) - Number(b.missing));
-    const id = (await loc.selectMessageIdentity(db, m.id, key))?.rfcMessageId;
-    if (!id) return;
-    for (const { path } of await session.folders()) {
-      const { uidValidity, messages } = await session.findByHeader(path, "Message-ID", `<${id}>`);
-      const uids = messages.map((x) => x.uid);
-      const blocks = await session.headers(path, uidValidity, uids);
-      for (const x of messages) {
-        const block = blocks.get(x.uid);
-        // The same Message-ID can be on another message.
-        if (block && messageKeyOf(headersOf(block), x) === key) {
-          yield { folder: path, uidValidity: Number(uidValidity), uid: x.uid };
-        }
-      }
-    }
+    yield* searchPlaces(db, m, session, key);
   }
 
   async function firstOf<T>(key: string, read: (p: loc.Place) => Promise<T | null>) {
@@ -203,11 +249,7 @@ function targetOf(
   return remove.includes("INBOX") && from === "inbox" ? "archive" : null;
 }
 
-/**
- * Applies a change of labels to every copy of the messages. A place that is
- * out of date changes nothing on the server; the next sync brings back what
- * really holds.
- */
+/** Applies a change of labels to every copy of the messages. */
 async function modifyOverImap(
   db: Db,
   m: MailboxRow,
@@ -217,7 +259,7 @@ async function modifyOverImap(
   remove: readonly string[],
 ): Promise<void> {
   const roles = new Map((await session.folders()).map((f) => [f.path, f.role]));
-  const places = (await loc.selectLocationsOf(db, m.id, keys)).filter((p) => roles.has(p.folder));
+  const places = await currentPlaces(db, m, session, keys);
   const seen = add.includes("UNREAD") ? false : remove.includes("UNREAD") ? true : null;
   const own = new Set<string>();
   if (add.includes("INBOX")) {
@@ -253,7 +295,16 @@ async function modifyOverImap(
       const uid = moved.uids.get(p.uid);
       return uid === undefined
         ? []
-        : [{ ...p, folder: to, uidValidity: Number(moved.uidValidity), uid, missing: false }];
+        : [
+            {
+              ...p,
+              folder: to,
+              uidValidity: Number(moved.uidValidity),
+              uid,
+              seen: seen ?? p.seen,
+              missing: false,
+            },
+          ];
     });
     await loc.upsertLocations(db, arrived);
     await loc.deleteLocations(

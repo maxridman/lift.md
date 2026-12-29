@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, notInArray, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -14,24 +14,29 @@ function* chunks<T>(list: readonly T[]): Generator<T[]> {
   for (let i = 0; i < list.length; i += CHUNK) yield list.slice(i, i + CHUNK);
 }
 
-const at = (mailboxId: string, p: Place) =>
-  and(
-    eq(messageLocation.mailboxId, mailboxId),
-    eq(messageLocation.folder, p.folder),
-    eq(messageLocation.uidValidity, p.uidValidity),
-    eq(messageLocation.uid, p.uid),
-  );
+/** Places as arguments of `unnest`, one array per column. */
+const placeArrays = (places: readonly Place[]) => sql`
+  ${sql.param(places.map((p) => p.folder))}::text[],
+  ${sql.param(places.map((p) => p.uidValidity))}::bigint[],
+  ${sql.param(places.map((p) => p.uid))}::bigint[]`;
 
-/** The places of messages received since a time. */
+/** The places of messages received since a time, except those in the folders left out. */
 export async function selectLocationsSince(
   db: DbExecutor,
   mailboxId: string,
   since: Date,
+  leftOut: readonly string[],
 ): Promise<LocationRow[]> {
   return db
     .select()
     .from(messageLocation)
-    .where(and(eq(messageLocation.mailboxId, mailboxId), gte(messageLocation.internalDate, since)));
+    .where(
+      and(
+        eq(messageLocation.mailboxId, mailboxId),
+        gte(messageLocation.internalDate, since),
+        leftOut.length > 0 ? notInArray(messageLocation.folder, [...leftOut]) : undefined,
+      ),
+    );
 }
 
 export async function selectLocationsOf(
@@ -83,7 +88,33 @@ export async function deleteLocations(
   mailboxId: string,
   places: readonly Place[],
 ): Promise<void> {
-  for (const p of places) await db.delete(messageLocation).where(at(mailboxId, p));
+  for (const part of chunks(places)) {
+    await db.delete(messageLocation).where(
+      and(
+        eq(messageLocation.mailboxId, mailboxId),
+        sql`(${messageLocation.folder}, ${messageLocation.uidValidity}, ${messageLocation.uid})
+            IN (SELECT * FROM unnest(${placeArrays(part)}))`,
+      ),
+    );
+  }
+}
+
+/** Stores the marks of known places; one that went meanwhile (a move made here) stays gone. */
+export async function markLocations(
+  db: DbExecutor,
+  mailboxId: string,
+  rows: readonly LocationRow[],
+): Promise<void> {
+  for (const part of chunks(rows)) {
+    await db.execute(sql`
+      UPDATE mail.message_location l SET seen = p.seen, missing = p.missing
+        FROM unnest(${placeArrays(part)},
+                    ${sql.param(part.map((r) => r.seen))}::boolean[],
+                    ${sql.param(part.map((r) => r.missing))}::boolean[])
+             AS p(folder, uid_validity, uid, seen, missing)
+       WHERE l.mailbox_id = ${mailboxId} AND l.folder = p.folder
+         AND l.uid_validity = p.uid_validity AND l.uid = p.uid`);
+  }
 }
 
 export async function deleteMailboxLocations(db: DbExecutor, mailboxId: string): Promise<void> {

@@ -543,7 +543,10 @@ export async function runConnect(
 
 const idSchema = z.object({ mailboxId: z.uuid() });
 
-/** Disconnects a mailbox; the worker then revokes and deletes its token (`mail.revoke`). */
+/**
+ * Disconnects a mailbox. The worker then revokes and deletes Google's token
+ * (`mail.revoke`); a Zoho password can't be revoked, so it is deleted at once.
+ */
 export async function disconnectMailbox(
   db: Db,
   ctx: ActorContext,
@@ -563,6 +566,8 @@ export async function disconnectMailbox(
       errorCode: null,
     });
     if (!updated) throw new Conflict("stale_mailbox");
+    await q.deleteOauthCodesFor(tx, m.id);
+    if (m.provider === "zoho") await q.deleteSecret(tx, m.id);
     await recordAudit(tx, ctx, {
       action: "mail.mailbox.disconnect",
       entityType: ENTITY,
@@ -582,8 +587,8 @@ export async function disconnectMailbox(
 
 /**
  * Worker job `mail.revoke`: revokes the token at Google (an invalid one counts)
- * and deletes it. A Zoho password is only deleted here; the screen asks its
- * owner to delete it at Zoho too.
+ * and deletes it. A Zoho mailbox has no secret left by now (the screen asks its
+ * owner to delete the password at Zoho too); only the places of its mail go.
  */
 export async function runRevoke(
   db: Db,
@@ -595,15 +600,16 @@ export async function runRevoke(
   const { mailboxId } = idSchema.parse(input);
   const m = await q.selectMailbox(db, mailboxId);
   if (!m || m.status !== "disconnected") return "none";
+  if (m.provider === "zoho") {
+    await deleteMailboxLocations(db, mailboxId);
+    return "none";
+  }
   const sealed = await q.selectSecret(db, mailboxId);
   if (!sealed) return "none";
-  if (m.provider === "gmail") {
-    if (!deps.gateway) throw new ProviderFault("unavailable");
-    await deps.gateway.revoke(deps.box.open(sealed, secretContext(mailboxId)));
-  }
+  if (!deps.gateway) throw new ProviderFault("unavailable");
+  await deps.gateway.revoke(deps.box.open(sealed, secretContext(mailboxId)));
   await db.transaction(async (tx) => {
     await q.deleteSecret(tx, mailboxId);
-    await deleteMailboxLocations(tx, mailboxId);
     await recordAudit(tx, ctx, {
       action: "mail.mailbox.revoked",
       entityType: ENTITY,
