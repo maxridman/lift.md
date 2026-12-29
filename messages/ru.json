@@ -745,6 +745,7 @@
     "self_change": "Нельзя менять свою роль или выдавать права самому себе. Попросите другого администратора.",
     "self_email": "Нельзя менять свою почту для входа. Попросите другого администратора.",
     "email_locked": "Почту этого пользователя может менять только Главный Администратор.",
+    "phone_locked": "Телефон этого пользователя может изменить только Главный Администратор.",
     "password_not_set": "Пользователь ещё не задал пароль. Отправьте новую ссылку для пароля.",
     "reset_locked": "Сбросить пароль этого пользователя может только Главный Администратор.",
     "too_many_views": "У вас 20 видов для этой таблицы. Сначала удалите один.",
@@ -5510,7 +5511,9 @@
   },
   "sms": {
     "twoFactorCode": "Kod vhoda lift.md: {code}. Deistvuet {minutes} min. Nikomu ne soobshchaite.",
-    "phoneCheckCode": "Kod lift.md dlya podtverzhdeniya telefona: {code}. Deistvuet {minutes} min."
+    "phoneCheckCode": "Kod lift.md dlya podtverzhdeniya telefona: {code}. Deistvuet {minutes} min.",
+    "setPasswordLink": "LIFT.md: vas priglasili v CRM. Zadaite parol (deistvuet {hours} ch): {link}",
+    "resetPasswordLink": "LIFT.md: novyi parol dlya CRM (deistvuet {hours} ch): {link}"
   },
   "codeSettings": {
     "title": "Коды входа",

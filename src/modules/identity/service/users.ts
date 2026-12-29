@@ -189,9 +189,12 @@ async function guardEmailChange(
   now: Date,
 ): Promise<void> {
   const refuse = (code: string) => new Conflict(code, [{ path: "email", code }]);
-  const self = ctx.kind === "user" ? ctx.userId : ctx.onBehalfOf;
-  if (self === target.id) throw refuse("self_email");
+  if (isSelf(ctx, target.id)) throw refuse("self_email");
   if (await holdsMoreThan(tx, ctx, target, now)) throw refuse("email_locked");
+}
+
+function isSelf(ctx: ActorContext, userId: string): boolean {
+  return (ctx.kind === "user" ? ctx.userId : ctx.onBehalfOf) === userId;
 }
 
 /** The target holds access a plain user manager couldn't grant, and the actor is one. */
@@ -308,7 +311,7 @@ export async function createUser(
     auth,
     db,
     ctx,
-    { userId: id, email: data.email, locale: data.locale },
+    { userId: id, email: data.email, locale: data.locale, phone: data.phoneNumber },
     { box: deps.box, appUrl: deps.appUrl },
   );
   return { userId: id };
@@ -336,8 +339,17 @@ export async function updateUser(
       if (!before) throw new NotFound();
       const email = data.email ?? before.email;
       const emailChanged = email !== before.email;
-      if (emailChanged) {
-        await guardEmailChange(tx, ctx, before, deps.now?.() ?? new Date());
+      const phoneChanged = (before.phoneNumber ?? null) !== (data.phoneNumber ?? null);
+      const now = deps.now?.() ?? new Date();
+      if (emailChanged) await guardEmailChange(tx, ctx, before, now);
+      // Password links also go by SMS, and using one confirms the phone (ADR-069), so
+      // another user's number is guarded like their email.
+      if (phoneChanged && !isSelf(ctx, before.id) && (await holdsMoreThan(tx, ctx, before, now))) {
+        throw new Conflict("phone_locked", [{ path: "phoneNumber", code: "phone_locked" }]);
+      }
+      // A new email or number voids whatever went to the old one (a mistyped phone
+      // must not keep a working link); an invited user gets fresh links.
+      if (emailChanged || phoneChanged) {
         await deleteUserVerifications(tx, data.userId);
         if (!before.hasPassword && !before.deactivatedAt) linkTo = email;
       }
@@ -370,7 +382,7 @@ export async function updateUser(
     auth,
     db,
     ctx,
-    { userId: data.userId, email: linkTo, locale: data.locale },
+    { userId: data.userId, email: linkTo, locale: data.locale, phone: data.phoneNumber },
     { box: deps.box, appUrl: deps.appUrl },
   );
 }
@@ -583,18 +595,25 @@ export async function resendSetPasswordLink(
     if (!row) throw new NotFound();
     if (row.deactivatedAt) throw new Conflict("user_deactivated");
     if (row.hasPassword) throw new Conflict("password_already_set");
+    // The SMS link confirms the phone; for access a plain manager can't grant, email only.
+    const bySms = !(await holdsMoreThan(tx, ctx, row, deps.now?.() ?? new Date()));
     await recordAudit(tx, ctx, {
       action: "identity.password_link.reissue",
       entityType: "user",
       entityId: row.id,
     });
-    return row;
+    return { ...row, phoneNumber: bySms ? row.phoneNumber : null };
   });
   await issueSetPasswordLink(
     auth,
     db,
     ctx,
-    { userId: target.id, email: target.email, locale: target.locale as "ro" | "ru" | "en" },
+    {
+      userId: target.id,
+      email: target.email,
+      locale: target.locale as "ro" | "ru" | "en",
+      phone: target.phoneNumber,
+    },
     { box: deps.box, appUrl: deps.appUrl },
   );
 }
@@ -633,7 +652,12 @@ export async function sendPasswordReset(
     auth,
     db,
     ctx,
-    { userId: target.id, email: target.email, locale: target.locale as "ro" | "ru" | "en" },
+    {
+      userId: target.id,
+      email: target.email,
+      locale: target.locale as "ro" | "ru" | "en",
+      phone: target.phoneNumber,
+    },
     { box: deps.box, appUrl: deps.appUrl },
   );
 }

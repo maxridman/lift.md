@@ -54,13 +54,15 @@ export function renderAuthEmail(
 }
 
 /**
- * Sign-in and phone-check codes by SMS (Phase 5, ADR-069). Each fits one billed
- * segment: Romanian without diacritics stays in the GSM 7-bit set (160
- * characters), Russian stays under 70.
+ * Sign-in and phone-check codes, and set-password links, by SMS (ADR-069).
+ * Each is plain Latin in every language (Max 2026-12-29), so it stays in the
+ * GSM 7-bit set and fits one billed segment of 160 characters.
  */
 export const SMS_TEMPLATES = {
   "identity.two_factor_code": "twoFactorCode",
   "identity.phone_check_code": "phoneCheckCode",
+  "identity.set_password": "setPasswordLink",
+  "identity.reset_password": "resetPasswordLink",
 } as const;
 export type SmsTemplate = keyof typeof SMS_TEMPLATES;
 
@@ -71,7 +73,7 @@ export function isSmsTemplate(template: string): template is SmsTemplate {
 export function renderAuthSms(
   template: SmsTemplate,
   locale: EmailLocale,
-  values: { code: string; minutes: number },
+  values: AuthEmailValues,
 ): string {
   const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "sms" });
   return t(SMS_TEMPLATES[template], values);

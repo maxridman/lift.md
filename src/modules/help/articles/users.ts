@@ -95,7 +95,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Форма «Новый пользователь»",
-          text: "Имя, рабочая почта (это логин), телефон (необязательно, для входа по телефону; молдавский номер можно писать как 069 123 456, +373 CRM добавит сама), роль и язык. Кнопка «Создать и отправить ссылку» создаёт пользователя и отправляет ему письмо со ссылкой для пароля. Ссылка действует 24 часа.",
+          text: "Имя, рабочая почта (это логин), телефон (необязательно, для входа по телефону; молдавский номер можно писать как 069 123 456, +373 CRM добавит сама), роль и язык. Кнопка «Создать и отправить ссылку» создаёт пользователя и отправляет ему письмо со ссылкой для пароля. Если указан телефон и настроены SMS, такая же ссылка приходит и по SMS. Сработает та, что откроют первой, а другая отменится. Ссылка из SMS заодно подтверждает телефон и включает запасной SMS для кодов. Ссылка действует 24 часа.",
         },
         {
           label: "Кнопки страницы",
@@ -214,7 +214,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Formularul „Utilizator nou”",
-          text: "Nume, e-mail de serviciu (este datul de autentificare), telefon (opțional, pentru intrare cu telefonul; un număr din Moldova se poate scrie 069 123 456, CRM adaugă singur +373), rol și limbă. „Creează și trimite linkul” creează utilizatorul și îi trimite un e-mail cu link pentru parolă. Linkul este valabil 24 de ore.",
+          text: "Nume, e-mail de serviciu (este datul de autentificare), telefon (opțional, pentru intrare cu telefonul; un număr din Moldova se poate scrie 069 123 456, CRM adaugă singur +373), rol și limbă. „Creează și trimite linkul” creează utilizatorul și îi trimite un e-mail cu link pentru parolă. Dacă are telefon și SMS-urile sunt configurate, același link vine și prin SMS. Funcționează cel deschis primul, celălalt se anulează. Linkul din SMS confirmă și telefonul și pornește SMS-ul de rezervă pentru coduri. Linkul este valabil 24 de ore.",
         },
         {
           label: "Butoanele paginii",
@@ -333,7 +333,7 @@ export const users: HelpArticle = {
         },
         {
           label: "The “New user” form",
-          text: "Name, work email (the login), phone (optional, for signing in by phone; a Moldovan number can be typed as 069 123 456, the CRM adds +373 itself), role and language. “Create and send link” creates the user and emails them a link to set their password. The link works for 24 hours.",
+          text: "Name, work email (the login), phone (optional, for signing in by phone; a Moldovan number can be typed as 069 123 456, the CRM adds +373 itself), role and language. “Create and send link” creates the user and emails them a link to set their password. If they have a phone and SMS is set up, the same link also comes by SMS. Whichever is opened first works and the other is cancelled. The SMS link also confirms the phone and turns on the SMS backup for codes. The link works for 24 hours.",
         },
         {
           label: "Page buttons",
