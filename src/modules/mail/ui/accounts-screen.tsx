@@ -2,12 +2,14 @@
 
 import { Mail, PlugZap } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { Alert, Button, Card, EmptyState, PageHeader, SafeHtmlFrame } from "@/ui";
 
 import { MailboxCard } from "./mailbox-card";
-import type { MailboxItem, MailMode } from "./types";
+import type { MailboxItem, MailSetup } from "./types";
 import { type MailAction, useMailAction } from "./use-mail-action";
+import { ZohoConnectDrawer } from "./zoho-connect-drawer";
 
 type Action<T = unknown> = MailAction<T>;
 
@@ -16,21 +18,22 @@ const isResult = (r: string): r is (typeof RESULTS)[number] =>
   (RESULTS as readonly string[]).includes(r);
 
 /**
- * Mail Accounts (M9, ADR-065): the user's own corporate mailbox (connect with
- * Google, pause, disconnect) and the shared inboxes they belong to. Only the
+ * Mail Accounts (M9, ADR-065): the user's own corporate mailbox (connect at
+ * Gmail or Zoho, pause, disconnect) and the shared inboxes they belong to. Only the
  * owner ever sees their personal mailbox.
  */
 export function MailAccountsScreen({
-  mode,
+  setup,
   mailboxes,
   signatures,
   canConnect,
   result,
   connect,
+  connectZoho,
   pause,
   disconnect,
 }: {
-  mode: MailMode;
+  setup: MailSetup;
   mailboxes: MailboxItem[];
   /** The signature under each mailbox's messages, by mailbox id. */
   signatures: Readonly<Record<string, string | null>>;
@@ -38,6 +41,7 @@ export function MailAccountsScreen({
   /** The outcome Google's redirect brought back (`?result=`). */
   result: string | null;
   connect: Action<{ url: string }>;
+  connectZoho: Action;
   pause: Action;
   disconnect: Action;
 }) {
@@ -50,6 +54,12 @@ export function MailAccountsScreen({
 
   // Google's consent screen; it sends the browser back to the callback.
   const startConnect = () => connectAndGo(connect, { kind: "personal" });
+  const [zohoOpen, setZohoOpen] = useState(false);
+  const startZoho = () => {
+    setZohoOpen(true);
+    return Promise.resolve(false);
+  };
+  const { mode, providers } = setup;
 
   const outcome =
     result === null
@@ -79,24 +89,46 @@ export function MailAccountsScreen({
             title={t("myMailbox")}
             pause={pause}
             disconnect={disconnect}
-            reconnect={canConnect && mode !== "off" ? startConnect : undefined}
+            reconnect={
+              canConnect && providers.includes(personal.provider)
+                ? personal.provider === "zoho"
+                  ? startZoho
+                  : startConnect
+                : undefined
+            }
           />
         ) : (
           <Card title={t("myMailbox")}>
             <EmptyState
               icon={Mail}
               title={t("empty")}
-              description={t("emptyHint")}
+              description={t(
+                providers.length === 1 && providers[0] === "zoho" ? "emptyHintZoho" : "emptyHint",
+              )}
               action={
                 canConnect ? (
-                  <Button
-                    data-guide="mail.connect"
-                    iconLeft={<PlugZap />}
-                    disabled={busy || mode === "off"}
-                    onClick={() => void startConnect()}
-                  >
-                    {t("connect")}
-                  </Button>
+                  <span className="flex flex-wrap justify-center gap-2">
+                    {providers.length === 0 || providers.includes("gmail") ? (
+                      <Button
+                        data-guide="mail.connect"
+                        iconLeft={<PlugZap />}
+                        disabled={busy || mode === "off"}
+                        onClick={() => void startConnect()}
+                      >
+                        {t("connect")}
+                      </Button>
+                    ) : null}
+                    {providers.includes("zoho") ? (
+                      <Button
+                        data-guide="mail.connect-zoho"
+                        iconLeft={<PlugZap />}
+                        disabled={busy}
+                        onClick={() => void startZoho()}
+                      >
+                        {t("connectZoho")}
+                      </Button>
+                    ) : null}
+                  </span>
                 ) : undefined
               }
             />
@@ -145,6 +177,13 @@ export function MailAccountsScreen({
           )}
         </Card>
       </div>
+      {zohoOpen ? (
+        <ZohoConnectDrawer
+          target={{ kind: "personal" }}
+          connect={connectZoho}
+          onClose={() => setZohoOpen(false)}
+        />
+      ) : null}
     </>
   );
 }

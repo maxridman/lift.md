@@ -5,6 +5,7 @@ import type {
   LinkKind,
   MailboxKind,
   MailboxStatus,
+  MailProvider,
   OutgoingKind,
   ThreadStatus,
 } from "../engine/model";
@@ -13,6 +14,7 @@ import type {
 export interface MailboxItem {
   id: string;
   kind: MailboxKind;
+  provider: MailProvider;
   address: string;
   displayName: string | null;
   status: MailboxStatus;
@@ -25,9 +27,13 @@ export interface SharedInboxItem extends MailboxItem {
   memberIds: string[];
 }
 
-export type MailMode = "off" | "gmail" | "fake";
+/** Whether mail works here, and where a mailbox can be connected. */
+export interface MailSetup {
+  mode: "off" | "live" | "fake";
+  providers: readonly MailProvider[];
+}
 
-/** Error codes a mailbox can show; anything else reads as "unknown". */
+/** Error codes a mailbox can show, for each provider; anything else reads as "unknown". */
 export const MAILBOX_ERRORS = [
   "address_mismatch",
   "consent_denied",
@@ -39,11 +45,22 @@ export const MAILBOX_ERRORS = [
   "bad_response",
   "not_found",
 ] as const;
+export const ZOHO_ERRORS = [
+  "invalid_grant",
+  "imap_off",
+  "code_expired",
+  "unavailable",
+  "rate_limited",
+  "refused",
+  "bad_response",
+] as const;
 
-export type MailboxError = (typeof MAILBOX_ERRORS)[number];
-
-export function isMailboxError(code: string): code is MailboxError {
-  return (MAILBOX_ERRORS as readonly string[]).includes(code);
+/** The text key (under mail.accounts) for what is wrong with a mailbox. */
+export function mailboxErrorKey(provider: MailProvider, code: string) {
+  if (provider === "zoho") {
+    return `zohoErrors.${ZOHO_ERRORS.find((e) => e === code) ?? "unknown"}` as const;
+  }
+  return `errors.${MAILBOX_ERRORS.find((e) => e === code) ?? "unknown"}` as const;
 }
 
 /** The folders in the rail: a personal mailbox as in Gmail, a shared inbox as a queue. The first opens. */
@@ -131,6 +148,8 @@ export interface OutgoingEntry {
   files: number;
   status: "queued" | "sent" | "failed";
   errorCode: string | null;
+  /** Recipients the mail server refused although the others got it. */
+  refused: string[];
   requestedAt: string;
 }
 

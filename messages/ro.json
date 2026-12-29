@@ -1058,7 +1058,8 @@
     "act_edit_other_client": "Această clădire sau ascensor aparține altui client",
     "act_edit_own": "Nu poți aproba propriile corectări",
     "act_edit_total_changed": "Datele actului s-au schimbat, totalul a fost recalculat. Verifică-l și aprobă încă o dată",
-    "needs_act_edit": "Acest lucru este deja într-un act. Schimbă-l în Corectarea Actelor, ca Șeful Deservirii să aprobe"
+    "needs_act_edit": "Acest lucru este deja într-un act. Schimbă-l în Corectarea Actelor, ca Șeful Deservirii să aprobe",
+    "mailbox_other_provider": "Această adresă este deja conectată la alt serviciu de e-mail. Deconectați-o mai întâi."
   },
   "users": {
     "title": "Utilizatori",
@@ -5511,7 +5512,7 @@
       "fakeMode": "Mod demo: cutiile poștale sunt simulate, nu se citește și nu se trimite e-mail real.",
       "myMailbox": "Cutia Mea Poștală",
       "empty": "Cutia poștală nu este conectată",
-      "emptyHint": "Google vă cere să vă autentificați cu contul lift.md și să permiteți accesul la Gmail.",
+      "emptyHint": "Autentificați-vă la serviciul de e-mail pentru a citi și a răspunde aici la mesajele lift.md.",
       "connect": "Conectează Gmail",
       "reconnect": "Conectează din Nou",
       "pause": "Pauză Sincronizare",
@@ -5519,7 +5520,7 @@
       "disconnect": "Deconectează",
       "disconnectTitle": "Deconectați această cutie poștală?",
       "disconnectBody": "Platforma nu o mai citește și renunță la acces la Google. E-mailurile rămân în Gmail.",
-      "connectingHint": "Se conectează: durează câteva secunde după ce Google vă trimite înapoi. Reîmprospătați pagina pentru rezultat.",
+      "connectingHint": "Se conectează: durează câteva secunde. Pagina se actualizează singură.",
       "address": "Adresă",
       "status": "Stare",
       "name": "Nume",
@@ -5547,12 +5548,30 @@
       "signatures": "Semnături",
       "signaturesHint": "Semnătura se adaugă sub fiecare mesaj trimis de la această adresă. O schimbă administratorul.",
       "signatureOf": "Semnătura {address}",
-      "noSignature": "Semnătura nu este încă setată."
+      "noSignature": "Semnătura nu este încă setată.",
+      "provider": "Serviciu",
+      "providers": {
+        "gmail": "Gmail",
+        "zoho": "Zoho Mail"
+      },
+      "emptyHintZoho": "Aveți nevoie de o parolă de aplicație din contul Zoho. Formularul arată cum o creați.",
+      "connectZoho": "Conectează Zoho",
+      "disconnectBodyZoho": "Platforma nu o mai citește și șterge parola de aplicație. E-mailurile rămân în Zoho. Ștergeți parola de aplicație și în contul Zoho.",
+      "zohoErrors": {
+        "invalid_grant": "Zoho nu a acceptat parola de aplicație. Verificați că este de la această adresă, creați una nouă și conectați din nou.",
+        "imap_off": "Accesul IMAP este oprit pentru această cutie. Porniți-l în Zoho Mail (Setări, Conturi de e-mail, IMAP), apoi conectați din nou.",
+        "code_expired": "Parola de aplicație a așteptat prea mult. Conectați din nou.",
+        "unavailable": "Zoho nu a putut fi contactat. Încercați din nou peste câteva minute.",
+        "rate_limited": "Zoho ne-a cerut să încetinim. Încercați din nou peste câteva minute.",
+        "refused": "Zoho a refuzat conexiunea. Conectați din nou.",
+        "bad_response": "Zoho a trimis un răspuns neașteptat. Încercați din nou; dacă se repetă, anunțați un administrator.",
+        "unknown": "Ceva nu a funcționat cu această cutie poștală. Conectați din nou."
+      }
     },
     "inboxes": {
       "title": "Cutii Poștale Comune",
       "description": "Cutii poștale ale companiei, de exemplu office@lift.md, citite de persoanele alese. Doar membrii văd e-mailurile.",
-      "off": "E-mailul nu este încă configurat. Setați întâi MAIL_GATEWAY și clientul Google.",
+      "off": "E-mailul nu este încă configurat. Setați întâi MAIL_GATEWAY.",
       "fakeMode": "Mod demo: cutiile poștale sunt simulate, nu se citește și nu se trimite e-mail real.",
       "connect": "Conectează Cutie Comună",
       "connectIntro": "Urmează Google. Autentificați-vă chiar cu cutia comună (de exemplu office@lift.md) și permiteți accesul la Gmail.",
@@ -5568,14 +5587,16 @@
       "addMember": "Adaugă Membru",
       "removeMember": "Elimină Membrul",
       "pickPerson": "Alegeți o persoană",
-      "formerUser": "Fost utilizator"
+      "formerUser": "Fost utilizator",
+      "connectGmail": "Conectează Cutie Gmail",
+      "connectZoho": "Conectează Cutie Zoho"
     },
     "inbox": {
       "description": "Cutia dvs. poștală lift.md și cutiile comune din care faceți parte.",
       "accounts": "Conturi de E-mail",
       "noMailboxes": "Încă nu ați conectat nicio cutie poștală",
-      "noMailboxesHint": "Conectați Gmail-ul lift.md pentru a citi și a răspunde la e-mailuri aici.",
-      "connect": "Conectează Gmail",
+      "noMailboxesHint": "Conectați cutia poștală lift.md pentru a citi și a răspunde aici.",
+      "connect": "Conectează Cutia Mea",
       "mailboxes": "Cutii poștale",
       "myMailbox": "Cutia Mea Poștală",
       "unreadCount": "{count, plural, one {# conversație necitită} few {# conversații necitite} other {# de conversații necitite}}",
@@ -5639,7 +5660,7 @@
       "saveTitle": "Salvează În Fișiere",
       "saveWhere": "Dosar",
       "savedTo": "Salvat: {folder}",
-      "notReady": "Fișierul „{name}” încă se încarcă din Gmail. Încercați peste un minut.",
+      "notReady": "„{name}” se preia încă din cutia poștală. Încercați din nou peste un minut.",
       "download": "Descarcă",
       "openInTab": "Deschide într-o filă nouă",
       "queue": "Stare și responsabil",
@@ -5705,7 +5726,7 @@
       "discardTitle": "Ștergeți ciorna?",
       "discardBody": "Textul și fișierele încărcate nu se păstrează.",
       "discard": "Șterge",
-      "noSender": "Nu aveți o cutie conectată de la care să scrieți. Conectați Gmail în „Conturi de E-mail”.",
+      "noSender": "Nu aveți o cutie poștală conectată din care să scrieți. Conectați-o în Conturi de E-mail.",
       "inactive": "Cutia este în pauză sau deconectată: nu se poate scrie de la ea."
     },
     "outgoing": {
@@ -5721,17 +5742,20 @@
         "failed": "Netrimis"
       },
       "errors": {
-        "invalid_grant": "Google nu mai acceptă conexiunea. Conectați cutia din nou.",
-        "refused": "Google a refuzat să trimită mesajul. Verificați adresele.",
-        "too_large": "Mesajul depășește limita Gmail.",
+        "invalid_grant": "Serviciul de e-mail nu mai acceptă conexiunea. Conectați cutia din nou.",
+        "refused": "Serverul de e-mail a refuzat mesajul. Verificați adresele.",
+        "too_large": "Mesajul depășește limita serviciului de e-mail.",
         "file_unavailable": "Un atașament nu este disponibil. Scrieți mesajul din nou.",
-        "source_gone": "Mesajul original nu mai este în Gmail.",
+        "source_gone": "Mesajul original nu mai este în cutia poștală.",
         "mailbox_inactive": "Cutia este în pauză sau deconectată.",
-        "unavailable": "Nu s-a putut contacta Google.",
-        "rate_limited": "Google a limitat trimiterea. Încercați mai târziu.",
-        "bad_response": "Google a trimis un răspuns neașteptat.",
-        "unknown": "Mesajul nu a fost trimis."
-      }
+        "unavailable": "Nu s-a putut contacta serverul de e-mail.",
+        "rate_limited": "Serviciul de e-mail a limitat trimiterea. Încercați mai târziu.",
+        "bad_response": "Serverul de e-mail a trimis un răspuns neașteptat.",
+        "unknown": "Mesajul nu a fost trimis.",
+        "imap_off": "Accesul IMAP este oprit pentru această cutie. Porniți-l în Zoho Mail, apoi conectați cutia din nou.",
+        "unconfirmed": "Conexiunea s-a întrerupt în timpul trimiterii, deci mesajul poate să fi plecat. Verificați dosarul „Trimise” al cutiei înainte de a-l trimite din nou."
+      },
+      "notTo": "Trimis celorlalți, dar serverul de e-mail a refuzat: {addresses}"
     },
     "signatures": {
       "title": "Semnături E-mail",
@@ -5752,6 +5776,19 @@
       "preview": "Previzualizare",
       "nothing": "Nu va fi nicio semnătură.",
       "saved": "Semnătura a fost salvată"
+    },
+    "zoho": {
+      "title": "Conectează Cutie Zoho",
+      "stepImap": "În Zoho Mail (mail.zoho.eu) deschideți Setări, Conturi de e-mail, IMAP și porniți accesul IMAP.",
+      "stepPassword": "La accounts.zoho.eu, autentificat chiar cu această cutie, deschideți Security, App Passwords și creați o parolă cu numele CRM.",
+      "stepPaste": "Lipiți parola aici. Se păstrează criptată și nu mai este arătată.",
+      "address": "Adresa Cutiei Poștale",
+      "addressHint": "O cutie Zoho reală, de exemplu service@lift.md.",
+      "name": "Nume",
+      "password": "Parola De Aplicație",
+      "passwordHint": "Nu este parola dvs. obișnuită Zoho.",
+      "connect": "Conectează",
+      "checking": "Se verifică parola la Zoho"
     }
   },
   "files": {

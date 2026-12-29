@@ -1,6 +1,6 @@
 import type { HelpArticle } from "../engine/article";
 
-/** Administration > Shared Inboxes: company mailboxes and their members (M9, ADR-065). */
+/** Administration > Shared Inboxes: company mailboxes and their members (M9, ADR-065, ADR-112). */
 export const sharedInboxes: HelpArticle = {
   id: "shared-inboxes",
   section: "administration",
@@ -10,8 +10,19 @@ export const sharedInboxes: HelpArticle = {
   screenshots: ["inboxes"],
   guides: [
     {
-      id: "connect-shared-inbox",
+      id: "connect-shared-zoho",
       howTo: 0,
+      permissions: ["mail.inbox.manage"],
+      steps: [
+        { textStep: 1, page: "/admin/mail", target: "inboxes.connect-zoho" },
+        { textStep: 2, page: "/admin/mail", target: "mail-connect-zoho.address" },
+        { textStep: 3, page: "/admin/mail", target: "mail-connect-zoho.password" },
+        { textStep: 3, page: "/admin/mail", target: "mail-connect-zoho.submit" },
+      ],
+    },
+    {
+      id: "connect-shared-inbox",
+      howTo: 1,
       permissions: ["mail.inbox.manage"],
       steps: [
         { textStep: 0, page: "/admin/mail", target: "inboxes.connect" },
@@ -34,7 +45,7 @@ export const sharedInboxes: HelpArticle = {
       screen: [
         {
           label: "Подключить Общий Ящик",
-          text: "Открывает форму: Адрес Ящика и Название. Затем открывается Google, где нужно войти как сам общий ящик. Кнопка неактивна, если почта в CRM ещё не настроена.",
+          text: "Открывает форму: Адрес Ящика и Название. Для Zoho там же вставляют пароль приложения, для Gmail затем открывается Google. Если в CRM включены оба сервиса, здесь две кнопки: «Подключить Ящик Gmail» и «Подключить Ящик Zoho». Кнопка неактивна, если почта в CRM ещё не настроена.",
         },
         {
           label: "Карточка ящика",
@@ -47,9 +58,20 @@ export const sharedInboxes: HelpArticle = {
       ],
       howTo: [
         {
-          title: "Как подключить общий ящик",
+          title: "Как подключить общий ящик Zoho",
           steps: [
-            "Нажмите «Подключить Общий Ящик».",
+            "Войдите в Zoho как сам общий ящик, включите доступ IMAP и создайте пароль приложения (Security, App Passwords).",
+            "В CRM нажмите «Подключить Общий Ящик» или «Подключить Ящик Zoho».",
+            "Введите адрес ящика (например service@lift.md) и, по желанию, название.",
+            "Вставьте пароль приложения и нажмите «Подключить».",
+            "Добавьте участников: без них ящик никто не видит.",
+          ],
+          note: "Ящик должен быть настоящим пользователем Zoho с доступом IMAP. Алиас или группа не подходят.",
+        },
+        {
+          title: "Как подключить общий ящик Gmail",
+          steps: [
+            "Нажмите «Подключить Общий Ящик» или «Подключить Ящик Gmail».",
             "Введите адрес настоящего ящика Workspace (например office@lift.md) и, по желанию, название.",
             "Нажмите «Перейти в Google», войдите как сам общий ящик и разрешите доступ к Gmail.",
             "Вернувшись в CRM, добавьте участников: без них ящик никто не видит.",
@@ -67,14 +89,14 @@ export const sharedInboxes: HelpArticle = {
           title: "Как временно остановить или отключить ящик",
           steps: [
             "«Приостановить» останавливает синхронизацию; «Возобновить» запускает её снова.",
-            "«Отключить» прекращает чтение ящика и отзывает доступ в Google. Письма остаются в Gmail.",
+            "«Отключить» прекращает чтение ящика и отказывается от доступа. Письма остаются в Zoho или Gmail. Пароль приложения удалите и в Zoho.",
           ],
         },
       ],
       statuses: [
         {
           label: "Подключается",
-          text: "Подключение в Google не закончено. Нажмите «Подключить Снова».",
+          text: "CRM проверяет доступ, или вход в Google не закончен. Если статус не меняется, нажмите «Подключить Снова».",
         },
         { label: "Активен", text: "Ящик синхронизируется." },
         { label: "Приостановлен", text: "Синхронизация остановлена кнопкой «Приостановить»." },
@@ -91,7 +113,7 @@ export const sharedInboxes: HelpArticle = {
         },
         {
           problem: "Подключился мой личный ящик вместо общего.",
-          fix: "В Google нужно входить именно как общий ящик (office@...), а не под своим адресом. Отключите ящик и подключите снова.",
+          fix: "В Google или Zoho нужно входить именно как общий ящик (office@...), а не под своим адресом. Отключите ящик и подключите снова.",
         },
       ],
     },
@@ -108,7 +130,7 @@ export const sharedInboxes: HelpArticle = {
       screen: [
         {
           label: "Conectează Cutie Comună",
-          text: "Deschide formularul: Adresa Cutiei Poștale și Nume. Apoi se deschide Google, unde vă autentificați chiar cu cutia comună. Butonul e inactiv dacă e-mailul nu este încă configurat în CRM.",
+          text: "Deschide formularul: Adresa Cutiei Poștale și Nume. Pentru Zoho tot acolo lipiți parola de aplicație, pentru Gmail se deschide apoi Google. Dacă în CRM sunt pornite ambele servicii, aici sunt două butoane: „Conectează Cutie Gmail” și „Conectează Cutie Zoho”. Butonul e inactiv dacă e-mailul nu este încă configurat în CRM.",
         },
         {
           label: "Cardul cutiei",
@@ -121,9 +143,20 @@ export const sharedInboxes: HelpArticle = {
       ],
       howTo: [
         {
-          title: "Cum conectați o cutie comună",
+          title: "Cum conectați o cutie comună Zoho",
           steps: [
-            "Apăsați „Conectează Cutie Comună”.",
+            "Autentificați-vă în Zoho chiar cu cutia comună, porniți accesul IMAP și creați o parolă de aplicație (Security, App Passwords).",
+            "În CRM apăsați „Conectează Cutie Comună” sau „Conectează Cutie Zoho”.",
+            "Introduceți adresa cutiei (de exemplu service@lift.md) și, dacă vreți, un nume.",
+            "Lipiți parola de aplicație și apăsați „Conectează”.",
+            "Adăugați membrii: fără ei nimeni nu vede cutia.",
+          ],
+          note: "Cutia trebuie să fie un utilizator Zoho real, cu acces IMAP. Un alias sau un grup nu merge.",
+        },
+        {
+          title: "Cum conectați o cutie comună Gmail",
+          steps: [
+            "Apăsați „Conectează Cutie Comună” sau „Conectează Cutie Gmail”.",
             "Introduceți adresa unei cutii Workspace reale (de exemplu office@lift.md) și, dacă vreți, un nume.",
             "Apăsați „Continuă la Google”, autentificați-vă chiar cu cutia comună și permiteți accesul la Gmail.",
             "Înapoi în CRM, adăugați membrii: fără ei nimeni nu vede cutia.",
@@ -141,14 +174,14 @@ export const sharedInboxes: HelpArticle = {
           title: "Cum opriți temporar sau deconectați o cutie",
           steps: [
             "„Pauză Sincronizare” oprește sincronizarea; „Reia Sincronizarea” o pornește din nou.",
-            "„Deconectează” oprește citirea cutiei și renunță la acces la Google. E-mailurile rămân în Gmail.",
+            "„Deconectează” oprește citirea cutiei și renunță la acces. E-mailurile rămân în Zoho sau Gmail. Ștergeți parola de aplicație și în Zoho.",
           ],
         },
       ],
       statuses: [
         {
           label: "Se conectează",
-          text: "Conectarea la Google nu s-a terminat. Apăsați „Conectează din Nou”.",
+          text: "CRM-ul verifică accesul sau autentificarea la Google nu s-a terminat. Dacă starea nu se schimbă, apăsați „Conectează din Nou”.",
         },
         { label: "Activă", text: "Cutia se sincronizează." },
         { label: "Pe pauză", text: "Sincronizarea a fost oprită cu „Pauză Sincronizare”." },
@@ -165,7 +198,7 @@ export const sharedInboxes: HelpArticle = {
         },
         {
           problem: "S-a conectat cutia mea personală în loc de cea comună.",
-          fix: "La Google trebuie să vă autentificați chiar cu cutia comună (office@...), nu cu adresa dvs. Deconectați cutia și conectați-o din nou.",
+          fix: "La Google sau Zoho trebuie să vă autentificați chiar cu cutia comună (office@...), nu cu adresa dvs. Deconectați cutia și conectați-o din nou.",
         },
       ],
     },
@@ -182,7 +215,7 @@ export const sharedInboxes: HelpArticle = {
       screen: [
         {
           label: "Connect Shared Inbox",
-          text: "Opens a form with Mailbox Address and Name, then Google opens, where you sign in as the shared mailbox itself. The button is off while mail isn't set up in the CRM.",
+          text: "Opens a form with Mailbox Address and Name. For Zoho you paste an app password there too; for Gmail, Google opens next. If the CRM has both providers, there are two buttons: “Connect Gmail Inbox” and “Connect Zoho Inbox”. The button is off while mail isn't set up in the CRM.",
         },
         {
           label: "Mailbox card",
@@ -195,9 +228,20 @@ export const sharedInboxes: HelpArticle = {
       ],
       howTo: [
         {
-          title: "How to connect a shared inbox",
+          title: "How to connect a shared Zoho inbox",
           steps: [
-            "Press “Connect Shared Inbox”.",
+            "Sign in to Zoho as the shared mailbox itself, turn IMAP Access on and make an app password (Security, App Passwords).",
+            "In the CRM press “Connect Shared Inbox” or “Connect Zoho Inbox”.",
+            "Enter the mailbox address (for example service@lift.md) and, if you like, a name.",
+            "Paste the app password and press “Connect”.",
+            "Add the members: without them nobody sees the inbox.",
+          ],
+          note: "The mailbox must be a real Zoho user with IMAP access. An alias or a group does not work.",
+        },
+        {
+          title: "How to connect a shared Gmail inbox",
+          steps: [
+            "Press “Connect Shared Inbox” or “Connect Gmail Inbox”.",
             "Enter the address of a real Workspace mailbox (for example office@lift.md) and, if you like, a name.",
             "Press “Continue to Google”, sign in as the shared mailbox itself and allow access to Gmail.",
             "Back in the CRM, add the members: without them nobody sees the inbox.",
@@ -215,12 +259,15 @@ export const sharedInboxes: HelpArticle = {
           title: "How to pause or disconnect an inbox",
           steps: [
             "“Pause Sync” stops syncing; “Resume Sync” starts it again.",
-            "“Disconnect” stops reading the inbox and gives up its access at Google. The mail stays in Gmail.",
+            "“Disconnect” stops reading the inbox and gives up its access. The mail stays in Zoho or Gmail. Delete the app password in Zoho too.",
           ],
         },
       ],
       statuses: [
-        { label: "Connecting", text: "The Google sign-in wasn't finished. Press “Connect Again”." },
+        {
+          label: "Connecting",
+          text: "The CRM is checking access, or the Google sign-in wasn't finished. If the status doesn't change, press “Connect Again”.",
+        },
         { label: "Active", text: "The inbox is syncing." },
         { label: "Paused", text: "Syncing was stopped with “Pause Sync”." },
         {
@@ -236,7 +283,7 @@ export const sharedInboxes: HelpArticle = {
         },
         {
           problem: "My own mailbox got connected instead of the shared one.",
-          fix: "At Google, sign in as the shared mailbox (office@...), not with your own address. Disconnect it and connect again.",
+          fix: "At Google or Zoho, sign in as the shared mailbox (office@...), not with your own address. Disconnect it and connect again.",
         },
       ],
     },
