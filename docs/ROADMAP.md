@@ -523,9 +523,9 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 
 **Acceptance criteria:**
 - [ ] 1. The trial answered every must-have of the plan's section 6 before anything was paid. *(answers in the plan)*
-- [ ] 2. The adapter passes its contract tests against a real IMAP server in CI: new, moved, copied and deleted messages, read state, a missing UIDVALIDITY and a connection broken mid-message lose and duplicate nothing. *(CI)*
-- [ ] 3. A moved message keeps its client links, assignee and linked work. *(integration test)*
-- [ ] 4. The bytes sent hold no Bcc header; a lost answer never sends a message twice. *(unit and integration tests)*
+- [x] 2. The adapter passes its contract tests against a real IMAP server in CI: new, moved, copied and deleted messages, read state, a missing UIDVALIDITY and a connection broken mid-message lose and duplicate nothing. *(CI)*
+- [x] 3. A moved message keeps its client links, assignee and linked work. *(integration test)*
+- [x] 4. The bytes sent hold no Bcc header; a lost answer never sends a message twice. *(unit and integration tests)*
 - [ ] 5. A new email shows in CRM Mail within 2 minutes; read, archive and trash show in Zoho within 2 minutes, and the other way round. *(production check, 10 emails each)*
 - [ ] 6. Test mail lands in the inbox at Gmail and Outlook.com, with SPF, DKIM and DMARC passing. *(manual check)*
 - [ ] 7. A document email and a sign-in code arrive through the CRM's own sender with Google switched off. *(production check)*

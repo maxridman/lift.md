@@ -1,6 +1,6 @@
 # Company mail from Google Workspace to Zoho Mail
 
-**Status:** confirmed by Max 2026-12-27 ("пусть будет и google и zoho, переходим на zoho немедленно"): company mail switches to Zoho first and the CRM connector follows; Google stays alongside, and the CRM supports both. Nothing is bought yet, no DNS record is changed, no CRM code is written.
+**Status:** confirmed by Max 2026-12-27 ("пусть будет и google и zoho, переходим на zoho немедленно"): company mail switches to Zoho first and the CRM connector follows; Google stays alongside, and the CRM supports both. **State 2026-12-29:** Max opened the account in the EU and moved MX, SPF, DKIM and DMARC to it; still on the trial, nothing is paid. The connector (Z1 to Z3) is built in PR #200 and off until `MAIL_GATEWAY` names `zoho`. Section 12 says where the build differs from this plan.
 **Decision:** [ADR-112](../../docs/DECISIONS.md#adr-112) (accepted). **Roadmap:** [Zoho Mail](../../docs/ROADMAP.md#zoho-mail-instead-of-google-workspace-adr-112).
 
 **Asked by Max, 2026-12-27:** Google Workspace costs too much (about USD 65 a month for 10 mailboxes); after comparing Migadu, Purelymail, Fastmail and Namecheap, "okay lets go with zoho".
@@ -126,7 +126,7 @@ Zoho's own order for coming from Google is: domain, users, MX, then the copy. Sw
 6. **If the console offers it, turn on Dual Delivery to Google**, so Google keeps getting a copy of everything. That is "both" in practice and makes going back safe.
 7. **Copy the old mail** with Zoho's tool a day later, leaving out "Important". Old mail stays readable in Google meanwhile.
 8. **Pay** before the 15 days end, once section 6 is answered.
-9. **Way back:** MX to Google again. Without Dual Delivery, mail received by Zoho meanwhile must be copied back.
+9. **Way back:** the MX record before the switch, which pointed to the web hosting (Amplica, `194.33.40.50`), **not to Google** as this plan assumed. Mail received by Zoho meanwhile must be copied back.
 10. **If Max ever cancels Google:** Drive files exported, services from step 1 given another sign-in, message counts compared per mailbox. Whatever was not exported should be treated as lost after cancelling. Until then Google is still paid, so the saving hasn't started.
 
 ### DNS, by Max in Cloudflare ("DNS only")
@@ -138,7 +138,7 @@ The exact values come from Zoho's Admin Console for the account; the ones below 
 | TXT `lift.md` | Zoho's verification code | trial, step 2 |
 | TXT `zoho._domainkey` (name may differ) | key from Zoho | before the switch |
 | TXT `lift.md`, SPF | both services in **one** record: `v=spf1 include:_spf.google.com include:<Zoho EU value> ~all`; Google's part stays while Google is in use | before the switch |
-| MX `lift.md` | Zoho's three servers (priorities 10, 20, 50) instead of Google's | the switch |
+| MX `lift.md` | Zoho's three servers (priorities 10, 20, 50) instead of the web hosting's | the switch |
 | TXT `_dmarc` | an existing record stays as it is; else `p=none` with reports, then `quarantine` after 2 clean weeks, then `reject` | before the switch |
 | `notify.lift.md` | ZeptoMail's records | with the CRM's sender |
 
@@ -182,3 +182,15 @@ Saves about USD 630 a year only once Google is cancelled. Each mailbox on Premiu
 ## 11. Gates
 
 The ECC agents and skills this needs are present in this session. Search-first: sections 2 and 3. The `architect` agent read the current mail code on 2026-12-27; its points on lost mail, moves, message identity, double sending, Bcc, conversations and queued changes are in section 4. Later: `database-reviewer` in Z1, `security-reviewer` in Z2 and Z3, `typescript-reviewer` in all code PRs; verification loop and ECC audit at the end. Docs that move with the code: DATABASE, ARCHITECTURE, SECURITY, DEPLOYMENT, TESTING, Help.
+
+## 12. As built (2026-12-29)
+
+Differences from the design above, each to keep the change small and Gmail's proven code untouched:
+
+- **Gmail's adapter was not rebuilt on a neutral port.** `MailboxGateway` stays as it is. IMAP has its own small port (`ImapGateway`), and what both do for a message (find, change, read, send) meets in `MailClient` inside the module.
+- **The fixed key lives in `message.gmail_id`** (64 hex characters) instead of a new column, so every query, link and queued change works for both providers.
+- **Folders are compared, not followed by the last UID.** Each run compares the last 90 days with `mail.message_location`. A folder whose size and counters did not change is skipped; every 15 minutes all are read again. CONDSTORE is not used.
+- **App-specific password**, not OAuth: documented by Zoho for both IMAP and SMTP, no trial of an undocumented way.
+- **One PR** for Z1 to Z3 instead of three.
+
+Still open, on a real Zoho mailbox: the server names `imappro.zoho.eu` and `smtppro.zoho.eu`; that Sent keeps our Message-ID and `X-Lift-Message-Id`; what a refused sign-in answers; IMAP limits with all mailboxes connected; whether a shared mailbox has IMAP; **whether signing in with an alias opens the main mailbox, which would copy the whole of it into the alias's inbox**.

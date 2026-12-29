@@ -1134,10 +1134,12 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **IMAP and SMTP, not Zoho's web API.** The API allows 30 requests a minute and documents no raw message, own header or Message-ID when sending, so the "send once" check could not work. New dependency: `imapflow` (approved with the plan); `nodemailer` is already here.
 - **Message identity.** A message has a fixed key; the folders and numbers of its copies are kept apart, because IMAP renumbers a moved message and the migration copies one message into several folders. It is deleted only when no folder has it, twice in a row.
 - **Sending.** Hidden recipients never stand in the message. When the server's answer is lost and Sent doesn't show the message, the writer is asked to check; the CRM doesn't send it again.
-- **Signing in.** OAuth if a trial proves it for IMAP and SMTP, else an app-specific password, sealed like today's token. The CRM can't revoke such a password; the person deletes it in Zoho.
+- **Signing in.** An app-specific password, sealed like Google's token (OAuth is not documented by Zoho for IMAP and SMTP). The CRM can't revoke such a password: disconnecting deletes the copy at once and asks the person to delete it in Zoho.
 - **The CRM's own email** goes through ZeptoMail (EU) from `notify.lift.md`, not through a person's mailbox, whose hourly limit moves.
 - **Order.** Trial, one switch for everyone outside days 1 to 3 of a month, copy of the old mail, payment once the open points are answered, then the connector. Until it is live the CRM's Mail page has no Zoho mail. Google stays until Max cancels it.
-- **Both providers.** The provider is set per mailbox; an address is connected to one at a time.
+- **Both providers.** The provider is set per mailbox; an address is connected to one at a time. `MAIL_GATEWAY` lists those that are on (`gmail,zoho`).
+- **As built (2026-12-29).** Gmail's adapter and port stay as they were; IMAP has its own port, and the two meet in one client inside the module. The fixed key is stored in `message.gmail_id`. Each run compares the folders of the last 90 days with `mail.message_location`; unchanged folders are skipped, and all are read again every 15 minutes.
+- **Correction.** Before the switch `lift.md` received its mail at the web hosting (Amplica), not at Google. The way back is that MX record.
 - **Rejected:** staying on Google (price); Zoho's web API, alone or for sending only; Zoho's group-like shared mailbox for `office@` and `service@` until IMAP access to it is proven.
 
 ## Open decisions
