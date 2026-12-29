@@ -1498,6 +1498,7 @@
       "manufacturer": "Manufacturer",
       "model": "Model",
       "serialNo": "Serial number",
+      "serialNoHint": "Usually 6 digits, given by the manufacturer when the elevator is ordered.",
       "capacityKg": "Capacity, kg",
       "stops": "Stops",
       "commissionedOn": "Commissioned on",

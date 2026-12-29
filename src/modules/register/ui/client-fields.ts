@@ -166,7 +166,7 @@ export function elevatorFields(t: T, withStatus: boolean): FieldSpec[] {
     { name: "registrationNo", label: t("elevator.registrationNo") },
     { name: "manufacturer", label: t("elevator.manufacturer") },
     { name: "model", label: t("elevator.model") },
-    { name: "serialNo", label: t("elevator.serialNo") },
+    { name: "serialNo", label: t("elevator.serialNo"), hint: t("elevator.serialNoHint") },
     { name: "capacityKg", label: t("elevator.capacityKg"), kind: "int" },
     { name: "stops", label: t("elevator.stops"), kind: "int" },
     { name: "commissionedOn", label: t("elevator.commissionedOn"), kind: "date" },

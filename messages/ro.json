@@ -1498,6 +1498,7 @@
       "manufacturer": "Producător",
       "model": "Model",
       "serialNo": "Număr de serie",
+      "serialNoHint": "De obicei 6 cifre, atribuite de producător la comanda ascensorului.",
       "capacityKg": "Capacitate, kg",
       "stops": "Stații",
       "commissionedOn": "Pus în funcțiune la",

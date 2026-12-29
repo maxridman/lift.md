@@ -89,7 +89,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Оборудование",
-          text: "Тип оборудования, подъезд, регистрационный и серийный номер, производитель, модель, грузоподъёмность, число остановок и дата ввода в эксплуатацию.",
+          text: "Тип оборудования, подъезд, регистрационный и серийный номер, производитель, модель, грузоподъёмность, число остановок и дата ввода в эксплуатацию. Серийный номер назначает производитель при заказе лифта, обычно это 6 цифр.",
         },
         {
           label: "Обслуживание",
@@ -235,7 +235,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Echipament",
-          text: "Tipul echipamentului, scara, numărul de înregistrare și de serie, producătorul, modelul, capacitatea, numărul de stații și data punerii în funcțiune.",
+          text: "Tipul echipamentului, scara, numărul de înregistrare și de serie, producătorul, modelul, capacitatea, numărul de stații și data punerii în funcțiune. Numărul de serie îl atribuie producătorul la comanda ascensorului, de obicei 6 cifre.",
         },
         {
           label: "Deservire",
@@ -381,7 +381,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Equipment",
-          text: "Equipment kind, entrance, registration and serial number, manufacturer, model, capacity, stops and commissioning date.",
+          text: "Equipment kind, entrance, registration and serial number, manufacturer, model, capacity, stops and commissioning date. The manufacturer gives the serial number when the elevator is ordered, usually 6 digits.",
         },
         {
           label: "Service",

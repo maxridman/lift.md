@@ -44,7 +44,7 @@ describe("ElevatorsScreen", () => {
         page={{
           nextCursor: null,
           items: [
-            row({ serialNo: "SN-4471" }),
+            row({ serialNo: "447105" }),
             row({ id: "0194f1c2-0000-7000-8000-000000000002", internalCode: "L10002" }),
           ],
         }}
@@ -58,6 +58,6 @@ describe("ElevatorsScreen", () => {
     const cells = [...table.querySelectorAll("tbody tr")].map(
       (r) => r.querySelectorAll("td")[at]?.textContent,
     );
-    expect(cells).toEqual(["SN-4471", "—"]);
+    expect(cells).toEqual(["447105", "—"]);
   });
 });
