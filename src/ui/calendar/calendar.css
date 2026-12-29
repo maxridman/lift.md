@@ -88,7 +88,7 @@
 
 /* A colleague's busy time: a hatched block, readable without colour. */
 .lift-calendar-busy {
-  background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--border) 6px 7px);
+  background-image: repeating-linear-gradient(135deg, transparent 0 0.375rem, var(--border) 0.375rem 0.4375rem);
 }
 
 /* Draggable entries show it. */

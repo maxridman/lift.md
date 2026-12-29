@@ -470,19 +470,19 @@ flowchart LR
 - [x] 6. Standard gate green; reviews recorded; verification loop and ECC audit saved. *([audits/TELEGRAM-BELL-NOTICES.md](audits/TELEGRAM-BELL-NOTICES.md); CI on PR #147)*
 - [ ] 7. Live: Max gets a project task and a tender notice in Telegram on crm.lift.md. *(Max)*
 
-## Calendar in Tasks (meetings and reminders, ADR-099 proposed)
+## Calendar in Tasks (meetings and reminders, ADR-099)
 
 **Outcome:** in Overview > Tasks each person plans tasks and meetings on a calendar (month, week, day, agenda), invites colleagues, and gets reminders in the CRM and in Telegram (Max, 2026-12-20).
 
-**Plan:** [tasks-calendar.plan.md](../.claude/plans/tasks-calendar.plan.md), proposed 2026-12-20, awaiting Max.
+**Plan:** [tasks-calendar.plan.md](../.claude/plans/tasks-calendar.plan.md), proposed 2026-12-20, approved by Max 2026-12-29.
 
 **Acceptance criteria:**
-- [ ] 1. Tasks with a due day (and time) and my meetings appear on the right day and time in Month, Week, Day and Agenda, in Chisinau time, ro/ru/en. *(component + e2e)*
-- [ ] 2. The giver drags a task to another day and its due day changes with an audit row; the assignee can't drag it; the organiser moves a meeting by drag. *(integration + e2e)*
-- [ ] 3. A meeting with three participants rings each one's bell (and Telegram, per their settings) when made, changed and cancelled; answers reach the organiser; Going in Telegram sets the answer. *(integration)*
-- [ ] 4. A 15-minute reminder rings once per occurrence at the right time, across a daylight saving change too; a cancelled occurrence rings nothing. *(engine golden tests + integration with a fixed clock)*
-- [ ] 5. A participant sees the meeting; a colleague not invited sees only a Busy block; Global Admin sees it in full; nobody sees another person's tasks beyond the List's rules. *(integration, RBAC)*
-- [ ] 6. The calendar link returns a valid iCalendar file with the person's own items only; a replaced link answers 404. *(integration + format test)*
+- [x] 1. Tasks with a due day (and time) and my meetings appear on the right day and time in Month, Week, Day and Agenda, in Chisinau time, ro/ru/en. *(`calendar.test.tsx`, `tasks-calendar.spec.ts`)*
+- [x] 2. The giver drags a task to another day and its due day changes with an audit row; the assignee can't drag it; the organiser moves a meeting by drag. *(`tasks-calendar.test.ts`, `tasks-calendar.spec.ts`)*
+- [x] 3. A meeting with three participants rings each one's bell (and Telegram, per their settings) when made, changed and cancelled; answers reach the organiser; Going in Telegram sets the answer. *(`tasks-calendar.test.ts`, `telegram-mention-tasks.test.ts`)*
+- [x] 4. A 15-minute reminder rings once per occurrence at the right time, across a daylight saving change too; a cancelled occurrence rings nothing. *(`engine/calendar.test.ts`, `tasks-calendar.test.ts`)*
+- [x] 5. A participant sees the meeting; a colleague not invited sees only a Busy block; Global Admin sees it in full; nobody sees another person's tasks beyond the List's rules. *(`tasks-calendar.test.ts`, `permission-coverage.test.ts`)*
+- [x] 6. The calendar link returns a valid iCalendar file with the person's own items only; a replaced link answers 404. *(`tasks-calendar.test.ts`, `ical.test.ts`, `calendar-route.test.ts`)*
 - [ ] 7. Standard gate green; reviews recorded; verification loop and ECC audit saved.
 - [ ] 8. Live: Max plans a meeting with a colleague on crm.lift.md and both get the reminder in Telegram. *(Max)*
 

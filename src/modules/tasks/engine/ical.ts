@@ -81,16 +81,14 @@ function day(at: Date | string): string {
 
 /** TEXT values (RFC 5545 3.3.11): a value can never break out into a new line or property. */
 export function escapeText(value: string): string {
-  return (
-    value
-      .replace(/\r\n?/g, "\n")
-      .replace(/\t/g, " ")
-      .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "")
-      .replace(/\\/g, "\\\\")
-      .replace(/;/g, "\\;")
-      .replace(/,/g, "\\,")
-      .replace(/\n/g, "\\n")
-  );
+  return value
+    .replace(/\r\n?/g, "\n")
+    .replace(/\t/g, " ")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "")
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\n/g, "\\n");
 }
 
 /** Lines longer than 75 octets go on as " "-led lines, never inside a UTF-8 character. */
