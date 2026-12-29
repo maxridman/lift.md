@@ -36,6 +36,8 @@ export interface ActRowProps {
   view: ActView;
   entry: ActEntry;
   client: string;
+  /** Its address, when the contract has an act for each of several (ADR-115). */
+  address: string | null;
   month: string;
   open: boolean;
   selected: boolean;
@@ -56,12 +58,15 @@ export interface ActRowProps {
 
 /** One act: its own cells, and its elevators when it is open. */
 export const ActRow = memo(function ActRow(props: ActRowProps) {
-  const { view, entry, client, month, open, onChange } = props;
+  const { view, entry, address, month, open, onChange } = props;
+  // Two acts of one contract differ only by address: a screen reader hears it too.
+  const client = [props.client, address].filter(Boolean).join(", ");
   const t = useTranslations("billing.actEdits");
   const id = view.statementId;
   const { act } = view;
   // Its draft was deleted meanwhile: only taking the edits back is left.
   if (!act) return <LostAct {...props} />;
+  const number = [act.number, address].filter(Boolean).join(", ");
   const row = gridRow(act, entry.edits);
   const waits = entry.set?.status === "sent" || props.sending;
   // Nothing else can change on an act that is to be deleted.
@@ -87,7 +92,7 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
       <div className={cn(GRID, "py-2", open && "bg-surface-muted")}>
         <span className="flex h-control-sm items-center">
           <Checkbox
-            aria-label={t("select", { number: act.number })}
+            aria-label={t("select", { number })}
             checked={props.selected}
             onCheckedChange={(value) => props.onSelect(id, value)}
           />
@@ -96,7 +101,7 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
           <IconButton
             size="sm"
             variant="ghost"
-            label={t(open ? "fold" : "unfold", { number: act.number })}
+            label={t(open ? "fold" : "unfold", { number })}
             aria-expanded={open}
             onClick={() => props.onToggle(id)}
           >
@@ -109,8 +114,13 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
             title={client}
             onClick={() => props.onToggle(id)}
           >
-            <span className={cn("line-clamp-2 leading-tight", row.deletion && "line-through")}>
-              {client}
+            <span className={cn("leading-tight", row.deletion && "line-through")} title={client}>
+              <span className={address ? "line-clamp-1" : "line-clamp-2"}>{props.client}</span>
+              {address ? (
+                <span className="line-clamp-1 text-secondary font-normal text-text-muted">
+                  {address}
+                </span>
+              ) : null}
             </span>
           </button>
         </span>
@@ -162,7 +172,7 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
           <IconButton
             size="sm"
             variant="ghost"
-            label={t("deleteAct", { number: act.number })}
+            label={t("deleteAct", { number })}
             onClick={() => props.onDelete(id)}
             data-guide="act-edits.delete"
           >

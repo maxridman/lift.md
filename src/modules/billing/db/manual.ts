@@ -42,6 +42,7 @@ export async function selectManualChargeForUpdate(tx: Tx, id: string) {
     .select({
       id: manualCharge.id,
       contractId: manualCharge.contractId,
+      elevatorId: manualCharge.elevatorId,
       periodMonth: manualCharge.periodMonth,
       removedAt: manualCharge.removedAt,
       description: manualCharge.description,

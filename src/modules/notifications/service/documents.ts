@@ -24,6 +24,8 @@ import { DELIVERY_REQUESTED } from "./delivery";
  * Plain text only, like the auth emails, so no value can inject markup.
  */
 
+/** Statements in one email, each with its PDF: a client may have one per address (ADR-115). */
+export const MAX_DOCUMENTS = 50;
 /** All attachments of one email together, checked before queueing and again when sent. */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
@@ -50,7 +52,7 @@ const BILLING_DOCUMENTS_DATA = z.strictObject({
   statements: z
     .array(z.strictObject({ number, totalBani: bani }))
     .min(1)
-    .max(50),
+    .max(MAX_DOCUMENTS),
   /** The e-Factura invoice (the fiscal document lives there; no PDF of it is attached). */
   invoice: z
     .strictObject({
@@ -100,7 +102,7 @@ const requestSchema = z.object({
   recipient: z.email().max(320),
   locale: z.enum(["ro", "ru"]),
   data: z.record(z.string(), z.unknown()),
-  fileIds: z.array(z.uuid()).min(1).max(10),
+  fileIds: z.array(z.uuid()).min(1).max(MAX_DOCUMENTS),
   related: z.object({ type: z.string().min(3).max(60), id: z.uuid() }),
 });
 export type DocumentEmailRequest = z.input<typeof requestSchema>;

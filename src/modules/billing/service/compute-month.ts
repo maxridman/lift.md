@@ -4,9 +4,11 @@ import type { ActorContext } from "@/platform/actor";
 import type { Tx } from "@/platform/db/transaction";
 import { logger } from "@/platform/logger";
 
+import { actKey } from "../act-key";
 import { selectVatRules } from "../db/billing";
 import { selectFeeOverrides } from "../db/fee-override";
 import { selectManualCharges } from "../db/manual";
+import { selectWholeActs } from "../db/statements";
 import {
   computeStatement,
   ENGINE_VERSION,
@@ -19,7 +21,8 @@ import {
 import { closesQuarter, quarterMonths } from "../periods";
 
 /**
- * What a month bills, contract by contract: the engine's inputs and results.
+ * What a month bills, act by act: a contract's elevators, address by address
+ * (ADR-115). The engine's inputs and results.
  * Generation, approval, corrections, deleting drafts and the stale check all
  * compare against this one function. Callers hold the period lock.
  *
@@ -47,12 +50,17 @@ function idlePolicyOf(contract: BillableContract): IdlePolicy {
 }
 
 export interface Computed {
+  /** `actKey` of its contract and address. */
+  key: string;
+  /** Null: the whole contract, for an act from before ADR-115. */
+  buildingId: string | null;
   contract: Omit<BillableContract, "units">;
   input: StatementInput;
   result: StatementResult;
 }
 
 export interface FailedContract {
+  key: string;
   contractId: string;
   reason: string;
 }
@@ -265,15 +273,45 @@ const yearMonth = (month: string) => {
   return { year, month: mon };
 };
 
+/** One act's share of its contract. */
+interface ActScope {
+  buildingId: string | null;
+  units: DueUnit[];
+  holds: (elevatorId: string) => boolean;
+}
+
+/** The contract's units by address, or all in one act when it stays whole. */
+function actScopes(contract: DueContract, whole: boolean): ActScope[] {
+  if (whole) return [{ buildingId: null, units: contract.units, holds: () => true }];
+  const byBuilding = new Map<string, DueUnit[]>();
+  for (const u of contract.units) {
+    byBuilding.set(u.building.id, [...(byBuilding.get(u.building.id) ?? []), u]);
+  }
+  const known = new Set(contract.units.map((u) => u.elevatorId));
+  return [...byBuilding].map(([buildingId, units], i) => {
+    const own = new Set(units.map((u) => u.elevatorId));
+    // Work on an elevator the contract no longer has goes to the first act, whose
+    // engine refuses it out loud: left out, it would never be billed.
+    return {
+      buildingId,
+      units,
+      holds: (elevatorId) => own.has(elevatorId) || (i === 0 && !known.has(elevatorId)),
+    };
+  });
+}
+
 /**
- * Loads and computes the month for all contracts or the listed ones. The
- * caller holds the period lock.
+ * Loads and computes the month for all contracts or the listed ones, an act for
+ * each address. An act for the whole contract from before ADR-115 stays one: for
+ * good once issued, while its edits are open, and else until `split` (generating
+ * the month). The caller holds the period lock.
  */
 export async function computeMonth(
   tx: Tx,
   ctx: ActorContext,
   month: string,
   contractIds?: string[],
+  options: { split?: boolean } = {},
 ): Promise<{ computed: Computed[]; failed: FailedContract[] }> {
   const months = await loadMonths(tx, ctx, month, contractIds);
   const contracts = dueContracts(months);
@@ -286,9 +324,17 @@ export async function computeMonth(
   const manual = await selectManualCharges(tx, `${month}-01`, ids);
   const overrides = await selectFeeOverrides(tx, `${month}-01`, ids);
 
+  const wholeActs = await selectWholeActs(tx, `${month}-01`, contractIds);
+  const isWhole = (id: string) =>
+    wholeActs.has(id) && !(options.split === true && wholeActs.get(id) === null);
+
   const computed: Computed[] = [];
   const failed: FailedContract[] = [];
-  for (const contract of contracts) {
+  const acts = contracts.flatMap((contract) =>
+    actScopes(contract, isWhole(contract.id)).map((scope) => ({ contract, scope })),
+  );
+  for (const { contract, scope } of acts) {
+    const act = { key: actKey(contract.id, scope.buildingId), buildingId: scope.buildingId };
     const input: StatementInput = {
       engineVersion: ENGINE_VERSION,
       period: yearMonth(month),
@@ -299,16 +345,20 @@ export async function computeMonth(
         validity: contract.validity,
         idlePolicy: idlePolicyOf(contract),
       },
-      units: contract.units.map(unitInput),
-      idlePeriods: [...(idle.get(contract.id)?.values() ?? [])].map((p) => ({
-        id: p.id,
-        elevatorId: p.elevatorId,
-        range: { from: p.from, to: p.until },
-      })),
-      spareParts: (parts.get(contract.id) ?? []).map(partInput),
+      units: scope.units.map(unitInput),
+      idlePeriods: [...(idle.get(contract.id)?.values() ?? [])]
+        .filter((p) => scope.holds(p.elevatorId))
+        .map((p) => ({
+          id: p.id,
+          elevatorId: p.elevatorId,
+          range: { from: p.from, to: p.until },
+        })),
+      spareParts: (parts.get(contract.id) ?? [])
+        .filter((p) => scope.holds(p.elevatorId))
+        .map(partInput),
       vatRules,
     };
-    const charges = manual.filter((m) => m.contractId === contract.id);
+    const charges = manual.filter((m) => m.contractId === contract.id && scope.holds(m.elevatorId));
     if (charges.length > 0) {
       input.manualCharges = charges.map((m) => ({
         id: m.id,
@@ -321,7 +371,7 @@ export async function computeMonth(
       input.vatRules = allRules;
     }
     // A unit that left the month since keeps its row but no longer bills.
-    const onContract = new Set(contract.units.map((u) => u.contractUnitId));
+    const onContract = new Set(scope.units.map((u) => u.contractUnitId));
     const amounts = overrides.filter((o) => onContract.has(o.contractUnitId));
     if (amounts.length > 0) {
       input.feeOverrides = amounts.map((o) => ({
@@ -331,7 +381,7 @@ export async function computeMonth(
       }));
     }
     try {
-      computed.push({ contract, input, result: computeStatement(input) });
+      computed.push({ ...act, contract, input, result: computeStatement(input) });
     } catch (error) {
       // The engine throws only on data the register should not allow (for
       // example one elevator on two units): skip this contract, keep the run.
@@ -340,7 +390,7 @@ export async function computeMonth(
         { contractId: contract.id, month, reason },
         "billing engine refused a contract",
       );
-      failed.push({ contractId: contract.id, reason });
+      failed.push({ key: act.key, contractId: contract.id, reason });
     }
   }
   return { computed, failed };

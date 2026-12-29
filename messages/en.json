@@ -882,6 +882,7 @@
     "attachment_missing": "A document to attach is missing or not ready.",
     "attachments_too_large": "The attachments are larger than 10 MB together.",
     "invoice_not_sent": "The invoice isn’t in e-Factura yet (sent or exported): the client can’t get the documents before it.",
+    "too_many_acts": "The invoice has too many statements for one email. Download them as an archive",
     "pdf_pending": "The statement PDF is still being prepared. Try again in a minute.",
     "no_address": "The client has no email address: mark a contact \"receives documents\" or add the client’s email.",
     "invoice_not_issued": "This statement has no invoice yet.",
@@ -1060,7 +1061,9 @@
     "act_edit_own": "You can't approve your own edits",
     "act_edit_total_changed": "The statement's data changed, so the total was counted again. Check it and approve once more",
     "needs_act_edit": "This is already on a statement. Change it under Billing, Edit Statements, so the Head of Servicing can approve it",
-    "mailbox_other_provider": "This address is already connected at another mail provider. Disconnect it first."
+    "mailbox_other_provider": "This address is already connected at another mail provider. Disconnect it first.",
+    "act_edit_building_exists": "The client already has a building at this address, of another type. Pick it from the list",
+    "act_edit_other_act": "This address already has its own statement this month. Add the elevator there"
   },
   "users": {
     "title": "Users",
@@ -2519,6 +2522,7 @@
       "title": "Statements for {month}",
       "client": "Client",
       "contract": "Contract",
+      "address": "Address",
       "status": "Status",
       "elevators": "Elevators",
       "idleDays": "Idle days",
@@ -2962,6 +2966,7 @@
       "send": "Send",
       "reasons": {
         "invoice_not_sent": "invoice not in e-Factura yet",
+        "too_many_acts": "Too many statements for one email",
         "pdf_pending": "PDF being prepared",
         "no_address": "no email address",
         "already_sent": "already emailed"
@@ -3136,7 +3141,13 @@
         "from": "On the statement from",
         "fee": "Price a month without VAT",
         "confirm": "Add",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "newBuilding": "New building",
+        "address": "Address",
+        "addressHint": "Street and number, for example str. Independenței 5",
+        "locality": "Town or city",
+        "buildingType": "Building type",
+        "buildingTypeHint": "VAT depends on it: residential without VAT, commercial with VAT"
       },
       "bulkDialog": {
         "title": "Change {count, plural, one {# statement} other {# statements}}",
@@ -3168,10 +3179,13 @@
         "added": "from {from}, {amount} a month",
         "removeElevator": "Take off elevator {about}",
         "removed": "last day {lastDay}",
+        "ownAct": "This address gets its own statement",
+        "otherActs": "The number also changes on the contract's other statements",
         "alsoOn": "Statements of contracts {numbers} change too",
         "deleteAct": "Delete statement. Reason: {reason}",
         "actDeleted": "draft is deleted",
-        "correctionDeleted": "correction is deleted, the approved statement stays"
+        "correctionDeleted": "correction is deleted, the approved statement stays",
+        "newBuilding": "New building: {type}"
       },
       "onAct": "{amount} on this statement",
       "wrong": "Type a value like 1 250,00",

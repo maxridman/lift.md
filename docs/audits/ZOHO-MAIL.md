@@ -4,7 +4,7 @@
 |---|---|
 | **Audited** | branch `claude/project-thread-uvyb7t` (PR #200), 2026-12-29 |
 | **Required by** | Max's mandatory ECC quality gates ([quality-gates.md](../../.claude/rules/quality-gates.md)) |
-| **Scope** | [ADR-112](../DECISIONS.md#adr-112), plan [zoho-mail.plan.md](../../.claude/plans/zoho-mail.plan.md) phases Z1 to Z3, migration `0126` |
+| **Scope** | [ADR-112](../DECISIONS.md#adr-112), plan [zoho-mail.plan.md](../../.claude/plans/zoho-mail.plan.md) phases Z1 to Z3, migration `0127` |
 | **ECC** | skill `verification-loop`; agents `architect` (plan), `typescript-reviewer` (twice), `database-reviewer`, `security-reviewer` |
 | **Result** | **in progress**: the connector is ready but has not met a real Zoho mailbox |
 
@@ -39,7 +39,7 @@ Next permitted step: one test mailbox connected on crm.lift.md
 | Module boundaries, authorize first | PASS | `sql:check`, lint, `permission-coverage.test.ts` |
 | No outside call in a request | PASS | the password is only sealed in the request; the worker tries it |
 | Audit row per change | PASS | connect, disconnect, pause and send keep their rows; no address or password in them |
-| UI, docs, help, status | PASS | `@/ui` only, three languages, two help articles with pictures, CRM update 2026.12.29.5, owning docs |
+| UI, docs, help, status | PASS | `@/ui` only, three languages, two help articles with pictures, CRM update 2026.12.29.7, owning docs |
 
 ## 3. Open items
 

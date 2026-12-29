@@ -646,6 +646,20 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [ ] 6. Every stored version still reproduces. *(demo data; still to run on a copy of the live data, `pnpm billing:reproduce`)*
 - [ ] 7. Accounting and the Head of Servicing correct and approve a real month. *(sign-off)*
 
+## One act per address (ADR-115)
+
+**Outcome:** a contract with elevators at several addresses gets an act for each address and month; the client still gets one invoice.
+
+**Plan:** [act-per-address.plan.md](../.claude/plans/act-per-address.plan.md), direction chosen by Max 2026-12-29.
+
+**Acceptance criteria:**
+- [x] 1. Two addresses give two acts and one invoice, with the same total as the former single act. *(`billing-act-per-address.test.ts`)*
+- [x] 2. A contract with one address keeps its inputs hash. *(`billing-act-per-address.test.ts`, golden set)*
+- [x] 3. An approved whole act is not split and can be corrected. *(`billing-act-per-address.test.ts`)*
+- [x] 4. Changing one act leaves a deleted one and the other's amounts alone. *(`billing-act-per-address.test.ts`)*
+- [x] 5. A month with an address that has no act can't close, and the message names it. *(`billing-act-per-address.test.ts`)*
+- [ ] 6. Accounting generates and approves a real month with acts per address. *(sign-off)*
+
 ## Quarterly statements of works (ADR-113)
 
 **Outcome:** a contract whose client asks for it gets one statement and one invoice per calendar quarter; the others stay monthly.

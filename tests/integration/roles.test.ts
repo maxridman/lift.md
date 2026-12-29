@@ -128,7 +128,7 @@ describeWithDb("database roles", () => {
         "mail.label",
         "mail.mailbox_secret",
         "mail.message",
-        // Where a Zoho message lies on the server (0126, ADR-112): it goes when the message moves.
+        // Where a Zoho message lies on the server (0127, ADR-112): it goes when the message moves.
         "mail.message_location",
         "mail.oauth_code",
         "mail.public_domain",

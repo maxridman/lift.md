@@ -76,6 +76,10 @@ export async function removeCorrectionOverrides(
       JOIN billing.statement_version v ON v.id = s.live_version_id
      WHERE s.id IN (${ids}) AND o.contract_id = s.contract_id
        AND o.period_month = s.period_month AND o.removed_at IS NULL
+       -- Only this act's elevators: the contract's other addresses keep theirs (ADR-115).
+       AND EXISTS (
+         SELECT 1 FROM billing.statement_version x, jsonb_array_elements(x.snapshot->'units') u
+          WHERE x.statement_id = s.id AND u->>'contractUnitId' = o.contract_unit_id::text)
        AND NOT EXISTS (
          SELECT 1 FROM jsonb_array_elements(coalesce(v.snapshot->'feeOverrides', '[]'::jsonb)) f
           WHERE f->>'id' = o.id::text)`);

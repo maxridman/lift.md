@@ -99,6 +99,7 @@ export function ActApprovalsScreen({
       [
         clients[i.clientId] ?? "",
         contracts[i.contractId] ?? "",
+        i.address ?? "",
         ...i.set!.edits.flatMap((e) => [e.label, e.address ?? ""]),
       ].some((text) => text.toLowerCase().includes(needle)),
   );
@@ -220,7 +221,9 @@ export function ActApprovalsScreen({
                     key={item.set!.id}
                     item={item}
                     client={clients[item.clientId] ?? ""}
-                    contract={contracts[item.contractId] ?? item.act?.number ?? ""}
+                    contract={[contracts[item.contractId] ?? item.act?.number, item.address]
+                      .filter(Boolean)
+                      .join(" · ")}
                     sender={people[item.sentBy] ?? null}
                     choice={choiceOf(item)}
                     selected={selected.has(item.set!.id)}

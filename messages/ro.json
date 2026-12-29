@@ -882,6 +882,7 @@
     "attachment_missing": "Un document de atașat lipsește sau nu este gata.",
     "attachments_too_large": "Anexele depășesc împreună 10 MB.",
     "invoice_not_sent": "Factura nu este încă în e-Factura (trimisă sau exportată): clientul nu poate primi documentele înainte.",
+    "too_many_acts": "Factura are prea multe acte pentru un singur e-mail. Descărcați-le ca arhivă",
     "pdf_pending": "Actul PDF este încă în pregătire. Încercați peste un minut.",
     "no_address": "Clientul nu are adresă de e-mail: marcați un contact „primește documente” sau adăugați e-mailul clientului.",
     "invoice_not_issued": "Acest act nu are încă factură.",
@@ -1060,7 +1061,9 @@
     "act_edit_own": "Nu poți aproba propriile corectări",
     "act_edit_total_changed": "Datele actului s-au schimbat, totalul a fost recalculat. Verifică-l și aprobă încă o dată",
     "needs_act_edit": "Acest lucru este deja într-un act. Schimbă-l în Corectarea Actelor, ca Șeful Deservirii să aprobe",
-    "mailbox_other_provider": "Această adresă este deja conectată la alt serviciu de e-mail. Deconectați-o mai întâi."
+    "mailbox_other_provider": "Această adresă este deja conectată la alt serviciu de e-mail. Deconectați-o mai întâi.",
+    "act_edit_building_exists": "Clientul are deja o clădire la această adresă, dar de alt tip. Alegeți-o din listă",
+    "act_edit_other_act": "Această adresă are deja actul ei pentru luna aceasta. Adăugați ascensorul acolo"
   },
   "users": {
     "title": "Utilizatori",
@@ -2519,6 +2522,7 @@
       "title": "Actele pentru {month}",
       "client": "Client",
       "contract": "Contract",
+      "address": "Adresa",
       "status": "Stare",
       "elevators": "Ascensoare",
       "idleDays": "Zile de oprire",
@@ -2962,6 +2966,7 @@
       "send": "Trimite",
       "reasons": {
         "invoice_not_sent": "factura nu e încă în e-Factura",
+        "too_many_acts": "Prea multe acte pentru un singur e-mail",
         "pdf_pending": "PDF în pregătire",
         "no_address": "fără adresă de e-mail",
         "already_sent": "trimisă deja"
@@ -3136,7 +3141,13 @@
         "from": "În act din",
         "fee": "Prețul pe lună fără TVA",
         "confirm": "Adaugă",
-        "cancel": "Anulează"
+        "cancel": "Anulează",
+        "newBuilding": "Clădire nouă",
+        "address": "Adresa",
+        "addressHint": "Strada și numărul, de exemplu str. Independenței 5",
+        "locality": "Localitatea",
+        "buildingType": "Tipul clădirii",
+        "buildingTypeHint": "De el depinde TVA: locativă fără TVA, comercială cu TVA"
       },
       "bulkDialog": {
         "title": "Schimbă {count, plural, one {# act} few {# acte} other {# de acte}}",
@@ -3168,10 +3179,13 @@
         "added": "din {from}, {amount} pe lună",
         "removeElevator": "Scoate ascensorul {about}",
         "removed": "ultima zi {lastDay}",
+        "ownAct": "Adresa va avea actul ei",
+        "otherActs": "Numărul se schimbă și pe celelalte acte ale contractului",
         "alsoOn": "Se schimbă și actele contractelor {numbers}",
         "deleteAct": "Șterge actul. Motiv: {reason}",
         "actDeleted": "ciorna se șterge",
-        "correctionDeleted": "corectarea se șterge, rămâne actul aprobat"
+        "correctionDeleted": "corectarea se șterge, rămâne actul aprobat",
+        "newBuilding": "Clădire nouă: {type}"
       },
       "onAct": "{amount} în acest act",
       "wrong": "Scrieți o sumă, de exemplu 1 250,00",

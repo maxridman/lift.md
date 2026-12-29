@@ -77,13 +77,16 @@ describeWithDb("quarterly statements", () => {
   const reason = "agreed with the client";
   let counter = 0;
 
+  /** All of a client's elevators stand at one address, so on one act (ADR-115). */
+  const buildings = new Map<string, string>();
   async function newElevator(clientId: string) {
-    counter += 1;
-    const { id: buildingId } = await createBuilding(db, accountant, {
-      clientId,
-      type: "commercial",
-      addressLine: `str. Test ${counter}`,
-    });
+    let buildingId = buildings.get(clientId);
+    if (!buildingId) {
+      counter += 1;
+      const place = { clientId, type: "commercial" as const, addressLine: `str. Test ${counter}` };
+      buildingId = (await createBuilding(db, accountant, place)).id;
+      buildings.set(clientId, buildingId);
+    }
     return (await createElevator(db, accountant, { buildingId })).id;
   }
 

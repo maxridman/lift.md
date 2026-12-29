@@ -5,6 +5,7 @@ import { type ActorContext, authorize } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
 import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
 
+import { actKey } from "../act-key";
 import { removeCorrectionOverrides } from "../db/fee-override";
 import {
   cancelDraftVersions,
@@ -79,15 +80,11 @@ export async function discardDrafts(
         corrected.map((s) => s.id),
         { by, at: now, reason },
       );
-      const { computed } = await computeMonth(
-        tx,
-        ctx,
-        month,
-        corrected.map((s) => s.contractId),
-      );
-      const hashes = new Map(computed.map((c) => [c.contract.id, c.result.inputsHash]));
+      const contractIds = [...new Set(corrected.map((s) => s.contractId))];
+      const { computed } = await computeMonth(tx, ctx, month, contractIds);
+      const hashes = new Map(computed.map((c) => [c.key, c.result.inputsHash]));
       const isStale = (s: (typeof corrected)[number]) =>
-        s.live!.inputsHash !== hashes.get(s.contractId);
+        s.live!.inputsHash !== hashes.get(actKey(s.contractId, s.buildingId));
       for (const inputsStale of [true, false]) {
         await setStatementFlags(
           tx,

@@ -15,6 +15,7 @@ export {
   type DocumentTemplate,
   listDocumentDeliveries,
   MAX_ATTACHMENT_BYTES,
+  MAX_DOCUMENTS,
   renderDocumentEmail,
   requestDocumentEmail,
 } from "./service/documents";

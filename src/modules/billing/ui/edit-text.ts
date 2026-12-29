@@ -34,7 +34,11 @@ export function useEditText(month: string) {
           }),
         };
       case "number":
-        return { what: t("texts.number"), was: old.number ?? null, now: edit.number };
+        return {
+          what: [t("texts.number"), ...(old.otherActs ? [t("texts.otherActs")] : [])].join(". "),
+          was: old.number ?? null,
+          now: edit.number,
+        };
       case "building_type":
         return {
           what: [
@@ -61,14 +65,23 @@ export function useEditText(month: string) {
           what: edit.newElevator
             ? t("texts.newElevator", {
                 kind: kinds(edit.newElevator.kind),
-                about: address ?? "",
+                about: [
+                  address,
+                  ...(edit.newElevator.newBuilding
+                    ? [
+                        t("texts.newBuilding", {
+                          type: t(`types.${edit.newElevator.newBuilding.type}`),
+                        }),
+                      ]
+                    : []),
+                ].join(". "),
               })
             : t("texts.addElevator", { about }),
           was: old.contractNumber ? t("movedFrom", { number: old.contractNumber }) : null,
           now: t("texts.added", {
             from: day(edit.coverageFrom),
             amount: money(edit.feeBani)!,
-          }),
+          }).concat(old.ownAct ? `. ${t("texts.ownAct")}` : ""),
         };
       case "unit_remove":
         return {
