@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -67,6 +67,36 @@ describe("PdfFrame", () => {
     const link = screen.getByRole("link", { name: "Open PDF" });
     expect(link).toHaveAttribute("href", "/api/v1/files/f1?view=1");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("draws only the pages near the visible part, and clears them once far away", async () => {
+    const watched = new Map<Element, IntersectionObserverCallback>();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private readonly cb: IntersectionObserverCallback) {}
+        observe(el: Element) {
+          watched.set(el, this.cb);
+        }
+        disconnect() {}
+      },
+    );
+    const show = (el: Element, isIntersecting: boolean) =>
+      act(() => watched.get(el)!([{ isIntersecting } as IntersectionObserverEntry], null as never));
+    pdf.getDocument.mockReturnValue({
+      promise: Promise.resolve(fakeDocument(300)),
+      destroy: vi.fn(async () => {}),
+    });
+    renderWithIntl(<PdfFrame src="/f" title="Scan" openLabel="Open PDF" />);
+    const first = (await screen.findByLabelText("Page 1 of 300")) as HTMLCanvasElement;
+    expect(pdf.render).not.toHaveBeenCalled();
+    show(first, true);
+    await waitFor(() => expect(pdf.render).toHaveBeenCalledTimes(1));
+    expect(first.width).toBe(600);
+    show(first, false);
+    expect(first.width).toBe(0);
+    expect(first.style.height).toBe("850px"); // the scroll does not jump
+    vi.unstubAllGlobals();
   });
 
   it("zooms between 50% and 200%", async () => {

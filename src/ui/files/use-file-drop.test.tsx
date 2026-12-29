@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { dropFiles, fileTransfer } from "../../../tests/utils/drop-files";
@@ -79,5 +80,26 @@ describe("useFileDrop", () => {
     expect(outer).not.toHaveBeenCalled();
     // The outer zone stops lighting up although it never saw the drop.
     expect(screen.getByTestId("outer").dataset.over).toBe("false");
+  });
+
+  it("ignores a drag over a portal written inside the target", () => {
+    const onDrop = vi.fn();
+    function WithPortal() {
+      const drop = useFileDrop(onDrop);
+      return (
+        <div data-testid="zone" data-over={drop.over} {...drop.props}>
+          {createPortal(<div data-testid="drawer" />, document.body)}
+        </div>
+      );
+    }
+    render(<WithPortal />);
+    const drawer = screen.getByTestId("drawer");
+    const dataTransfer = fileTransfer([pdf()]);
+    fireEvent.dragEnter(drawer, { dataTransfer });
+    expect(screen.getByTestId("zone").dataset.over).toBe("false");
+    fireEvent.dragOver(drawer, { dataTransfer });
+    expect(dataTransfer.dropEffect).toBe("none");
+    expect(fireEvent.drop(drawer, { dataTransfer })).toBe(false); // the browser never opens the file
+    expect(onDrop).not.toHaveBeenCalled();
   });
 });

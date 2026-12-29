@@ -30,6 +30,7 @@ import {
 } from "../actions";
 import { EditUserDrawer } from "./edit-user-drawer";
 import { PermissionMatrix } from "./permission-matrix";
+import { SessionsCard, type SessionView } from "./sessions-card";
 import type { RoleOption } from "./role-option";
 
 /** Serializable user detail (dates as ISO strings) handed from the server page. */
@@ -58,10 +59,14 @@ export function UserDetailScreen({
   user,
   isSelf,
   roles,
+  sessions,
+  canEndSessions,
 }: {
   user: UserDetailView;
   isSelf: boolean;
   roles: RoleOption[];
+  sessions: SessionView[];
+  canEndSessions: boolean;
 }) {
   const t = useTranslations("users");
   const roleName = (code: string) => roles.find((r) => r.value === code)?.label ?? code;
@@ -201,6 +206,7 @@ export function UserDetailScreen({
           ]}
         />
       </Card>
+      <SessionsCard userId={user.id} sessions={sessions} canEnd={canEndSessions} />
       <PermissionMatrix user={user} isSelf={isSelf} />
       <EditUserDrawer open={editing} onOpenChange={setEditing} user={user} isSelf={isSelf} />
       <ConfirmDialog
@@ -218,7 +224,7 @@ export function UserDetailScreen({
         open={confirm === "forgetDevices"}
         onOpenChange={(open) => !open && setConfirm(null)}
         title={t("forgetDevicesTitle", { name: user.name })}
-        description={t("forgetDevicesBody")}
+        description={t(isSelf ? "forgetDevicesSelfBody" : "forgetDevicesBody")}
         confirmLabel={t("forgetDevices")}
         requireReason
         onConfirm={(reason) =>

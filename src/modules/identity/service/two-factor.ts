@@ -18,6 +18,7 @@ const MANAGE_ROLES = "identity.role.manage";
  * shared laptop, or a user locked out after too many wrong codes. Ends the
  * user's sessions, trusted devices, a sign-in waiting for its code and unused
  * password links, and lifts a code lockout. The next sign-in asks for a code.
+ * On their own page an admin keeps the session they are using.
  */
 export async function forgetTrustedDevices(
   db: Db,
@@ -30,7 +31,10 @@ export async function forgetTrustedDevices(
     const target = await selectStaffUser(tx, data.userId, true);
     if (!target) throw new NotFound();
     if (target.role === GLOBAL_ADMIN && !can(ctx, MANAGE_ROLES)) throw new Conflict("role_locked");
-    const sessions = await deleteUserSessions(tx, data.userId);
+    // On one's own page the admin stays signed in on this device (Max 2026-12-29).
+    const self = ctx.kind === "user" && ctx.userId === data.userId;
+    const keep = self ? ctx.sessionId : undefined;
+    const sessions = await deleteUserSessions(tx, data.userId, keep);
     const verifications = await deleteUserVerifications(tx, data.userId);
     await clearTwoFactorLock(tx, data.userId);
     await recordAudit(tx, ctx, {
@@ -38,7 +42,11 @@ export async function forgetTrustedDevices(
       entityType: "user",
       entityId: data.userId,
       reason: data.reason,
-      after: { sessionsEnded: sessions, verificationsRemoved: verifications },
+      after: {
+        sessionsEnded: sessions,
+        verificationsRemoved: verifications,
+        ...(keep ? { keptCurrent: true } : {}),
+      },
     });
   });
 }

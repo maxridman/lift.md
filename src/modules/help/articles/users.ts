@@ -95,11 +95,11 @@ export const users: HelpArticle = {
         },
         {
           label: "Форма «Новый пользователь»",
-          text: "Имя, рабочая почта (это логин), телефон (необязательно, для входа по телефону; молдавский номер можно писать как 069 123 456, +373 CRM добавит сама), роль и язык. Кнопка «Создать и отправить ссылку» создаёт пользователя и отправляет ему письмо со ссылкой для пароля. Ссылка действует 24 часа.",
+          text: "Имя, рабочая почта (это логин), телефон (необязательно, для входа по телефону; молдавский номер можно писать как 069 123 456, +373 CRM добавит сама), роль и язык. Кнопка «Создать и отправить ссылку» создаёт пользователя и отправляет ему письмо со ссылкой для пароля. Если указан телефон и настроены SMS, такая же ссылка приходит и по SMS. Сработает та, что откроют первой, а другая отменится. Ссылка из SMS заодно подтверждает телефон и включает запасной SMS для кодов. Ссылка действует 24 часа.",
         },
         {
           label: "Кнопки страницы",
-          text: "«Изменить» меняет имя, рабочую почту, телефон и язык. Почта это логин: старые ссылки для пароля перестают работать, приглашённому уходит новая ссылка на новый адрес. Свою почту поменять нельзя, а почту Главного Администратора и тех, у кого есть права на зарплату, меняет только Главный Администратор. «Отправить новую ссылку для пароля» есть у приглашённых. «Сбросить пароль» отправляет активному сотруднику письмо со ссылкой на час; старый пароль работает, пока он не задаст новый. Для себя этой кнопки нет: используйте «Забыли пароль?» на странице входа. «Выйти на всех устройствах» завершает все сеансы активного пользователя и забывает доверенные компьютеры. «Деактивировать» закрывает вход; у деактивированного вместо неё «Активировать снова».",
+          text: "«Изменить» меняет имя, рабочую почту, телефон и язык. Почта это логин: старые ссылки для пароля перестают работать, приглашённому уходит новая ссылка на новый адрес. Свою почту поменять нельзя, а почту Главного Администратора и тех, у кого есть права на зарплату, меняет только Главный Администратор. «Отправить новую ссылку для пароля» есть у приглашённых. «Сбросить пароль» отправляет активному сотруднику письмо со ссылкой на час; старый пароль работает, пока он не задаст новый. Для себя этой кнопки нет: используйте «Забыли пароль?» на странице входа. «Выйти на всех устройствах» завершает все сеансы активного пользователя и забывает доверенные компьютеры; на своей странице вы остаётесь в системе на текущем устройстве. Карточка «Активные сеансы» показывает, где пользователь сейчас вошёл: браузер и система, IP-адрес, время входа, последняя активность и когда сеанс истекает. «Завершить» выводит из системы одно устройство. «Деактивировать» закрывает вход; у деактивированного вместо неё «Активировать снова».",
         },
         {
           label: "Сменить роль",
@@ -108,6 +108,10 @@ export const users: HelpArticle = {
         {
           label: "Права",
           text: "Все права CRM по разделам: «Из роли», «Индивидуально» (Выдано или Отозвано, до какой даты, причина и кто) и «Есть право». Кнопки «Выдать», «Отозвать» и «Вернуть как в роли». Отзыв всегда сильнее роли. Метка «Важное» стоит у прав на деньги и доступ, «Только Выдачей» у прав на зарплату.",
+        },
+        {
+          label: "Активные сеансы",
+          text: "Устройства, на которых пользователь вошёл: браузер и система, IP-адрес, время входа, последняя активность и когда сеанс истекает. «Завершить» выводит устройство из системы при следующем клике; ваше текущее устройство помечено «Это устройство» и кнопки не имеет.",
         },
       ],
       howTo: [
@@ -214,11 +218,11 @@ export const users: HelpArticle = {
         },
         {
           label: "Formularul „Utilizator nou”",
-          text: "Nume, e-mail de serviciu (este datul de autentificare), telefon (opțional, pentru intrare cu telefonul; un număr din Moldova se poate scrie 069 123 456, CRM adaugă singur +373), rol și limbă. „Creează și trimite linkul” creează utilizatorul și îi trimite un e-mail cu link pentru parolă. Linkul este valabil 24 de ore.",
+          text: "Nume, e-mail de serviciu (este datul de autentificare), telefon (opțional, pentru intrare cu telefonul; un număr din Moldova se poate scrie 069 123 456, CRM adaugă singur +373), rol și limbă. „Creează și trimite linkul” creează utilizatorul și îi trimite un e-mail cu link pentru parolă. Dacă are telefon și SMS-urile sunt configurate, același link vine și prin SMS. Funcționează cel deschis primul, celălalt se anulează. Linkul din SMS confirmă și telefonul și pornește SMS-ul de rezervă pentru coduri. Linkul este valabil 24 de ore.",
         },
         {
           label: "Butoanele paginii",
-          text: "„Editează” schimbă numele, e-mailul de serviciu, telefonul și limba. E-mailul este datul de autentificare: linkurile vechi pentru parolă nu mai funcționează, iar cel invitat primește un link nou la adresa nouă. Propriul e-mail nu se poate schimba, iar pe cel al unui Administrator Global sau al celor cu drepturi pentru salarii îl schimbă doar Administratorul Global. „Trimite un link nou pentru parolă” apare la cei invitați. „Resetează parola” trimite unui angajat activ un e-mail cu un link valabil o oră; parola veche funcționează până o setează pe cea nouă. Pentru dvs. butonul nu apare: folosiți resetarea parolei de pe pagina de autentificare. „Deconectează peste tot” încheie toate sesiunile unui utilizator activ și uită calculatoarele de încredere. „Dezactivează” închide accesul; la un utilizator dezactivat în locul lui este „Reactivează”.",
+          text: "„Editează” schimbă numele, e-mailul de serviciu, telefonul și limba. E-mailul este datul de autentificare: linkurile vechi pentru parolă nu mai funcționează, iar cel invitat primește un link nou la adresa nouă. Propriul e-mail nu se poate schimba, iar pe cel al unui Administrator Global sau al celor cu drepturi pentru salarii îl schimbă doar Administratorul Global. „Trimite un link nou pentru parolă” apare la cei invitați. „Resetează parola” trimite unui angajat activ un e-mail cu un link valabil o oră; parola veche funcționează până o setează pe cea nouă. Pentru dvs. butonul nu apare: folosiți resetarea parolei de pe pagina de autentificare. „Deconectează peste tot” încheie toate sesiunile unui utilizator activ și uită calculatoarele de încredere; pe propria pagină vă lasă autentificat pe dispozitivul curent. Cardul „Sesiuni active” arată unde este autentificat utilizatorul: browserul și sistemul, adresa IP, ora autentificării, ultima activitate și când expiră sesiunea. „Încheie” deconectează un singur dispozitiv. „Dezactivează” închide accesul; la un utilizator dezactivat în locul lui este „Reactivează”.",
         },
         {
           label: "Schimbă rolul",
@@ -227,6 +231,10 @@ export const users: HelpArticle = {
         {
           label: "Drepturi",
           text: "Toate drepturile din CRM, pe secțiuni: „Din rol”, „Individual” (Acordat sau Retras, până când, motivul și de cine) și „Are dreptul”. Butoanele „Acordă”, „Retrage” și „Revino la rol”. Retragerea are mereu prioritate față de rol. Eticheta „Sensibil” e la drepturile pe bani și acces, „Doar Prin Acordare” la cele pentru salarii.",
+        },
+        {
+          label: "Sesiuni active",
+          text: "Dispozitivele pe care utilizatorul este autentificat: browserul și sistemul, adresa IP, ora autentificării, ultima activitate și când expiră sesiunea. „Încheie” deconectează dispozitivul la următorul clic; dispozitivul dvs. curent poartă eticheta „Acest dispozitiv” și nu are buton.",
         },
       ],
       howTo: [
@@ -333,11 +341,11 @@ export const users: HelpArticle = {
         },
         {
           label: "The “New user” form",
-          text: "Name, work email (the login), phone (optional, for signing in by phone; a Moldovan number can be typed as 069 123 456, the CRM adds +373 itself), role and language. “Create and send link” creates the user and emails them a link to set their password. The link works for 24 hours.",
+          text: "Name, work email (the login), phone (optional, for signing in by phone; a Moldovan number can be typed as 069 123 456, the CRM adds +373 itself), role and language. “Create and send link” creates the user and emails them a link to set their password. If they have a phone and SMS is set up, the same link also comes by SMS. Whichever is opened first works and the other is cancelled. The SMS link also confirms the phone and turns on the SMS backup for codes. The link works for 24 hours.",
         },
         {
           label: "Page buttons",
-          text: "“Edit” changes the name, work email, phone and language. The email is the login: old password links stop working, and an invited user gets a new link at the new address. You can't change your own email, and only the Global Admin changes that of a Global Admin or of someone with payroll permissions. “Send a new password link” is there for invited users. “Reset password” emails an active user a link that works for one hour; the old password works until they set a new one. You don't have the button for yourself: use the password reset on the sign-in page. “Sign out everywhere” ends every session of an active user and forgets the computers they trusted. “Deactivate” closes their access; a deactivated user has “Reactivate” instead.",
+          text: "“Edit” changes the name, work email, phone and language. The email is the login: old password links stop working, and an invited user gets a new link at the new address. You can't change your own email, and only the Global Admin changes that of a Global Admin or of someone with payroll permissions. “Send a new password link” is there for invited users. “Reset password” emails an active user a link that works for one hour; the old password works until they set a new one. You don't have the button for yourself: use the password reset on the sign-in page. “Sign out everywhere” ends every session of an active user and forgets the computers they trusted; on your own page it keeps you signed in on this device. The “Active sessions” card shows where the user is signed in: browser and system, IP address, sign-in time, last activity and when the session ends. “End” signs out one device. “Deactivate” closes their access; a deactivated user has “Reactivate” instead.",
         },
         {
           label: "Change role",
@@ -346,6 +354,10 @@ export const users: HelpArticle = {
         {
           label: "Permissions",
           text: "Every CRM permission by section: “From role”, “Individual” (Granted or Revoked, until when, the reason and by whom) and “Has it”. The buttons are “Grant”, “Revoke” and “Back to role default”. A revoke always wins over the role. “Sensitive” marks permissions over money and access, “Grant Only” the payroll ones.",
+        },
+        {
+          label: "Active sessions",
+          text: "The devices where the user is signed in: browser and system, IP address, sign-in time, last activity and when the session ends. “End” signs that device out on its next click; your own current device is marked “This device” and has no button.",
         },
       ],
       howTo: [

@@ -8,6 +8,7 @@ import {
   createRoleSchema,
   createUserSchema,
   deactivateSchema,
+  endSessionSchema,
   forgetDevicesSchema,
   overrideSchema,
   removeOverrideSchema,
@@ -18,6 +19,7 @@ import {
   userIdSchema,
 } from "./schemas";
 import { createRole, deleteRole, updateRole } from "./service/roles";
+import { endUserSession } from "./service/sessions";
 import { forgetTrustedDevices } from "./service/two-factor";
 import {
   createUser,
@@ -91,6 +93,13 @@ export async function forgetTrustedDevicesAction(raw: unknown) {
     (ctx, input) => forgetTrustedDevices(getDb(), ctx, input),
     { ...USERS, name: "identity.forgetTrustedDevices" },
   );
+}
+
+export async function endUserSessionAction(raw: unknown) {
+  return runAction(raw, endSessionSchema, (ctx, input) => endUserSession(getDb(), ctx, input), {
+    ...USERS,
+    name: "identity.endUserSession",
+  });
 }
 
 export async function reactivateUserAction(raw: unknown) {

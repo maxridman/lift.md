@@ -75,6 +75,63 @@ test("folders open from the tree, are found by name, and help sits behind a butt
   await expect(page.getByRole("heading", { level: 1, name: inner })).toBeVisible();
 });
 
+test("files can be dropped on the empty space under a short list", async ({ page }) => {
+  await signIn(page, email);
+  await page.goto("/ro/files/my");
+  await expect(page.getByRole("heading", { level: 1, name: "Fișierele Mele" })).toBeVisible();
+
+  // The point just above the bottom of the window, far under the list.
+  const drag = (type: "dragenter" | "dragover" | "drop") =>
+    page.evaluate((name) => {
+      const box = document.querySelector("main")!.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = window.innerHeight - 8;
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(["%PDF-1.4"], "act.pdf", { type: "application/pdf" }));
+      const event = new DragEvent(name, {
+        bubbles: true,
+        cancelable: true,
+        clientX: x,
+        clientY: y,
+        dataTransfer,
+      });
+      document.elementFromPoint(x, y)!.dispatchEvent(event);
+    }, type);
+
+  await drag("dragenter");
+  await drag("dragover");
+  await expect(page.getByRole("status").filter({ hasText: "Fișierele Mele" })).toBeInViewport();
+  await drag("drop");
+  await expect(page.getByRole("dialog", { name: "Încarcă" })).toBeVisible();
+});
+
+test("a PDF opens in the page, drawn by the CRM's own viewer", async ({ page }) => {
+  await signIn(page, email);
+  await page.goto("/ro/files/my");
+  const folder = `Acte ${stamp}`;
+  await newFolder(page, folder);
+  const name = `act-${stamp}.pdf`;
+  await addPrivateFile(email, folder, name);
+  // The file is a database row only: the document itself comes from here.
+  const pdf =
+    "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n" +
+    "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+    "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\n" +
+    "trailer<</Root 1 0 R>>\n%%EOF";
+  await page.route("**/api/v1/files/entries/*?view=1", (route) =>
+    route.fulfill({ contentType: "application/pdf", body: pdf }),
+  );
+
+  const list = page.getByRole("list", { name: "Dosare și fișiere" });
+  await list.getByRole("link", { name: folder }).click();
+  await list.getByRole("button", { name, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name });
+  await expect(dialog.locator("canvas")).toBeVisible();
+  await axe(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
 test("a deleted folder comes back from the bin", async ({ page }) => {
   await signIn(page, email);
   await page.goto("/ro/files/my");
