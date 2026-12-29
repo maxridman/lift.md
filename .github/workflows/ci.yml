@@ -76,9 +76,17 @@ jobs:
         ports: ["3310:3310"]
         options: >-
           --health-cmd "clamdcheck.sh" --health-interval 10s --health-timeout 10s --health-retries 30
+      dovecot:
+        # A real IMAP server for the Zoho adapter (tests/integration/zoho-imap.test.ts, ADR-112).
+        image: dovecot/dovecot:2.4.1
+        env:
+          USER_PASSWORD: "{PLAIN}imap-ci-pass"
+        ports: ["31993:31993"]
     env:
       TEST_DATABASE_URL: postgres://lift:lift@localhost:5432/lift
       CLAMD_TEST_URL: tcp://localhost:3310
+      IMAP_TEST_URL: imaps://localhost:31993
+      IMAP_TEST_PASSWORD: imap-ci-pass
       SMTP_URL: smtp://localhost:1025
       MAILPIT_URL: http://localhost:8025
       S3_TEST_ENDPOINT: http://localhost:9000
