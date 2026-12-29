@@ -11,7 +11,7 @@ import {
   Button,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   Dialog,
@@ -19,29 +19,27 @@ import {
   formatBytes,
   PageHeader,
   ProgressBar,
-  type QuerySpec,
-  runQuery,
+  type FilterSpec,
+  filterRows,
   StatusBadge,
   type UploadTransport,
   useActionRunner,
   useRefreshWhile,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import type { SyncRunView, SyncStatus } from "../service/runs";
 
 const tableDef = defineTableState({
-  sortable: ["requestedAt"],
   defaultSort: [{ id: "requestedAt", desc: true }],
   filters: {},
   pageSizes: [25, 50, 100],
   defaultPageSize: 25,
 });
 
-const spec: QuerySpec<SyncRunView> = {
-  id: (r) => r.id,
+const spec: FilterSpec<SyncRunView> = {
   search: (r) => `${r.snapshotDate ?? ""} ${r.phase} ${r.trigger} ${r.error ?? ""}`,
-  sort: { requestedAt: (r) => r.requestedAt },
   filter: {},
 };
 
@@ -182,28 +180,31 @@ export function ImportReportScreen({
   const current = status.current;
   const active = current?.active ?? false;
   const slow = useRefreshWhile(active, { budgetMs: POLL_BUDGET_MS });
-  const page = runQuery(status.runs, state, spec);
+  const found = filterRows(status.runs, state, spec);
   const count = (n: number | null) => (n === null ? "—" : <span className="numeric">{n}</span>);
 
-  const columns: DataTableColumn<SyncRunView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<SyncRunView>[] = [
     {
       id: "requestedAt",
       header: t("startedAt"),
-      sortable: true,
       nowrap: true,
       card: "title",
       hideable: false,
+      sortValue: (r) => r.requestedAt,
       cell: (r) => <DateText value={r.requestedAt} format="datetime" />,
     },
     {
       id: "outcome",
       header: t("outcome"),
       card: "badge",
+      sortValue: (r) => statusLabel("registerSync", r.phase),
       cell: (r) => <StatusBadge domain="registerSync" status={r.phase} />,
     },
     {
       id: "trigger",
       header: t("trigger"),
+      sortValue: (r) => t(`triggers.${r.trigger}`),
       cell: (r) =>
         r.requestedBy && names[r.requestedBy]
           ? `${t(`triggers.${r.trigger}`)} · ${names[r.requestedBy]}`
@@ -214,25 +215,41 @@ export function ImportReportScreen({
       header: t("snapshotDate"),
       nowrap: true,
       card: "subtitle",
+      sortValue: (r) => r.snapshotDate,
       cell: (r) => (r.snapshotDate ? <DateText value={r.snapshotDate} /> : "—"),
     },
-    { id: "rowsTotal", header: t("rowsTotal"), align: "end", cell: (r) => count(r.rowsTotal) },
-    { id: "rowsNew", header: t("rowsNew"), align: "end", cell: (r) => count(r.rowsNew) },
+    {
+      id: "rowsTotal",
+      header: t("rowsTotal"),
+      align: "end",
+      sortValue: (r) => r.rowsTotal,
+      cell: (r) => count(r.rowsTotal),
+    },
+    {
+      id: "rowsNew",
+      header: t("rowsNew"),
+      align: "end",
+      sortValue: (r) => r.rowsNew,
+      cell: (r) => count(r.rowsNew),
+    },
     {
       id: "rowsChanged",
       header: t("rowsChanged"),
       align: "end",
+      sortValue: (r) => r.rowsChanged,
       cell: (r) => count(r.rowsChanged),
     },
     {
       id: "rowsRemoved",
       header: t("rowsRemoved"),
       align: "end",
+      sortValue: (r) => r.rowsRemoved,
       cell: (r) => count(r.rowsRemoved),
     },
     {
       id: "warnings",
       header: t("warnings"),
+      sortValue: (r) => r.error ?? Object.keys(r.warnings).join(" "),
       cell: (r) => {
         if (r.error) return <span className="text-warning">{r.error}</span>;
         const entries = Object.entries(r.warnings);
@@ -339,7 +356,7 @@ export function ImportReportScreen({
         tableId="companydir-imports"
         label={t("history")}
         columns={columns}
-        page={page}
+        rows={found}
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}

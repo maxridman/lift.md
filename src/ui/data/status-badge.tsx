@@ -24,3 +24,10 @@ export function StatusBadge<D extends StatusDomain>({ domain, status, size }: St
     </Badge>
   );
 }
+
+/** A status as its badge says it, for sorting a column of badges the way people read it. */
+export function useStatusLabel() {
+  const t = useTranslations("status");
+  return <D extends StatusDomain>(domain: D, status: StatusOf<D>): string =>
+    status in STATUS_MAP[domain] ? t(`${domain}.${status}` as never) : status;
+}

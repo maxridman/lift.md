@@ -10,7 +10,7 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   defineTableState,
   PageHeader,
   SchemaFormDrawer,
@@ -32,7 +32,6 @@ export interface BankAccountView {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [1000],
@@ -67,12 +66,13 @@ export function BankAccountsScreen({
   const [open, setOpen] = useState(false);
   const [archiving, setArchiving] = useState<BankAccountView | null>(null);
 
-  const columns: DataTableColumn<BankAccountView>[] = [
+  const columns: SortableColumn<BankAccountView>[] = [
     {
       id: "label",
       header: t("label"),
       card: "title",
       hideable: false,
+      sortValue: (a) => a.label,
       cell: (a) => <span className="font-medium">{a.label}</span>,
     },
     {
@@ -80,13 +80,15 @@ export function BankAccountsScreen({
       header: t("iban"),
       card: "subtitle",
       nowrap: true,
+      sortValue: (a) => a.iban,
       cell: (a) => <span className="numeric">{groupIban(a.iban)}</span>,
     },
-    { id: "bic", header: t("bic"), cell: (a) => a.bankBic ?? "" },
+    { id: "bic", header: t("bic"), sortValue: (a) => a.bankBic, cell: (a) => a.bankBic ?? "" },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (a) => t(a.archived ? "archived" : "active"),
       cell: (a) =>
         a.archived ? (
           <Badge tone="neutral">{t("archived")}</Badge>
@@ -100,6 +102,7 @@ export function BankAccountsScreen({
             id: "actions",
             header: t("actions"),
             align: "end" as const,
+            sortable: false as const,
             cell: (a: BankAccountView) =>
               a.archived ? null : (
                 <Button
@@ -140,7 +143,7 @@ export function BankAccountsScreen({
         tableId="bank-accounts"
         label={t("title")}
         columns={columns}
-        page={{ items: accounts, nextCursor: null }}
+        rows={accounts}
         getRowId={(a) => a.id}
         state={state}
         onStateChange={setState}

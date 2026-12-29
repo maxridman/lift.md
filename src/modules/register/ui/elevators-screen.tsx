@@ -119,6 +119,7 @@ export function ElevatorsScreen({
     {
       id: "paperwork",
       header: t("paperwork.label"),
+      sortable: true,
       cell: (e) => <PaperworkBadges row={e} />,
     },
     {

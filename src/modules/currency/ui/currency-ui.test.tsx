@@ -2,12 +2,14 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { addDays } from "@/platform/dates";
 import { ToastProvider } from "@/ui";
 
 import { routerMock } from "../../../../tests/utils/navigation-mock";
 import { renderWithIntl } from "../../../../tests/utils/render";
-import type { CurrentRates } from "../service/rates";
+import type { CurrentRates, RateDay } from "../service/rates";
 import { RatesButton } from "./rates-button";
+import { RatesHistory } from "./rates-history";
 import { RatesScreen } from "./rates-screen";
 import { RateCalculator, RatesTable, rateText } from "./rates-view";
 
@@ -44,7 +46,7 @@ describe("exchange rates (ADR-107)", () => {
   it("shows our bank's selling rate in the top bar", () => {
     renderWithIntl(<RatesButton rates={rates()} />);
     expect(screen.getByTestId("rates-open")).toHaveAccessibleName(
-      /^Exchange Rates.*FinComBank ?EUR 20\.2000 ?USD 18\.9500$/,
+      /^Exchange Rates.*FinComBank ?EUR 20\.20 ?USD 18\.95$/,
     );
   });
 
@@ -52,7 +54,7 @@ describe("exchange rates (ADR-107)", () => {
     const old = rates().bank.map((r) => ({ ...r, day: "2026-12-25" }));
     renderWithIntl(<RatesButton rates={rates({ bank: old })} />);
     expect(screen.getByTestId("rates-open")).toHaveAccessibleName(
-      /^Exchange Rates.*NBM ?EUR 20\.0812 ?USD 18\.8010$/,
+      /^Exchange Rates.*NBM ?EUR 20\.08 ?USD 18\.80$/,
     );
   });
 
@@ -64,7 +66,7 @@ describe("exchange rates (ADR-107)", () => {
     });
     renderWithIntl(<RatesButton rates={mixed} />);
     expect(screen.getByTestId("rates-open")).toHaveAccessibleName(
-      /^Exchange Rates.*NBM 25\.12\.2026 ?EUR 20\.0812 ?USD 18\.8010$/,
+      /^Exchange Rates.*NBM 25\.12\.2026 ?EUR 20\.08 ?USD 18\.80$/,
     );
     renderWithIntl(<RatesTable rates={mixed} />);
     expect(within(screen.getByRole("row", { name: /^EUR/ })).queryByText("26.12.2026")).toBeNull();
@@ -115,6 +117,41 @@ describe("exchange rates (ADR-107)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("There is no rate");
     await userEvent.type(screen.getByLabelText("Amount in EUR"), "abc");
     expect(screen.getByText(/Type an amount/)).toBeVisible();
+  });
+
+  it("charts the chosen currency over a week, 30 days, a quarter or a year", async () => {
+    const day = (n: number) => addDays("2026-12-26", -n);
+    const history: RateDay[] = [0, 6, 7, 29, 90, 364].flatMap((n) => [
+      { day: day(n), currency: "EUR", official: "20.081200", buy: null, sell: n ? null : "20.2" },
+      { day: day(n), currency: "TRY", official: "0.430000", buy: null, sell: null },
+    ]);
+    renderWithIntl(<RatesHistory history={history} today="2026-12-26" />);
+    const chart = () => within(screen.getByRole("figure"));
+    const points = () => chart().getAllByRole("rowheader");
+    expect(points().map((r) => r.textContent)).toEqual([
+      "27.11.2026",
+      "19.12.2026",
+      "20.12.2026",
+      "26.12.2026",
+    ]);
+    // The bank doesn't buy here: no empty line for it.
+    expect(
+      chart()
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["day", "Bank Sells", "National Bank"]);
+    for (const [name, count] of [
+      ["Week", 2],
+      ["Quarter", 5],
+      ["Year", 6],
+    ] as const) {
+      await userEvent.click(screen.getByRole("tab", { name }));
+      expect(points()).toHaveLength(count);
+    }
+    await userEvent.click(screen.getByRole("combobox", { name: /Currency/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "TRY" }));
+    expect(chart().queryByText("Bank Sells")).toBeNull();
+    expect(chart().getAllByText("0.4300")).toHaveLength(6);
   });
 
   it("offers typing the bank's rates only with the right, and sends them", async () => {

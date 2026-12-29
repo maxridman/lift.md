@@ -2,7 +2,7 @@
 
 import { CircleCheck, FilePlus2, Pencil, Send, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/platform/dates";
@@ -20,6 +20,8 @@ import {
   StatusBadge,
   type StoredFileItem,
   useActionRunner,
+  SortTh,
+  useRowSort,
 } from "@/ui";
 
 import { type OfferVat, priceOffer } from "../engine/offer";
@@ -223,64 +225,38 @@ export function OffersPanel({
             actions={<StatusBadge domain="offer" status={o.status} />}
             padding="none"
           >
-            <table className="w-full text-left text-body" aria-label={t("lines")}>
-              <thead>
-                <tr className="border-b border-border text-label text-text-muted">
-                  <th className="px-4 py-2 font-medium">{t("description")}</th>
-                  <th className="px-4 py-2 text-right font-medium">{t("quantity")}</th>
-                  <th className="px-4 py-2 text-right font-medium">{t("unitPrice")}</th>
-                  <th className="px-4 py-2 text-right font-medium">{t("net")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {o.lines.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-3 text-secondary text-text-muted">
-                      {t("noLines")}
-                    </td>
-                  </tr>
-                ) : (
-                  o.lines.map((l, i) => (
-                    <tr key={i} className="border-b border-border">
-                      <td className="px-4 py-2">{l.description}</td>
-                      <td className="px-4 py-2 text-right numeric">
-                        {`${trimQuantity(l.quantity)} ${l.unit}`}
-                      </td>
-                      <td className="px-4 py-2 text-right">
-                        <MoneyText bani={l.unitPriceBani} />
-                      </td>
-                      <td className="px-4 py-2 text-right">
-                        <MoneyText bani={draft ? (totals?.lines[i]?.netBani ?? 0n) : l.netBani} />
-                      </td>
-                    </tr>
-                  ))
-                )}
-                <tr>
-                  <td colSpan={3} className="px-4 py-2 text-right text-text-muted">
-                    {t("totalNet")}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {net === null ? "—" : <MoneyText bani={net} />}
-                  </td>
-                </tr>
-                <tr>
-                  <td colSpan={3} className="px-4 py-2 text-right text-text-muted">
-                    {draft && !vat ? t("vatUnknown") : t("totalVat")}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {vatBani === null ? "—" : <MoneyText bani={vatBani} />}
-                  </td>
-                </tr>
-                <tr className="font-medium">
-                  <td colSpan={3} className="px-4 py-2 text-right">
-                    {t("totalGross")}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {gross === null ? "—" : <MoneyText bani={gross} />}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <OfferLines
+              lines={
+                draft
+                  ? o.lines.map((l, i) => ({ ...l, netBani: totals?.lines[i]?.netBani ?? 0n }))
+                  : o.lines
+              }
+            >
+              <tr>
+                <td colSpan={3} className="px-4 py-2 text-right text-text-muted">
+                  {t("totalNet")}
+                </td>
+                <td className="px-4 py-2 text-right">
+                  {net === null ? "—" : <MoneyText bani={net} />}
+                </td>
+              </tr>
+              <tr>
+                <td colSpan={3} className="px-4 py-2 text-right text-text-muted">
+                  {draft && !vat ? t("vatUnknown") : t("totalVat")}
+                </td>
+                <td className="px-4 py-2 text-right">
+                  {vatBani === null ? "—" : <MoneyText bani={vatBani} />}
+                </td>
+              </tr>
+              <tr className="font-medium">
+                <td colSpan={3} className="px-4 py-2 text-right">
+                  {t("totalGross")}
+                </td>
+                <td className="px-4 py-2 text-right">
+                  {gross === null ? "—" : <MoneyText bani={gross} />}
+                </td>
+              </tr>
+            </OfferLines>
             <div className="flex flex-col gap-3 p-4">
               {draft ? <p className="text-secondary text-text-muted">{t("draftHint")}</p> : null}
               {o.notes ? <p className="text-secondary whitespace-pre-line">{o.notes}</p> : null}
@@ -568,5 +544,61 @@ export function OffersPanel({
         }}
       />
     </div>
+  );
+}
+
+/** An offer's lines; the totals (`children`) stay last however they are sorted. */
+function OfferLines({ lines, children }: { lines: readonly OfferLineView[]; children: ReactNode }) {
+  const t = useTranslations("sales.offers");
+  const { rows, by } = useRowSort(lines, {
+    description: (l) => l.description,
+    quantity: (l) => Number(l.quantity),
+    unitPrice: (l) => l.unitPriceBani,
+    net: (l) => l.netBani,
+  });
+  return (
+    <table className="w-full text-left text-body" aria-label={t("lines")}>
+      <thead>
+        <tr className="border-b border-border text-label text-text-muted">
+          <SortTh {...by("description")} className="px-4 py-2 font-medium">
+            {t("description")}
+          </SortTh>
+          <SortTh {...by("quantity")} align="end" className="px-4 py-2 font-medium">
+            {t("quantity")}
+          </SortTh>
+          <SortTh {...by("unitPrice")} align="end" className="px-4 py-2 font-medium">
+            {t("unitPrice")}
+          </SortTh>
+          <SortTh {...by("net")} align="end" className="px-4 py-2 font-medium">
+            {t("net")}
+          </SortTh>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.length === 0 ? (
+          <tr>
+            <td colSpan={4} className="px-4 py-3 text-secondary text-text-muted">
+              {t("noLines")}
+            </td>
+          </tr>
+        ) : (
+          rows.map((l, i) => (
+            <tr key={i} className="border-b border-border">
+              <td className="px-4 py-2">{l.description}</td>
+              <td className="px-4 py-2 text-right numeric">
+                {`${trimQuantity(l.quantity)} ${l.unit}`}
+              </td>
+              <td className="px-4 py-2 text-right">
+                <MoneyText bani={l.unitPriceBani} />
+              </td>
+              <td className="px-4 py-2 text-right">
+                <MoneyText bani={l.netBani} />
+              </td>
+            </tr>
+          ))
+        )}
+        {children}
+      </tbody>
+    </table>
   );
 }

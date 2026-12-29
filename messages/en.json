@@ -28,9 +28,16 @@
     "badAmount": "Type an amount, e.g. 1250,50",
     "byRate": "1 {currency} = {rate} lei, {day}",
     "noRate": "There is no rate for this currency yet.",
-    "allRates": "All rates and the last 30 days",
-    "history": "Last 30 Days",
-    "historyHint": "For a contract signed on an earlier day.",
+    "allRates": "All rates and charts",
+    "history": "Rate History",
+    "historyHint": "Charts and rates by day, for example for a contract signed earlier.",
+    "periods": {
+      "week": "Week",
+      "month": "30 Days",
+      "quarter": "Quarter",
+      "year": "Year"
+    },
+    "chartOf": "{currency} rate: {period}",
     "day": "Day",
     "setBank": "Set Bank Rates",
     "setBankIntro": "Enter the rates of FinComBank, branch no. 3. What you enter replaces what the CRM read for that day. A currency left empty stays as it is.",
@@ -72,11 +79,18 @@
       "selected": "{count, plural, one {# selected} other {# selected}}",
       "clearSelection": "Clear selection",
       "sortHint": "Click to sort; Shift+click adds a column",
+      "sortHintSingle": "Click to sort",
+      "sorted": {
+        "ascending": " (sorted ascending)",
+        "descending": " (sorted descending)"
+      },
       "loading": "Loading…",
       "emptyTitle": "Nothing to show",
       "emptyDescription": "Change the search or filters.",
       "views": {
         "views": "Views",
+        "default": "Default",
+        "current": " (shown now)",
         "savedViews": "Saved views",
         "none": "No saved views yet",
         "save": "Save current view…",
@@ -3706,7 +3720,7 @@
       "archiveTitle": "Archive this rule?",
       "archiveDescription": "It stops suggesting its category. Lines already categorized keep it.",
       "archivedDone": "Rule archived",
-      "archiveRule": "Archive the rule for {category}"
+      "archiveRule": "Archive: the rule for {category}"
     }
   },
   "projects": {

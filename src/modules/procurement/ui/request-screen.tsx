@@ -9,7 +9,7 @@ import {
   Button,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   DescriptionList,
   FileList,
@@ -67,7 +67,6 @@ export interface RequestDetailView {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50],
@@ -113,27 +112,35 @@ export function RequestScreen({
   const t = useTranslations("procurement.request");
   const tr = useTranslations("procurement.requests");
   const tn = useTranslations("nav");
-  const [state, setState] = useTableUrlState(tableDef);
+  const [state, setState] = useTableUrlState(tableDef, "l");
   const [dialog, setDialog] = useState<null | "order" | "receive" | "cancel" | "buyer">(null);
   const close = (o: boolean) => !o && setDialog(null);
   const s = request.status;
   const receivable = s === "ordered" || s === "partially_received";
   const open = request.lines.filter((l) => milli(remaining(l)) > 0);
 
-  const columns: DataTableColumn<RequestDetailView["lines"][number]>[] = [
+  const columns: SortableColumn<RequestDetailView["lines"][number]>[] = [
     {
       id: "name",
       header: t("name"),
       card: "title",
       hideable: false,
+      sortValue: (l) => l.name,
       cell: (l) => <span className="font-medium">{l.name}</span>,
     },
-    { id: "code", header: t("code"), card: "subtitle", cell: (l) => l.code ?? "—" },
+    {
+      id: "code",
+      header: t("code"),
+      card: "subtitle",
+      sortValue: (l) => l.code,
+      cell: (l) => l.code ?? "—",
+    },
     {
       id: "quantity",
       header: t("quantity"),
       align: "end",
       nowrap: true,
+      sortValue: (l) => milli(l.quantity),
       cell: (l) => (
         <span className="numeric">
           {l.quantity} {l.unit}
@@ -146,6 +153,7 @@ export function RequestScreen({
             id: "ordered",
             header: t("quantityOrdered"),
             align: "end" as const,
+            sortValue: (l: RequestDetailView["lines"][number]) => milli(l.ordered ?? l.quantity),
             cell: (l: RequestDetailView["lines"][number]) => (
               <span className="numeric">
                 {l.ordered ?? l.quantity} {l.unit}
@@ -159,6 +167,7 @@ export function RequestScreen({
       header: t("received"),
       align: "end",
       nowrap: true,
+      sortValue: (l) => milli(l.received),
       cell: (l) => (
         <span className="numeric">
           {l.received} {l.unit}
@@ -267,7 +276,7 @@ export function RequestScreen({
           tableId="procurement-request-lines"
           label={t("lines")}
           columns={columns}
-          page={{ items: request.lines, nextCursor: null }}
+          rows={request.lines}
           getRowId={(l) => l.id}
           state={state}
           onStateChange={setState}

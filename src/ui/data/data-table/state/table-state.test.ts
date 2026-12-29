@@ -29,6 +29,7 @@ describe("parseTableState", () => {
       filters: {},
       cursor: null,
       pageSize: 25,
+      defaultSort: [{ id: "name", desc: false }],
     });
   });
 
@@ -53,6 +54,7 @@ describe("parseTableState", () => {
       },
       cursor: "abc",
       pageSize: 50,
+      defaultSort: [{ id: "name", desc: false }],
     });
   });
 
@@ -65,6 +67,16 @@ describe("parseTableState", () => {
     expect(s.filters).toEqual({});
     expect(s.pageSize).toBe(25);
     expect(s.q).toBe("");
+  });
+
+  it("without a list of columns takes any well-formed one", () => {
+    const open = defineTableState({
+      defaultSort: [],
+      filters: {},
+      pageSizes: [25],
+      defaultPageSize: 25,
+    });
+    expect(parseTableState(p("sort=-fee,<b>"), open).sort).toEqual([{ id: "fee", desc: true }]);
   });
 
   it("caps query length and number of multi values", () => {
@@ -100,6 +112,7 @@ describe("serializeTableState", () => {
       filters: { status: ["active"], vatExempt: false, period: { from: "2026-01-01", to: null } },
       cursor: "c1",
       pageSize: 100,
+      defaultSort: [{ id: "name", desc: false }],
     };
     const params = serializeTableState(state, def);
     expect(params.toString()).toBe(

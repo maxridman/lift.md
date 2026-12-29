@@ -10,7 +10,7 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   PageHeader,
@@ -24,7 +24,6 @@ import type { Team, TelegramUser } from "../service/links";
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [1000],
@@ -60,23 +59,26 @@ export function TelegramUsersScreen({
   const count = (id: TabId) =>
     users.filter((u) => (id === "other" ? u.teams.length === 0 : u.teams.includes(id))).length;
 
-  const columns: DataTableColumn<TelegramUser>[] = [
+  const columns: SortableColumn<TelegramUser>[] = [
     {
       id: "name",
       header: t("name"),
       card: "title",
       hideable: false,
+      sortValue: (u) => u.name,
       cell: (u) => <span className="font-medium">{u.name}</span>,
     },
     {
       id: "role",
       header: t("role"),
       card: "subtitle",
+      sortValue: (u) => roleLabels[u.roleCode] ?? u.roleCode,
       cell: (u) => roleLabels[u.roleCode] ?? u.roleCode,
     },
     {
       id: "telegram",
       header: t("telegram"),
+      sortValue: (u) => u.tgName,
       cell: (u) => (
         <span>
           {u.tgName}
@@ -87,6 +89,7 @@ export function TelegramUsersScreen({
     {
       id: "groups",
       header: t("groups"),
+      sortValue: (u) => u.groups.join(" "),
       cell: (u) => (
         <span className="inline-flex flex-wrap gap-1">
           {u.groups.map((g) => (
@@ -101,12 +104,14 @@ export function TelegramUsersScreen({
       id: "linked",
       header: t("linked"),
       nowrap: true,
+      sortValue: (u) => u.linkedAt,
       cell: (u) => <DateText value={u.linkedAt} />,
     },
     {
       id: "lastSeen",
       header: t("lastSeen"),
       nowrap: true,
+      sortValue: (u) => u.lastSeenAt,
       cell: (u) => (u.lastSeenAt ? <DateText value={u.lastSeenAt} format="relative" /> : ""),
     },
     ...(unlink
@@ -115,6 +120,7 @@ export function TelegramUsersScreen({
             id: "actions",
             header: t("actions"),
             align: "end" as const,
+            sortable: false as const,
             cell: (u: TelegramUser) => (
               <Button
                 data-guide="telegram.unlink"
@@ -152,7 +158,7 @@ export function TelegramUsersScreen({
         tableId="telegram-users"
         label={t("title")}
         columns={columns}
-        page={{ items: users.filter(inTab), nextCursor: null }}
+        rows={users.filter(inTab)}
         getRowId={(u) => u.userId}
         state={state}
         onStateChange={setState}

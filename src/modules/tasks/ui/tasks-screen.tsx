@@ -10,19 +10,20 @@ import {
   Badge,
   Button,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   FilterBar,
   inList,
   PageHeader,
-  type QuerySpec,
-  runQuery,
+  type FilterSpec,
+  filterRows,
   SchemaFormDrawer,
   StatusBadge,
   type StatusOf,
   Tabs,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { TASK_PRIORITIES, type TaskPriority, TASK_STATUSES } from "../engine/tasks";
@@ -95,18 +96,15 @@ export interface TaskScreenActions extends TaskDrawerActions {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: { status: "multi", source: "multi", priority: "multi", due: "single", project: "multi" },
   pageSizes: [50, 200],
   defaultPageSize: 50,
 });
 
-const spec: QuerySpec<TaskView> = {
-  id: (t) => t.id,
+const spec: FilterSpec<TaskView> = {
   search: (t) =>
     `${t.title} ${t.assignee} ${t.givenBy} ${t.about?.label ?? ""} ${t.latestNote?.body ?? ""}`,
-  sort: {},
   filter: {
     status: (t, v) => inList(v, t.status),
     source: (t, v) => inList(v, t.source),
@@ -148,7 +146,7 @@ export function TasksScreen({
   const [state, setState] = useTableUrlState(tableDef);
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(openTaskId);
-  const page = useMemo(() => runQuery(tasks, state, spec), [tasks, state]);
+  const found = useMemo(() => filterRows(tasks, state, spec), [tasks, state]);
   const open = tasks.find((x) => x.id === openId && x.href === null) ?? null;
   const projects = useMemo(() => {
     const seen = new Map<string, string>();
@@ -158,12 +156,14 @@ export function TasksScreen({
     return [...seen].map(([value, label]) => ({ value, label }));
   }, [tasks]);
 
-  const columns: DataTableColumn<TaskView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<TaskView>[] = [
     {
       id: "title",
       header: t("title"),
       card: "title",
       hideable: false,
+      sortValue: (task) => task.title,
       cell: (task) => (
         <div className="flex flex-col gap-0.5">
           {task.href ? (
@@ -190,6 +190,7 @@ export function TasksScreen({
     {
       id: "priority",
       header: t("priority"),
+      sortValue: (task) => TASK_PRIORITIES.indexOf(task.priority),
       cell: (task) => (
         <Badge tone={PRIORITY_TONE[task.priority]}>{t(`priorities.${task.priority}`)}</Badge>
       ),
@@ -198,6 +199,11 @@ export function TasksScreen({
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (task) =>
+        statusLabel(
+          "task",
+          task.status === "open" && task.inProgress ? "in_progress" : task.status,
+        ),
       cell: (task) => (
         <StatusBadge
           domain="task"
@@ -205,11 +211,23 @@ export function TasksScreen({
         />
       ),
     },
-    { id: "assignee", header: t("assignee"), card: "subtitle", cell: (task) => task.assignee },
-    { id: "givenBy", header: t("givenBy"), cell: (task) => task.givenBy },
+    {
+      id: "assignee",
+      header: t("assignee"),
+      card: "subtitle",
+      sortValue: (task) => task.assignee,
+      cell: (task) => task.assignee,
+    },
+    {
+      id: "givenBy",
+      header: t("givenBy"),
+      sortValue: (task) => task.givenBy,
+      cell: (task) => task.givenBy,
+    },
     {
       id: "about",
       header: t("about"),
+      sortValue: (task) => task.about?.label,
       cell: (task) =>
         task.about ? (
           <Link href={task.about.href} className="text-primary hover:underline">
@@ -223,6 +241,7 @@ export function TasksScreen({
       id: "dueOn",
       header: t("dueOn"),
       nowrap: true,
+      sortValue: (task) => task.dueOn,
       cell: (task) =>
         task.dueOn ? (
           <span className={task.overdue ? "font-medium text-danger" : undefined}>
@@ -236,12 +255,14 @@ export function TasksScreen({
     {
       id: "source",
       header: t("source"),
+      sortValue: (task) => t(`sources.${task.source}`),
       cell: (task) => <Badge tone="neutral">{t(`sources.${task.source}`)}</Badge>,
     },
     {
       id: "createdAt",
       header: t("createdAt"),
       nowrap: true,
+      sortValue: (task) => task.createdAt,
       cell: (task) => <DateText value={task.createdAt} format="relative" />,
     },
   ];
@@ -251,7 +272,7 @@ export function TasksScreen({
       tableId="tasks"
       label={t("pageTitle")}
       columns={columns}
-      page={page}
+      rows={found}
       getRowId={(task) => task.id}
       state={state}
       onStateChange={setState}

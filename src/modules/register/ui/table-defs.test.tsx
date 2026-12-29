@@ -27,6 +27,8 @@ const lift = (over: Partial<Parameters<typeof elevatorSortSpec.id>[0]>) => ({
   contractNumber: "S-1",
   monthlyFeeBani: 140000n as bigint | null,
   status: "active",
+  contractFileMissing: false,
+  draftContract: false,
   ...over,
 });
 
@@ -60,9 +62,9 @@ describe("register table sorting (CRM revision 1, remark 3)", () => {
       "c",
     ]);
     expect(sortAndPage(rows, state("sort=-fee"), elevatorSortSpec).items.map((r) => r.id)).toEqual([
-      "c",
       "b",
       "a",
+      "c",
     ]);
   });
 
@@ -88,6 +90,8 @@ describe("register table sorting (CRM revision 1, remark 3)", () => {
       buildingCount: 1,
       elevatorCount,
       agreementKinds: [],
+      contractFileMissing: false,
+      draftContract: false,
     });
     const page = sortAndPage(
       [client("x", 5), client("y", 2), client("z", 9)],

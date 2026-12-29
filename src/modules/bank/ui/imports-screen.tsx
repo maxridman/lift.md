@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   FilePicker,
@@ -20,6 +20,7 @@ import {
   type StatusOf,
   useProblem,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 /** One import in the list (serializable; money as strings). */
@@ -36,7 +37,6 @@ export interface BankImportRowView {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50],
@@ -95,29 +95,35 @@ export function BankImportsScreen({
     }
   };
 
-  const columns: DataTableColumn<BankImportRowView>[] = [
+  const bani = (v: string | null) => (v === null ? null : BigInt(v));
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<BankImportRowView>[] = [
     {
       id: "createdAt",
       header: t("uploadedAt"),
       card: "title",
       hideable: false,
+      sortValue: (r) => r.createdAt,
       cell: (r) => <DateText value={r.createdAt} format="datetime" />,
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (r) => statusLabel("bankImport", r.status),
       cell: (r) => <StatusBadge domain="bankImport" status={r.status} />,
     },
     {
       id: "account",
       header: t("account"),
       card: "subtitle",
+      sortValue: (r) => r.accountLabel,
       cell: (r) => r.accountLabel ?? "—",
     },
     {
       id: "period",
       header: t("period"),
+      sortValue: (r) => r.statementFrom,
       cell: (r) =>
         r.statementFrom && r.statementTo ? (
           <span>
@@ -127,12 +133,25 @@ export function BankImportsScreen({
           "—"
         ),
     },
-    { id: "credits", header: t("credits"), align: "end", cell: (r) => money(r.creditTotalBani) },
-    { id: "debits", header: t("debits"), align: "end", cell: (r) => money(r.debitTotalBani) },
+    {
+      id: "credits",
+      header: t("credits"),
+      align: "end",
+      sortValue: (r) => bani(r.creditTotalBani),
+      cell: (r) => money(r.creditTotalBani),
+    },
+    {
+      id: "debits",
+      header: t("debits"),
+      align: "end",
+      sortValue: (r) => bani(r.debitTotalBani),
+      cell: (r) => money(r.debitTotalBani),
+    },
     {
       id: "new",
       header: t("newLines"),
       align: "end",
+      sortValue: (r) => r.newCount,
       cell: (r) => <span className="numeric">{r.newCount ?? "—"}</span>,
     },
   ];
@@ -192,7 +211,7 @@ export function BankImportsScreen({
         tableId="bank-imports"
         label={t("recent")}
         columns={columns}
-        page={{ items: imports, nextCursor: null }}
+        rows={imports}
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}

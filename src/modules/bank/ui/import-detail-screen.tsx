@@ -2,7 +2,7 @@
 
 import { FileUp } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -15,7 +15,7 @@ import {
   Card,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   MoneyText,
@@ -28,7 +28,11 @@ import {
   useTableUrlState,
   useToast,
   withFilter,
+  SortTh,
+  useRowSort,
 } from "@/ui";
+
+import { signedBani } from "./signed-bani";
 
 import type { ImportPreview } from "../service/imports";
 import { groupIban } from "./accounts-screen";
@@ -73,7 +77,6 @@ const FAILURES = new Set([
 ]);
 
 const linesDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: { only: "single" },
   pageSizes: [100, 500],
@@ -111,13 +114,10 @@ export function BankImportDetailScreen({
     () => (imp.preview?.lines ?? []).map((l, i) => ({ ...l, n: i + 1 })),
     [imp.preview],
   );
-  const shown = useMemo(() => {
-    const kept = onlyNew && !done ? lines.filter((l) => !l.duplicate) : lines;
-    const start = state.cursor ? Number(state.cursor) : 0;
-    const page = kept.slice(start, start + state.pageSize);
-    const next = start + state.pageSize < kept.length ? String(start + state.pageSize) : null;
-    return { items: page, nextCursor: next };
-  }, [lines, onlyNew, done, state.cursor, state.pageSize]);
+  const shown = useMemo(
+    () => (onlyNew && !done ? lines.filter((l) => !l.duplicate) : lines),
+    [lines, onlyNew, done],
+  );
 
   const title =
     imp.statementFrom && imp.statementTo
@@ -144,17 +144,19 @@ export function BankImportDetailScreen({
     router.refresh();
   };
 
-  const columns: DataTableColumn<Line>[] = [
+  const columns: SortableColumn<Line>[] = [
     {
       id: "n",
       header: "#",
       align: "end",
+      sortValue: (l) => l.n,
       cell: (l) => <span className="text-text-muted numeric">{l.n}</span>,
     },
     {
       id: "date",
       header: t("date"),
       card: "subtitle",
+      sortValue: (l) => l.bookingDate,
       cell: (l) => <DateText value={l.bookingDate} />,
     },
     {
@@ -162,6 +164,7 @@ export function BankImportDetailScreen({
       header: t("counterparty"),
       card: "title",
       hideable: false,
+      sortValue: (l) => l.counterpartyName,
       cell: (l) => (
         <div className="flex min-w-0 flex-col">
           <span className="truncate">{l.counterpartyName ?? "—"}</span>
@@ -176,12 +179,14 @@ export function BankImportDetailScreen({
     {
       id: "purpose",
       header: t("purpose"),
+      sortValue: (l) => l.purpose,
       cell: (l) => <span className="line-clamp-2 text-label">{l.purpose ?? "—"}</span>,
     },
     {
       id: "amount",
       header: t("amount"),
       align: "end",
+      sortValue: (l) => signedBani(l),
       cell: (l) => (
         <span className="flex flex-col items-end">
           <MoneyText bani={BigInt(l.amountBani)} />
@@ -195,6 +200,7 @@ export function BankImportDetailScreen({
       id: "state",
       header: t("newLines"),
       card: "badge",
+      sortValue: (l) => t(l.duplicate ? "duplicateBadge" : "newBadge"),
       cell: (l) =>
         l.duplicate ? (
           <Badge tone="neutral">{t("duplicateBadge")}</Badge>
@@ -267,44 +273,20 @@ export function BankImportDetailScreen({
           padding="none"
           data-guide="bank.totals"
         >
-          <table className="w-full text-left text-body">
-            <thead>
-              <tr className="border-b border-border text-label text-text-muted">
-                <th className="px-4 py-2 font-medium">{t("day")}</th>
-                <th className="px-4 py-2 text-right font-medium">{t("count")}</th>
-                <th className="px-4 py-2 text-right font-medium">{t("credits")}</th>
-                <th className="px-4 py-2 text-right font-medium">{t("debits")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {imp.preview.days.map((d) => (
-                <tr key={d.day} className="border-b border-border">
-                  <td className="px-4 py-2">
-                    <DateText value={d.day} />
-                  </td>
-                  <td className="px-4 py-2 text-right numeric">{d.count}</td>
-                  <td className="px-4 py-2 text-right">
-                    <MoneyText bani={BigInt(d.creditBani)} />
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    <MoneyText bani={BigInt(d.debitBani)} />
-                  </td>
-                </tr>
-              ))}
-              <tr className="font-medium">
-                <td className="px-4 py-2">{t("total")}</td>
-                <td className="px-4 py-2 text-right numeric">
-                  {(imp.creditCount ?? 0) + (imp.debitCount ?? 0)}
-                </td>
-                <td className="px-4 py-2 text-right">
-                  <MoneyText bani={BigInt(imp.creditTotalBani ?? "0")} />
-                </td>
-                <td className="px-4 py-2 text-right">
-                  <MoneyText bani={BigInt(imp.debitTotalBani ?? "0")} />
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <DayTotals days={imp.preview.days}>
+            <tr className="font-medium">
+              <td className="px-4 py-2">{t("total")}</td>
+              <td className="px-4 py-2 text-right numeric">
+                {(imp.creditCount ?? 0) + (imp.debitCount ?? 0)}
+              </td>
+              <td className="px-4 py-2 text-right">
+                <MoneyText bani={BigInt(imp.creditTotalBani ?? "0")} />
+              </td>
+              <td className="px-4 py-2 text-right">
+                <MoneyText bani={BigInt(imp.debitTotalBani ?? "0")} />
+              </td>
+            </tr>
+          </DayTotals>
         </Card>
       ) : null}
       {imp.preview ? (
@@ -312,7 +294,7 @@ export function BankImportDetailScreen({
           tableId="bank-import-lines"
           label={t("linesTitle")}
           columns={columns}
-          page={shown}
+          rows={shown}
           getRowId={(l) => String(l.n)}
           state={state}
           onStateChange={setState}
@@ -355,5 +337,55 @@ export function BankImportDetailScreen({
         onConfirm={commit}
       />
     </>
+  );
+}
+
+type PreviewDay = ImportPreview["days"][number];
+
+/** Each day's operations; the total (`children`) stays last however they are sorted. */
+function DayTotals({ days, children }: { days: readonly PreviewDay[]; children: ReactNode }) {
+  const t = useTranslations("bank.imports");
+  const { rows, by } = useRowSort(days, {
+    day: (d) => d.day,
+    count: (d) => d.count,
+    credits: (d) => BigInt(d.creditBani),
+    debits: (d) => BigInt(d.debitBani),
+  });
+  return (
+    <table className="w-full text-left text-body">
+      <thead>
+        <tr className="border-b border-border text-label text-text-muted">
+          <SortTh {...by("day")} className="px-4 py-2 font-medium">
+            {t("day")}
+          </SortTh>
+          <SortTh {...by("count")} align="end" className="px-4 py-2 font-medium">
+            {t("count")}
+          </SortTh>
+          <SortTh {...by("credits")} align="end" className="px-4 py-2 font-medium">
+            {t("credits")}
+          </SortTh>
+          <SortTh {...by("debits")} align="end" className="px-4 py-2 font-medium">
+            {t("debits")}
+          </SortTh>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((d) => (
+          <tr key={d.day} className="border-b border-border">
+            <td className="px-4 py-2">
+              <DateText value={d.day} />
+            </td>
+            <td className="px-4 py-2 text-right numeric">{d.count}</td>
+            <td className="px-4 py-2 text-right">
+              <MoneyText bani={BigInt(d.creditBani)} />
+            </td>
+            <td className="px-4 py-2 text-right">
+              <MoneyText bani={BigInt(d.debitBani)} />
+            </td>
+          </tr>
+        ))}
+        {children}
+      </tbody>
+    </table>
   );
 }

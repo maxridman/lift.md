@@ -70,6 +70,25 @@ function setup(views: SavedView[] = [], overrides: Partial<PreferencesSync> = {}
 }
 
 describe("saved views", () => {
+  it("goes back to the default view and marks the one in use", async () => {
+    const { states, sync } = setup([north]);
+    await userEvent.click(screen.getByRole("button", { name: "Views" }));
+    expect(await screen.findByRole("menuitem", { name: /^Default.+/ })).toBeVisible();
+    await userEvent.click(screen.getByRole("menuitem", { name: "North" }));
+    await userEvent.click(screen.getByRole("button", { name: "North" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Default" }));
+    expect(states.at(-1)).toMatchObject({
+      q: "",
+      sort: [{ id: "name", desc: false }],
+      filters: {},
+      cursor: null,
+    });
+    expect(sync.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "table", tableId: "clients" }),
+    );
+    expect(screen.getByRole("columnheader", { name: /City/ })).toBeVisible();
+  });
+
   it("applies a saved view: search, sort, filters and hidden columns", async () => {
     const { states, sync } = setup([north]);
     await userEvent.click(screen.getByRole("button", { name: "Views" }));

@@ -7,7 +7,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import {
   Alert,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   KpiCard,
@@ -20,7 +20,6 @@ import {
 import type { SavingLine, SavingsReport } from "../service/savings";
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50],
@@ -40,12 +39,13 @@ export function SavingsScreen({
   const router = useRouter();
   const [state, setState] = useTableUrlState(tableDef);
 
-  const columns: DataTableColumn<SavingLine>[] = [
+  const columns: SortableColumn<SavingLine>[] = [
     {
       id: "item",
       header: t("item"),
       card: "title",
       hideable: false,
+      sortValue: (l) => l.name,
       cell: (l) => <span className="font-medium">{l.name}</span>,
     },
     {
@@ -53,6 +53,7 @@ export function SavingsScreen({
       header: t("order"),
       card: "subtitle",
       nowrap: true,
+      sortValue: (l) => l.number,
       cell: (l) => (
         <Link
           href={`/procurement/requests/${l.requestId}`}
@@ -66,20 +67,23 @@ export function SavingsScreen({
       id: "orderedAt",
       header: t("orderedAt"),
       nowrap: true,
+      sortValue: (l) => l.orderedAt,
       cell: (l) => <DateText value={l.orderedAt} />,
     },
-    { id: "seller", header: t("seller"), cell: (l) => l.seller },
+    { id: "seller", header: t("seller"), sortValue: (l) => l.seller, cell: (l) => l.seller },
     {
       id: "cost",
       header: t("cost"),
       align: "end",
       nowrap: true,
+      sortValue: (l) => l.costBani,
       cell: (l) => (l.costBani === null ? "—" : <MoneyText bani={l.costBani} />),
     },
     {
       id: "reference",
       header: t("reference"),
       align: "end",
+      sortValue: (l) => (l.reference ? l.referenceBani : null),
       cell: (l) =>
         l.reference && l.referenceBani !== null ? (
           <span className="flex flex-col items-end">
@@ -103,6 +107,7 @@ export function SavingsScreen({
       header: t("saved"),
       card: "badge",
       align: "end",
+      sortValue: (l) => l.savedBani,
       cell: (l) =>
         l.savedBani !== null ? (
           <MoneyText bani={l.savedBani} signDisplay="exceptZero" />
@@ -155,7 +160,7 @@ export function SavingsScreen({
         tableId="procurement-savings"
         label={t("title")}
         columns={columns}
-        page={{ items: report.lines, nextCursor: null }}
+        rows={report.lines}
         getRowId={(l) => l.requestLineId}
         state={state}
         onStateChange={setState}

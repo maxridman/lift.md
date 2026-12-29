@@ -17,7 +17,7 @@ import {
   Card,
   cn,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   FilterBar,
   PageHeader,
   runUpload,
@@ -195,35 +195,40 @@ export function ContractFilesImportScreen({
   const failed = [...results.values()].filter((r) => r === "failed").length;
   const finished = !running && done > 0;
 
-  const columns: DataTableColumn<PreviewRowView>[] = [
+  const columns: SortableColumn<PreviewRowView>[] = [
     {
       id: "file",
       header: t("columns.file"),
       card: "title",
       hideable: false,
+      sortValue: (r) => r.name,
       cell: (r) => <span className="block max-w-96 truncate">{r.name}</span>,
     },
     {
       id: "status",
       header: t("columns.status"),
       card: "badge",
+      sortValue: (r) => t(`status.${r.outcome}`),
       cell: (r) => <Badge tone={TONE[r.outcome]}>{t(`status.${r.outcome}`)}</Badge>,
     },
     {
       id: "contract",
       header: t("columns.contract"),
       nowrap: true,
+      sortValue: (r) => r.contractNumber ?? r.number,
       cell: (r) => <span className="numeric">{r.contractNumber ?? r.number ?? "—"}</span>,
     },
     {
       id: "client",
       header: t("columns.client"),
       card: "subtitle",
+      sortValue: (r) => r.clientName,
       cell: (r) => <span className="block max-w-64 truncate">{r.clientName ?? "—"}</span>,
     },
     {
       id: "signed",
       header: t("columns.signed"),
+      sortValue: (r) => r.signedCopy,
       cell: (r) => (r.signedCopy ? <Badge tone="success">{t("columns.signed")}</Badge> : null),
     },
   ];
@@ -322,7 +327,7 @@ export function ContractFilesImportScreen({
             tableId="register-contract-files-preview"
             label={t("title")}
             columns={columns}
-            page={{ items: shown, nextCursor: null }}
+            rows={shown}
             getRowId={(r) => String(r.index)}
             state={state}
             onStateChange={setState}

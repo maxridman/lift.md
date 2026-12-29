@@ -11,7 +11,7 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   defineTableState,
   type FilterValue,
   FilterBar,
@@ -20,8 +20,8 @@ import {
   type KanbanMove,
   MoneyText,
   PageHeader,
-  type QuerySpec,
-  runQuery,
+  type FilterSpec,
+  filterRows,
   SchemaFormDrawer,
   sortByLabel,
   StatusBadge,
@@ -64,7 +64,6 @@ export interface SalesActions {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   // Links from the overview (M7) land here filtered: f.stage, f.source, f.created.
   filters: { stage: "multi", source: "multi", created: "dateRange" },
@@ -78,10 +77,8 @@ function inDays(value: FilterValue, day: string): boolean {
   return day >= value.from && (value.to === null || day <= value.to);
 }
 
-const spec: QuerySpec<OpportunityCardView> = {
-  id: (o) => o.id,
+const spec: FilterSpec<OpportunityCardView> = {
   search: (o) => `${o.number} ${o.title} ${o.who}`,
-  sort: {},
   filter: {
     stage: (o, v) => inList(v, o.stage),
     source: (o, v) => (o.source === null ? false : inList(v, o.source)),
@@ -116,7 +113,7 @@ export function SalesScreen({
   const run = useActionRunner();
   const [state, setState] = useTableUrlState(tableDef);
   const [creating, setCreating] = useState(false);
-  const page = useMemo(() => runQuery(opportunities, state, spec), [opportunities, state]);
+  const found = useMemo(() => filterRows(opportunities, state, spec), [opportunities, state]);
   const [losing, setLosing] = useState<OpportunityCardView | null>(null);
   const stageLabel = useCallback((s: OpportunityStage) => t(`stages.${s}`), [t]);
   // Won comes only from an approved offer, so no card is moved there by hand.
@@ -144,13 +141,14 @@ export function SalesScreen({
     );
   };
 
-  const tableColumns: DataTableColumn<OpportunityCardView>[] = [
+  const tableColumns: SortableColumn<OpportunityCardView>[] = [
     {
       id: "number",
       header: t("number"),
       card: "title",
       hideable: false,
       nowrap: true,
+      sortValue: (o) => o.number,
       cell: (o) => (
         <Link
           href={`/sales/opportunities/${o.id}`}
@@ -160,20 +158,28 @@ export function SalesScreen({
         </Link>
       ),
     },
-    { id: "title", header: t("opportunityTitle"), card: "subtitle", cell: (o) => o.title },
-    { id: "who", header: t("who"), cell: (o) => o.who },
+    {
+      id: "title",
+      header: t("opportunityTitle"),
+      card: "subtitle",
+      sortValue: (o) => o.title,
+      cell: (o) => o.title,
+    },
+    { id: "who", header: t("who"), sortValue: (o) => o.who, cell: (o) => o.who },
     {
       id: "stage",
       header: t("stage"),
       card: "badge",
+      sortValue: (o) => OPPORTUNITY_STAGES.indexOf(o.stage),
       cell: (o) => <StatusBadge domain="opportunity" status={o.stage} />,
     },
-    { id: "owner", header: t("owner"), cell: (o) => o.owner ?? "—" },
+    { id: "owner", header: t("owner"), sortValue: (o) => o.owner, cell: (o) => o.owner ?? "—" },
     {
       id: "estimated",
       header: t("estimated"),
       align: "end",
       nowrap: true,
+      sortValue: (o) => o.estimatedBani,
       cell: (o) => (o.estimatedBani === null ? "—" : <MoneyText bani={o.estimatedBani} />),
     },
   ];
@@ -249,7 +255,7 @@ export function SalesScreen({
                 tableId="sales"
                 label={t("title")}
                 columns={tableColumns}
-                page={page}
+                rows={found}
                 getRowId={cardId}
                 state={state}
                 onStateChange={setState}

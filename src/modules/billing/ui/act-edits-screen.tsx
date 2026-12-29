@@ -20,6 +20,7 @@ import {
   Input,
   PageHeader,
   Select,
+  SortButton,
   Tabs,
   UnsavedChangesGuard,
   useActionRunner,
@@ -40,11 +41,22 @@ import {
 import type { PasteColumn } from "./act-grid-cells";
 import { ActRow, GRID, newEditId } from "./act-grid-row";
 import { type ActEntry, type SaveActEdits, useActEdits } from "./use-act-edits";
+import { type ActColumn, useActSort } from "./use-act-sort";
 
 const FILTERS = ["all", "unchecked", "edited", "sent", "returned"] as const;
 /** The longest reason the server keeps. */
 const REASON_LIMIT = 500;
 type Filter = (typeof FILTERS)[number];
+
+const COLUMNS: readonly { id: ActColumn; className?: string; align?: "end" }[] = [
+  { id: "act", className: "ps-9" },
+  { id: "number" },
+  { id: "type" },
+  { id: "elevators", className: "text-end", align: "end" },
+  { id: "stops", className: "text-end", align: "end" },
+  { id: "amount", className: "text-end", align: "end" },
+  { id: "status" },
+];
 
 export interface ActEditsScreenProps {
   month: string;
@@ -132,7 +144,14 @@ export function ActEditsScreen({
       a.act?.number ?? "",
       ...(a.act?.units ?? []).flatMap((u) => [u.code, u.address]),
     ].some((text) => text.toLowerCase().includes(needle));
-  const visible = acts.filter(
+  const { inOrder, by } = useActSort({
+    acts,
+    entries,
+    clients,
+    month,
+    stateOf: (id) => states.get(id)!,
+  });
+  const visible = inOrder.filter(
     (a) => (filter === "all" || states.get(a.statementId) === filter) && matches(a),
   );
   const ticked = visible.filter((a) => selected.has(a.statementId));
@@ -433,13 +452,13 @@ export function ActEditsScreen({
                     setSelected(on ? new Set(visible.map((a) => a.statementId)) : new Set())
                   }
                 />
-                <span className="ps-9">{t("columns.act")}</span>
-                <span>{t("columns.number")}</span>
-                <span>{t("columns.type")}</span>
-                <span className="text-end">{t("columns.elevators")}</span>
-                <span className="text-end">{t("columns.stops")}</span>
-                <span className="text-end">{t("columns.amount")}</span>
-                <span>{t("columns.status")}</span>
+                {COLUMNS.map(({ id, className, align }) => (
+                  <span key={id} className={className}>
+                    <SortButton {...by(id)} align={align} announce>
+                      {t(`columns.${id}`)}
+                    </SortButton>
+                  </span>
+                ))}
               </div>
               {visible.map((a) => (
                 <ActRow

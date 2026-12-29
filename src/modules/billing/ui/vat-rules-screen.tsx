@@ -9,7 +9,7 @@ import {
   Badge,
   Button,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   PageHeader,
   SchemaFormDrawer,
@@ -53,12 +53,13 @@ export function VatRulesScreen({
   const options = <T extends string>(values: readonly T[], ns: string) =>
     sortByLabel(values.map((v) => ({ value: v, label: t(`${ns}.${v}` as never) })));
 
-  const columns: DataTableColumn<VatRule>[] = [
+  const columns: SortableColumn<VatRule>[] = [
     {
       id: "building",
       header: t("vat.buildingType"),
       card: "title",
       hideable: false,
+      sortValue: (r) => t(`buildingTypes.${r.buildingType}` as never),
       cell: (r) => (
         <span className="font-medium">{t(`buildingTypes.${r.buildingType}` as never)}</span>
       ),
@@ -67,12 +68,14 @@ export function VatRulesScreen({
       id: "line",
       header: t("vat.lineKind"),
       card: "subtitle",
+      sortValue: (r) => t(`lineKinds.${r.lineKind}` as never),
       cell: (r) => t(`lineKinds.${r.lineKind}` as never),
     },
     {
       id: "treatment",
       header: t("vat.treatment"),
       card: "badge",
+      sortValue: (r) => t(`treatments.${r.treatment}` as never),
       cell: (r) => (
         <Badge tone={r.treatment === "standard" ? "primary" : "neutral"}>
           {t(`treatments.${r.treatment}` as never)}
@@ -83,23 +86,27 @@ export function VatRulesScreen({
       id: "rate",
       header: t("vat.rate"),
       align: "end",
+      sortValue: (r) => r.rateBp,
       cell: (r) => <span className="numeric">{formatRate(r.rateBp)}</span>,
     },
     {
       id: "basis",
       header: t("vat.legalBasis"),
+      sortValue: (r) => r.legalBasis,
       cell: (r) => <span className="text-secondary">{r.legalBasis}</span>,
     },
     {
       id: "from",
       header: t("vat.from"),
       nowrap: true,
+      sortValue: (r) => r.from,
       cell: (r) => <DateText value={r.from} />,
     },
     {
       id: "until",
       header: t("vat.until"),
       nowrap: true,
+      sortValue: (r) => r.until,
       cell: (r) =>
         r.until ? <DateText value={r.until} /> : <Badge tone="success">{t("vat.current")}</Badge>,
     },
@@ -128,7 +135,7 @@ export function VatRulesScreen({
         tableId="billing-vat-rules"
         label={t("vat.title")}
         columns={columns}
-        page={{ items: rules, nextCursor: null }}
+        rows={rules}
         getRowId={(r) => r.id}
         state={state}
         onStateChange={setState}

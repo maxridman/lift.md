@@ -6,7 +6,6 @@ import { defineTableState } from "@/ui";
  * server page; nothing pages or sorts.
  */
 export const periodTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50],
@@ -17,7 +16,6 @@ export const REVIEW_FILTERS = ["warnings", "no_vat_rule", "flagged", "changed"] 
 export type ReviewFilter = (typeof REVIEW_FILTERS)[number];
 
 export const reviewTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: { show: "single" },
   pageSizes: [1000],
@@ -26,7 +24,6 @@ export const reviewTableDef = defineTableState({
 
 /** Statement lines and VAT rules: one short list each. */
 export const plainTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [1000],
@@ -35,7 +32,6 @@ export const plainTableDef = defineTableState({
 
 /** Payments (M2 phase 11): the latest 200, newest first. */
 export const paymentTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [200],
@@ -44,7 +40,6 @@ export const paymentTableDef = defineTableState({
 
 /** Receivables: one row per client, filtered by status on the page. */
 export const receivableTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: { status: "single" },
   pageSizes: [1000],
@@ -53,7 +48,6 @@ export const receivableTableDef = defineTableState({
 
 /** Open Items (CRM revision 1, remark 9): filtered by type and issue date on the page. */
 export const openItemTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: { type: "single", department: "single", issued: "dateRange" },
   pageSizes: [2000],
@@ -62,7 +56,6 @@ export const openItemTableDef = defineTableState({
 
 /** Receivable types: a short managed list. */
 export const receivableTypeTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [200],
@@ -71,7 +64,6 @@ export const receivableTypeTableDef = defineTableState({
 
 /** Due date deferrals: requests first, then up to 200 decided ones (ADR-085). */
 export const deferralTableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [200],

@@ -7,12 +7,13 @@ import { Link } from "@/i18n/navigation";
 import {
   Badge,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   FilterBar,
   Icon,
   PageHeader,
   StatusBadge,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import type { CompanyOption } from "../service/company";
@@ -45,12 +46,14 @@ export function CompanySearchScreen({
   const tn = useTranslations("nav");
   const [state, setState, pending] = useTableUrlState(companySearchTableDef);
 
-  const columns: DataTableColumn<CompanyOption>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<CompanyOption>[] = [
     {
       id: "name",
       header: t("name"),
       card: "title",
       hideable: false,
+      sortValue: (c) => c.name,
       cell: (c) =>
         c.idno ? (
           <Link
@@ -71,17 +74,20 @@ export function CompanySearchScreen({
       header: tc("idno"),
       nowrap: true,
       card: "subtitle",
+      sortValue: (c) => c.idno,
       cell: (c) => <span className="numeric">{c.idno ?? "—"}</span>,
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (c) => statusLabel("company", c.status as "active"),
       cell: (c) => <StatusBadge domain="company" status={c.status as "active"} size="sm" />,
     },
     {
       id: "client",
       header: t("client"),
+      sortValue: (c) => c.existingClient?.legalName,
       cell: (c) =>
         c.existingClient ? (
           <Link
@@ -124,7 +130,7 @@ export function CompanySearchScreen({
         tableId="register-company-search"
         label={t("title")}
         columns={columns}
-        page={{ items: hits, nextCursor: null }}
+        rows={hits}
         getRowId={rowId}
         state={state}
         onStateChange={setState}

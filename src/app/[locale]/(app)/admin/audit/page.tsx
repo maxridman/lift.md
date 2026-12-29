@@ -22,12 +22,13 @@ import { toSearchParams } from "../../register/_lib";
 
 export const dynamic = "force-dynamic";
 
-/**
- * The URL's filters as the service's input. The filter bar's "Until" is the
+type AuditSortInput = NonNullable<Parameters<typeof searchAudit>[1]["sort"]>;
+
+/** The URL's filters as the service's input. The filter bar's "Until" is the
  * first day left out, so the service gets the day before. A value the
  * service would refuse (a hand-edited URL) is dropped, not a 500.
  */
-function filtersOf(state: TableState) {
+function filtersOf(state: TableState, sort: AuditSortInput | undefined) {
   const person = state.filters.actor;
   const modules = state.filters.module;
   const period = state.filters.period;
@@ -39,11 +40,19 @@ function filtersOf(state: TableState) {
     from: range?.from,
     to: range?.to ? addDays(range.to, -1) : undefined,
     q: state.q || undefined,
+    sort,
     limit: state.pageSize,
     cursor: state.cursor,
   };
   const parsed = searchAuditSchema.safeParse(input);
   return parsed.success ? input : { limit: state.pageSize };
+}
+
+/** Codes in the order of their labels, so the log sorts as it reads. */
+function byLabel(labels: Record<string, string>, locale: string): string[] {
+  return Object.entries(labels)
+    .sort(([, a], [, b]) => a.localeCompare(b, locale))
+    .map(([code]) => code);
 }
 
 /**
@@ -63,19 +72,32 @@ export default async function AuditPage({
   if (!actor || !can(actor, "audit.read")) notFound();
   const state = parseTableState(toSearchParams(await searchParams), auditTableDef);
   const db = getDb();
-  const [result, actorIds, t] = await Promise.all([
-    searchAudit(actor, filtersOf(state), db),
+  const [actorIds, t] = await Promise.all([
     auditActors(actor, db),
     getTranslations({ locale, namespace: "audit" }),
   ]);
-  const rowIds = result.items.flatMap((r) => [r.actorId, r.onBehalfOf]).filter((id) => id !== null);
-  const names = await userNames(db, actor, [...new Set([...rowIds, ...actorIds])]);
-  const people = [
-    ...actorIds
-      .map((id) => ({ value: id, label: names.get(id) ?? t("page.formerUser") }))
-      .sort((a, b) => a.label.localeCompare(b.label, locale)),
-    { value: "system", label: t("system") },
-  ];
+  const actorNames = await userNames(db, actor, actorIds);
+  const users = actorIds
+    .map((id) => ({ value: id, label: actorNames.get(id) ?? t("page.formerUser") }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
+  const people = [...users, { value: "system", label: t("system") }];
+
+  const [by] = state.sort;
+  const sort = (): AuditSortInput | undefined => {
+    if (!by || (by.id === "at" && by.desc)) return undefined; // newest first is the log's own order
+    const orders: Record<string, () => string[]> = {
+      who: () => users.map((u) => u.value),
+      action: () => byLabel(t.raw("actions"), locale),
+      entity: () => byLabel(t.raw("entities"), locale),
+    };
+    return { by: by.id as AuditSortInput["by"], desc: by.desc, order: orders[by.id]?.() ?? [] };
+  };
+  const result = await searchAudit(actor, filtersOf(state, sort()), db);
+  const behalf = result.items.map((r) => r.onBehalfOf).filter((id) => id !== null);
+  const names = new Map([
+    ...actorNames,
+    ...(behalf.length ? await userNames(db, actor, [...new Set(behalf)]) : []),
+  ]);
   return (
     <AuditScreen
       modules={AUDIT_MODULES}

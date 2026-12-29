@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   DescriptionList,
@@ -49,7 +49,6 @@ export interface TenderSettingsView {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [200],
@@ -76,19 +75,27 @@ export function TenderSettingsScreen({
   const close = (o: boolean) => !o && setDialog(null);
   const s = settings.sync;
 
-  const columns: DataTableColumn<TenderSettingsView["rules"][number]>[] = [
+  const columns: SortableColumn<TenderSettingsView["rules"][number]>[] = [
     {
       id: "value",
       header: t("value"),
       card: "title",
       hideable: false,
+      sortValue: (r) => r.value,
       cell: (r) => <span className="font-medium">{r.value}</span>,
     },
-    { id: "kind", header: t("kind"), card: "subtitle", cell: (r) => t(`kinds.${r.kind}`) },
+    {
+      id: "kind",
+      header: t("kind"),
+      card: "subtitle",
+      sortValue: (r) => t(`kinds.${r.kind}`),
+      cell: (r) => t(`kinds.${r.kind}`),
+    },
     {
       id: "active",
       header: t("active"),
       card: "badge",
+      sortValue: (r) => r.active,
       cell: (r) => (
         <Switch
           data-guide="tenders.rule-switch"
@@ -183,7 +190,7 @@ export function TenderSettingsScreen({
           tableId="tender-rules"
           label={t("rules")}
           columns={columns}
-          page={{ items: settings.rules, nextCursor: null }}
+          rows={settings.rules}
           getRowId={(r) => r.id}
           state={state}
           onStateChange={setState}

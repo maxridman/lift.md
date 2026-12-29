@@ -24,7 +24,7 @@ import {
   Card,
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   KpiCard,
@@ -55,7 +55,6 @@ const MANUAL_KINDS = ["leave", "addition", "deduction", "withholding"] as const;
 
 const plainTable = () =>
   defineTableState({
-    sortable: [],
     defaultSort: [],
     filters: {},
     pageSizes: [1000],
@@ -139,15 +138,17 @@ export function PayrollMonthScreen({
     header,
     align: "end" as const,
     nowrap: true,
+    sortValue: (e: PayrollEmployeeRow) => e[key] as bigint,
     cell: (e: PayrollEmployeeRow) => <MoneyText bani={e[key] as bigint} toneNegative />,
   });
 
-  const employeeColumns: DataTableColumn<PayrollEmployeeRow>[] = [
+  const employeeColumns: SortableColumn<PayrollEmployeeRow>[] = [
     {
       id: "name",
       header: t("month.employee"),
       card: "title",
       hideable: false,
+      sortValue: (e) => e.name,
       cell: (e) => <span className="font-medium">{e.name}</span>,
     },
     {
@@ -155,6 +156,7 @@ export function PayrollMonthScreen({
       header: t("employees.iban"),
       card: "subtitle",
       nowrap: true,
+      sortValue: (e) => e.iban,
       cell: (e) => (e.iban ? <span className="numeric">{groupIban(e.iban)}</span> : "—"),
     },
     money("baseBani", t("columns.base")),
@@ -169,6 +171,7 @@ export function PayrollMonthScreen({
       id: "warnings",
       header: t("month.warnings"),
       card: "badge",
+      sortValue: (e) => e.warnings.map((w) => t(`warnings.${w}`)).join(" "),
       cell: (e) =>
         e.warnings.length === 0 ? null : (
           <span className="flex flex-wrap gap-1">
@@ -182,12 +185,13 @@ export function PayrollMonthScreen({
     },
   ];
 
-  const lineColumns: DataTableColumn<PayrollLineRow>[] = [
+  const lineColumns: SortableColumn<PayrollLineRow>[] = [
     {
       id: "employee",
       header: t("month.employee"),
       card: "title",
       hideable: false,
+      sortValue: (l) => l.employeeName,
       cell: (l) => (
         <span className={l.voided ? "text-text-subtle line-through" : "font-medium"}>
           {l.employeeName}
@@ -198,6 +202,8 @@ export function PayrollMonthScreen({
       id: "kind",
       header: t("lines.kind"),
       card: "subtitle",
+      sortValue: (l) =>
+        l.subkind ? `${t(`kinds.${l.kind}`)}: ${t(`subkinds.${l.subkind}`)}` : t(`kinds.${l.kind}`),
       cell: (l) =>
         l.subkind ? `${t(`kinds.${l.kind}`)}: ${t(`subkinds.${l.subkind}`)}` : t(`kinds.${l.kind}`),
     },
@@ -206,12 +212,14 @@ export function PayrollMonthScreen({
       header: t("lines.amount"),
       align: "end",
       nowrap: true,
+      sortValue: (l) => l.amountBani,
       cell: (l) => <MoneyText bani={l.amountBani} />,
     },
     {
       id: "quantity",
       header: t("lines.quantity"),
       align: "end",
+      sortValue: (l) => (l.days !== null ? Number(l.days) : l.kind === "bonus" ? l.quantity : null),
       cell: (l) =>
         l.days !== null ? (
           <span className="numeric">{t("lines.days", { days: Number(l.days) })}</span>
@@ -224,12 +232,15 @@ export function PayrollMonthScreen({
     {
       id: "note",
       header: t("lines.note"),
+      sortValue: (l) => (l.voided ? l.voidReason : l.note),
       cell: (l) => (l.voided ? t("lines.voidedBecause", { reason: l.voidReason ?? "" }) : l.note),
     },
     {
       id: "state",
       header: t("lines.state"),
       card: "badge",
+      sortValue: (l) =>
+        t(l.voided ? "lines.voided" : l.computed ? "lines.computed" : "lines.manual"),
       cell: (l) =>
         l.voided ? (
           <Badge tone="neutral">{t("lines.voided")}</Badge>
@@ -245,6 +256,7 @@ export function PayrollMonthScreen({
             id: "actions",
             header: t("lines.actions"),
             align: "end" as const,
+            sortable: false as const,
             cell: (l: PayrollLineRow) =>
               l.computed || l.voided ? null : (
                 <Button
@@ -404,7 +416,7 @@ export function PayrollMonthScreen({
             tableId="payroll-employees-month"
             label={t("month.employeesTitle")}
             columns={employeeColumns}
-            page={{ items: view.employees, nextCursor: null }}
+            rows={view.employees}
             getRowId={(e) => e.employeeId}
             state={empState}
             onStateChange={setEmpState}
@@ -418,7 +430,7 @@ export function PayrollMonthScreen({
             tableId="payroll-lines"
             label={t("lines.title")}
             columns={lineColumns}
-            page={{ items: view.lines, nextCursor: null }}
+            rows={view.lines}
             getRowId={(l) => l.id}
             state={lineState}
             onStateChange={setLineState}
@@ -608,12 +620,13 @@ function CreditsCard({
     }
   };
 
-  const suggestionColumns: DataTableColumn<InstallationSuggestionRow>[] = [
+  const suggestionColumns: SortableColumn<InstallationSuggestionRow>[] = [
     {
       id: "project",
       header: t("project"),
       card: "title",
       hideable: false,
+      sortValue: (s) => s.number,
       cell: (s) => (
         <span>
           <span className="font-medium numeric">{s.number}</span> {s.title}
@@ -624,11 +637,13 @@ function CreditsCard({
       id: "completed",
       header: t("completedAt"),
       nowrap: true,
+      sortValue: (s) => s.completedAt,
       cell: (s) => <DateText value={s.completedAt} />,
     },
     {
       id: "suggested",
       header: t("suggested"),
+      sortValue: (s) => s.suggested.map((p) => p.name).join(" "),
       cell: (s) => {
         const open = s.suggested.filter((p) => !s.creditedIds.includes(p.id));
         if (s.suggested.length === 0) return <span className="text-text-subtle">{t("none")}</span>;
@@ -667,6 +682,7 @@ function CreditsCard({
             id: "actions",
             header: t("actions"),
             align: "end" as const,
+            sortable: false as const,
             cell: (s: InstallationSuggestionRow) => (
               <Button
                 size="sm"
@@ -683,18 +699,20 @@ function CreditsCard({
       : []),
   ];
 
-  const creditColumns: DataTableColumn<PayrollCreditRow>[] = [
+  const creditColumns: SortableColumn<PayrollCreditRow>[] = [
     {
       id: "employee",
       header: t("employee"),
       card: "title",
       hideable: false,
+      sortValue: (c) => c.employeeName,
       cell: (c) => <span className="font-medium">{c.employeeName}</span>,
     },
     {
       id: "project",
       header: t("project"),
       card: "subtitle",
+      sortValue: (c) => projects.get(c.projectId)?.number,
       cell: (c) => {
         const p = projects.get(c.projectId);
         return p ? (
@@ -712,6 +730,7 @@ function CreditsCard({
             id: "actions",
             header: t("actions"),
             align: "end" as const,
+            sortable: false as const,
             cell: (c: PayrollCreditRow) => (
               <Button
                 size="sm"
@@ -737,7 +756,7 @@ function CreditsCard({
               tableId="payroll-suggestions"
               label={t("suggestionsTitle")}
               columns={suggestionColumns}
-              page={{ items: suggestions, nextCursor: null }}
+              rows={suggestions}
               getRowId={(s) => s.projectId}
               state={sugState}
               onStateChange={setSugState}
@@ -749,7 +768,7 @@ function CreditsCard({
             tableId="payroll-credits"
             label={t("creditedTitle")}
             columns={creditColumns}
-            page={{ items: credits, nextCursor: null }}
+            rows={credits}
             getRowId={(c) => c.id}
             state={creditState}
             onStateChange={setCreditState}

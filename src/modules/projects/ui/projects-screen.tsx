@@ -10,21 +10,22 @@ import type { ActionResult } from "@/platform/action";
 import {
   Button,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   FilterBar,
   inList,
   KanbanBoard,
   PageHeader,
-  type QuerySpec,
-  runQuery,
+  type FilterSpec,
+  filterRows,
   SchemaFormDrawer,
   sortByLabel,
   StatusBadge,
   type StatusOf,
   Tabs,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import { createProjectFormSchema } from "../schemas";
@@ -54,7 +55,6 @@ export interface ProjectRowView {
 export type ProjectsView = "list" | "board";
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   // Links from the overview (M7) land here filtered: f.stage, f.status, f.overdue.
   filters: { stage: "multi", status: "multi", overdue: "boolean" },
@@ -62,10 +62,8 @@ const tableDef = defineTableState({
   defaultPageSize: 50,
 });
 
-const spec: QuerySpec<ProjectRowView> = {
-  id: (p) => p.id,
+const spec: FilterSpec<ProjectRowView> = {
   search: (p) => `${p.number} ${p.title} ${p.site}`,
-  sort: {},
   filter: {
     stage: (p, v) => inList(v, p.stage),
     status: (p, v) => inList(v, p.status),
@@ -104,38 +102,58 @@ export function ProjectsScreen({
   const stageLabel = useCallback((s: Stage) => t(`stages.${s}`), [t]);
   const columns = STAGES.map((s) => ({ id: s, title: stageLabel(s) }));
 
-  const tableColumns: DataTableColumn<ProjectRowView>[] = [
+  const statusLabel = useStatusLabel();
+  const tableColumns: SortableColumn<ProjectRowView>[] = [
     {
       id: "number",
       header: t("number"),
       card: "title",
       hideable: false,
       nowrap: true,
+      sortValue: (p) => p.number,
       cell: (p) => (
         <Link href={`/projects/${p.id}`} className="font-medium text-primary hover:underline">
           {p.number}
         </Link>
       ),
     },
-    { id: "title", header: t("projectTitle"), card: "subtitle", cell: (p) => p.title },
-    { id: "site", header: t("site"), cell: (p) => p.site },
-    { id: "stage", header: t("stage"), cell: (p) => stageLabel(p.stage) },
+    {
+      id: "title",
+      header: t("projectTitle"),
+      card: "subtitle",
+      sortValue: (p) => p.title,
+      cell: (p) => p.title,
+    },
+    { id: "site", header: t("site"), sortValue: (p) => p.site, cell: (p) => p.site },
+    {
+      id: "stage",
+      header: t("stage"),
+      sortValue: (p) => STAGES.indexOf(p.stage),
+      cell: (p) => stageLabel(p.stage),
+    },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (p) => statusLabel("project", p.status),
       cell: (p) => <StatusBadge domain="project" status={p.status} />,
     },
-    { id: "manager", header: t("manager"), cell: (p) => p.manager ?? "—" },
+    {
+      id: "manager",
+      header: t("manager"),
+      sortValue: (p) => p.manager,
+      cell: (p) => p.manager ?? "—",
+    },
     {
       id: "plannedEnd",
       header: t("plannedEnd"),
       nowrap: true,
+      sortValue: (p) => p.plannedEnd,
       cell: (p) => (p.plannedEnd ? <DateText value={p.plannedEnd} /> : "—"),
     },
   ];
 
-  const page = useMemo(() => runQuery(projects, state, spec), [projects, state]);
+  const found = useMemo(() => filterRows(projects, state, spec), [projects, state]);
   const open = projects.filter((p) => p.status === "active" || p.status === "on_hold");
 
   return (
@@ -171,7 +189,7 @@ export function ProjectsScreen({
                 tableId="projects"
                 label={t("title")}
                 columns={tableColumns}
-                page={page}
+                rows={found}
                 getRowId={projectId}
                 state={state}
                 onStateChange={setState}

@@ -80,11 +80,45 @@ export async function selectRows(db: DbExecutor, batchId: string) {
 const SHEET_RANK = sql<number>`array_position(
   ARRAY['clients','buildings','elevators','contracts','units'], ${importRow.sheet})`;
 
-/** Keyset page of a batch's rows, sheets in template order; `onlyErrors` for the error list. */
+export const IMPORT_ROW_SORTS = ["sheet", "row", "key", "outcome", "problems"] as const;
+
+export interface ImportRowSort {
+  by: (typeof IMPORT_ROW_SORTS)[number];
+  desc: boolean;
+}
+
+/** Equal rows stay in the file's order; empty values are last either way. */
+function importRowOrder({ by, desc: down }: ImportRowSort) {
+  const keys = {
+    sheet: [SHEET_RANK],
+    row: [sql`${importRow.rowNo}`],
+    key: [sql`lower(${importRow.externalRef})`],
+    outcome: [
+      sql`array_position(ARRAY['error','warning','create','update','unchanged'], ${importRow.outcome})`,
+    ],
+    problems: [sql`${importRow.errors} -> 0 ->> 'field'`, sql`${importRow.errors} -> 0 ->> 'code'`],
+  }[by];
+  return [
+    ...keys.map((k) => (down ? sql`${k} DESC NULLS LAST` : sql`${k} ASC NULLS LAST`)),
+    SHEET_RANK,
+    asc(importRow.rowNo),
+  ];
+}
+
+/**
+ * A page of a batch's rows, sheets in template order with a keyset cursor, or
+ * by `sort` with an offset; `onlyErrors` for the error list.
+ */
 export async function selectRowPage(
   db: DbExecutor,
   batchId: string,
-  options: { onlyErrors: boolean; after: { rank: number; rowNo: number } | null; limit: number },
+  options: {
+    onlyErrors: boolean;
+    after: { rank: number; rowNo: number } | null;
+    sort?: ImportRowSort;
+    offset?: number;
+    limit: number;
+  },
 ) {
   const conditions = [eq(importRow.batchId, batchId)];
   if (options.onlyErrors) conditions.push(eq(importRow.outcome, "error"));
@@ -105,8 +139,9 @@ export async function selectRowPage(
     })
     .from(importRow)
     .where(and(...conditions))
-    .orderBy(SHEET_RANK, asc(importRow.rowNo))
-    .limit(options.limit);
+    .orderBy(...(options.sort ? importRowOrder(options.sort) : [SHEET_RANK, asc(importRow.rowNo)]))
+    .limit(options.limit)
+    .offset(options.offset ?? 0);
 }
 
 /** Serializes commits: two imports never plan and write at the same time. */

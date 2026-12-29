@@ -3,8 +3,8 @@ import { defineTableState } from "@/ui";
 
 /** URL state of Administration > Audit, shared by the server page and the screen. */
 export const auditTableDef = defineTableState({
-  sortable: [],
-  defaultSort: [],
+  sortable: ["at", "who", "action", "entity", "reason"],
+  defaultSort: [{ id: "at", desc: true }],
   filters: { actor: "single", module: "multi", period: "dateRange" },
   pageSizes: [50, 100, 200],
   defaultPageSize: 50,

@@ -9,7 +9,7 @@ import type { ActionResult } from "@/platform/action";
 import {
   Button,
   DataTable,
-  type DataTableColumn,
+  type SortableColumn,
   DateText,
   defineTableState,
   MoneyText,
@@ -18,6 +18,7 @@ import {
   StatusBadge,
   Tabs,
   useTableUrlState,
+  useStatusLabel,
 } from "@/ui";
 
 import {
@@ -62,7 +63,6 @@ export interface EditableMilestone {
 }
 
 const tableDef = defineTableState({
-  sortable: [],
   defaultSort: [],
   filters: {},
   pageSizes: [50, 200],
@@ -107,18 +107,15 @@ export function ContractsScreen({
   const [editing, setEditing] = useState<ContractRowView | null>(null);
   const editable = (c: ContractRowView) =>
     updateMilestones !== undefined && c.status !== "cancelled" && !!c.editableMilestones?.length;
-  const start = state.cursor ? Number(state.cursor) : 0;
-  const page = {
-    items: rows.slice(start, start + state.pageSize),
-    nextCursor: start + state.pageSize < rows.length ? String(start + state.pageSize) : null,
-  };
-  const columns: DataTableColumn<ContractRowView>[] = [
+  const statusLabel = useStatusLabel();
+  const columns: SortableColumn<ContractRowView>[] = [
     {
       id: "offer",
       header: t("offer"),
       card: "title",
       hideable: false,
       nowrap: true,
+      sortValue: (c) => reference(c),
       cell: (c) => (
         <Link
           href={`/sales/contracts/${c.id}`}
@@ -128,19 +125,27 @@ export function ContractsScreen({
         </Link>
       ),
     },
-    { id: "title", header: t("subject"), card: "subtitle", cell: (c) => c.title },
-    { id: "client", header: t("client"), cell: (c) => c.client },
+    {
+      id: "title",
+      header: t("subject"),
+      card: "subtitle",
+      sortValue: (c) => c.title,
+      cell: (c) => c.title,
+    },
+    { id: "client", header: t("client"), sortValue: (c) => c.client, cell: (c) => c.client },
     {
       id: "total",
       header: t("total"),
       align: "end",
       nowrap: true,
+      sortValue: (c) => c.totalGrossBani,
       cell: (c) => <MoneyText bani={c.totalGrossBani} />,
     },
     {
       id: "number",
       header: t("registerNumber"),
       nowrap: true,
+      sortValue: (c) => c.registerNumber,
       cell: (c) => c.registerNumber ?? "—",
     },
     ...(canSeeProjects
@@ -148,6 +153,7 @@ export function ContractsScreen({
           {
             id: "project",
             header: t("project"),
+            sortValue: (c: ContractRowView) => (c.projectId ? t("openProject") : null),
             cell: (c: ContractRowView) =>
               c.projectId ? (
                 <Link
@@ -166,12 +172,14 @@ export function ContractsScreen({
       id: "createdAt",
       header: t("approvedOn"),
       nowrap: true,
+      sortValue: (c) => c.createdAt,
       cell: (c) => <DateText value={c.createdAt} />,
     },
     {
       id: "status",
       header: t("status"),
       card: "badge",
+      sortValue: (c) => statusLabel("salesContract", c.status),
       cell: (c) => <StatusBadge domain="salesContract" status={c.status} />,
     },
     ...((canRegister && tab === "awaiting_registration") || rows.some(editable)
@@ -180,6 +188,7 @@ export function ContractsScreen({
             id: "actions",
             header: t("actions"),
             align: "end" as const,
+            sortable: false as const,
             cell: (c: ContractRowView) => (
               <div className="flex flex-wrap justify-end gap-2">
                 {canRegister && tab === "awaiting_registration" ? (
@@ -235,7 +244,7 @@ export function ContractsScreen({
         tableId={`sales-contracts-${tab}`}
         label={t(`tabs.${tab}`)}
         columns={columns}
-        page={page}
+        rows={rows}
         getRowId={(c) => c.id}
         state={state}
         onStateChange={setState}

@@ -8,6 +8,7 @@ import type { JsonValue } from "@/platform/json";
 import { decodeCursor, encodeCursor, type Page } from "@/platform/pagination";
 
 import {
+  AUDIT_SORTS,
   type AuditRow,
   insertAuditRow,
   selectAuditActorIds,
@@ -219,12 +220,22 @@ export const searchAuditSchema = z.object({
   from: isoDay.optional(),
   to: isoDay.optional(),
   q: z.string().trim().max(200).optional(),
+  /** Left out: newest first. `order`: see AuditSort. */
+  sort: z
+    .object({
+      by: z.enum(AUDIT_SORTS),
+      desc: z.boolean(),
+      order: z.array(z.string().max(200)).max(5000).default([]),
+    })
+    .optional(),
   limit: z.int().min(1).max(200).default(50),
   cursor: z.string().nullish(),
 });
 
 /**
- * Administration > Audit: the whole log, newest first (plan audit-log-page).
+ * Administration > Audit: the whole log (plan audit-log-page), newest first
+ * with a cursor by id. Sorted otherwise, the cursor is the number of rows
+ * before the page (plain digits), as in the lists sorted in memory.
  * Payroll entries only for payroll readers, as in `history` (ADR-061);
  * personal mail and My Files entries only for the person who made them.
  */
@@ -235,7 +246,9 @@ export async function searchAudit(
 ): Promise<Page<AuditListItem>> {
   authorize(ctx, "audit.read");
   const query = searchAuditSchema.parse(input);
-  const cursor = decodeCursor(query.cursor);
+  const sorted = query.sort !== undefined;
+  const offset = sorted && /^\d{1,9}$/.test(query.cursor ?? "") ? Number(query.cursor) : 0;
+  const cursor = sorted ? null : decodeCursor(query.cursor);
   const beforeId = cursor ? Number(cursor.id) : undefined;
   const rows = await selectAuditLog(db, {
     actor: query.actor,
@@ -245,6 +258,8 @@ export async function searchAudit(
     text: query.q || undefined,
     payroll: can(ctx, "payroll.read"),
     viewerId: ctx.kind === "user" ? ctx.userId : null,
+    sort: query.sort,
+    offset,
     beforeId: beforeId !== undefined && Number.isSafeInteger(beforeId) ? beforeId : undefined,
     limit: query.limit + 1,
   });
@@ -260,8 +275,10 @@ export async function searchAudit(
     reason: row.reason,
   }));
   const last = items.at(-1);
-  const nextCursor =
-    rows.length > query.limit && last ? encodeCursor({ k: [], id: String(last.id) }) : null;
+  const more = rows.length > query.limit && last !== undefined;
+  const next = () =>
+    sorted ? String(offset + query.limit) : encodeCursor({ k: [], id: String(last!.id) });
+  const nextCursor = more ? next() : null;
   return { items, nextCursor };
 }
 
