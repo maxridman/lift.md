@@ -26,6 +26,7 @@ import { selectActRows } from "../db/act-edits";
 import { insertFeeOverride, removeFeeOverride } from "../db/fee-override";
 import { selectAffectedStatements, selectMonthStatements } from "../db/statements";
 import { quarterMonths } from "../periods";
+import { deleteAct, deletionOf, describeDeletion } from "./act-edits-delete";
 import { computeMonth } from "./compute-month";
 import { generatePeriod } from "./generate";
 import { isLockedFrom } from "./vat-rules";
@@ -71,8 +72,13 @@ export interface EditPeople {
   approver: string;
 }
 
+/** Every edit but the deletion, which stands alone (act-edits-delete.ts). */
+type ChangeEdit = Exclude<ActEditInput, { kind: "act_delete" }>;
+type StoredChange = StoredEdit & { edit: ChangeEdit };
+const isChange = (stored: StoredEdit): stored is StoredChange => stored.edit.kind !== "act_delete";
+
 /** The order that lets a later edit see an earlier one's result. */
-const ORDER: readonly ActEditKind[] = [
+const ORDER: readonly Exclude<ActEditKind, "act_delete">[] = [
   "building_type",
   "number",
   "stop_remove",
@@ -83,7 +89,7 @@ const ORDER: readonly ActEditKind[] = [
 ];
 
 /** What the act bills now, from the register and servicing as they are. */
-export async function liveState(tx: Tx, act: Act, people: EditPeople): Promise<ActState> {
+async function liveState(tx: Tx, act: Act, people: EditPeople): Promise<ActState> {
   const ctx = editActor(people.requestId, people.approver);
   const { computed } = await computeMonth(tx, ctx, act.month, [act.contractId]);
   if (!computed[0]) throw new Conflict("statement_not_computed");
@@ -130,7 +136,7 @@ async function describe(
   ctx: SystemActor,
   act: Act,
   state: ActState,
-  edit: ActEditInput,
+  edit: ChangeEdit,
 ): Promise<StoredEdit | null> {
   const unit = (id: string) => {
     const found = state.units.find((u) => u.contractUnitId === id);
@@ -226,21 +232,27 @@ async function forEdit<T>(edit: ActEditInput, work: () => Promise<T>): Promise<T
   }
 }
 
-/** The edits with what they replace, without those that change nothing. */
+/**
+ * The edits with what they replace, without those that change nothing, and the
+ * act they were compared with (none is read for a deletion or an empty list).
+ */
 export async function describeEdits(
   tx: Tx,
   act: Act,
-  state: ActState,
   edits: readonly ActEditInput[],
   people: EditPeople,
-): Promise<StoredEdit[]> {
+): Promise<{ edits: StoredEdit[]; state?: ActState }> {
+  const deletion = deletionOf(edits);
+  if (deletion) return { edits: [await describeDeletion(tx, act.statementId, deletion)] };
+  if (edits.length === 0) return { edits: [] };
+  const state = await liveState(tx, act, people);
   const ctx = editActor(people.requestId, people.approver);
   const stored: StoredEdit[] = [];
-  for (const edit of edits) {
+  for (const edit of edits.filter((e) => e.kind !== "act_delete")) {
     const described = await forEdit(edit, () => describe(tx, ctx, act, state, edit));
     if (described) stored.push(described);
   }
-  return stored;
+  return { edits: stored, state };
 }
 
 const sameOld = (a: StoredEdit["old"], b: StoredEdit["old"]) => {
@@ -261,7 +273,7 @@ interface Run {
   elevators: Set<string>;
 }
 
-async function applyOne(tx: Tx, run: Run, { edit }: StoredEdit): Promise<void> {
+async function applyOne(tx: Tx, run: Run, { edit }: StoredChange): Promise<void> {
   const { act, people, deps, setId } = run;
   const ctx = editActor(people.requestId, people.approver);
   const reason = `act edit ${setId}`;
@@ -400,8 +412,13 @@ export async function applyEdits(
   options: { preview: boolean },
 ): Promise<ActTotals> {
   const { act, people, now, setId } = input;
-  const state = input.state ?? (await liveState(tx, act, people));
   const ctx = editActor(people.requestId, people.approver);
+  const deletion = deletionOf(input.edits.map((e) => e.edit));
+  if (deletion) {
+    const { old } = input.edits.find((e) => e.edit === deletion)!;
+    return forEdit(deletion, () => deleteAct(tx, ctx, act, { edit: deletion, old }, now));
+  }
+  const state = input.state ?? (await liveState(tx, act, people));
   let number = 100_000;
   const run: Run = {
     act,
@@ -416,11 +433,11 @@ export async function applyEdits(
     contracts: new Set([act.contractId]),
     elevators: new Set(state.units.map((u) => u.elevatorId)),
   };
-  const edits = [...input.edits].sort(
-    (a, b) => ORDER.indexOf(a.edit.kind) - ORDER.indexOf(b.edit.kind),
-  );
+  const edits = input.edits
+    .filter(isChange)
+    .sort((a, b) => ORDER.indexOf(a.edit.kind) - ORDER.indexOf(b.edit.kind));
   // All compared with the act before the first change: one edit must not outdate the next.
-  const left: StoredEdit[] = [];
+  const left: StoredChange[] = [];
   for (const stored of edits) {
     await forEdit(stored.edit, async () => {
       const live = await describe(tx, ctx, act, state, stored.edit);

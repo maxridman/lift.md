@@ -6,7 +6,7 @@
 | **Required by** | Max's mandatory ECC quality gates ([quality-gates.md](../../.claude/rules/quality-gates.md)) |
 | **Scope** | [ADR-114](../DECISIONS.md#adr-114), plan [act-edits.plan.md](../../.claude/plans/act-edits.plan.md), migration `0125` |
 | **ECC** | skills `tdd-workflow`, `verification-loop`; agents `architect`, `typescript-reviewer` (twice), `database-reviewer`, `security-reviewer` |
-| **Result** | **in review**: the merge, `billing:reproduce` on live data and the first real month are open |
+| **Result** | **in review**: merged and live 2026-12-29; `billing:reproduce` on live data and the first real month are open |
 
 Format follows [ECC-COMPLIANCE.md](ECC-COMPLIANCE.md): PASS, PARTIAL, FAIL or NOT VERIFIED, with evidence.
 
@@ -30,7 +30,7 @@ Guides:    the three new ones play; issue-invoices needs the worker, which did n
 Security:  PASS no secrets, no console.log in the change
 Overall:   READY for review
 Target:    NOT PERFORMED on crm.lift.md (not merged)
-Next permitted step: Max's go-ahead for the merge, not on January 1 to 3
+Later:     merged on Max's card 2026-12-29; Railway app and worker deployed without errors
 ```
 
 ## 2. Mandatory gates
@@ -46,7 +46,11 @@ Next permitted step: Max's go-ahead for the merge, not on January 1 to 3
 | Audit row per change | PASS | save, send, recall, withdraw, check, approve, return; the changes made on approval keep their own rows |
 | UI, docs, help, status | PASS | `@/ui` only, three languages, two help articles with pictures, CRM update 2026.12.29.2, owning docs |
 
-## 3. Open items
+## 3. Deleting an act (added 2026-12-29)
+
+Edit kind `act_delete`, no migration. Test first: `billing-act-edits.test.ts` 24 of 24 (5 new), model test, `act-edits.spec.ts` with axe in both themes. Reviews: `typescript-reviewer` and `security-reviewer`, no critical, high or medium finding; the three low ones are fixed (the deletion is tied to what the draft was computed from, a reason is cut to 500 characters, the dialog says other edits are lost right away).
+
+## 4. Open items
 
 1. `pnpm billing:reproduce` on a copy of the live data (the sandbox can't read it).
 2. Contract numbers can't be swapped between two contracts in one step.

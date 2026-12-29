@@ -514,7 +514,8 @@
     "partNumber": "Only letters, digits and signs such as - . / are allowed",
     "amount": "Enter an amount",
     "actEditTwice": "The same thing is changed twice",
-    "actEditRemoved": "This elevator is being taken off the statement"
+    "actEditRemoved": "This elevator is being taken off the statement",
+    "actEditDeleted": "The statement is being deleted, so no other edit fits it"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -3047,7 +3048,8 @@
       "emptyHint": "Generate the month under Billing Months first.",
       "nothingFound": "No statements match",
       "columns": {
-        "act": "Statement and client",
+        "act": "Client",
+        "number": "Contract",
         "type": "Type",
         "elevators": "Elevators",
         "stops": "Stopped days",
@@ -3075,7 +3077,8 @@
         "returned": "Returned",
         "edited": "{count, plural, one {# edit} other {# edits}}",
         "checked": "Checked",
-        "unchecked": "Check"
+        "unchecked": "Check",
+        "deleted": "Delete Statement"
       },
       "recall": "Take back",
       "takeUp": "Edit again",
@@ -3164,7 +3167,10 @@
         "added": "from {from}, {amount} a month",
         "removeElevator": "Take off elevator {about}",
         "removed": "last day {lastDay}",
-        "alsoOn": "Statements of contracts {numbers} change too"
+        "alsoOn": "Statements of contracts {numbers} change too",
+        "deleteAct": "Delete statement. Reason: {reason}",
+        "actDeleted": "draft is deleted",
+        "correctionDeleted": "correction is deleted, the approved statement stays"
       },
       "onAct": "{amount} on this statement",
       "wrong": "Type a value like 1 250,00",
@@ -3173,7 +3179,15 @@
       "perMonth": "per month",
       "pasted": "Prices pasted: {count}",
       "pasteSkipped": "Lines skipped: {count}. They are not amounts, or fell on locked rows or below the list",
-      "quartersSkipped": "Quarterly statements left unchanged: {count}. Set their prices on the elevators' rows"
+      "quartersSkipped": "Quarterly statements left unchanged: {count}. Set their prices on the elevators' rows",
+      "deleteAct": "Delete statement {number}",
+      "deleteTicked": "Delete ticked",
+      "deleteDialog": {
+        "title": "Delete {count, plural, one {# statement} other {# statements}}?",
+        "description": "The statement is deleted once the Head of Servicing approves. Its other edits are lost right away. The contract and elevators stay, so the statement comes back when the month is generated again. To stop statements for good, terminate the contract.",
+        "correction": "Some of these correct approved statements: only the correction is deleted and the approved statement stays. An ordinary draft is deleted whole. All of it once the Head of Servicing approves. Their other edits are lost right away.",
+        "confirm": "Delete"
+      }
     },
     "actApprovals": {
       "title": "Statement Edits",
@@ -3204,7 +3218,8 @@
       "returnBody": "The statement stays as it is. Accounting sees your reason and can correct the edits.",
       "returnedToast": "Edits returned to accounting",
       "approvedToast": "{count, plural, one {# statement} other {# statements}} changed",
-      "refusedToast": "{count, plural, one {# statement was not changed} other {# statements were not changed}}. The reason is on the card"
+      "refusedToast": "{count, plural, one {# statement was not changed} other {# statements were not changed}}. The reason is on the card",
+      "approveDeletes": "{count, plural, one {# of them is deleted.} other {# of them are deleted.}}"
     }
   },
   "notifications": {

@@ -65,6 +65,8 @@ export interface ActRow {
     snapshot: unknown;
     lines: { sourceId: string; netBani: string; idleDays: number }[];
   } | null;
+  /** The approved version a correction's draft would replace. */
+  approved: { netBani: bigint; totalBani: bigint } | null;
   needsRegeneration: boolean;
   checkedHash: string | null;
   checkedAt: Date | null;
@@ -92,6 +94,8 @@ export async function selectActRows(
     total_bani: string;
     snapshot: unknown;
     lines: { sourceId: string; netBani: string; idleDays: number }[] | null;
+    approved_net_bani: string | null;
+    approved_total_bani: string | null;
     needs_regeneration: boolean;
     checked_hash: string | null;
     checked_at: string | null;
@@ -102,10 +106,13 @@ export async function selectActRows(
                      'idleDays', coalesce((l.calculation->>'idleDays')::int, 0)))
               FROM billing.statement_line l
              WHERE l.statement_version_id = d.id AND l.kind = 'service_fee') AS lines,
+           l.net_bani::text AS approved_net_bani, l.total_bani::text AS approved_total_bani,
            s.needs_regeneration, c.inputs_hash AS checked_hash,
            c.checked_at
       FROM billing.statement s
       LEFT JOIN billing.statement_version d ON d.statement_id = s.id AND d.status = 'draft'
+      LEFT JOIN billing.statement_version l ON l.statement_id = s.id
+            AND l.status IN ('approved','uploaded','exported','signed','delivered')
       LEFT JOIN billing.act_check c ON c.statement_id = s.id
      WHERE s.source = 'period' AND ${where}
      ORDER BY s.client_id, s.contract_id`);
@@ -125,6 +132,10 @@ export async function selectActRows(
             snapshot: r.snapshot,
             lines: r.lines ?? [],
           },
+    approved:
+      r.approved_net_bani === null
+        ? null
+        : { netBani: BigInt(r.approved_net_bani), totalBani: BigInt(r.approved_total_bani!) },
     needsRegeneration: r.needs_regeneration,
     checkedHash: r.checked_hash,
     checkedAt: r.checked_at === null ? null : new Date(r.checked_at),
