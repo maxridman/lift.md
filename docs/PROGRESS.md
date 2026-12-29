@@ -658,7 +658,7 @@ The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blockin
 
 ## Known issues
 
-- **Edits of statements (ADR-114):** the grid's save queue has no component test; numbers can't be swapped between two contracts in one step; stops of a closed month can't be edited; an edit of an idle policy on a billed contract is for a Global Admin only.
+- **Edits of statements (ADR-114):** numbers can't be swapped between two contracts in one step; stops of a closed month can't be edited; an edit of an idle policy on a billed contract is for a Global Admin only.
 - **Late parts of an ended contract (older, seen 2026-12-27):** a part approved after its month closed is billed in the current month; when the elevator has no contract by then, no act picks it up and nothing says so. Until fixed, reopen the month or bill it as a receivable.
 - **Quarterly statements (2026-12-27, ADR-113):** only one or three months, no other period; the register import has no column for it; income by month shows the quarter in its last month; a late correction of January needs every later closed month reopened too, as for any contract.
 - **Exchange rates (2026-12-26, ADR-107):** FinComBank's rates come through a service that gives the branch's cash rate, not the one for companies (ADR-110); nobody is told when they stop coming except by a failed job (the top bar then shows the National Bank's rate and says so); a typed rate can't be given back to the machine for that day; contracts and offers don't take the rate by themselves; custom roles made before 2026-12-26 see the rates only after `currency.read` is ticked for them; a rate typed for a wrong day can be corrected but not removed.

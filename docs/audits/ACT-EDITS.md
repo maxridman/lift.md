@@ -19,7 +19,7 @@ Build:     PASS
 Types:     PASS (0 errors)
 Lint:      PASS (0 errors, 1,158 warnings in the whole repository)
 Format, i18n, SQL boundaries: PASS
-Tests:     PASS unit and component 3,415; integration: 2 of about 1,000 fail in the sandbox only
+Tests:     PASS unit and component 3,415, then 5 new for the save queue; integration: 2 of about 1,000 fail in the sandbox only
            (backup.test.ts, pg_dump 16 against Postgres 17); two billing-close tests needed the new
            openEdits count and were run again
 Coverage:  new files 97.7 % of lines, 82.6 % of branches
@@ -38,8 +38,8 @@ Next permitted step: Max's go-ahead for the merge, not on January 1 to 3
 | Gate | Status | Evidence |
 |---|---|---|
 | Plan first, confirmed | PASS | Max chose "Да, прямо в CRM" on 2026-12-29; no new dependency |
-| Test first | PARTIAL | the service and the grid's model from tests; the screens are covered by e2e only |
-| Code, security and database review | PASS | first round 1 critical and 8 high (two reported twice), second round 2 high; all fixed, with integration or unit tests except in the browser's save queue |
+| Test first | PARTIAL | the service and the grid's model from tests; the save queue's component test (`use-act-edits.test.tsx`) was written after the code; the two screens are covered by e2e only |
+| Code, security and database review | PASS | first round 1 critical and 8 high (two reported twice), second round 2 high; all fixed, with integration, unit or component tests |
 | Module boundaries | PASS | `sql:check`, lint |
 | Authorize first | PASS | `permission-coverage.test.ts` |
 | Engine pure, money in bani | PASS | engine unchanged; 214 stored demo versions reproduce with 0 differences |
@@ -49,6 +49,5 @@ Next permitted step: Max's go-ahead for the merge, not on January 1 to 3
 ## 3. Open items
 
 1. `pnpm billing:reproduce` on a copy of the live data (the sandbox can't read it).
-2. The save queue (`use-act-edits.ts`: batches, retry, lost answers) has no component test of its own.
-3. Contract numbers can't be swapped between two contracts in one step.
-4. Sending 210 acts takes about 7 s; each save holds the billing key while it recomputes.
+2. Contract numbers can't be swapped between two contracts in one step.
+3. Sending 210 acts takes about 7 s; each save holds the billing key while it recomputes.
