@@ -5641,7 +5641,6 @@
       "noMailboxesHint": "Conectați cutia poștală lift.md pentru a citi și a răspunde aici.",
       "connect": "Conectează Cutia Mea",
       "mailboxes": "Cutii poștale",
-      "myMailbox": "Cutia Mea Poștală",
       "unreadCount": "{count, plural, one {# conversație necitită} few {# conversații necitite} other {# de conversații necitite}}",
       "folders": {
         "inbox": "Primite",

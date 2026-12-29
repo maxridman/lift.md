@@ -46,6 +46,7 @@ export {
   type OutgoingKind,
   type ThreadStatus,
 } from "./engine/model";
+export { mailboxName } from "./engine/mailbox-name";
 export {
   attachmentDownload,
   type AttachmentStatus,

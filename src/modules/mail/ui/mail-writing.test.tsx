@@ -33,7 +33,7 @@ const refused = (code: string) =>
 const SENDER: ComposeSender = {
   mailboxId: "m1",
   address: "ana@lift.md",
-  label: "My Mailbox",
+  label: "ana@lift.md",
   signatureHtml: "<p>Ana, lift.md</p>",
 };
 const message = (over: Partial<MessageItem> = {}): MessageItem => ({
@@ -70,7 +70,7 @@ const thread = (over: Partial<ThreadDetail> = {}): ThreadDetail => ({
   mailbox: {
     id: "m1",
     kind: "personal",
-    label: "My Mailbox",
+    label: "ana@lift.md",
     address: "ana@lift.md",
     active: true,
   },

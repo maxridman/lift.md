@@ -1,10 +1,10 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { staffContacts } from "@/composition";
 import { currentActor } from "@/modules/identity";
-import { listInboxMailboxes, listMySignatures } from "@/modules/mail";
+import { listInboxMailboxes, listMySignatures, mailboxName } from "@/modules/mail";
 import { MailComposeScreen } from "@/modules/mail/ui/compose-screen";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
@@ -28,10 +28,9 @@ export default async function MailComposePage({
   if (!actor || !(can(actor, "mail.connect") || can(actor, "mail.inbox.work"))) notFound();
   const { mailbox } = await searchParams;
   const db = getDb();
-  const [mailboxes, signatures, t] = await Promise.all([
+  const [mailboxes, signatures] = await Promise.all([
     listInboxMailboxes(db, actor),
     listMySignatures(db, actor, { contacts: staffContacts }),
-    getTranslations("mail.inbox"),
   ]);
   const html = new Map(signatures.map((s) => [s.mailboxId, s.html]));
   return (
@@ -41,7 +40,7 @@ export default async function MailComposePage({
         .map((m) => ({
           mailboxId: m.id,
           address: m.address,
-          label: m.kind === "personal" ? t("myMailbox") : (m.displayName ?? m.address),
+          label: mailboxName(m),
           signatureHtml: html.get(m.id) ?? null,
         }))}
       mailboxId={mailbox ?? null}

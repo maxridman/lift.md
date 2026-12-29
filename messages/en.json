@@ -5641,7 +5641,6 @@
       "noMailboxesHint": "Connect your lift.md mailbox to read and answer mail here.",
       "connect": "Connect My Mailbox",
       "mailboxes": "Mailboxes",
-      "myMailbox": "My Mailbox",
       "unreadCount": "{count, plural, one {# unread conversation} other {# unread conversations}}",
       "folders": {
         "inbox": "Inbox",

@@ -428,10 +428,10 @@ describe("MailInboxScreen", () => {
         />
       </ToastProvider>,
     );
-    expect(screen.getAllByText("My Mailbox").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("ana@lift.md").length).toBeGreaterThan(0);
     // One dropdown chooses the mailbox (Max, 2026-12-13).
     expect(screen.getByRole("combobox", { name: "Mailboxes" }).textContent).toContain(
-      "My Mailbox (3)",
+      "ana@lift.md (3)",
     );
     expect(screen.getByText("3 unread conversations")).toBeTruthy();
     expect(screen.getByText("Lift oprit")).toBeTruthy();
@@ -505,7 +505,7 @@ describe("MailThreadScreen", () => {
     mailbox: {
       id: "m1",
       kind: "personal",
-      label: "My Mailbox",
+      label: "ana@lift.md",
       address: "ana@lift.md",
       active: true,
     },
