@@ -67,6 +67,7 @@ export interface ActRow {
   } | null;
   needsRegeneration: boolean;
   checkedHash: string | null;
+  checkedAt: Date | null;
 }
 
 /** The drafts of a month, and acts whose edits are still open; or the given acts. */
@@ -93,6 +94,7 @@ export async function selectActRows(
     lines: { sourceId: string; netBani: string; idleDays: number }[] | null;
     needs_regeneration: boolean;
     checked_hash: string | null;
+    checked_at: string | null;
   }>(sql`
     SELECT s.id, s.contract_id, s.client_id, to_char(s.period_month, 'YYYY-MM') AS month, s.number,
            d.inputs_hash, d.net_bani::text, d.total_bani::text, d.snapshot,
@@ -100,7 +102,8 @@ export async function selectActRows(
                      'idleDays', coalesce((l.calculation->>'idleDays')::int, 0)))
               FROM billing.statement_line l
              WHERE l.statement_version_id = d.id AND l.kind = 'service_fee') AS lines,
-           s.needs_regeneration, c.inputs_hash AS checked_hash
+           s.needs_regeneration, c.inputs_hash AS checked_hash,
+           c.checked_at
       FROM billing.statement s
       LEFT JOIN billing.statement_version d ON d.statement_id = s.id AND d.status = 'draft'
       LEFT JOIN billing.act_check c ON c.statement_id = s.id
@@ -124,6 +127,7 @@ export async function selectActRows(
           },
     needsRegeneration: r.needs_regeneration,
     checkedHash: r.checked_hash,
+    checkedAt: r.checked_at === null ? null : new Date(r.checked_at),
   }));
 }
 

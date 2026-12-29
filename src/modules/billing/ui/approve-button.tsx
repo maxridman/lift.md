@@ -50,9 +50,11 @@ export function ApproveButton({
         tone: "warning",
         title: t("refused", { count: result.refused.length }),
         description: t(
-          result.refused.some((r) => r.reason === "open_items")
-            ? "refusedOpenItems"
-            : "refusedHint",
+          result.refused.some((r) => r.reason === "open_edits")
+            ? "refusedOpenEdits"
+            : result.refused.some((r) => r.reason === "open_items")
+              ? "refusedOpenItems"
+              : "refusedHint",
         ),
       });
     }

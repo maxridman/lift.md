@@ -2,13 +2,14 @@ import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { notifyPermissionHolders } from "@/modules/notifications";
+import { contractOfUnit } from "@/modules/register";
 import { actingUser, type ActorContext, authorize, can, systemActor } from "@/platform/actor";
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
 
 import {
-  checkActSchema,
+  checkActsSchema,
   listActEditsSchema,
   recallActEditsSchema,
   saveActEditsSchema,
@@ -248,33 +249,37 @@ export async function recallActEdits(
   });
 }
 
-/** Accounting's own "checked" tick. It falls off by itself when the draft's inputs change. */
-export async function checkAct(
+/** Accounting's own "checked" ticks. One falls off by itself when the draft's inputs change. */
+export async function checkActs(
   db: Db,
   ctx: ActorContext,
-  input: z.input<typeof checkActSchema>,
+  input: z.input<typeof checkActsSchema>,
   deps: ActEditDeps = {},
 ): Promise<{ checked: boolean }> {
   authorize(ctx, WRITE);
-  const { statementId, checked } = checkActSchema.parse(input);
+  const { checked, ...data } = checkActsSchema.parse(input);
+  const statementIds = [...new Set(data.statementIds)];
   const by = actingUser(ctx, WRITE);
+  const checkedAt = clock(deps);
   return db.transaction(async (tx) => {
-    const [act] = await selectActRows(tx, { statementIds: [statementId] });
-    if (!act) throw new NotFound();
-    if (!act.draft) throw new Conflict("not_draft");
-    const { inputsHash } = act.draft;
-    if (checked) {
-      await setActCheck(tx, { statementId, inputsHash, checkedBy: by, checkedAt: clock(deps) });
-    } else {
-      await clearActCheck(tx, statementId);
+    const acts = await selectActRows(tx, { statementIds });
+    if (acts.length !== statementIds.length) throw new NotFound();
+    for (const { statementId, draft, checkedHash } of acts) {
+      if (!draft) throw new Conflict("not_draft");
+      const { inputsHash } = draft;
+      if (checked) {
+        await setActCheck(tx, { statementId, inputsHash, checkedBy: by, checkedAt });
+      } else {
+        await clearActCheck(tx, statementId);
+      }
+      await recordAudit(tx, ctx, {
+        action: "billing.act_edit.check",
+        entityType: "statement",
+        entityId: statementId,
+        before: { checked: checkedHash === inputsHash },
+        after: { checked },
+      });
     }
-    await recordAudit(tx, ctx, {
-      action: "billing.act_edit.check",
-      entityType: "statement",
-      entityId: statementId,
-      before: { checked: act.checkedHash === inputsHash },
-      after: { checked },
-    });
     return { checked };
   });
 }
@@ -295,6 +300,9 @@ export interface ActView {
 
 export function actView(row: ActRow, set: ActEditSetRow | undefined): ActView {
   const { draft } = row;
+  const checked = draft !== null && row.checkedHash === draft.inputsHash;
+  // Checked after its edits came back: accounting leaves the act as it is.
+  const settled = checked && set?.status === "returned" && row.checkedAt! > set.decidedAt!;
   return {
     statementId: row.statementId,
     contractId: row.contractId,
@@ -310,8 +318,8 @@ export function actView(row: ActRow, set: ActEditSetRow | undefined): ActView {
       idleDays: l.idleDays,
     })),
     needsRegeneration: row.needsRegeneration,
-    checked: draft !== null && row.checkedHash === draft.inputsHash,
-    set: set ? setView(set) : null,
+    checked,
+    set: set && !settled ? setView(set) : null,
   };
 }
 
@@ -332,6 +340,8 @@ export async function listActs(
   return rows.map((r) => actView(r, byStatement.get(r.statementId)));
 }
 
+type DirectTarget = { contractId: string } | { buildingId: string } | { contractUnitId: string };
+
 /**
  * Whether the person may change this contract or building by hand. Once it has
  * an act, a change goes through its edits and the Head of Servicing's approval
@@ -341,19 +351,23 @@ export async function listActs(
 export async function needsActEdit(
   db: DbExecutor,
   ctx: ActorContext,
-  target: { contractId: string } | { buildingId: string },
+  target: DirectTarget,
 ): Promise<boolean> {
   authorize(ctx, "register.read");
   if (can(ctx, DIRECT)) return false;
-  return "contractId" in target
-    ? contractHasAct(db, target.contractId)
-    : buildingHasAct(db, target.buildingId);
+  if ("buildingId" in target) return buildingHasAct(db, target.buildingId);
+  return contractHasAct(
+    db,
+    "contractId" in target
+      ? target.contractId
+      : await contractOfUnit(db, ctx, target.contractUnitId),
+  );
 }
 
 export async function assertDirectEdit(
   db: DbExecutor,
   ctx: ActorContext,
-  target: { contractId: string } | { buildingId: string },
+  target: DirectTarget,
 ): Promise<void> {
   if (await needsActEdit(db, ctx, target)) throw new Conflict("needs_act_edit");
 }

@@ -63,10 +63,19 @@ export default async function StatementPage({
           ? {
               addManual: addManualChargeAction,
               removeManual: removeManualChargeAction,
-              changeAmount: changeLineAmountAction,
-              resetAmount: resetLineAmountAction,
+              // Others change amounts on the grid of acts, with approval (ADR-114).
+              ...(can(actor, "register.billed.direct")
+                ? { changeAmount: changeLineAmountAction, resetAmount: resetLineAmountAction }
+                : {}),
             }
           : {})}
+        editHref={
+          statement.current?.status === "draft" &&
+          !milestone &&
+          can(actor, "billing.act_edit.write")
+            ? `/billing/acts?month=${statement.month}&q=${encodeURIComponent(statement.contractNumber ?? "")}`
+            : undefined
+        }
         canSetFee={can(actor, "register.fee.write")}
         discard={can(actor, "billing.statement.generate") ? discardDraftsAction : undefined}
       />

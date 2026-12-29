@@ -642,15 +642,16 @@ export async function sendPasswordReset(
  * Names of the people in an audit history (`audit.read`: whoever may read the
  * history may see who did what) or of the owners of other people's My Files
  * (`files.private.read_all`), or of external links to shared files
- * (`files.manage`). Leavers included; unknown ids are left out.
+ * (`files.manage`), or of who sent edits of acts (`billing.act_edit.approve`).
+ * Leavers included; unknown ids are left out.
  */
 export async function userNames(
   db: Db,
   ctx: ActorContext,
   ids: readonly string[],
 ): Promise<Map<string, string>> {
-  if (!can(ctx, "files.private.read_all") && !can(ctx, "files.manage"))
-    authorize(ctx, "audit.read");
+  const others = ["files.private.read_all", "files.manage", "billing.act_edit.approve"] as const;
+  if (!others.some((permission) => can(ctx, permission))) authorize(ctx, "audit.read");
   const valid = [...new Set(ids)].filter((id) => z.uuid().safeParse(id).success).slice(0, 200);
   return new Map((await selectUserNames(db, valid)).map((u) => [u.id, u.name]));
 }

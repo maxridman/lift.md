@@ -18,6 +18,7 @@ import {
   selectClientPage,
   selectContacts,
   selectContract,
+  selectContractUnit,
   selectContractUnits,
   selectElevator,
   selectBuildingLabels,
@@ -296,6 +297,18 @@ export async function getElevator(db: Db, ctx: ActorContext, elevatorId: string,
   };
 }
 export type ElevatorDetail = Awaited<ReturnType<typeof getElevator>>;
+
+/** The contract a covered elevator's line belongs to. */
+export async function contractOfUnit(
+  db: DbExecutor,
+  ctx: ActorContext,
+  contractUnitId: string,
+): Promise<string> {
+  authorize(ctx, READ);
+  const unit = await selectContractUnit(db, z.uuid().parse(contractUnitId));
+  if (!unit) throw new NotFound();
+  return unit.contractId;
+}
 
 export async function getContract(db: Db, ctx: ActorContext, contractId: string) {
   authorize(ctx, READ);

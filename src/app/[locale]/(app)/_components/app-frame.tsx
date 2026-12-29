@@ -20,6 +20,8 @@ import {
   ClipboardList,
   Construction,
   CalendarRange,
+  FileCheck,
+  FilePen,
   FileText,
   FileUp,
   FolderKanban,
@@ -292,6 +294,13 @@ export function AppFrame({
             permission: "servicing.read",
           },
           {
+            id: "act-edits",
+            label: t("actApprovals"),
+            href: "/servicing/act-edits",
+            icon: FileCheck,
+            permission: "billing.act_edit.approve",
+          },
+          {
             id: "parts",
             label: t("parts"),
             href: "/servicing/parts",
@@ -354,6 +363,14 @@ export function AppFrame({
             href: "/billing/periods",
             icon: CalendarRange,
             permission: "billing.read",
+            subgroup: billing,
+          },
+          {
+            id: "billing-acts",
+            label: t("editActs"),
+            href: "/billing/acts",
+            icon: FilePen,
+            permission: "billing.act_edit.write",
             subgroup: billing,
           },
           {

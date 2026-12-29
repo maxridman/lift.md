@@ -64,7 +64,7 @@ export {
   type ActEditSetView,
   type ActView,
   assertDirectEdit,
-  checkAct,
+  checkActs,
   listActs,
   needsActEdit,
   recallActEdits,

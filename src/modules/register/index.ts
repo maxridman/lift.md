@@ -74,6 +74,7 @@ export {
   type ContractDetail,
   type ElevatorDetail,
   type ElevatorListItem,
+  contractOfUnit,
   getClient,
   getContract,
   getElevator,

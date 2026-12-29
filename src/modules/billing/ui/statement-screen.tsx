@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
-import { Download } from "lucide-react";
+import { Download, Pencil } from "lucide-react";
 import type { ActionResult } from "@/platform/action";
 import { formatMonth, lastDayOfMonth, type UiLocale } from "@/platform/dates";
 import {
@@ -50,6 +50,7 @@ export function StatementScreen({
   removeManual,
   changeAmount,
   resetAmount,
+  editHref,
   canSetFee = false,
   discard,
 }: {
@@ -73,6 +74,8 @@ export function StatementScreen({
   /** Present only with manual-line and generate permissions (ADR-104). */
   changeAmount?: (values: unknown) => Promise<ActionResult<unknown>>;
   resetAmount?: (values: unknown) => Promise<ActionResult<unknown>>;
+  /** The grid of acts at this one, where a draft is edited for approval (ADR-114). */
+  editHref?: string;
   /** With register.fee.write: a new amount may also change the contract's fee. */
   canSetFee?: boolean;
   /** Present only with the generate permission (ADR-104). */
@@ -289,6 +292,12 @@ export function StatementScreen({
               </a>
             ) : c.status !== "draft" && c.status !== "cancelled" ? (
               <span className="text-secondary text-text-muted">{t("statement.pdfPending")}</span>
+            ) : null}
+            {editHref ? (
+              <Link href={editHref} className={buttonVariants({ variant: "secondary" })}>
+                <Pencil aria-hidden />
+                {t("statement.edit")}
+              </Link>
             ) : null}
             {c.status === "draft" && approve && !statement.needsRegeneration ? (
               <ApproveButton

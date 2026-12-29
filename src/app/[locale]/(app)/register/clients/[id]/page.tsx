@@ -1,4 +1,5 @@
 import { companyLookup } from "@/composition";
+import { needsActEdit } from "@/modules/billing";
 import { listClientThreads } from "@/modules/mail";
 import { ClientEmailCard } from "@/modules/mail/ui/client-email-card";
 import {
@@ -17,6 +18,7 @@ import { EntityHistoryCard } from "../../../_history/entity-history-card";
 import { threadItem } from "../../../mail/_lib";
 import { orNotFound, registerReader } from "../../_lib";
 import { updateClientFromRegisterAction } from "../actions";
+import { setBuildingTypeAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -46,10 +48,21 @@ export default async function ClientPage({
   const contractFiles = can(actor, "register.contract.files.read")
     ? await listClientContractFiles(getDb(), actor, client.id)
     : null;
+  const typeOnActs = can(actor, "register.building.set_type")
+    ? (
+        await Promise.all(
+          client.buildings.map(async ({ id: buildingId }) =>
+            (await needsActEdit(getDb(), actor, { buildingId })) ? [buildingId] : [],
+          ),
+        )
+      ).flat()
+    : [];
   return (
     <>
       <ClientDetailScreen
         client={client}
+        setBuildingType={setBuildingTypeAction}
+        typeOnActs={typeOnActs}
         elevators={elevators.items.map((e) => ({
           ...e,
           status: e.status as "active" | "decommissioned",

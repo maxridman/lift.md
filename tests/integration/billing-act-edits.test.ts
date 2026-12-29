@@ -9,7 +9,7 @@ import {
   approveActEdits,
   approveStatements,
   assertDirectEdit,
-  checkAct,
+  checkActs,
   discardDrafts,
   generatePeriod,
   getCloseBlockers,
@@ -445,7 +445,7 @@ describeWithDb("edits of acts with approval", () => {
 
   it("keeps the tick only while the act stays as it was checked", async () => {
     const a = await actWith([100_000]);
-    await checkAct(db, accountant, { statementId: a.statementId, checked: true }, clock);
+    await checkActs(db, accountant, { statementIds: [a.statementId], checked: true }, clock);
     expect((await actOf(a.statementId)).checked).toBe(true);
     await applied(a.statementId, [
       { kind: "fee", contractUnitId: a.units[0]!, scope: "onward", amountBani: "90000" },

@@ -511,7 +511,10 @@
     "fxRate": "An exchange rate above 0, e.g. 17,2345",
     "sellBelowBuy": "The selling rate can't be below the buying rate.",
     "quoteSeller": "Pick a supplier or type a seller, not both",
-    "partNumber": "Only letters, digits and signs such as - . / are allowed"
+    "partNumber": "Only letters, digits and signs such as - . / are allowed",
+    "amount": "Enter an amount",
+    "actEditTwice": "The same thing is changed twice",
+    "actEditRemoved": "This elevator is being taken off the statement"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -699,7 +702,9 @@
     "manageSuggestions": "Improvement Requests",
     "news": "News",
     "emailSignatures": "Email Signatures",
-    "assistant": "AI Assistant"
+    "assistant": "AI Assistant",
+    "editActs": "Edit Statements",
+    "actApprovals": "Statement Edits"
   },
   "settingsPage": {
     "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
@@ -1045,7 +1050,15 @@
     "quarter_already_billed": "A statement from that quarter on is already approved. Choose a later quarter.",
     "quarter_has_manual_lines": "A draft from that quarter on has lines or amounts entered by hand. Remove them first, then change how often statements are made.",
     "quarterly_statement": "A quarter's statement takes an amount only for itself. Change the monthly fee on the contract.",
-    "statement_cycle_changed": "Someone changed how often this contract gets statements at the same time. Reload the page and try again."
+    "statement_cycle_changed": "Someone changed how often this contract gets statements at the same time. Reload the page and try again.",
+    "act_edits_sent": "These edits are already waiting for approval. Take them back to change them",
+    "act_edits_changed": "Someone else changed or decided these edits. The page now shows the latest",
+    "act_edit_outdated": "The statement's data changed since this edit was made. Undo the edit and make it again",
+    "act_edit_dates": "The days don't fit this statement's month or the elevator's days under the contract",
+    "act_edit_other_client": "This building or elevator belongs to another client",
+    "act_edit_own": "You can't approve your own edits",
+    "act_edit_total_changed": "The statement's data changed, so the total was counted again. Check it and approve once more",
+    "needs_act_edit": "This is already on a statement. Change it under Billing, Edit Statements, so the Head of Servicing can approve it"
   },
   "users": {
     "title": "Users",
@@ -1254,7 +1267,10 @@
     "procurement_quote_read": "View quotes and purchase prices",
     "procurement_sourcing_settings": "Set import rates",
     "procurement_sourcing_use": "Search the web for part prices",
-    "files_link_create": "Make links for people outside the company"
+    "files_link_create": "Make links for people outside the company",
+    "billing_act_edit_write": "Edit statements for approval",
+    "billing_act_edit_approve": "Approve statement edits",
+    "register_billed_direct": "Change billed contracts and statements without approval"
   },
   "permissionGroups": {
     "currency": "Exchange Rates",
@@ -1518,7 +1534,9 @@
         "from": "From quarter",
         "fromHint": "A quarter with an approved statement can no longer be changed.",
         "saved": "Statement cycle saved"
-      }
+      },
+      "editOnActs": "Edit on the statements",
+      "changedOnActs": "This contract already has statements. Its number, prices, elevators and fee while stopped change under Edit Statements, with the Head of Servicing's approval."
     },
     "fee": {
       "monthly": "Monthly fee",
@@ -2155,7 +2173,15 @@
       "procurement_request_safety": "Safety part answered",
       "procurement_certificate_add": "Declaration of conformity added",
       "procurement_certificate_remove": "Declaration of conformity removed",
-      "register_contract_statement_cycle": "Statement cycle changed"
+      "register_contract_statement_cycle": "Statement cycle changed",
+      "billing_act_edit_save": "Statement edits saved",
+      "billing_act_edit_send": "Statement edits sent for approval",
+      "billing_act_edit_recall": "Statement edits taken back",
+      "billing_act_edit_withdraw": "Statement edits undone",
+      "billing_act_edit_check": "Statement checked",
+      "billing_act_edit_approve": "Statement edits approved",
+      "billing_act_edit_return": "Statement edits returned",
+      "register_contract_set_number": "Contract number changed"
     },
     "page": {
       "title": "Audit",
@@ -2544,7 +2570,8 @@
       "pdfPending": "PDF is being prepared",
       "preview": "Preview",
       "openPdf": "Open PDF",
-      "milestone": "Payment Milestone"
+      "milestone": "Payment Milestone",
+      "edit": "Edit statement"
     },
     "vat": {
       "title": "VAT Rules",
@@ -2598,7 +2625,8 @@
       "done": "Statements approved",
       "refused": "{count, plural, one {# statement was not approved} other {# statements were not approved}}",
       "refusedHint": "Generate the month again or fix the warnings, then approve them.",
-      "refusedOpenItems": "Stops or parts from the months of the quarter still wait for a decision in Servicing. Settle them, generate the month again, then approve."
+      "refusedOpenItems": "Stops or parts from the months of the quarter still wait for a decision in Servicing. Settle them, generate the month again, then approve.",
+      "refusedOpenEdits": "Edits of these statements are not decided yet. Send or undo them under Edit Statements, and approve the ones waiting in Servicing."
     },
     "company": {
       "title": "Company Details",
@@ -2634,7 +2662,8 @@
       "notReady": "This month can't close yet",
       "notReadyHint": "Waiting on: {flagged, plural, =0 {} one {# statement with changed inputs, } other {# statements with changed inputs, }}{notSent, plural, =0 {nothing else} one {# document not sent to e-Factura or exported} other {# documents not sent to e-Factura or exported}}.",
       "notBilled": "No statement yet for contracts: {contracts}. Generate the month's statements.",
-      "undecided": "Quarterly contracts with a stop or part to decide in this month: {contracts}. Settle them in Servicing first."
+      "undecided": "Quarterly contracts with a stop or part to decide in this month: {contracts}. Settle them in Servicing first.",
+      "openEdits": "Edits not decided yet: {count, plural, one {# statement} other {# statements}}. Settle them under Edit Statements or in Servicing."
     },
     "reopen": {
       "action": "Reopen month",
@@ -2986,6 +3015,187 @@
         "approved": "Approved",
         "rejected": "Rejected"
       }
+    },
+    "actEdits": {
+      "title": "Edit Statements",
+      "description": "Correct the month's draft statements in one table. Nothing changes on a statement until the Head of Servicing approves it.",
+      "month": "Month",
+      "send": "Send for approval ({count})",
+      "sentToast": "{count, plural, one {# statement} other {# statements}} sent for approval",
+      "sendUnsaved": "Some edits are not saved. Fix the ones marked in red, then send again",
+      "needsRegeneration": "Data of some statements changed after they were generated. Generate the month again, then edit them.",
+      "filters": {
+        "all": "All",
+        "unchecked": "Not Checked",
+        "edited": "Edited",
+        "sent": "Waiting",
+        "returned": "Returned"
+      },
+      "search": "Client, contract, address or elevator",
+      "unfoldAll": "Show elevators",
+      "foldAll": "Hide elevators",
+      "unfold": "Show the elevators of statement {number}",
+      "fold": "Hide the elevators of statement {number}",
+      "totals": "{acts, plural, one {# statement} other {# statements}}, {elevators, plural, one {# elevator} other {# elevators}}, without VAT:",
+      "ticked": "{count, plural, one {# statement ticked} other {# statements ticked}}",
+      "markChecked": "Mark as checked",
+      "changeTicked": "Change all ticked",
+      "untick": "Untick",
+      "tickAll": "Tick all statements shown",
+      "select": "Tick statement {number}",
+      "empty": "No draft statements in this month",
+      "emptyHint": "Generate the month under Billing Months first.",
+      "nothingFound": "No statements match",
+      "columns": {
+        "act": "Statement and client",
+        "type": "Type",
+        "elevators": "Elevators",
+        "stops": "Stopped days",
+        "amount": "Amount without VAT",
+        "status": "Status"
+      },
+      "cells": {
+        "number": "Contract number, {client}",
+        "type": "Building type, {client}",
+        "total": "Statement amount without VAT, {client}",
+        "price": "Price for elevator {code}",
+        "checked": "Statement {number} is checked"
+      },
+      "types": {
+        "commercial": "Commercial",
+        "residential": "Residential",
+        "mixed": "Mixed"
+      },
+      "days": "{count, plural, =0 {none} one {# day} other {# days}}",
+      "was": "was {value}",
+      "putBack": "Put back",
+      "status": {
+        "saving": "Saving…",
+        "sent": "Waiting For Approval",
+        "returned": "Returned",
+        "edited": "{count, plural, one {# edit} other {# edits}}",
+        "checked": "Checked",
+        "unchecked": "Check"
+      },
+      "recall": "Take back",
+      "takeUp": "Edit again",
+      "leaveAsIs": "Leave statement as it is",
+      "undoAll": "Undo all",
+      "withVat": "with VAT {total}",
+      "notSaved": "These edits are not saved",
+      "scope": {
+        "label": "From when, elevator {code}",
+        "onward": "From this month",
+        "month": "This statement only"
+      },
+      "removed": "Off The Statement",
+      "byHand": "set by hand",
+      "added": "Added",
+      "addElevator": "Add elevator",
+      "removeElevator": "Take elevator {code} off the statement",
+      "dropAdded": "Don't add this elevator",
+      "newElevator": "New elevator {registrationNo}",
+      "movedFrom": "moves from contract {number}",
+      "draftDeleted": "The draft of this statement was deleted. Generate the month again, or drop its edits.",
+      "comment": "Note for the Head of Servicing",
+      "stops": {
+        "label": "{days}: stopped days of elevator {code}",
+        "title": "Stopped days, {code}",
+        "none": "none",
+        "remove": "Remove {days}",
+        "days": "Days",
+        "placeholder": "12-16",
+        "hint": "Days of the month, first and last included. Another month: 28.11-3.12",
+        "wrong": "Write the days as 12, 12-16 or 28.11-3.12",
+        "reason": "Reason",
+        "add": "Add days"
+      },
+      "removeDialog": {
+        "title": "Take {code} off the statement?",
+        "description": "The elevator leaves the contract after the day below. The register keeps it.",
+        "lastDay": "Last day under the contract",
+        "lastDayHint": "The last day of the previous month takes it off the whole statement.",
+        "confirm": "Take off",
+        "cancel": "Cancel"
+      },
+      "addDialog": {
+        "title": "Add An Elevator",
+        "register": "From the register",
+        "new": "New elevator",
+        "elevator": "Elevator",
+        "elevatorHint": "Search by ID, address or serial number among this client's elevators.",
+        "moves": "It is on contract {number} now and will move from there on the day below.",
+        "building": "Building",
+        "kind": "Kind",
+        "registrationNo": "Registration number",
+        "from": "On the statement from",
+        "fee": "Price a month without VAT",
+        "confirm": "Add",
+        "cancel": "Cancel"
+      },
+      "bulkDialog": {
+        "title": "Change {count, plural, one {# statement} other {# statements}}",
+        "description": "The change becomes an edit in every ticked statement. You can undo each one before sending.",
+        "what": "What to change",
+        "kinds": {
+          "price": "One price for every elevator",
+          "percent": "Raise or lower prices by a percentage",
+          "type": "Building type"
+        },
+        "price": "Price per elevator without VAT",
+        "percent": "Percentage",
+        "percentHint": "5 raises by 5%, -5 lowers by 5%",
+        "type": "Building type",
+        "wrong": "Enter a valid number",
+        "confirm": "Change",
+        "cancel": "Cancel"
+      },
+      "texts": {
+        "fee": "Price, {about}",
+        "feeMonth": "{amount}, this statement only",
+        "feeOnward": "{amount}, from this month on",
+        "number": "Contract number",
+        "type": "Building type, {about}",
+        "stops": "Stopped days, {about}",
+        "stopGone": "removed",
+        "addElevator": "Add elevator {about}",
+        "newElevator": "New: {kind}, {about}",
+        "added": "from {from}, {amount} a month",
+        "removeElevator": "Take off elevator {about}",
+        "removed": "last day {lastDay}"
+      },
+      "onAct": "{amount} on this statement"
+    },
+    "actApprovals": {
+      "title": "Statement Edits",
+      "description": "What accounting wants to change on the statements. A statement changes only when you approve it.",
+      "approveTicked": "Approve ticked ({count})",
+      "tickAll": "Tick all",
+      "tick": "Tick statement {number}",
+      "search": "Client, contract, address or elevator",
+      "empty": "Nothing to approve",
+      "emptyHint": "Edits that accounting sends appear here.",
+      "nothingFound": "No edits match",
+      "truncated": "The first {count} statements are shown. The rest appear once these are decided.",
+      "monthTitle": "Statements of {month}",
+      "sentBy": "Sent by {name}, {date}",
+      "sent": "Sent {date}",
+      "counting": "Counting…",
+      "keep": "Approve: {what}",
+      "leftOut": "Goes back",
+      "comment": "Note: {text}",
+      "approve": "Approve",
+      "approvePart": "Approve ticked edits",
+      "return": "Return",
+      "approveTitle": "Approve {count, plural, one {# statement} other {# statements}}?",
+      "approveBody": "The statements change at once. Their total goes from {before} to {after}, with VAT.",
+      "partTitle": "Approve part of the edits?",
+      "partBody": "Edits applied: {kept}. Edits going back to accounting: {left}. Say why.",
+      "returnTitle": "Return these edits?",
+      "returnBody": "The statement stays as it is. Accounting sees your reason and can correct the edits.",
+      "returnedToast": "Edits returned to accounting",
+      "approvedToast": "{count, plural, one {# statement} other {# statements}} changed",
+      "refusedToast": "{count, plural, one {# statement was not changed} other {# statements were not changed}}. The reason is on the card"
     }
   },
   "notifications": {
@@ -3182,6 +3392,14 @@
       "filesLinkLocked": {
         "title": "A link closed itself",
         "body": "There were too many wrong passwords on the link for \"{recipient}\". Make a new one if it is still needed."
+      },
+      "billingActEditsSent": {
+        "title": "Statement edits to approve",
+        "body": "{count, plural, one {# statement} other {# statements}} of {month}"
+      },
+      "billingActEditsDecided": {
+        "title": "Your statement edits were decided",
+        "body": "{month}: approved {approved}, returned {returned}"
       }
     },
     "clientTemplates": {

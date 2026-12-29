@@ -166,7 +166,7 @@ export const saveActEditsSchema = z.object({
 const statementIds = z.array(z.uuid()).min(1).max(500);
 export const sendActEditsSchema = z.object({ month: billingMonthSchema, statementIds });
 export const recallActEditsSchema = z.object({ statementId: z.uuid() });
-export const checkActSchema = z.object({ statementId: z.uuid(), checked: z.boolean() });
+export const checkActsSchema = z.object({ statementIds, checked: z.boolean() });
 export const listActEditsSchema = z.object({ month: billingMonthSchema });
 
 const editIds = z.array(z.uuid()).min(1).max(ACT_EDIT_LIMIT);
