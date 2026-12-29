@@ -38,6 +38,8 @@ const WRITE = ["mail.connect", "mail.inbox.work"] as const;
 const ENTITY = "mail_outgoing";
 /** How long a sent message is still shown as "sent" while the sync brings it back. */
 const SENT_SHOWN_MS = 10 * 60 * 1000;
+/** One that did not reach everyone is shown for three days. */
+const REFUSED_SHOWN_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** Files a person adds to a message (direct upload, checked and scanned like any other). */
 export const MAIL_ATTACHMENTS: UploadPolicy = {
@@ -289,6 +291,8 @@ export interface OutgoingItem {
   files: number;
   status: Exclude<OutgoingStatus, "discarded">;
   errorCode: string | null;
+  /** Recipients the mail server refused although the others got it. */
+  refused: string[];
   requestedAt: Date;
 }
 
@@ -305,7 +309,10 @@ export async function listOutgoing(
   const data = listSchema.parse(input);
   await readableMailbox(db, ctx, data.mailboxId);
   const now = (deps.now ?? (() => new Date()))();
-  const rows = await q.selectOpenOutgoing(db, data, new Date(now.getTime() - SENT_SHOWN_MS));
+  const rows = await q.selectOpenOutgoing(db, data, {
+    sent: new Date(now.getTime() - SENT_SHOWN_MS),
+    refused: new Date(now.getTime() - REFUSED_SHOWN_MS),
+  });
   return rows.map((r) => ({
     id: r.id,
     kind: r.kind as OutgoingKind,
@@ -316,6 +323,7 @@ export async function listOutgoing(
     files: r.attachmentFileIds.length + r.forwardAttachmentIds.length,
     status: r.status as OutgoingItem["status"],
     errorCode: r.errorCode,
+    refused: r.refusedAddresses,
     requestedAt: r.requestedAt,
   }));
 }

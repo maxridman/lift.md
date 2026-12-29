@@ -5,7 +5,11 @@
 export const MAILBOX_KINDS = ["personal", "shared"] as const;
 export type MailboxKind = (typeof MAILBOX_KINDS)[number];
 
-/** connecting → active ⇄ paused; error when Google refuses; disconnected is final. */
+/** Where a mailbox lives: Gmail's API, or Zoho over IMAP and SMTP (ADR-112). Set once. */
+export const MAIL_PROVIDERS = ["gmail", "zoho"] as const;
+export type MailProvider = (typeof MAIL_PROVIDERS)[number];
+
+/** connecting → active ⇄ paused; error when the provider refuses; disconnected is final. */
 export const MAILBOX_STATUSES = [
   "connecting",
   "active",

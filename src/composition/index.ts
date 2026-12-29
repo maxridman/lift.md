@@ -26,6 +26,8 @@ import { createS3BackupArchive } from "@/integrations/s3/backup-archive";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmsMdSender } from "@/integrations/smsmd/sms-md";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
+import { createFakeZoho } from "@/integrations/zoho/fake";
+import { createZohoGateway } from "@/integrations/zoho/zoho";
 import type { StatementFileParser } from "@/modules/bank";
 import type { PartSearchModels } from "@/modules/procurement";
 import {
@@ -47,7 +49,15 @@ import {
 import type { BackupArchive } from "@/modules/backups";
 import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import { getOwnContact, getOwnEmail, listMailContacts } from "@/modules/identity";
-import type { ClientAddressBook, ConnectDeps, MailboxGateway, StaffContacts } from "@/modules/mail";
+import {
+  type ClientAddressBook,
+  type ConnectDeps,
+  type ImapGateway,
+  MAIL_PROVIDERS,
+  type MailboxGateway,
+  type MailProvider,
+  type StaffContacts,
+} from "@/modules/mail";
 import type { Mailer, SmsGatewayFactory } from "@/modules/notifications";
 import {
   type CompanyLookup,
@@ -335,14 +345,24 @@ export function bankRateFeedFromEnv(env: ServerEnv): BankRateFeed | null {
   return apiKey && env.EXCHANGE_RATE_FEED !== "off" ? createBankRates({ apiKey }) : null;
 }
 
-/**
- * The mail gateway (ADR-065), or null when mail is off. The fake keeps its
- * mailboxes for the life of the process (local demos, e2e); Gmail talks only
- * to Google's fixed hosts with the OAuth client from the environment.
- */
-export function mailGatewayFromEnv(env: ServerEnv): MailboxGateway | null {
-  if (env.MAIL_GATEWAY === "off") return null;
-  if (env.MAIL_GATEWAY === "fake") return createFakeGmail();
+/** Which mail providers this environment reaches (ADR-065, ADR-112), and whether they are real. */
+export function mailSetupOf(env: Pick<ServerEnv, "MAIL_GATEWAY">): {
+  mode: "off" | "live" | "fake";
+  providers: MailProvider[];
+} {
+  if (env.MAIL_GATEWAY === "off") return { mode: "off", providers: [] };
+  if (env.MAIL_GATEWAY === "fake") return { mode: "fake", providers: [...MAIL_PROVIDERS] };
+  const named = env.MAIL_GATEWAY.split(",");
+  return { mode: "live", providers: MAIL_PROVIDERS.filter((p) => named.includes(p)) };
+}
+
+/** What the app's screens offer (no adapter is built in a request). */
+export const mailSetup = () => mailSetupOf(serverEnv());
+
+function gmailFromEnv(env: ServerEnv): MailboxGateway | null {
+  const { mode, providers } = mailSetupOf(env);
+  if (!providers.includes("gmail")) return null;
+  if (mode === "fake") return createFakeGmail();
   if (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET) return null;
   return createGmailGateway({
     clientId: env.GOOGLE_OAUTH_CLIENT_ID,
@@ -350,9 +370,18 @@ export function mailGatewayFromEnv(env: ServerEnv): MailboxGateway | null {
   });
 }
 
-/** Which mail route the app shows (no adapter is built in a request). */
-export function mailMode(): "off" | "gmail" | "fake" {
-  return serverEnv().MAIL_GATEWAY;
+/**
+ * The worker's mail adapters, or null when mail is off. The fakes keep their
+ * mailboxes for the life of the process (local demos, e2e); the real ones talk
+ * only to the providers' fixed hosts.
+ */
+export function mailServersFromEnv(
+  env: ServerEnv,
+): { gateway: MailboxGateway | null; imap: ImapGateway | null } | null {
+  const { mode, providers } = mailSetupOf(env);
+  if (mode === "off") return null;
+  const zoho = () => (mode === "fake" ? createFakeZoho() : createZohoGateway());
+  return { gateway: gmailFromEnv(env), imap: providers.includes("zoho") ? zoho() : null };
 }
 
 /** Register client addresses for mail matching (ADR-065): mail may not read register tables. */
@@ -375,7 +404,8 @@ export function appMailConnectDeps(): ConnectDeps {
   const env = serverEnv();
   return {
     box: appSecretBox(),
-    gateway: mailGatewayFromEnv(env),
+    gateway: gmailFromEnv(env),
+    zoho: mailSetupOf(env).providers.includes("zoho"),
     appUrl: env.APP_URL ?? "http://localhost:3000",
     staff: staffDirectory,
   };

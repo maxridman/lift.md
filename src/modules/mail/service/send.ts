@@ -1,8 +1,10 @@
 /**
- * Worker (`mail.send`): sends a stored message through Gmail (ADR-065). Gmail
- * has no "send once" call, so an attempt whose answer was lost may still have
- * gone out: every later attempt first looks for the message in Gmail, by our
- * Message-ID and by our own header, and only sends it when it isn't there.
+ * Worker (`mail.send`): sends a stored message through its mailbox
+ * (ADR-065). Neither Gmail nor SMTP has a "send once" call, so an attempt whose
+ * answer was lost may still have gone out: every later attempt first looks for
+ * the message in the mailbox, by our Message-ID and by our own header. Gmail
+ * files what it sends at once, so what isn't there is sent again. Zoho's copy
+ * may come late or not at all (ADR-112), so there the writer decides.
  */
 import { z } from "zod";
 
@@ -11,7 +13,7 @@ import { fileState, type ObjectStorage, readStoredFile } from "@/modules/documen
 import { notifyUsers } from "@/modules/notifications";
 import { type ActorContext, authorize } from "@/platform/actor";
 import { formatDateTime } from "@/platform/dates";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, Tx } from "@/platform/db/transaction";
 import { DomainError } from "@/platform/problem";
 
 import * as mq from "../db/mailboxes";
@@ -25,27 +27,28 @@ import {
   referencesOf,
 } from "../engine/compose";
 import { MAX_MESSAGE_BYTES, MAX_OUTGOING_BYTES, type OutgoingKind } from "../engine/model";
-import { gatewayErrorCode, type MailboxClient } from "../ports";
+import { gatewayErrorCode } from "../ports";
 import { runFetchAttachments } from "./attachments";
-import { buildMime, type MimeInput, OWN_ID_HEADER } from "./build-mime";
+import { buildMime, type MimeInput } from "./build-mime";
 import { htmlToText } from "./html";
-import { secretContext, type WorkerDeps } from "./mailboxes";
+import { type MailClient, type MailServers, type OutgoingMail, withMailbox } from "./mail-client";
 
 const ENTITY = "mail_outgoing";
 /** A second attempt waits at least this long: the first may still be running. */
 const ATTEMPT_GAP_MS = 60_000;
 /** A queued message nobody has tried for this long lost its job. */
 const STUCK_MS = 2 * 60 * 60 * 1000;
-/** Recent sent messages read when the Message-ID search finds nothing. */
-const LOOKBACK = 25;
-/** Google refused it, so it was not sent and trying again changes nothing. */
-const FATAL = new Set(["invalid_grant", "refused"]);
-/** A forwarded file just fetched from Gmail is scanned within seconds; then the queue tries later. */
+/** The provider refused it, so it was not sent and trying again changes nothing. */
+const FATAL = new Set(["invalid_grant", "refused", "imap_off"]);
+/** It may have been sent and may not: only the writer can tell (service/compose.ts, retry). */
+const UNCONFIRMED = "unconfirmed";
+/** A forwarded file just fetched from the mailbox is scanned within seconds; then the queue tries later. */
 const SCAN_WAITS = 20;
 const SCAN_WAIT_MS = 1_000;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export interface SendDeps extends WorkerDeps {
+export interface SendDeps extends MailServers {
+  now?: () => Date;
   storage: ObjectStorage;
   /** Waits between looks at a file being scanned (tests run the scan here). */
   wait?: (ms: number) => Promise<void>;
@@ -77,28 +80,44 @@ export async function runSend(
   const now = (deps.now ?? (() => new Date()))();
   const current = await q.selectOutgoing(db, outgoingId);
   if (current?.status !== "queued") return { outcome: "skipped" };
-  const claimed = await db.transaction((tx) =>
+  const row = await db.transaction((tx) =>
     q.claimOutgoing(tx, outgoingId, now, new Date(now.getTime() - ATTEMPT_GAP_MS)),
   );
   // Another attempt may still be running: the queue tries again later.
-  if (!claimed) throw new Error("an earlier attempt has not finished");
-  const { row, attemptedBefore } = claimed;
+  if (!row) throw new Error("an earlier attempt has not finished");
+  /** True while an attempt that ends here has surely sent nothing. */
+  let unsent = true;
+  const m = await mq.selectMailbox(db, row.mailboxId);
+  const smtp = m?.provider === "zoho";
 
   try {
-    const m = await mq.selectMailbox(db, row.mailboxId);
     const sealed = m && (await mq.selectSecret(db, m.id));
     if (!sealed || (m.status !== "active" && m.status !== "paused")) {
       throw new Unsendable("mailbox_inactive");
     }
-    const client = deps.gateway.forMailbox(deps.box.open(sealed, secretContext(m.id)));
     const messageId = outgoingMessageId(row.id, m.address);
-    const earlier = attemptedBefore ? await findSent(client, row, messageId) : null;
-    const gmailId = earlier ?? (await send(db, ctx, deps, client, row, m, messageId));
-    await markSent(db, ctx, row, gmailId, now);
+    const sent = await withMailbox(db, deps, m, sealed, async (client) => {
+      if (row.attemptedAt) {
+        const id = await client.findSent(row.id, messageId);
+        if (id) return { id, refused: [] };
+        // Asked for again by the writer after that attempt: they know it may go twice.
+        if (smtp && row.attemptedAt >= row.queuedAt) {
+          throw new Unsendable(UNCONFIRMED);
+        }
+      }
+      const mail = await compose(db, ctx, deps, client, row, m, messageId);
+      unsent = false;
+      return client.send(mail);
+    });
+    await markSent(db, ctx, row, sent, now);
     return { outcome: "sent", mailboxId: m.id };
   } catch (error) {
     const code = error instanceof Unsendable ? error.code : gatewayErrorCode(error);
     const final = error instanceof Unsendable || (code !== null && FATAL.has(code));
+    // SMTP tells a message that was not taken from one whose answer was lost.
+    if (unsent || (smtp && code !== null && code !== UNCONFIRMED)) {
+      await q.releaseOutgoing(db, row, now);
+    }
     if (!final && !options.lastAttempt) throw error;
     const shown = error instanceof Unsendable ? error.code : (code ?? "unavailable");
     await markFailed(db, ctx, row, shown);
@@ -108,41 +127,21 @@ export async function runSend(
   }
 }
 
-/** The Gmail id of this message if an earlier attempt did send it. */
-async function findSent(
-  client: MailboxClient,
-  row: q.OutgoingRow,
-  messageId: string,
-): Promise<string | null> {
-  const found = await client.findByMessageId(messageId);
-  if (found) return found;
-  // Gmail can replace the Message-ID; our own header stays.
-  const { messages } = await client.listMessages("in:sent newer_than:3d");
-  for (const { id } of messages.slice(0, LOOKBACK)) {
-    const meta = await client.getMeta(id).catch((error: unknown) => {
-      if (gatewayErrorCode(error) === "not_found") return null;
-      throw error;
-    });
-    if (meta?.headers[OWN_ID_HEADER.toLowerCase()] === row.id) return id;
-  }
-  return null;
-}
-
-async function send(
+async function compose(
   db: Db,
   ctx: ActorContext,
   deps: SendDeps,
-  client: MailboxClient,
+  client: MailClient,
   row: q.OutgoingRow,
   m: mq.MailboxRow,
   messageId: string,
-): Promise<string> {
+): Promise<OutgoingMail> {
   const kind = row.kind as OutgoingKind;
   const source = row.sourceMessageId ? await q.selectMessage(db, row.sourceMessageId) : null;
   // A forward without its message is not what the writer sent; a reply still stands on its own.
   if (kind === "forward" && !source) throw new Unsendable("source_gone");
   const reply = kind === "reply" || kind === "reply_all";
-  const headers = source && reply ? await headersOf(client, source.gmailId) : {};
+  const headers = source && reply ? await client.headers(source.gmailId) : {};
   const forwarded =
     source && kind === "forward"
       ? await forwardedParts(db, ctx, deps, source, row.forwardAttachmentIds)
@@ -155,31 +154,31 @@ async function send(
     quote: source ? await quoteOf(db, source) : null,
     inline: new Set(forwarded.flatMap((f) => (f.cid ? [f.cid] : []))),
   });
-  const raw = await buildMime({
-    id: row.id,
-    messageId,
-    from: { name: row.fromName, address: m.address },
-    to: row.toAddresses,
-    cc: row.ccAddresses,
-    bcc: row.bccAddresses,
-    subject: row.subject,
-    ...body,
-    ...referencesOf(headers),
-    attachments: [...(await uploadedFiles(db, ctx, deps, row.attachmentFileIds)), ...forwarded],
-  });
+  const raw = await buildMime(
+    {
+      id: row.id,
+      messageId,
+      from: { name: row.fromName, address: m.address },
+      to: row.toAddresses,
+      cc: row.ccAddresses,
+      bcc: row.bccAddresses,
+      subject: row.subject,
+      ...body,
+      ...referencesOf(headers),
+      attachments: [...(await uploadedFiles(db, ctx, deps, row.attachmentFileIds)), ...forwarded],
+    },
+    // Gmail reads the Bcc recipients from the header and removes it before delivery. Over SMTP
+    // the envelope names them, and a header would show them to everyone.
+    m.provider === "gmail",
+  );
   if (raw.length > MAX_MESSAGE_BYTES) throw new Unsendable("too_large");
   const thread = reply && row.threadId ? await tq.selectThread(db, row.threadId) : null;
-  return (await client.send(raw, thread?.gmailThreadId)).id;
-}
-
-/** The answered message's threading headers; none when Gmail no longer has it. */
-async function headersOf(client: MailboxClient, gmailId: string): Promise<Record<string, string>> {
-  try {
-    return (await client.getMeta(gmailId)).headers;
-  } catch (error) {
-    if (gatewayErrorCode(error) === "not_found") return {};
-    throw error;
-  }
+  return {
+    raw,
+    from: m.address,
+    recipients: [...new Set([...row.toAddresses, ...row.ccAddresses, ...row.bccAddresses])],
+    threadId: thread?.gmailThreadId,
+  };
 }
 
 type SourceRow = NonNullable<Awaited<ReturnType<typeof q.selectMessage>>>;
@@ -316,19 +315,37 @@ async function markSent(
   db: Db,
   ctx: ActorContext,
   row: q.OutgoingRow,
-  gmailId: string,
+  { id, refused }: { id: string; refused: string[] },
   at: Date,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    const set = { status: "sent" as const, gmailId, sentAt: at, errorCode: null };
+    const set = {
+      status: "sent" as const,
+      gmailId: id,
+      sentAt: at,
+      errorCode: null,
+      refusedAddresses: refused,
+    };
     if (!(await q.moveOutgoing(tx, row.id, "queued", set))) return;
     await recordAudit(tx, ctx, {
       action: "mail.message.sent",
       entityType: ENTITY,
       entityId: row.id,
       before: { status: "queued" },
-      after: { status: "sent" },
+      after: { status: "sent", ...(refused.length > 0 ? { refused: refused.length } : {}) },
     });
+    if (refused.length > 0) await tellWriter(tx, ctx, row);
+  });
+}
+
+type Sent = Pick<q.OutgoingRow, "id" | "requestedBy" | "mailboxId" | "threadId">;
+
+/** The bell of whoever wrote it: not sent, or not to everyone (no address, subject or text). */
+async function tellWriter(tx: Tx, ctx: ActorContext, row: Sent): Promise<void> {
+  await notifyUsers(tx, ctx, {
+    template: "mail.send.failed",
+    userIds: [row.requestedBy],
+    data: { mailboxId: row.mailboxId, ...(row.threadId ? { threadId: row.threadId } : {}) },
   });
 }
 
@@ -336,7 +353,7 @@ async function markSent(
 async function markFailed(
   db: Db,
   ctx: ActorContext,
-  row: Pick<q.OutgoingRow, "id" | "requestedBy" | "mailboxId" | "threadId">,
+  row: Sent,
   code: string,
   /** Only when no attempt touched it since (the sweep). */
   untouchedSince?: Date,
@@ -351,11 +368,7 @@ async function markFailed(
       before: { status: "queued" },
       after: { status: "failed", errorCode: code },
     });
-    await notifyUsers(tx, ctx, {
-      template: "mail.send.failed",
-      userIds: [row.requestedBy],
-      data: { mailboxId: row.mailboxId, ...(row.threadId ? { threadId: row.threadId } : {}) },
-    });
+    await tellWriter(tx, ctx, row);
     return true;
   });
 }

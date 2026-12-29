@@ -1,6 +1,6 @@
 /**
  * Public interface of the mail module (docs/ARCHITECTURE.md section 4.2,
- * ADR-065): Gmail inboxes, personal (owner-only) and shared (members only),
+ * ADR-065, ADR-112): Gmail and Zoho mailboxes, personal (owner-only) and shared (members only),
  * client matching, replies and signatures. Built in phases (M9 plan).
  */
 export {
@@ -20,6 +20,14 @@ export {
   type MessageListPage,
   type MessageMeta,
   type MessageRef,
+  type Envelope,
+  type FolderRole,
+  type ImapAccount,
+  type ImapEntry,
+  type ImapFolder,
+  type ImapGateway,
+  type ImapListing,
+  type ImapSession,
   type RawMessage,
   type SentMessage,
   type StaffContacts,
@@ -27,10 +35,12 @@ export {
 } from "./ports";
 export {
   BACKFILL_DAYS,
+  MAIL_PROVIDERS,
   MAILBOX_KINDS,
   MAILBOX_STATUSES,
   type MailboxKind,
   type MailboxStatus,
+  type MailProvider,
   MAX_MESSAGE_BYTES,
   type LinkEntityType,
   type OutgoingKind,
@@ -83,6 +93,8 @@ export {
   CALLBACK_PATH,
   completeConnect,
   type ConnectDeps,
+  connectZoho,
+  connectZohoSchema,
   disconnectMailbox,
   listMyMailboxes,
   listSharedInboxes,
@@ -110,6 +122,8 @@ export {
   unlinkThreadClient,
 } from "./service/queue";
 export { listMailboxesToSync, runSync, type SyncDeps, type SyncOutcome } from "./service/sync";
+export { type FolderStates } from "./service/sync-imap";
+export { type MailServers } from "./service/mail-client";
 export {
   changeThread,
   changeThreadSchema,

@@ -27,15 +27,15 @@ export async function selectOutgoing(db: DbExecutor, id: string): Promise<Outgoi
 
 /**
  * Takes a queued message for one sending attempt. Null when it is no longer
- * queued, or another attempt began after `staleBefore`. `attemptedBefore` says
- * whether an earlier attempt may already have sent it.
+ * queued, or another attempt began after `staleBefore`. The row is as it was
+ * before: with `attemptedAt`, an earlier attempt may already have sent it.
  */
 export async function claimOutgoing(
   db: DbExecutor,
   id: string,
   at: Date,
   staleBefore: Date,
-): Promise<{ row: OutgoingRow; attemptedBefore: boolean } | null> {
+): Promise<OutgoingRow | null> {
   const [before] = await db
     .select()
     .from(outgoing)
@@ -43,7 +43,17 @@ export async function claimOutgoing(
     .for("update");
   if (!before || (before.attemptedAt && before.attemptedAt >= staleBefore)) return null;
   await db.update(outgoing).set({ attemptedAt: at }).where(eq(outgoing.id, id));
-  return { row: before, attemptedBefore: before.attemptedAt !== null };
+  return before;
+}
+
+/** Undoes a claim whose attempt surely sent nothing, so the next one needn't doubt it. */
+export async function releaseOutgoing(db: DbExecutor, row: OutgoingRow, at: Date): Promise<void> {
+  await db
+    .update(outgoing)
+    .set({ attemptedAt: row.attemptedAt })
+    .where(
+      and(eq(outgoing.id, row.id), eq(outgoing.status, "queued"), eq(outgoing.attemptedAt, at)),
+    );
 }
 
 /** Queued before the cutoff and not tried since. */
@@ -59,7 +69,13 @@ export async function moveOutgoing(
   id: string,
   from: "queued" | "failed",
   set:
-    | { status: "sent"; gmailId: string; sentAt: Date; errorCode: null }
+    | {
+        status: "sent";
+        gmailId: string;
+        sentAt: Date;
+        errorCode: null;
+        refusedAddresses: string[];
+      }
     | { status: "failed"; errorCode: string }
     | { status: "queued"; queuedAt: Date }
     | { status: "discarded" },
@@ -81,12 +97,13 @@ export async function moveOutgoing(
 
 /**
  * Messages of a mailbox (or one conversation) that are not in the synced mail
- * yet: on their way, not sent, or sent moments ago.
+ * yet: on their way, not sent, or sent moments ago. One that some recipients
+ * did not get stays until `refusedAfter`.
  */
 export async function selectOpenOutgoing(
   db: DbExecutor,
   where: { mailboxId: string; threadId?: string },
-  sentAfter: Date,
+  after: { sent: Date; refused: Date },
 ): Promise<OutgoingRow[]> {
   return db
     .select()
@@ -99,10 +116,15 @@ export async function selectOpenOutgoing(
           inArray(outgoing.status, ["queued", "failed"]),
           and(
             eq(outgoing.status, "sent"),
-            sql`${outgoing.sentAt} > ${sentAfter}`,
+            sql`${outgoing.sentAt} > ${after.sent}`,
             sql`NOT EXISTS (SELECT 1 FROM ${message} m
                              WHERE m.mailbox_id = ${outgoing.mailboxId}
                                AND m.gmail_id = ${outgoing.gmailId})`,
+          ),
+          and(
+            eq(outgoing.status, "sent"),
+            sql`cardinality(${outgoing.refusedAddresses}) > 0`,
+            sql`${outgoing.sentAt} > ${after.refused}`,
           ),
         ),
       ),

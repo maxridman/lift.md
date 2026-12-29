@@ -2,25 +2,25 @@ import type { Job } from "pg-boss";
 import { z } from "zod";
 
 import {
-  type ClientAddressBook,
   failStuckOutgoing,
   listMailboxesToSync,
-  type MailboxGateway,
+  type MailServers,
   runConnect,
   runFetchAttachments,
   runModify,
   runRevoke,
   runSend,
   runSync,
+  type SyncDeps,
+  type WorkerDeps,
 } from "@/modules/mail";
 import type { ObjectStorage } from "@/modules/documents";
 import { systemActor } from "@/platform/actor";
-import type { SecretBox } from "@/platform/crypto";
 import type { Db } from "@/platform/db/transaction";
 
 /**
- * Mail jobs (M9, ADR-065, docs/ARCHITECTURE.md section 3.5). They run as the
- * worker with `mail.connect` only; Google is reached only from here.
+ * Mail jobs (M9, ADR-065, ADR-112, docs/ARCHITECTURE.md section 3.5). They run as the
+ * worker with `mail.connect` only; the mail providers are reached only from here.
  */
 const messageSchema = z.object({
   eventId: z.uuid(),
@@ -39,8 +39,8 @@ const syncActor = (requestId: string) =>
     requestId,
   });
 
-/** `mail.connect`: exchanges an authorized code and stores the sealed token. */
-export function connectMailboxHandler(db: Db, deps: { box: SecretBox; gateway: MailboxGateway }) {
+/** `mail.connect`: proves the stored code or password and keeps the sealed secret. */
+export function connectMailboxHandler(db: Db, deps: WorkerDeps) {
   return async (job: JobLike) => {
     const { eventId, payload } = messageSchema.parse(job.data);
     const { codeId } = z.object({ codeId: z.uuid() }).loose().parse(payload);
@@ -49,7 +49,7 @@ export function connectMailboxHandler(db: Db, deps: { box: SecretBox; gateway: M
 }
 
 /** `mail.revoke`: revokes and deletes a disconnected mailbox's token. */
-export function revokeMailboxHandler(db: Db, deps: { box: SecretBox; gateway: MailboxGateway }) {
+export function revokeMailboxHandler(db: Db, deps: WorkerDeps) {
   return async (job: JobLike) => {
     const { eventId, payload } = messageSchema.parse(job.data);
     const { mailboxId } = z.object({ mailboxId: z.uuid() }).loose().parse(payload);
@@ -71,20 +71,16 @@ export function syncRoundHandler(
   };
 }
 
-/** `mail.sync`: copies one mailbox's new mail from Gmail. */
-export function syncMailboxHandler(
-  db: Db,
-  deps: { box: SecretBox; gateway: MailboxGateway; addressBook: ClientAddressBook },
-  requestId: () => string,
-) {
+/** `mail.sync`: copies one mailbox's new mail. */
+export function syncMailboxHandler(db: Db, deps: SyncDeps, requestId: () => string) {
   return async (job: JobLike) => {
     const { mailboxId } = z.object({ mailboxId: z.uuid() }).parse(job.data);
     return runSync(db, syncActor(requestId()), deps, { mailboxId });
   };
 }
 
-/** `mail.modify`: applies a thread's read, archive or trash change in Gmail. */
-export function modifyMailHandler(db: Db, deps: { box: SecretBox; gateway: MailboxGateway }) {
+/** `mail.modify`: applies a thread's read, archive or trash change in the mailbox. */
+export function modifyMailHandler(db: Db, deps: WorkerDeps) {
   return async (job: JobLike) => {
     const { eventId, payload } = messageSchema.parse(job.data);
     return runModify(db, actorFor("mail.modify", eventId), deps, payload);
@@ -92,10 +88,7 @@ export function modifyMailHandler(db: Db, deps: { box: SecretBox; gateway: Mailb
 }
 
 /** `mail.fetch-attachments`: copies the opened attachments of a message into the file storage. */
-export function fetchAttachmentsHandler(
-  db: Db,
-  deps: { box: SecretBox; gateway: MailboxGateway; storage: ObjectStorage },
-) {
+export function fetchAttachmentsHandler(db: Db, deps: MailServers & { storage: ObjectStorage }) {
   return async (job: JobLike) => {
     const { eventId, payload } = messageSchema.parse(job.data);
     return runFetchAttachments(db, actorFor("mail.fetch-attachments", eventId), deps, payload);
@@ -105,9 +98,7 @@ export function fetchAttachmentsHandler(
 /** `mail.send`: sends a message written here; then its mailbox is synced, so it shows at once. */
 export function sendMailHandler(
   db: Db,
-  deps: {
-    box: SecretBox;
-    gateway: MailboxGateway;
+  deps: MailServers & {
     storage: ObjectStorage;
     sync: (mailboxId: string) => Promise<unknown>;
   },
