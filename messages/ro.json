@@ -619,7 +619,7 @@
       "submit": "Salvează parola",
       "done": "Parola este salvată. Autentificați-vă acum cu ea.",
       "invalidToken": "Linkul a expirat sau a fost deja folosit. Cereți unul nou.",
-      "missingToken": "Această pagină are nevoie de linkul din e-mail.",
+      "missingToken": "Această pagină are nevoie de linkul din e-mail sau SMS.",
       "signIn": "Autentificare",
       "latinOnly": "Sunt permise doar litere latine: comutați tastatura pe engleză. Celelalte caractere au fost șterse.",
       "rules": {
@@ -746,6 +746,7 @@
     "self_email": "Nu vă puteți schimba propriul e-mail de autentificare. Rugați alt administrator.",
     "email_locked": "Doar Administratorul Global poate schimba e-mailul acestui utilizator.",
     "phone_locked": "Doar Administratorul Global poate schimba telefonul acestui utilizator.",
+    "current_session": "Aceasta este sesiunea pe care o folosiți. Folosiți Deconectare din meniu.",
     "password_not_set": "Utilizatorul nu și-a setat încă parola. Trimiteți un link nou pentru parolă.",
     "reset_locked": "Doar Administratorul Global poate reseta parola acestui utilizator.",
     "too_many_views": "Aveți 20 de vizualizări pentru acest tabel. Ștergeți una mai întâi.",
@@ -1128,6 +1129,7 @@
     "forgetDevices": "Deconectează peste tot",
     "forgetDevicesTitle": "Deconectați {name} de pe toate dispozitivele?",
     "forgetDevicesBody": "Încheie toate sesiunile și uită calculatoarele de încredere. La următoarea autentificare se cere din nou codul din e-mail, iar blocarea pentru coduri greșite este ridicată. Folosiți pentru un laptop pierdut sau un utilizator blocat.",
+    "forgetDevicesSelfBody": "Încheie sesiunile pe toate celelalte dispozitive și uită calculatoarele de încredere. Rămâneți autentificat aici. La următoarea autentificare în altă parte se cere din nou un cod.",
     "devicesForgotten": "Deconectat peste tot",
     "reactivate": "Reactivează",
     "reactivated": "Utilizator reactivat",
@@ -1160,7 +1162,26 @@
     "you": "dvs.",
     "by": "de {name}",
     "selfWarning": "Vă schimbați propriul acces la gestionarea utilizatorilor.",
-    "explicitOnly": "Doar Prin Acordare"
+    "explicitOnly": "Doar Prin Acordare",
+    "sessions": {
+      "title": "Sesiuni active",
+      "hint": "Dispozitivele pe care utilizatorul este autentificat acum. O sesiune încheiată deconectează dispozitivul la următorul clic.",
+      "device": "Dispozitiv",
+      "ip": "Adresă IP",
+      "signedIn": "Autentificat",
+      "lastSeen": "Ultima activitate",
+      "ends": "Expiră",
+      "end": "Încheie",
+      "endDevice": "Încheie sesiunea pe {device}",
+      "current": "Acest dispozitiv",
+      "telegram": "Aplicația Telegram",
+      "unknown": "Dispozitiv necunoscut",
+      "empty": "Nicio sesiune activă",
+      "emptyHint": "Utilizatorul nu este autentificat nicăieri.",
+      "endTitle": "Încheiați această sesiune?",
+      "endBody": "{device} va fi deconectat la următorul clic. Calculatoarele de încredere rămân de încredere.",
+      "ended": "Sesiune încheiată"
+    }
   },
   "roles": {
     "global_admin": "Administrator Global",

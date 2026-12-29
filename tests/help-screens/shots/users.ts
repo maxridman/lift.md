@@ -74,6 +74,7 @@ export const usersShots: readonly ShotDefinition[] = [
         find: (c) => c.page.locator(`main [aria-label="${c.label("users.changeRole")}"]`).first(),
       },
       { n: 10, find: (c) => card(c, c.label("users.permissionsTitle")) },
+      { n: 11, find: (c) => card(c, c.label("users.sessions.title")) },
     ],
   },
 ];

@@ -68,12 +68,16 @@ export const removeOverrideSchema = z.object({
 });
 
 export const userIdSchema = z.object({ userId: z.uuid() });
+/** Lower case, so comparing ids in code agrees with Postgres (which ignores case). */
+const lowerUuid = z.uuid().transform((id) => id.toLowerCase());
 export const deactivateSchema = z.object({
-  userId: z.uuid(),
+  userId: lowerUuid,
   reason: z.string().trim().min(5).max(500),
 });
 /** An admin makes a user's trusted devices forget them (ADR-068). */
 export const forgetDevicesSchema = deactivateSchema;
+/** An admin ends one session of a user from the user page. */
+export const endSessionSchema = z.object({ userId: lowerUuid, sessionId: lowerUuid });
 
 const roleName = z.string().trim().min(1).max(80);
 

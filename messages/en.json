@@ -619,7 +619,7 @@
       "submit": "Save the password",
       "done": "Your password is saved. Sign in with it now.",
       "invalidToken": "This link has expired or was already used. Ask for a new one.",
-      "missingToken": "This page needs the link from your email.",
+      "missingToken": "This page needs the link from your email or SMS.",
       "signIn": "Sign in",
       "latinOnly": "Only Latin letters are allowed: switch the keyboard to English. Other characters were removed.",
       "rules": {
@@ -746,6 +746,7 @@
     "self_email": "You can't change your own login email. Ask another administrator.",
     "email_locked": "Only the Global Admin can change this user's email.",
     "phone_locked": "Only the Global Admin can change this user's phone number.",
+    "current_session": "That's the session you are using. Use Sign out in your menu instead.",
     "password_not_set": "The user hasn't set a password yet. Send a new password link.",
     "reset_locked": "Only the Global Admin can reset this user's password.",
     "too_many_views": "You have 20 views on this table. Delete one first.",
@@ -1128,6 +1129,7 @@
     "forgetDevices": "Sign out everywhere",
     "forgetDevicesTitle": "Sign {name} out on every device?",
     "forgetDevicesBody": "Ends all their sessions and forgets the computers they trusted. Their next sign-in asks for an emailed code again, and a code lockout is lifted. Use it for a lost laptop or a locked-out user.",
+    "forgetDevicesSelfBody": "Ends your sessions on all other devices and forgets the computers you trusted. You stay signed in here. Your next sign-in elsewhere asks for a code again.",
     "devicesForgotten": "Signed out everywhere",
     "reactivate": "Reactivate",
     "reactivated": "User reactivated",
@@ -1160,7 +1162,26 @@
     "you": "you",
     "by": "by {name}",
     "selfWarning": "You are changing your own access to user management.",
-    "explicitOnly": "Grant Only"
+    "explicitOnly": "Grant Only",
+    "sessions": {
+      "title": "Active sessions",
+      "hint": "Devices where this user is signed in now. Ending a session signs that device out on its next click.",
+      "device": "Device",
+      "ip": "IP address",
+      "signedIn": "Signed in",
+      "lastSeen": "Last active",
+      "ends": "Ends",
+      "end": "End",
+      "endDevice": "End the session on {device}",
+      "current": "This device",
+      "telegram": "Telegram app",
+      "unknown": "Unknown device",
+      "empty": "No active sessions",
+      "emptyHint": "This user isn't signed in anywhere.",
+      "endTitle": "End this session?",
+      "endBody": "{device} will be signed out on its next click. Trusted computers stay trusted.",
+      "ended": "Session ended"
+    }
   },
   "roles": {
     "global_admin": "Global Admin",

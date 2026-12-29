@@ -184,6 +184,8 @@ export type UserActor = {
   email?: string;
   ip?: string;
   userAgent?: string;
+  /** The session this request came on: spared by "Sign out everywhere" on one's own page. */
+  sessionId?: string;
 };
 
 /** A worker job. It holds only the permissions its job needs, never all of them. */
