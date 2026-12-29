@@ -63,7 +63,9 @@ export interface FilesActions {
 }
 
 const entryHref = (id: string) => `/api/v1/files/entries/${encodeURIComponent(id)}`;
-const isMedia = (mime: string) => mime.startsWith("image/") || mime.startsWith("video/");
+/** What opens in place; the rest downloads. */
+const opensHere = (mime: string) =>
+  mime.startsWith("image/") || mime.startsWith("video/") || mime === "application/pdf";
 
 /** The kinds the list can be narrowed to. */
 const KINDS = ["all", "documents", "photos", "videos"] as const;
@@ -210,8 +212,8 @@ export function FilesScreen({
     kind === "all"
       ? view.entries
       : view.entries.filter((e) => e.file && kindOf(e.file.mimeType) === kind);
-  const media: StoredFileItem[] = entries.flatMap((e) =>
-    e.file && isMedia(e.file.mimeType)
+  const viewable: StoredFileItem[] = entries.flatMap((e) =>
+    e.file && opensHere(e.file.mimeType)
       ? [{ id: e.id, name: e.file.name, mimeType: e.file.mimeType, href: entryHref(e.id) }]
       : [],
   );
@@ -253,297 +255,314 @@ export function FilesScreen({
   const hasItems = folders.length > 0 || entries.length > 0;
 
   return (
-    <div className="flex items-start gap-6">
-      <TreePane
-        view={view}
-        tree={tree}
-        load={loadFolders}
-        open={treeOpen}
-        onOpenChange={setTreeOpen}
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <FilesHeader
-          parents={parents}
-          title={heading}
-          description={description}
-          actions={
-            <>
-              {help}
-              {view.folder?.isTop && view.level === "manage" ? (
-                <Button
-                  data-guide="files.share"
-                  variant="secondary"
-                  iconLeft={<Share2 />}
-                  onClick={() => setDialog({ kind: "share" })}
-                >
-                  {t("share")}
-                </Button>
-              ) : null}
-              {canWrite ? (
-                <Button
-                  data-guide="files.new-folder"
-                  variant="secondary"
-                  iconLeft={<FolderPlus />}
-                  onClick={() => {
-                    setFilter(null);
-                    setDialog({ kind: "new" });
-                  }}
-                >
-                  {t("newFolder")}
-                </Button>
-              ) : null}
-              {canUpload ? (
-                <Button
-                  data-guide="files.upload"
-                  iconLeft={<Upload />}
-                  onClick={() => openUpload(thisFolder)}
-                >
-                  {t("upload")}
-                </Button>
-              ) : null}
-            </>
-          }
+    <>
+      {/* The whole page takes dropped files, down to the bottom of the window: it covers main's padding too. */}
+      <div
+        className={cn(
+          "group/files -mx-page-x -my-6 flex flex-1 items-start gap-6 px-page-x py-6 xl:-mx-page-x-desktop xl:px-page-x-desktop",
+          pageDrop.over &&
+            "rounded-lg ring-2 ring-primary ring-inset has-[[data-drop-over]]:ring-0",
+        )}
+        data-testid="files-drop-zone"
+        {...pageDrop.props}
+      >
+        <TreePane
+          view={view}
+          tree={tree}
+          load={loadFolders}
+          open={treeOpen}
+          onOpenChange={setTreeOpen}
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <TreeButton onClick={() => setTreeOpen(true)} />
-          {/* Search never covers another person's My Files, so it isn't offered there. */}
-          {view.owner ? null : (
-            <form
-              role="search"
-              className="w-full sm:w-72"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-                router.push(q ? `${base}?q=${encodeURIComponent(q)}` : base);
-              }}
-            >
-              <Input
-                // Another search or a folder starts from its own text.
-                key={view.search?.query ?? ""}
-                type="search"
-                name="q"
-                maxLength={100}
-                defaultValue={view.search?.query ?? ""}
-                aria-label={t("search")}
-                placeholder={t("search")}
-                prefix={<Search />}
-              />
-            </form>
-          )}
-          <Select
-            aria-label={t("kindLabel")}
-            options={KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))}
-            value={kind}
-            onChange={(v) => v && setFilter({ at: here, kind: v })}
-            className="w-40"
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <FilesHeader
+            parents={parents}
+            title={heading}
+            description={description}
+            actions={
+              <>
+                {help}
+                {view.folder?.isTop && view.level === "manage" ? (
+                  <Button
+                    data-guide="files.share"
+                    variant="secondary"
+                    iconLeft={<Share2 />}
+                    onClick={() => setDialog({ kind: "share" })}
+                  >
+                    {t("share")}
+                  </Button>
+                ) : null}
+                {canWrite ? (
+                  <Button
+                    data-guide="files.new-folder"
+                    variant="secondary"
+                    iconLeft={<FolderPlus />}
+                    onClick={() => {
+                      setFilter(null);
+                      setDialog({ kind: "new" });
+                    }}
+                  >
+                    {t("newFolder")}
+                  </Button>
+                ) : null}
+                {canUpload ? (
+                  <Button
+                    data-guide="files.upload"
+                    iconLeft={<Upload />}
+                    onClick={() => openUpload(thisFolder)}
+                  >
+                    {t("upload")}
+                  </Button>
+                ) : null}
+              </>
+            }
           />
-          <div role="group" aria-label={t("layout")} className="ms-auto flex gap-1">
-            <IconButton
-              label={t("layoutList")}
-              aria-pressed={layout === "list"}
-              variant={layout === "list" ? "secondary" : "ghost"}
-              onClick={() => setLayout("list")}
-            >
-              <List />
-            </IconButton>
-            <IconButton
-              label={t("layoutGrid")}
-              aria-pressed={layout === "grid"}
-              variant={layout === "grid" ? "secondary" : "ghost"}
-              onClick={() => setLayout("grid")}
-            >
-              <LayoutGrid />
-            </IconButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <TreeButton onClick={() => setTreeOpen(true)} />
+            {/* Search never covers another person's My Files, so it isn't offered there. */}
+            {view.owner ? null : (
+              <form
+                role="search"
+                className="w-full sm:w-72"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+                  router.push(q ? `${base}?q=${encodeURIComponent(q)}` : base);
+                }}
+              >
+                <Input
+                  // Another search or a folder starts from its own text.
+                  key={view.search?.query ?? ""}
+                  type="search"
+                  name="q"
+                  maxLength={100}
+                  defaultValue={view.search?.query ?? ""}
+                  aria-label={t("search")}
+                  placeholder={t("search")}
+                  prefix={<Search />}
+                />
+              </form>
+            )}
+            <Select
+              aria-label={t("kindLabel")}
+              options={KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))}
+              value={kind}
+              onChange={(v) => v && setFilter({ at: here, kind: v })}
+              className="w-40"
+            />
+            <div role="group" aria-label={t("layout")} className="ms-auto flex gap-1">
+              <IconButton
+                label={t("layoutList")}
+                aria-pressed={layout === "list"}
+                variant={layout === "list" ? "secondary" : "ghost"}
+                onClick={() => setLayout("list")}
+              >
+                <List />
+              </IconButton>
+              <IconButton
+                label={t("layoutGrid")}
+                aria-pressed={layout === "grid"}
+                variant={layout === "grid" ? "secondary" : "ghost"}
+                onClick={() => setLayout("grid")}
+              >
+                <LayoutGrid />
+              </IconButton>
+            </div>
           </div>
-        </div>
-        <div className="group/files relative" data-testid="files-drop-zone" {...pageDrop.props}>
-          {canUpload ? <p className="sr-only">{t("dropHint")}</p> : null}
-          {/* Always mounted, so screen readers announce the text; hidden while a folder row is the target. */}
-          <div
-            role="status"
-            className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4 group-has-[[data-drop-over]]/files:hidden"
-          >
-            {pageDrop.over ? (
-              <span className="flex items-center gap-2 rounded-full bg-primary-solid px-4 py-2 font-medium text-on-primary shadow-overlay">
-                <Upload className="size-5" aria-hidden />
-                {t("dropHere", { name: heading })}
-              </span>
+          <div>
+            {canUpload ? <p className="sr-only">{t("dropHint")}</p> : null}
+            {/* Always mounted, so screen readers announce the text; hidden while a folder row is the target. */}
+            <div
+              role="status"
+              className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center px-4 group-has-[[data-drop-over]]/files:hidden"
+            >
+              {pageDrop.over ? (
+                <span className="flex items-center gap-2 rounded-full bg-primary-solid px-4 py-2 font-medium text-on-primary shadow-overlay">
+                  <Upload className="size-5" aria-hidden />
+                  {t("dropHere", { name: heading })}
+                </span>
+              ) : null}
+            </div>
+            <Card
+              padding="none"
+              className={cn(
+                "overflow-hidden",
+                layout === "grid" && hasItems && "overflow-visible border-0 bg-transparent",
+              )}
+            >
+              {!hasItems ? (
+                <EmptyState {...empty} />
+              ) : (
+                <ul
+                  data-guide="files.list"
+                  aria-label={t("contents")}
+                  className={
+                    layout === "grid"
+                      ? "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+                      : "divide-y divide-border"
+                  }
+                >
+                  {folders.map((f) => {
+                    const renamable = atSharedTop ? f.level === "manage" : canWrite;
+                    const deletable = atSharedTop ? f.level === "manage" : canDelete;
+                    const writable = atSharedTop
+                      ? f.level !== null && allows(f.level, "write")
+                      : canWrite;
+                    return (
+                      <FilesItem
+                        layout={layout}
+                        key={f.id}
+                        dropLabel={writable ? t("dropHere", { name: f.name }) : undefined}
+                        onFiles={
+                          writable
+                            ? (drop) => openUpload({ folderId: f.id, name: f.name }, drop)
+                            : undefined
+                        }
+                        icon={<Folder className="size-5 text-primary" aria-hidden />}
+                        name={
+                          <Link
+                            href={folderHref(f.id, f.space)}
+                            className="truncate hover:underline"
+                          >
+                            {f.name}
+                          </Link>
+                        }
+                        meta={
+                          f.space
+                            ? tn(f.space === "private" ? "myFiles" : "sharedFiles")
+                            : atSharedTop && f.level
+                              ? t(`level.${f.level}`)
+                              : t("folder")
+                        }
+                        date={f.createdAt}
+                        menu={
+                          renamable ? (
+                            <ItemMenu label={t("folderActions", { name: f.name })}>
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  setDialog({ kind: "rename", id: f.id, name: f.name })
+                                }
+                              >
+                                {t("rename")}
+                              </DropdownMenuItem>
+                              {(atSharedTop ? mayLink && f.level === "manage" : canLink) ? (
+                                <DropdownMenuItem
+                                  onClick={() => linkTo({ kind: "folder", id: f.id, name: f.name })}
+                                >
+                                  {t("links.menu")}
+                                </DropdownMenuItem>
+                              ) : null}
+                              {deletable ? (
+                                <DropdownMenuItem
+                                  tone="danger"
+                                  onClick={() => {
+                                    const d = {
+                                      kind: "deleteFolder",
+                                      id: f.id,
+                                      name: f.name,
+                                    } as const;
+                                    setDoomed(d);
+                                    setDialog(d);
+                                  }}
+                                >
+                                  {t("delete")}
+                                </DropdownMenuItem>
+                              ) : null}
+                            </ItemMenu>
+                          ) : null
+                        }
+                      />
+                    );
+                  })}
+                  {entries.map((e) => {
+                    const file = e.file;
+                    const viewIndex = viewable.findIndex((m) => m.id === e.id);
+                    return (
+                      <FilesItem
+                        layout={layout}
+                        key={e.id}
+                        icon={<FileKindIcon mimeType={file?.mimeType ?? null} />}
+                        name={
+                          !file ? (
+                            <span className="truncate text-text-muted">{t("checking")}</span>
+                          ) : viewIndex >= 0 ? (
+                            <button
+                              type="button"
+                              className="truncate text-start hover:underline"
+                              onClick={() => setViewing(viewIndex)}
+                            >
+                              {file.name}
+                            </button>
+                          ) : (
+                            <a href={entryHref(e.id)} download className="truncate hover:underline">
+                              {file.name}
+                            </a>
+                          )
+                        }
+                        meta={
+                          e.place ? (
+                            <Link
+                              href={placeHref({
+                                space: e.place.space,
+                                folderId: e.place.folder?.id ?? null,
+                                ownerId: null,
+                              })}
+                              className="hover:text-text hover:underline"
+                            >
+                              {e.place.folder?.name ?? tn("myFiles")}
+                            </Link>
+                          ) : file ? (
+                            formatBytes(file.sizeBytes)
+                          ) : null
+                        }
+                        date={e.createdAt}
+                        menu={
+                          file ? (
+                            <ItemMenu label={t("fileActions", { name: file.name })}>
+                              <DropdownMenuItem render={<a href={entryHref(e.id)} download />}>
+                                {t("download")}
+                              </DropdownMenuItem>
+                              {canLink ? (
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    linkTo({ kind: "file", id: e.id, name: file.name })
+                                  }
+                                >
+                                  {t("links.menu")}
+                                </DropdownMenuItem>
+                              ) : null}
+                              {canDelete ? (
+                                <DropdownMenuItem
+                                  tone="danger"
+                                  onClick={() => {
+                                    const d = {
+                                      kind: "deleteFile",
+                                      id: e.id,
+                                      name: file.name,
+                                    } as const;
+                                    setDoomed(d);
+                                    setDialog(d);
+                                  }}
+                                >
+                                  {t("delete")}
+                                </DropdownMenuItem>
+                              ) : null}
+                            </ItemMenu>
+                          ) : null
+                        }
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+            {view.search?.more ? (
+              <p className="pt-3 text-secondary text-text-muted">{t("searchMore")}</p>
             ) : null}
           </div>
-          <Card
-            padding="none"
-            className={cn(
-              "overflow-hidden",
-              layout === "grid" && hasItems && "overflow-visible border-0 bg-transparent",
-              pageDrop.over && "ring-2 ring-primary group-has-[[data-drop-over]]/files:ring-0",
-            )}
-          >
-            {!hasItems ? (
-              <EmptyState {...empty} />
-            ) : (
-              <ul
-                data-guide="files.list"
-                aria-label={t("contents")}
-                className={
-                  layout === "grid"
-                    ? "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-                    : "divide-y divide-border"
-                }
-              >
-                {folders.map((f) => {
-                  const renamable = atSharedTop ? f.level === "manage" : canWrite;
-                  const deletable = atSharedTop ? f.level === "manage" : canDelete;
-                  const writable = atSharedTop
-                    ? f.level !== null && allows(f.level, "write")
-                    : canWrite;
-                  return (
-                    <FilesItem
-                      layout={layout}
-                      key={f.id}
-                      dropLabel={writable ? t("dropHere", { name: f.name }) : undefined}
-                      onFiles={
-                        writable
-                          ? (drop) => openUpload({ folderId: f.id, name: f.name }, drop)
-                          : undefined
-                      }
-                      icon={<Folder className="size-5 text-primary" aria-hidden />}
-                      name={
-                        <Link href={folderHref(f.id, f.space)} className="truncate hover:underline">
-                          {f.name}
-                        </Link>
-                      }
-                      meta={
-                        f.space
-                          ? tn(f.space === "private" ? "myFiles" : "sharedFiles")
-                          : atSharedTop && f.level
-                            ? t(`level.${f.level}`)
-                            : t("folder")
-                      }
-                      date={f.createdAt}
-                      menu={
-                        renamable ? (
-                          <ItemMenu label={t("folderActions", { name: f.name })}>
-                            <DropdownMenuItem
-                              onClick={() => setDialog({ kind: "rename", id: f.id, name: f.name })}
-                            >
-                              {t("rename")}
-                            </DropdownMenuItem>
-                            {(atSharedTop ? mayLink && f.level === "manage" : canLink) ? (
-                              <DropdownMenuItem
-                                onClick={() => linkTo({ kind: "folder", id: f.id, name: f.name })}
-                              >
-                                {t("links.menu")}
-                              </DropdownMenuItem>
-                            ) : null}
-                            {deletable ? (
-                              <DropdownMenuItem
-                                tone="danger"
-                                onClick={() => {
-                                  const d = {
-                                    kind: "deleteFolder",
-                                    id: f.id,
-                                    name: f.name,
-                                  } as const;
-                                  setDoomed(d);
-                                  setDialog(d);
-                                }}
-                              >
-                                {t("delete")}
-                              </DropdownMenuItem>
-                            ) : null}
-                          </ItemMenu>
-                        ) : null
-                      }
-                    />
-                  );
-                })}
-                {entries.map((e) => {
-                  const file = e.file;
-                  const mediaIndex = media.findIndex((m) => m.id === e.id);
-                  return (
-                    <FilesItem
-                      layout={layout}
-                      key={e.id}
-                      icon={<FileKindIcon mimeType={file?.mimeType ?? null} />}
-                      name={
-                        !file ? (
-                          <span className="truncate text-text-muted">{t("checking")}</span>
-                        ) : mediaIndex >= 0 ? (
-                          <button
-                            type="button"
-                            className="truncate text-start hover:underline"
-                            onClick={() => setViewing(mediaIndex)}
-                          >
-                            {file.name}
-                          </button>
-                        ) : (
-                          <a href={entryHref(e.id)} download className="truncate hover:underline">
-                            {file.name}
-                          </a>
-                        )
-                      }
-                      meta={
-                        e.place ? (
-                          <Link
-                            href={placeHref({
-                              space: e.place.space,
-                              folderId: e.place.folder?.id ?? null,
-                              ownerId: null,
-                            })}
-                            className="hover:text-text hover:underline"
-                          >
-                            {e.place.folder?.name ?? tn("myFiles")}
-                          </Link>
-                        ) : file ? (
-                          formatBytes(file.sizeBytes)
-                        ) : null
-                      }
-                      date={e.createdAt}
-                      menu={
-                        file ? (
-                          <ItemMenu label={t("fileActions", { name: file.name })}>
-                            <DropdownMenuItem render={<a href={entryHref(e.id)} download />}>
-                              {t("download")}
-                            </DropdownMenuItem>
-                            {canLink ? (
-                              <DropdownMenuItem
-                                onClick={() => linkTo({ kind: "file", id: e.id, name: file.name })}
-                              >
-                                {t("links.menu")}
-                              </DropdownMenuItem>
-                            ) : null}
-                            {canDelete ? (
-                              <DropdownMenuItem
-                                tone="danger"
-                                onClick={() => {
-                                  const d = {
-                                    kind: "deleteFile",
-                                    id: e.id,
-                                    name: file.name,
-                                  } as const;
-                                  setDoomed(d);
-                                  setDialog(d);
-                                }}
-                              >
-                                {t("delete")}
-                              </DropdownMenuItem>
-                            ) : null}
-                          </ItemMenu>
-                        ) : null
-                      }
-                    />
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-          {view.search?.more ? (
-            <p className="pt-3 text-secondary text-text-muted">{t("searchMore")}</p>
-          ) : null}
         </div>
       </div>
 
-      <MediaViewer files={media} index={viewing} onIndexChange={setViewing} />
+      <MediaViewer files={viewable} index={viewing} onIndexChange={setViewing} />
 
       {dialog?.kind === "new" || dialog?.kind === "rename" ? (
         <SchemaFormDrawer
@@ -649,6 +668,6 @@ export function FilesScreen({
           remove={(userId) => run(actions.removeRight, { folderId, userId })}
         />
       ) : null}
-    </div>
+    </>
   );
 }

@@ -466,13 +466,17 @@ export async function entryDownload(
   ctx: ActorContext,
   storage: ObjectStorage,
   input: z.input<typeof entrySchema>,
+  /** `preview`: a PDF opens in place, for the CRM's own viewer. */
+  options: { preview?: boolean } = {},
 ): Promise<{ url: string; mimeType: string; originalName: string }> {
   authorizeFiles(ctx);
   const userId = userOf(ctx);
   const { entryId } = entrySchema.parse(input);
   const { row, r } = await resolveEntry(db, ctx, userId, entryId);
   need(r, "read");
-  const link = await fileDownloadUrl(db, ctx, storage, { fileId: row.fileId }, DOWNLOAD_ACCESS);
+  const link = await fileDownloadUrl(db, ctx, storage, { fileId: row.fileId }, DOWNLOAD_ACCESS, {
+    preview: options.preview,
+  });
   if (row.ownerId !== null && row.ownerId !== userId) {
     // Before the URL is handed out: no row, no file.
     await recordAudit(db, ctx, {

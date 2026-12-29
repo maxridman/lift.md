@@ -129,6 +129,8 @@ export function PdfFrame({ src, title, openLabel, className }: PdfFrameProps) {
       <div
         ref={box}
         role="document"
+        // Focusable, so the keyboard can scroll a long or zoomed document.
+        tabIndex={0}
         aria-label={title}
         aria-busy={!doc}
         className="flex max-h-screen flex-col items-center gap-3 overflow-auto rounded-md border border-border bg-surface-muted p-2"
@@ -151,6 +153,13 @@ export function PdfFrame({ src, title, openLabel, className }: PdfFrameProps) {
   );
 }
 
+/** Height to width of an A4 page, held until the page itself is known. */
+const A4 = Math.SQRT2;
+
+/**
+ * One page. Only pages near the visible part hold a drawing: a scan of a few
+ * hundred pages would otherwise take more memory than a phone has.
+ */
 function PdfPage({
   doc,
   number,
@@ -163,14 +172,34 @@ function PdfPage({
   label: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined");
 
   useEffect(() => {
+    const el = canvas.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => setNear(entries.at(-1)?.isIntersecting ?? false),
+      { root: el.parentElement, rootMargin: "100%" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    if (!near) {
+      // Keeps its place in the scroll and gives the drawing's memory back.
+      if (!el.style.height) el.style.height = `${Math.floor(width * A4)}px`;
+      el.style.width = `${width}px`;
+      el.width = 0;
+      return;
+    }
     let cancelled = false;
     let cancel: (() => void) | undefined;
     void (async () => {
       const page = await doc.getPage(number);
-      const el = canvas.current;
-      if (cancelled || !el) return;
+      if (cancelled) return;
       const ratio = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
       const scale = width / page.getViewport({ scale: 1 }).width;
       const viewport = page.getViewport({ scale: scale * ratio });
@@ -188,7 +217,7 @@ function PdfPage({
       cancelled = true;
       cancel?.();
     };
-  }, [doc, number, width]);
+  }, [doc, near, number, width]);
 
   return (
     <canvas ref={canvas} role="img" aria-label={label} className="shadow-sm shrink-0 bg-white" />

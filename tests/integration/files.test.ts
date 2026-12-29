@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { beginUpload } from "../../src/modules/documents";
@@ -116,6 +116,15 @@ describeWithDb("files", () => {
 
     const link = await entryDownload(db, ana, storage, { entryId: ids[0]! });
     expect(link.originalName).toBe("act.pdf");
+    // A PDF downloads, and opens in place only for the CRM's viewer.
+    const presign = vi.spyOn(storage, "presignGet");
+    await entryDownload(db, ana, storage, { entryId: ids[0]! });
+    await entryDownload(db, ana, storage, { entryId: ids[0]! }, { preview: true });
+    expect(presign.mock.calls.map(([, o]) => o.contentDisposition.split(";")[0])).toEqual([
+      "attachment",
+      "inline",
+    ]);
+    presign.mockRestore();
 
     // Audit rows carry no names.
     const rows = await audit(folderId);

@@ -71,7 +71,7 @@ export const files: HelpArticle = {
         },
         {
           label: "Папки и файлы",
-          text: "Сначала папки, потом файлы, с размером и датой. Фото и видео открываются прямо здесь, остальные файлы скачиваются. Кнопка ⋮: у папки «Переименовать» и «Удалить», у файла «Скачать» и «Удалить» (в «Общих Файлах» — если доступ позволяет), а у того, кто может давать ссылки, ещё «Внешняя Ссылка». В «Общих Файлах» у верхних папок виден ваш доступ. Список сам обновляется каждые 10 секунд, пока страница открыта.",
+          text: "Сначала папки, потом файлы, с размером и датой. Фото, видео и PDF открываются прямо здесь, остальные файлы скачиваются. Скачать PDF можно через кнопку ⋮. Кнопка ⋮: у папки «Переименовать» и «Удалить», у файла «Скачать» и «Удалить» (в «Общих Файлах» — если доступ позволяет), а у того, кто может давать ссылки, ещё «Внешняя Ссылка». В «Общих Файлах» у верхних папок виден ваш доступ. Список сам обновляется каждые 10 секунд, пока страница открыта.",
         },
         {
           label: "Загрузить (окно)",
@@ -99,7 +99,7 @@ export const files: HelpArticle = {
           title: "Как загрузить файлы",
           steps: [
             "Откройте нужную папку.",
-            "Перетащите файлы с компьютера прямо на страницу или на строку папки, в которую их нужно положить.",
+            "Перетащите файлы с компьютера в любое место страницы или на строку папки, в которую их нужно положить.",
             "Перетащенные файлы загружаются и добавляются сами. Или нажмите «Загрузить», «Выбрать файлы» и затем «Добавить в папку».",
           ],
           note: "Пока файл проверяется, в строке написано «Файл проверяется…». Папку целиком перетащить нельзя: создайте её через «Новая Папка» и перетащите в неё файлы.",
@@ -214,7 +214,7 @@ export const files: HelpArticle = {
         },
         {
           label: "Dosare și fișiere",
-          text: "Întâi dosarele, apoi fișierele, cu mărime și dată. Fotografiile și video-urile se deschid aici, celelalte fișiere se descarcă. Butonul ⋮: la dosar „Redenumește” și „Șterge”, la fișier „Descarcă” și „Șterge” (în „Fișiere Comune”, dacă accesul permite), iar la cine poate da linkuri și „Link Extern”. În „Fișiere Comune” dosarele de sus arată accesul dvs. Lista se actualizează singură la fiecare 10 secunde cât pagina e deschisă.",
+          text: "Întâi dosarele, apoi fișierele, cu mărime și dată. Fotografiile, video-urile și PDF-urile se deschid aici, celelalte fișiere se descarcă. Un PDF se descarcă din butonul ⋮. Butonul ⋮: la dosar „Redenumește” și „Șterge”, la fișier „Descarcă” și „Șterge” (în „Fișiere Comune”, dacă accesul permite), iar la cine poate da linkuri și „Link Extern”. În „Fișiere Comune” dosarele de sus arată accesul dvs. Lista se actualizează singură la fiecare 10 secunde cât pagina e deschisă.",
         },
         {
           label: "Încarcă (fereastra)",
@@ -242,7 +242,7 @@ export const files: HelpArticle = {
           title: "Cum încărcați fișiere",
           steps: [
             "Deschideți dosarul dorit.",
-            "Trageți fișierele din calculator direct pe pagină sau pe rândul dosarului în care trebuie puse.",
+            "Trageți fișierele din calculator oriunde pe pagină sau pe rândul dosarului în care trebuie puse.",
             "Fișierele trase se încarcă și se adaugă singure. Sau apăsați „Încarcă”, „Alegeți fișiere”, apoi „Adaugă în dosar”.",
           ],
           note: "Cât fișierul se verifică, rândul arată „Se verifică fișierul…”. Un dosar întreg nu se poate trage: creați-l cu „Dosar Nou” și trageți fișierele în el.",
@@ -357,7 +357,7 @@ export const files: HelpArticle = {
         },
         {
           label: "Folders and files",
-          text: "Folders first, then files, with size and date. Photos and videos open right here; other files download. The ⋮ button: “Rename” and “Delete” for a folder, “Download” and “Delete” for a file (in Shared Files, if your access allows it), and “External Link” for those who may give links. In Shared Files the top folders show your access. The list refreshes itself every 10 seconds while the page is open.",
+          text: "Folders first, then files, with size and date. Photos, videos and PDFs open right here; other files download. To download a PDF, use the ⋮ button. The ⋮ button: “Rename” and “Delete” for a folder, “Download” and “Delete” for a file (in Shared Files, if your access allows it), and “External Link” for those who may give links. In Shared Files the top folders show your access. The list refreshes itself every 10 seconds while the page is open.",
         },
         {
           label: "Upload (window)",
@@ -385,7 +385,7 @@ export const files: HelpArticle = {
           title: "How to upload files",
           steps: [
             "Open the folder you need.",
-            "Drag the files from your computer straight onto the page, or onto the row of the folder they belong in.",
+            "Drag the files from your computer anywhere onto the page, or onto the row of the folder they belong in.",
             "Dragged files upload and are added by themselves. Or press “Upload”, “Choose files”, then “Add to folder”.",
           ],
           note: "While a file is checked, its row says “Checking the file…”. A whole folder can't be dropped: make it with “New Folder” and drop its files into it.",
