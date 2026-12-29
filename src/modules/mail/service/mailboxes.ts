@@ -5,31 +5,49 @@ import { z } from "zod";
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize, can } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
-import { type Db, postgresError } from "@/platform/db/transaction";
+import { type Db, postgresError, type Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, Forbidden, NotFound, ValidationFailed } from "@/platform/problem";
 
+import { deleteMailboxLocations } from "../db/locations";
 import * as q from "../db/mailboxes";
 import { releaseThreads } from "../db/queue";
-import { type MailboxKind, type MailboxStatus, OAUTH_CODE_TTL_MS } from "../engine/model";
-import { gatewayErrorCode, type MailboxGateway, type StaffDirectory } from "../ports";
+import {
+  type MailboxKind,
+  type MailboxStatus,
+  type MailProvider,
+  OAUTH_CODE_TTL_MS,
+} from "../engine/model";
+import {
+  gatewayErrorCode,
+  type GrantedTokens,
+  type ImapGateway,
+  type MailboxGateway,
+  type StaffDirectory,
+} from "../ports";
 import { MAILBOX_AUTHORIZED, MAILBOX_CONNECTED, MAILBOX_DISCONNECTED } from "./events";
+import { ProviderFault, secretContext } from "./mail-client";
 
 /**
- * Connecting Gmail mailboxes (ADR-065, M9 phase 2). A request never calls
- * Google: `startConnect` builds the consent URL (pure) with a sealed state,
+ * Connecting mailboxes (ADR-065, ADR-112). A request never calls the
+ * provider. Gmail: `startConnect` builds the consent URL (pure) with a sealed state,
  * `completeConnect` (the OAuth callback) only stores the sealed code, and the
  * worker's `runConnect` exchanges it, checks the Google address is the
- * mailbox's own and stores the sealed refresh token. A personal mailbox is
+ * mailbox's own and stores the sealed refresh token. Zoho: `connectZoho`
+ * stores an app-specific password sealed, and `runConnect` signs in with it
+ * once before keeping it. A personal mailbox is
  * the user's own sign-in address and is seen only by its owner; a shared one
  * is connected by a holder of `mail.inbox.manage` and read by its members.
- * Audit rows carry ids, kinds and statuses, never addresses or tokens.
+ * Audit rows carry ids, kinds and statuses, never addresses, tokens or
+ * passwords.
  */
 export interface ConnectDeps {
   box: SecretBox;
-  /** null when mail is off (MAIL_GATEWAY=off). */
+  /** null when Gmail is off (MAIL_GATEWAY). */
   gateway: Pick<MailboxGateway, "authUrl"> | null;
+  /** Whether Zoho mailboxes can be connected (MAIL_GATEWAY). */
+  zoho?: boolean;
   appUrl: string;
   staff: StaffDirectory;
   now?: () => Date;
@@ -38,6 +56,7 @@ export interface ConnectDeps {
 export interface MailboxView {
   id: string;
   kind: MailboxKind;
+  provider: MailProvider;
   address: string;
   displayName: string | null;
   status: MailboxStatus;
@@ -48,7 +67,6 @@ export interface MailboxView {
 
 const STATE_CONTEXT = "mail:oauth-state";
 const codeContext = (id: string) => `mail:code:${id}`;
-export const secretContext = (mailboxId: string) => `mail:mailbox:${mailboxId}`;
 export const CALLBACK_PATH = "/api/v1/mail/oauth/callback";
 
 const ENTITY = "mail_mailbox";
@@ -62,6 +80,7 @@ function authorizeAny(ctx: ActorContext, ...permissions: Parameters<typeof can>[
 const view = (m: q.MailboxRow): MailboxView => ({
   id: m.id,
   kind: m.kind as MailboxKind,
+  provider: m.provider as MailProvider,
   address: m.address,
   displayName: m.displayName,
   status: m.status as MailboxStatus,
@@ -119,17 +138,159 @@ function openState(box: SecretBox, token: string, now: Date): OAuthState {
   return parsed;
 }
 
-export const startConnectSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("personal") }),
-  z.object({
-    kind: z.literal("shared"),
-    address: z
-      .email()
-      .max(254)
-      .transform((a) => a.toLowerCase()),
-    displayName: z.string().trim().min(1).max(120).optional(),
-  }),
+const personalSchema = z.object({ kind: z.literal("personal") });
+const sharedSchema = z.object({
+  kind: z.literal("shared"),
+  address: z
+    .email()
+    .max(254)
+    .transform((a) => a.toLowerCase()),
+  displayName: z.string().trim().min(1).max(120).optional(),
+});
+export const startConnectSchema = z.discriminatedUnion("kind", [personalSchema, sharedSchema]);
+
+type ConnectInput = z.output<typeof startConnectSchema>;
+
+/** The user connecting and the address: their own for a personal mailbox, the typed one for a shared. */
+async function connector(
+  db: Db,
+  ctx: ActorContext,
+  deps: Pick<ConnectDeps, "staff">,
+  data: ConnectInput,
+): Promise<{ userId: string; address: string }> {
+  authorize(ctx, data.kind === "personal" ? "mail.connect" : "mail.inbox.manage");
+  if (ctx.kind !== "user") throw new Forbidden();
+  const address =
+    data.kind === "personal"
+      ? ((await deps.staff.ownEmail(db, ctx))?.toLowerCase() ?? null)
+      : data.address;
+  if (!address) throw new Conflict("no_email");
+  return { userId: ctx.userId, address };
+}
+
+/** Makes the mailbox's row in `connecting`, or takes back one that never worked or stopped working. */
+async function openConnecting(
+  tx: Tx,
+  ctx: ActorContext,
+  who: { userId: string; address: string; provider: MailProvider },
+  data: ConnectInput,
+  at: Date,
+): Promise<string> {
+  const live = await q.selectLiveMailboxByAddress(tx, who.address);
+  if (live) {
+    const reusable =
+      (live.status === "connecting" || live.status === "error") &&
+      live.kind === data.kind &&
+      (live.kind === "shared" || live.ownerId === who.userId);
+    if (!reusable) throw new Conflict("mailbox_connected");
+    // Its mail was copied from elsewhere: disconnecting it first keeps the two apart.
+    if (live.provider !== who.provider) throw new Conflict("mailbox_other_provider");
+    const updated = await q.updateMailbox(tx, live.id, live.version, {
+      status: "connecting",
+      errorCode: null,
+    });
+    if (!updated) throw new Conflict("stale_mailbox");
+    // A code left by a lost worker job would refuse the new consent.
+    await q.deleteOauthCodesFor(tx, live.id);
+    await recordAudit(tx, ctx, {
+      action: "mail.mailbox.reconnect",
+      entityType: ENTITY,
+      entityId: live.id,
+      before: { status: live.status },
+      after: { status: "connecting" },
+    });
+    return live.id;
+  }
+  const id = newId();
+  await q.insertMailbox(tx, {
+    id,
+    kind: data.kind,
+    provider: who.provider,
+    address: who.address,
+    ownerId: data.kind === "personal" ? who.userId : null,
+    displayName: data.kind === "shared" ? (data.displayName ?? null) : null,
+    status: "connecting",
+    connectedBy: who.userId,
+    connectedAt: at,
+  });
+  await recordAudit(tx, ctx, {
+    action: "mail.mailbox.connect",
+    entityType: ENTITY,
+    entityId: id,
+    before: null,
+    after: { kind: data.kind, provider: who.provider, status: "connecting" },
+  });
+  return id;
+}
+
+/** Another live personal mailbox of this user (a changed sign-in address). */
+function refuseSecondMailbox(error: unknown): never {
+  if (postgresError(error)?.code === "23505") throw new Conflict("mailbox_connected");
+  throw error;
+}
+
+/** Stores what the worker connects with, sealed, and queues `mail.connect`. */
+async function queueConnect(
+  tx: Tx,
+  ctx: ActorContext,
+  box: SecretBox,
+  row: { mailboxId: string; userId: string; secret: object },
+  at: Date,
+): Promise<void> {
+  const codeId = newId();
+  await q.insertOauthCode(tx, {
+    id: codeId,
+    mailboxId: row.mailboxId,
+    userId: row.userId,
+    sealed: box.seal(JSON.stringify(row.secret), codeContext(codeId)),
+    expiresAt: new Date(at.getTime() + OAUTH_CODE_TTL_MS),
+  });
+  await recordAudit(tx, ctx, {
+    action: "mail.mailbox.authorize",
+    entityType: ENTITY,
+    entityId: row.mailboxId,
+    before: null,
+    after: { status: "connecting" },
+  });
+  await emit(tx, ctx, {
+    type: MAILBOX_AUTHORIZED,
+    aggregateType: "mail_mailbox",
+    aggregateId: row.mailboxId,
+    payload: { mailboxId: row.mailboxId, codeId },
+  });
+}
+
+const password = z.string().trim().min(1).max(200);
+export const connectZohoSchema = z.discriminatedUnion("kind", [
+  personalSchema.extend({ password }),
+  sharedSchema.extend({ password }),
 ]);
+
+/**
+ * Connects a Zoho mailbox with an app-specific password made there: seals it
+ * for the worker, which signs in and only then keeps it.
+ */
+export async function connectZoho(
+  db: Db,
+  ctx: ActorContext,
+  deps: Pick<ConnectDeps, "box" | "zoho" | "staff" | "now">,
+  input: z.input<typeof connectZohoSchema>,
+): Promise<{ mailboxId: string }> {
+  authorizeAny(ctx, "mail.connect", "mail.inbox.manage");
+  const data = connectZohoSchema.parse(input);
+  const who = await connector(db, ctx, deps, data);
+  if (!deps.zoho) throw new Conflict("mail_off");
+  const at = clock(deps);
+  const mailboxId = await db
+    .transaction(async (tx) => {
+      const id = await openConnecting(tx, ctx, { ...who, provider: "zoho" }, data, at);
+      const secret = { password: data.password };
+      await queueConnect(tx, ctx, deps.box, { mailboxId: id, userId: who.userId, secret }, at);
+      return id;
+    })
+    .catch(refuseSecondMailbox);
+  return { mailboxId };
+}
 
 /**
  * Starts connecting a mailbox: makes (or reuses, after an error) its row in
@@ -143,72 +304,17 @@ export async function startConnect(
 ): Promise<{ mailboxId: string; url: string }> {
   authorizeAny(ctx, "mail.connect", "mail.inbox.manage");
   const data = startConnectSchema.parse(input);
-  authorize(ctx, data.kind === "personal" ? "mail.connect" : "mail.inbox.manage");
-  if (ctx.kind !== "user") throw new Forbidden();
+  const who = await connector(db, ctx, deps, data);
   if (!deps.gateway) throw new Conflict("mail_off");
-  const address =
-    data.kind === "personal"
-      ? ((await deps.staff.ownEmail(db, ctx))?.toLowerCase() ?? null)
-      : data.address;
-  if (!address) throw new Conflict("no_email");
   const at = clock(deps);
-  const userId = ctx.userId;
-
   const mailboxId = await db
-    .transaction(async (tx) => {
-      const live = await q.selectLiveMailboxByAddress(tx, address);
-      if (live) {
-        const reusable =
-          (live.status === "connecting" || live.status === "error") &&
-          live.kind === data.kind &&
-          (live.kind === "shared" || live.ownerId === userId);
-        if (!reusable) throw new Conflict("mailbox_connected");
-        const updated = await q.updateMailbox(tx, live.id, live.version, {
-          status: "connecting",
-          errorCode: null,
-        });
-        if (!updated) throw new Conflict("stale_mailbox");
-        // A code left by a lost worker job would refuse the new consent.
-        await q.deleteOauthCodesFor(tx, live.id);
-        await recordAudit(tx, ctx, {
-          action: "mail.mailbox.reconnect",
-          entityType: ENTITY,
-          entityId: live.id,
-          before: { status: live.status },
-          after: { status: "connecting" },
-        });
-        return live.id;
-      }
-      const id = newId();
-      await q.insertMailbox(tx, {
-        id,
-        kind: data.kind,
-        address,
-        ownerId: data.kind === "personal" ? userId : null,
-        displayName: data.kind === "shared" ? (data.displayName ?? null) : null,
-        status: "connecting",
-        connectedBy: userId,
-        connectedAt: at,
-      });
-      await recordAudit(tx, ctx, {
-        action: "mail.mailbox.connect",
-        entityType: ENTITY,
-        entityId: id,
-        before: null,
-        after: { kind: data.kind, status: "connecting" },
-      });
-      return id;
-    })
-    .catch((error: unknown) => {
-      // Another live personal mailbox of this user (a changed sign-in address).
-      if (postgresError(error)?.code === "23505") throw new Conflict("mailbox_connected");
-      throw error;
-    });
+    .transaction((tx) => openConnecting(tx, ctx, { ...who, provider: "gmail" }, data, at))
+    .catch(refuseSecondMailbox);
 
   const verifier = b64(randomBytes(32));
   const state = sealState(deps.box, {
     m: mailboxId,
-    u: userId,
+    u: who.userId,
     v: verifier,
     e: at.getTime() + OAUTH_CODE_TTL_MS,
   });
@@ -216,7 +322,7 @@ export async function startConnect(
     state,
     codeChallenge: b64(createHash("sha256").update(verifier).digest()),
     redirectUri: `${new URL(deps.appUrl).origin}${CALLBACK_PATH}`,
-    loginHint: address,
+    loginHint: who.address,
   });
   return { mailboxId, url };
 }
@@ -266,42 +372,21 @@ export async function completeConnect(
       });
       return { mailboxId: m.id, status: "error" as const };
     }
-    const codeId = newId();
-    const sealed = deps.box.seal(
-      JSON.stringify({
-        code: data.code,
-        verifier: state.v,
-        redirectUri: `${new URL(deps.appUrl).origin}${CALLBACK_PATH}`,
-      }),
-      codeContext(codeId),
-    );
-    await q.insertOauthCode(tx, {
-      id: codeId,
-      mailboxId: m.id,
-      userId: ctx.userId,
-      sealed,
-      expiresAt: new Date(at.getTime() + OAUTH_CODE_TTL_MS),
-    });
-    await recordAudit(tx, ctx, {
-      action: "mail.mailbox.authorize",
-      entityType: ENTITY,
-      entityId: m.id,
-      before: null,
-      after: { status: "connecting" },
-    });
-    await emit(tx, ctx, {
-      type: MAILBOX_AUTHORIZED,
-      aggregateType: "mail_mailbox",
-      aggregateId: m.id,
-      payload: { mailboxId: m.id, codeId },
-    });
+    const secret = {
+      code: data.code,
+      verifier: state.v,
+      redirectUri: `${new URL(deps.appUrl).origin}${CALLBACK_PATH}`,
+    };
+    await queueConnect(tx, ctx, deps.box, { mailboxId: m.id, userId: ctx.userId, secret }, at);
     return { mailboxId: m.id, status: "connecting" as const };
   });
 }
 
 export interface WorkerDeps {
   box: SecretBox;
-  gateway: MailboxGateway;
+  /** The providers this environment reaches. */
+  gateway: MailboxGateway | null;
+  imap?: ImapGateway | null;
   now?: () => Date;
 }
 
@@ -311,12 +396,62 @@ const codeShape = z.object({
   redirectUri: z.string(),
 });
 
+const passwordShape = z.object({ password: z.string() });
+
 type ConnectOutcome = "connected" | "gone" | "failed";
 
+/** What proved to open the mailbox, and how to give it up again. */
+interface Proven {
+  secret: string;
+  scope: string;
+  revoke: () => Promise<void>;
+}
+
+/** Exchanges the code with Google and checks both the ID token and the Gmail profile name the address. */
+async function proveGmail(
+  gateway: MailboxGateway | null,
+  address: string,
+  opened: unknown,
+): Promise<Proven> {
+  if (!gateway) throw new ProviderFault("unavailable");
+  const { code, verifier, redirectUri } = codeShape.parse(opened);
+  const granted: GrantedTokens = await gateway.exchangeCode(code, verifier, redirectUri);
+  const revoke = () => gateway.revoke(granted.refreshToken).catch(() => undefined);
+  try {
+    if (granted.email !== address) throw new AddressMismatch();
+    if ((await gateway.forMailbox(granted.refreshToken).profile()).email !== address) {
+      throw new AddressMismatch();
+    }
+  } catch (error) {
+    await revoke();
+    throw error;
+  }
+  return { secret: granted.refreshToken, scope: granted.scope, revoke };
+}
+
+class AddressMismatch extends Error {}
+
+/** Signs in to Zoho's reading and sending servers as the address itself. */
+async function proveZoho(
+  imap: ImapGateway | null | undefined,
+  address: string,
+  opened: unknown,
+): Promise<Proven> {
+  if (!imap) throw new ProviderFault("unavailable");
+  const { password: secret } = passwordShape.parse(opened);
+  const session = imap.open({ address, password: secret });
+  try {
+    await session.verify();
+  } finally {
+    await session.close();
+  }
+  // Nothing to give up at Zoho: only its owner can delete an app password there.
+  return { secret, scope: "imap smtp", revoke: async () => undefined };
+}
+
 /**
- * Worker job `mail.connect`: takes the code once, exchanges it with Google,
- * checks both the ID token and the Gmail profile name the mailbox's address,
- * and stores the sealed refresh token. A mismatch revokes the token at once.
+ * Worker job `mail.connect`: takes the stored code or password once, proves it
+ * opens the mailbox with this address, and stores the lasting secret sealed.
  */
 export async function runConnect(
   db: Db,
@@ -349,39 +484,28 @@ export async function runConnect(
   };
 
   if (row.expiresAt <= at) return fail("code_expired");
-  const opened = codeShape.parse(
-    JSON.parse(
-      deps.box.open(
-        { ciphertext: row.ciphertext, nonce: row.nonce, keyVersion: row.keyVersion },
-        codeContext(row.id),
-      ),
+  const opened: unknown = JSON.parse(
+    deps.box.open(
+      { ciphertext: row.ciphertext, nonce: row.nonce, keyVersion: row.keyVersion },
+      codeContext(row.id),
     ),
   );
 
-  let granted;
+  let proven: Proven;
   try {
-    granted = await deps.gateway.exchangeCode(opened.code, opened.verifier, opened.redirectUri);
+    const address = m.address.toLowerCase();
+    proven =
+      m.provider === "zoho"
+        ? await proveZoho(deps.imap, address, opened)
+        : await proveGmail(deps.gateway, address, opened);
   } catch (error) {
-    // The code is taken and Google's codes are single-use: no retry, the user
-    // connects again (the screen shows the error).
-    return fail(gatewayErrorCode(error) ?? "unavailable");
-  }
-  const revoke = () => deps.gateway.revoke(granted.refreshToken).catch(() => undefined);
-  if (granted.email !== m.address.toLowerCase()) {
-    await revoke();
-    return fail("address_mismatch");
-  }
-  let profileEmail: string;
-  try {
-    profileEmail = (await deps.gateway.forMailbox(granted.refreshToken).profile()).email;
-  } catch (error) {
-    await revoke();
-    const code = gatewayErrorCode(error);
-    return fail(code ?? "unavailable");
-  }
-  if (profileEmail !== m.address.toLowerCase()) {
-    await revoke();
-    return fail("address_mismatch");
+    // What was stored is taken and works once: no retry, the user connects
+    // again (the screen shows the error).
+    return fail(
+      error instanceof AddressMismatch
+        ? "address_mismatch"
+        : (gatewayErrorCode(error) ?? "unavailable"),
+    );
   }
 
   const stored = await db.transaction(async (tx) => {
@@ -389,8 +513,8 @@ export async function runConnect(
     if (!current || current.status !== "connecting") return false;
     await q.upsertSecret(tx, {
       mailboxId: m.id,
-      sealed: deps.box.seal(granted.refreshToken, secretContext(m.id)),
-      scope: granted.scope,
+      sealed: deps.box.seal(proven.secret, secretContext(m.id)),
+      scope: proven.scope,
       at,
     });
     await q.updateMailbox(tx, m.id, current.version, { status: "active", errorCode: null });
@@ -410,8 +534,8 @@ export async function runConnect(
     return true;
   });
   if (!stored) {
-    // Disconnected while Google answered: the new token must not stay valid.
-    await revoke();
+    // Disconnected while the provider answered: a new token must not stay valid.
+    await proven.revoke();
     return "gone";
   }
   return "connected";
@@ -419,7 +543,10 @@ export async function runConnect(
 
 const idSchema = z.object({ mailboxId: z.uuid() });
 
-/** Disconnects a mailbox; the worker then revokes and deletes its token (`mail.revoke`). */
+/**
+ * Disconnects a mailbox. The worker then revokes and deletes Google's token
+ * (`mail.revoke`); a Zoho password can't be revoked, so it is deleted at once.
+ */
 export async function disconnectMailbox(
   db: Db,
   ctx: ActorContext,
@@ -439,6 +566,8 @@ export async function disconnectMailbox(
       errorCode: null,
     });
     if (!updated) throw new Conflict("stale_mailbox");
+    await q.deleteOauthCodesFor(tx, m.id);
+    if (m.provider === "zoho") await q.deleteSecret(tx, m.id);
     await recordAudit(tx, ctx, {
       action: "mail.mailbox.disconnect",
       entityType: ENTITY,
@@ -456,7 +585,11 @@ export async function disconnectMailbox(
   });
 }
 
-/** Worker job `mail.revoke`: revokes the token at Google (an invalid one counts) and deletes it. */
+/**
+ * Worker job `mail.revoke`: revokes the token at Google (an invalid one counts)
+ * and deletes it. A Zoho mailbox has no secret left by now (the screen asks its
+ * owner to delete the password at Zoho too); only the places of its mail go.
+ */
 export async function runRevoke(
   db: Db,
   ctx: ActorContext,
@@ -467,8 +600,13 @@ export async function runRevoke(
   const { mailboxId } = idSchema.parse(input);
   const m = await q.selectMailbox(db, mailboxId);
   if (!m || m.status !== "disconnected") return "none";
+  if (m.provider === "zoho") {
+    await deleteMailboxLocations(db, mailboxId);
+    return "none";
+  }
   const sealed = await q.selectSecret(db, mailboxId);
   if (!sealed) return "none";
+  if (!deps.gateway) throw new ProviderFault("unavailable");
   await deps.gateway.revoke(deps.box.open(sealed, secretContext(mailboxId)));
   await db.transaction(async (tx) => {
     await q.deleteSecret(tx, mailboxId);

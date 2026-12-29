@@ -134,6 +134,7 @@ export function MailPreviewScreen() {
           files: 0,
           status: "failed",
           errorCode: "unavailable",
+          refused: [],
           requestedAt: hoursAgo(1),
         },
       ]}

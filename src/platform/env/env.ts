@@ -350,10 +350,11 @@ const serverEnvSchema = z
     EFACTURA_GATEWAY: z.enum(["soap", "fake"]).default("soap"),
     // `1` lets a production build run the fake (the Railway demo); refused otherwise.
     EFACTURA_ALLOW_FAKE: z.enum(["0", "1"]).default("0"),
-    // Mail inboxes (ADR-065): `gmail` uses the Google OAuth client below; `fake`
-    // is an in-memory Gmail for local demos and tests (shown as such); `off`
+    // Where mailboxes can be connected (ADR-065, ADR-112): `gmail` uses the Google
+    // OAuth client below, `zoho` an app password per mailbox, `gmail,zoho` both;
+    // `fake` keeps both in memory for local demos and tests (shown as such); `off`
     // hides connecting. The client id and secret are set only in Railway.
-    MAIL_GATEWAY: z.enum(["off", "gmail", "fake"]).default("off"),
+    MAIL_GATEWAY: z.enum(["off", "gmail", "zoho", "gmail,zoho", "fake"]).default("off"),
     // `1` lets a production build run the fake mail gateway (the Railway demo).
     MAIL_ALLOW_FAKE: z.enum(["0", "1"]).default("0"),
     GOOGLE_OAUTH_CLIENT_ID: z.preprocess(
@@ -403,7 +404,7 @@ const serverEnvSchema = z
   )
   .refine(
     (env) =>
-      env.MAIL_GATEWAY !== "gmail" ||
+      !env.MAIL_GATEWAY.includes("gmail") ||
       (env.GOOGLE_OAUTH_CLIENT_ID !== undefined &&
         env.GOOGLE_OAUTH_CLIENT_SECRET !== undefined &&
         env.CREDENTIALS_MASTER_KEY !== undefined),
@@ -413,6 +414,10 @@ const serverEnvSchema = z
         "gmail needs GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET and CREDENTIALS_MASTER_KEY",
     },
   )
+  .refine((env) => env.MAIL_GATEWAY !== "zoho" || env.CREDENTIALS_MASTER_KEY !== undefined, {
+    path: ["MAIL_GATEWAY"],
+    message: "zoho needs CREDENTIALS_MASTER_KEY",
+  })
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== "production") return;
     for (const [name, problem] of productionProblems(env)) {

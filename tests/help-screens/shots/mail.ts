@@ -35,7 +35,7 @@ export const mailShots: readonly ShotDefinition[] = [
         n: 4,
         find: (c) =>
           c.page
-            .getByRole("button", { name: c.label("mail.accounts.connect"), exact: true })
+            .getByRole("button", { name: c.label("mail.accounts.connectZoho"), exact: true })
             .or(c.page.getByRole("button", { name: c.label("mail.accounts.disconnect") }))
             .first(),
       },

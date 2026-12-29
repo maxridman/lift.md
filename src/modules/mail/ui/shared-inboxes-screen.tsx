@@ -17,8 +17,9 @@ import {
 } from "@/ui";
 
 import { MailboxCard } from "./mailbox-card";
-import type { MailMode, SharedInboxItem } from "./types";
+import type { MailSetup, SharedInboxItem } from "./types";
 import { type MailAction, useMailAction } from "./use-mail-action";
+import { ZohoConnectDrawer, type ZohoTarget } from "./zoho-connect-drawer";
 
 type Action<T = unknown> = MailAction<T>;
 
@@ -30,24 +31,26 @@ const connectSharedForm = z.object({
 
 /**
  * Shared Inboxes (Administration, `mail.inbox.manage`; M9, ADR-065): connect a
- * real Workspace mailbox such as office@ with Google, then choose who reads
+ * real mailbox such as office@ at Gmail or Zoho, then choose who reads
  * it. Only members see its mail, a Global Admin included.
  */
 export function SharedInboxesScreen({
-  mode,
+  setup,
   inboxes,
   staff,
   connect,
+  connectZoho,
   pause,
   disconnect,
   addMember,
   removeMember,
 }: {
-  mode: MailMode;
+  setup: MailSetup;
   inboxes: SharedInboxItem[];
   /** People who may read shared inboxes (`mail.inbox.read`), by name. */
   staff: { id: string; name: string }[];
   connect: Action<{ url: string }>;
+  connectZoho: Action;
   pause: Action;
   disconnect: Action;
   addMember: Action;
@@ -55,17 +58,26 @@ export function SharedInboxesScreen({
 }) {
   const t = useTranslations("mail.inboxes");
   const tn = useTranslations("nav");
+  const { mode, providers } = setup;
+  const both = providers.length > 1;
   const [open, setOpen] = useState(false);
+  const [zoho, setZoho] = useState<ZohoTarget | null>(null);
   const [picked, setPicked] = useState<Record<string, string | null>>({});
   const { busy, run, connectAndGo } = useMailAction();
   const nameOf = new Map(staff.map((s) => [s.id, s.name]));
 
-  const reconnect = (inbox: SharedInboxItem) => () =>
-    connectAndGo(connect, {
+  const reconnect = (inbox: SharedInboxItem) => () => {
+    const { address, displayName } = inbox;
+    if (inbox.provider === "zoho") {
+      setZoho({ kind: "shared", address, displayName });
+      return Promise.resolve(false);
+    }
+    return connectAndGo(connect, {
       kind: "shared",
-      address: inbox.address,
-      displayName: inbox.displayName ?? undefined,
+      address,
+      displayName: displayName ?? undefined,
     });
+  };
 
   return (
     <>
@@ -74,14 +86,27 @@ export function SharedInboxesScreen({
         description={t("description")}
         breadcrumbs={[{ label: tn("groupAdmin") }, { label: t("title") }]}
         actions={
-          <Button
-            data-guide="inboxes.connect"
-            iconLeft={<Plus />}
-            disabled={mode === "off"}
-            onClick={() => setOpen(true)}
-          >
-            {t("connect")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {providers.length === 0 || providers.includes("gmail") ? (
+              <Button
+                data-guide="inboxes.connect"
+                iconLeft={<Plus />}
+                disabled={mode === "off"}
+                onClick={() => setOpen(true)}
+              >
+                {t(both ? "connectGmail" : "connect")}
+              </Button>
+            ) : null}
+            {providers.includes("zoho") ? (
+              <Button
+                data-guide="inboxes.connect-zoho"
+                iconLeft={<Plus />}
+                onClick={() => setZoho({ kind: "shared" })}
+              >
+                {t(both ? "connectZoho" : "connect")}
+              </Button>
+            ) : null}
+          </div>
         }
       />
       <div className="flex flex-col gap-section">
@@ -103,7 +128,7 @@ export function SharedInboxesScreen({
                 title={inbox.displayName ?? inbox.address}
                 pause={pause}
                 disconnect={disconnect}
-                reconnect={mode === "off" ? undefined : reconnect(inbox)}
+                reconnect={providers.includes(inbox.provider) ? reconnect(inbox) : undefined}
               >
                 <section aria-label={t("members")} className="flex flex-col gap-3">
                   <h3 className="text-sm font-semibold">{t("members")}</h3>
@@ -163,7 +188,7 @@ export function SharedInboxesScreen({
           open
           onOpenChange={setOpen}
           formId="mail-connect-shared"
-          title={t("connect")}
+          title={t(both ? "connectGmail" : "connect")}
           intro={t("connectIntro")}
           submitLabel={t("continueToGoogle")}
           schema={connectSharedForm}
@@ -183,6 +208,9 @@ export function SharedInboxesScreen({
           success={t("redirecting")}
           onDone={(data) => window.location.assign(data.url)}
         />
+      ) : null}
+      {zoho ? (
+        <ZohoConnectDrawer target={zoho} connect={connectZoho} onClose={() => setZoho(null)} />
       ) : null}
     </>
   );

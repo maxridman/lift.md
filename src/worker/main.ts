@@ -12,7 +12,7 @@ import {
   efacturaFactoryFromEnv,
   mailerFromEnv,
   geocoderFromEnv,
-  mailGatewayFromEnv,
+  mailServersFromEnv,
   pdfRendererFromEnv,
   periodLock,
   registerSourceFromEnv,
@@ -499,10 +499,10 @@ async function main(): Promise<void> {
   // Nightly at 02:30 Chisinau; pg-boss keeps one schedule per name (re-registering updates it).
   await boss.schedule("reporting.refresh", "30 2 * * *", NIGHTLY, { tz: "Europe/Chisinau" });
 
-  // Mail (ADR-065): only when a gateway is configured (MAIL_GATEWAY != off).
-  const mailGateway = mailGatewayFromEnv(env);
-  if (mailGateway) {
-    const mailDeps = { box, gateway: mailGateway };
+  // Mail (ADR-065, ADR-112): only when a provider is configured (MAIL_GATEWAY != off).
+  const mailServers = mailServersFromEnv(env);
+  if (mailServers) {
+    const mailDeps = { box, ...mailServers };
     const connectMailbox = connectMailboxHandler(db, mailDeps);
     await boss.work("mail.connect", async ([job]) => {
       if (!job) return;
@@ -516,7 +516,7 @@ async function main(): Promise<void> {
     const modifyMail = modifyMailHandler(db, mailDeps);
     await boss.work("mail.modify", async ([job]) => {
       if (!job) return;
-      log.info({ jobId: job.id, outcome: await modifyMail(job) }, "mail change applied in Gmail");
+      log.info({ jobId: job.id, outcome: await modifyMail(job) }, "mail change applied");
     });
     const enqueueSync = (mailboxId: string) =>
       boss.send("mail.sync", { mailboxId }, { singletonKey: mailboxId });
@@ -542,7 +542,7 @@ async function main(): Promise<void> {
     });
     const syncMailbox = syncMailboxHandler(
       db,
-      { ...mailDeps, addressBook: clientAddressBook },
+      { ...mailDeps, addressBook: clientAddressBook, folderStates: new Map() },
       newId,
     );
     await boss.work("mail.sync", async ([job]) => {

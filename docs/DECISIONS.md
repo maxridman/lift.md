@@ -83,6 +83,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [098](#adr-098) | Own mail server: Stalwart on an EU VPS (Hetzner), the CRM Mail module as the company webmail through JMAP, leaving Google Workspace mail | Parked (Max, 2026-12-20): stay on Google Workspace |
 | [105](#adr-105) | AI assistant in the CRM: answers from the help by text or voice and plays tested guides on the real screen; never presses for the person | Accepted (2026-12-25); steps 1 to 5 built |
 | [111](#adr-111) | Files: folder tree, a delete right apart from edit, a bin, external links with a password and an expiry date; the Global Admin opens everyone's My Files (changes ADR-070) | Accepted (Max, 2026-12-27) |
+| [112](#adr-112) | Company mail on Zoho Mail Lite (EU) instead of Google Workspace; CRM Mail reaches it over IMAP and SMTP; Google stays alongside | Accepted (Max, 2026-12-27) |
 
 ---
 
@@ -1126,6 +1127,22 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Still direct, on purpose:** ending a contract, how often it is billed, manual lines, parts, the register import, and deleting drafts under Billing Months (`billing.statement.generate`), which the next generation undoes.
 - **Rejected:** editing the act's own lines (lost at the next generation); correcting acts in Excel before the import (needs a wipe of the base; Max chose the CRM); one approval per edit (hundreds of clicks); a new grid library (the cells are `@/ui` inputs).
 - **Not supported yet:** swapping the numbers of two contracts in one step; stops of a closed month; a price that starts in a later month (enter it on that month's act).
+
+### ADR-112
+
+**Company mail moves from Google Workspace to Zoho Mail Lite (EU); CRM Mail reaches it over IMAP and SMTP.** Accepted 2026-12-27: Max chose Zoho for its price ("okay lets go with zoho") and answered the plan's card with "пусть будет и google и zoho, переходим на zoho немедленно": switch at once, build the connector after, keep both. Plan: [zoho-mail.plan.md](../.claude/plans/zoho-mail.plan.md). Adds to [ADR-065](#adr-065), whose Gmail connector stays; replaces the Workspace SMTP relay planned for the platform's mail; closes the parked [ADR-098](#adr-098).
+
+- **Plan and place.** Mail Lite 10 GB, billed yearly, about USD 150 a year for 10 mailboxes against about USD 780; Premium for a mailbox that doesn't fit. The account must be in the EU data centre: Zoho picks it by IP address, and Moldova is not in its list.
+- **IMAP and SMTP, not Zoho's web API.** The API allows 30 requests a minute and documents no raw message, own header or Message-ID when sending, so the "send once" check could not work. New dependency: `imapflow` (approved with the plan); `nodemailer` is already here.
+- **Message identity.** A message has a fixed key; the folders and numbers of its copies are kept apart, because IMAP renumbers a moved message and the migration copies one message into several folders. It is deleted only when no folder has it, twice in a row.
+- **Sending.** Hidden recipients never stand in the message. When the server's answer is lost and Sent doesn't show the message, the writer is asked to check; the CRM doesn't send it again.
+- **Signing in.** An app-specific password, sealed like Google's token (OAuth is not documented by Zoho for IMAP and SMTP). The CRM can't revoke such a password: disconnecting deletes the copy at once and asks the person to delete it in Zoho.
+- **The CRM's own email** goes through ZeptoMail (EU) from `notify.lift.md`, not through a person's mailbox, whose hourly limit moves.
+- **Order.** Trial, one switch for everyone outside days 1 to 3 of a month, copy of the old mail, payment once the open points are answered, then the connector. Until it is live the CRM's Mail page has no Zoho mail. Google stays until Max cancels it.
+- **Both providers.** The provider is set per mailbox; an address is connected to one at a time. `MAIL_GATEWAY` lists those that are on (`gmail,zoho`).
+- **As built (2026-12-29).** Gmail's adapter and port stay as they were; IMAP has its own port, and the two meet in one client inside the module. The fixed key is stored in `message.gmail_id`. Each run compares the folders of the last 90 days with `mail.message_location`; unchanged folders are skipped, and all are read again every 15 minutes.
+- **Correction.** Before the switch `lift.md` received its mail at the web hosting (Amplica), not at Google. The way back is that MX record.
+- **Rejected:** staying on Google (price); Zoho's web API, alone or for sending only; Zoho's group-like shared mailbox for `office@` and `service@` until IMAP access to it is proven.
 
 ### ADR-115
 

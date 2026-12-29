@@ -44,6 +44,8 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "11mb" },
     proxyClientMaxBodySize: "11mb",
   },
+  // `next dev` would print every action's input: passwords, app passwords, tokens.
+  logging: { serverFunctions: false },
   output: "standalone",
   pageExtensions: pageExtensions(process.env),
   poweredByHeader: false,

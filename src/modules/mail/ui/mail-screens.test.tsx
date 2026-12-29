@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,6 +12,7 @@ import { MailThreadScreen } from "./thread-screen";
 import {
   folderOf,
   type MailboxItem,
+  type MailSetup,
   type SharedInboxItem,
   type ThreadDetail,
   type ThreadItem,
@@ -30,6 +31,7 @@ vi.mock("@/i18n/navigation", async () =>
 const box = (over: Partial<MailboxItem> = {}): MailboxItem => ({
   id: "0194f1c2-0000-7000-8000-0000000000a1",
   kind: "personal",
+  provider: "gmail",
   address: "ion@lift.md",
   displayName: null,
   status: "active",
@@ -52,6 +54,10 @@ const THREAD = {
   clientActions: null,
 };
 
+const GMAIL: MailSetup = { mode: "live", providers: ["gmail"] };
+const ZOHO: MailSetup = { mode: "live", providers: ["zoho"] };
+const BOTH: MailSetup = { mode: "live", providers: ["gmail", "zoho"] };
+
 const ok = () =>
   vi.fn().mockResolvedValue({ ok: true, data: { url: "https://accounts.google.com/x" } });
 
@@ -62,12 +68,13 @@ describe("MailAccountsScreen", () => {
     renderWithIntl(
       <ToastProvider>
         <MailAccountsScreen
-          mode="off"
+          setup={{ mode: "off", providers: [] }}
           mailboxes={[]}
           signatures={{}}
           canConnect
           result={null}
           connect={ok()}
+          connectZoho={ok()}
           pause={ok()}
           disconnect={ok()}
         />
@@ -84,12 +91,13 @@ describe("MailAccountsScreen", () => {
     renderWithIntl(
       <ToastProvider>
         <MailAccountsScreen
-          mode="fake"
+          setup={GMAIL}
           mailboxes={[]}
           signatures={{}}
           canConnect
           result={null}
           connect={connect}
+          connectZoho={ok()}
           pause={ok()}
           disconnect={ok()}
         />
@@ -107,7 +115,7 @@ describe("MailAccountsScreen", () => {
     renderWithIntl(
       <ToastProvider>
         <MailAccountsScreen
-          mode="gmail"
+          setup={GMAIL}
           mailboxes={[
             box({ status: "error", errorCode: "address_mismatch" }),
             box({ id: "b2", kind: "shared", address: "office@lift.md" }),
@@ -116,6 +124,7 @@ describe("MailAccountsScreen", () => {
           canConnect
           result="connecting"
           connect={ok()}
+          connectZoho={ok()}
           pause={ok()}
           disconnect={ok()}
         />
@@ -139,10 +148,11 @@ describe("SharedInboxesScreen", () => {
     renderWithIntl(
       <ToastProvider>
         <SharedInboxesScreen
-          mode="gmail"
+          setup={GMAIL}
           inboxes={[inbox]}
           staff={[{ id: "u1", name: "Ana Rusu" }]}
           connect={ok()}
+          connectZoho={ok()}
           pause={ok()}
           disconnect={ok()}
           addMember={ok()}
@@ -159,10 +169,11 @@ describe("SharedInboxesScreen", () => {
     renderWithIntl(
       <ToastProvider>
         <SharedInboxesScreen
-          mode="fake"
+          setup={GMAIL}
           inboxes={[]}
           staff={[]}
           connect={ok()}
+          connectZoho={ok()}
           pause={ok()}
           disconnect={ok()}
           addMember={ok()}
@@ -171,6 +182,114 @@ describe("SharedInboxesScreen", () => {
       </ToastProvider>,
     );
     expect(screen.getByText("No shared inboxes yet")).toBeTruthy();
+  });
+});
+
+describe("connecting Zoho", () => {
+  beforeEach(cleanup);
+
+  const accounts = (
+    setup: MailSetup,
+    mailboxes: MailboxItem[],
+    connectZoho = vi.fn().mockResolvedValue({ ok: true, data: null }),
+  ) => {
+    renderWithIntl(
+      <ToastProvider>
+        <MailAccountsScreen
+          setup={setup}
+          mailboxes={mailboxes}
+          signatures={{}}
+          canConnect
+          result={null}
+          connect={ok()}
+          connectZoho={connectZoho}
+          pause={ok()}
+          disconnect={ok()}
+        />
+      </ToastProvider>,
+    );
+    return connectZoho;
+  };
+  const inboxes = (setup: MailSetup, items: SharedInboxItem[]) => {
+    const connectZoho = vi.fn().mockResolvedValue({ ok: true, data: null });
+    renderWithIntl(
+      <ToastProvider>
+        <SharedInboxesScreen
+          setup={setup}
+          inboxes={items}
+          staff={[]}
+          connect={ok()}
+          connectZoho={connectZoho}
+          pause={ok()}
+          disconnect={ok()}
+          addMember={ok()}
+          removeMember={ok()}
+        />
+      </ToastProvider>,
+    );
+    return connectZoho;
+  };
+
+  it("offers only the providers this environment has", () => {
+    accounts(ZOHO, []);
+    expect(screen.queryByRole("button", { name: "Connect My Gmail" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect My Zoho" })).toBeTruthy();
+    cleanup();
+    accounts(BOTH, []);
+    expect(screen.getByRole("button", { name: "Connect My Gmail" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect My Zoho" })).toBeTruthy();
+  });
+
+  it("sends the app password for one's own mailbox", async () => {
+    const connectZoho = accounts(ZOHO, []);
+    await userEvent.click(screen.getByRole("button", { name: "Connect My Zoho" }));
+    const field = await screen.findByLabelText(/^App Password/);
+    expect(field.getAttribute("type")).toBe("password");
+    await userEvent.type(field, "abcd efgh");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() =>
+      expect(connectZoho).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "personal", password: "abcd efgh" }),
+      ),
+    );
+  });
+
+  it("explains a Zoho error in Zoho's terms and connects the same mailbox again", async () => {
+    accounts(BOTH, [box({ provider: "zoho", status: "error", errorCode: "imap_off" })]);
+    expect(screen.getByText(/IMAP access is off/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Connect Again" }));
+    expect(await screen.findByLabelText(/^App Password/)).toBeTruthy();
+  });
+
+  it("asks for the address of a new shared inbox", async () => {
+    const connectZoho = inboxes(BOTH, []);
+    await userEvent.click(screen.getByRole("button", { name: "Connect Zoho Inbox" }));
+    await userEvent.type(await screen.findByLabelText(/^Mailbox Address/), "service@lift.md");
+    await userEvent.type(screen.getByLabelText(/^App Password/), "secret");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() =>
+      expect(connectZoho).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "shared", address: "service@lift.md", password: "secret" }),
+      ),
+    );
+  });
+
+  it("keeps the address of a known shared inbox", async () => {
+    const connectZoho = inboxes(ZOHO, [
+      {
+        ...box({ kind: "shared", provider: "zoho", address: "info@lift.md", status: "error" }),
+        memberIds: [],
+      },
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "Connect Again" }));
+    expect(screen.queryByLabelText(/^Mailbox Address/)).toBeNull();
+    await userEvent.type(await screen.findByLabelText(/^App Password/), "secret");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() =>
+      expect(connectZoho).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "shared", address: "info@lift.md", password: "secret" }),
+      ),
+    );
   });
 });
 

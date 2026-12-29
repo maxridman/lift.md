@@ -131,6 +131,7 @@ export function outgoingEntry(o: OutgoingItem): OutgoingEntry {
     files: o.files,
     status: o.status,
     errorCode: o.errorCode,
+    refused: o.refused,
     requestedAt: o.requestedAt.toISOString(),
   };
 }

@@ -14,6 +14,8 @@ import {
   changeThreadSchema,
   closeThread,
   closeThreadSchema,
+  connectZoho,
+  connectZohoSchema,
   copyAttachment,
   disconnectMailbox,
   discardOutgoing,
@@ -45,7 +47,7 @@ import type { LookupOption } from "@/ui";
 import { createFromMail } from "./_lib";
 
 /**
- * Mail account actions (M9, ADR-065). Connecting returns Google's consent URL;
+ * Mail account actions (M9, ADR-065, ADR-112). Connecting Gmail returns Google's consent URL;
  * the browser goes there and Google sends it back to the OAuth callback.
  * Every service authorizes and audits; these only pick the service.
  */
@@ -72,6 +74,19 @@ export async function connectMailboxAction(raw: unknown) {
       return { url: r.url };
     },
     { ...MAIL, name: "mail.connect" },
+  );
+}
+
+/** Takes an app password for a Zoho mailbox; the worker signs in with it. */
+export async function connectZohoAction(raw: unknown) {
+  return runAction(
+    raw,
+    connectZohoSchema,
+    async (ctx, i) => {
+      await connectZoho(getDb(), ctx, appMailConnectDeps(), i);
+      return null;
+    },
+    { ...MAIL, name: "mail.connect-zoho" },
   );
 }
 
@@ -113,7 +128,7 @@ export async function removeInboxMemberAction(raw: unknown) {
   });
 }
 
-/** Read, unread, archive, inbox, trash or restore a thread (applied in Gmail by the worker). */
+/** Read, unread, archive, inbox, trash or restore a thread (applied in the mailbox by the worker). */
 export async function changeThreadAction(raw: unknown) {
   return runAction(raw, changeThreadSchema, (ctx, i) => changeThread(getDb(), ctx, i), {
     ...MAIL,

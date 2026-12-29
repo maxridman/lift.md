@@ -105,6 +105,16 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv({ ...prodFake, MAIL_ALLOW_FAKE: "1" }).MAIL_GATEWAY).toBe("fake");
   });
 
+  it("needs only the master key for Zoho, and Google's client too for both (ADR-112)", () => {
+    const zoho = { ...valid, MAIL_GATEWAY: "zoho", CREDENTIALS_MASTER_KEY: undefined };
+    expect(() => parseServerEnv(zoho)).toThrow(/MAIL_GATEWAY/);
+    const key = { CREDENTIALS_MASTER_KEY: `1:${Buffer.alloc(32, 1).toString("base64")}` };
+    expect(parseServerEnv({ ...zoho, ...key }).MAIL_GATEWAY).toBe("zoho");
+    expect(() => parseServerEnv({ ...zoho, ...key, MAIL_GATEWAY: "gmail,zoho" })).toThrow(
+      /MAIL_GATEWAY/,
+    );
+  });
+
   it("reads the migrate-only owner URL and app login, and checks them", () => {
     const env = parseServerEnv(valid);
     expect(env.DATABASE_MIGRATE_URL).toBeUndefined();
