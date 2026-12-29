@@ -12,6 +12,8 @@ export interface MailMessage {
   to: string;
   subject: string;
   text: string;
+  /** The same message as HTML; mail programs that show no HTML use `text`. */
+  html?: string;
   /** Where replies go (document emails: the company's address, M8). */
   replyTo?: string;
   attachments?: readonly MailAttachment[];

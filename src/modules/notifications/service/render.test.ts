@@ -41,8 +41,43 @@ describe("renderAuthEmail", () => {
       expect(mail.text).toContain("042517");
       expect(mail.text).toContain("5");
       expect(mail.text).not.toContain("http");
+      expect(mail.html).toMatch(/font-size:32px[^>]*>042517</);
+      expect(mail.html).not.toContain("<a ");
     },
   );
+
+  it.each([
+    ["ro", "Setați Parola"],
+    ["ru", "Задать Пароль"],
+    ["en", "Set Password"],
+  ] as const)(
+    "gives the set-password email in %s a button and a clickable link",
+    (locale, label) => {
+      const { html } = renderAuthEmail("identity.set_password", locale, { link, hours: 24 });
+      expect(html).toMatch(
+        new RegExp(`<a href="${link.replace(/[?.]/g, "\\$&")}"[^>]*>${label}</a>`),
+      );
+      expect(html.split(`href="${link}"`)).toHaveLength(3);
+      expect(html).toContain(`<html lang="${locale}">`);
+    },
+  );
+
+  it("escapes markup in the HTML part", () => {
+    const { html } = renderAuthEmail("identity.reset_password", "en", {
+      link: 'https://ops.lift.md/x?a=1&b="><script>',
+      hours: 1,
+    });
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("a=1&amp;b=&quot;&gt;&lt;script&gt;");
+  });
+
+  it("never makes a button of an address that is not http or https", () => {
+    const { html } = renderAuthEmail("identity.set_password", "en", {
+      link: "javascript:alert(1)",
+      hours: 1,
+    });
+    expect(html).not.toContain("<a ");
+  });
 });
 
 describe("renderAuthSms", () => {

@@ -3,11 +3,12 @@ import { createTranslator } from "next-intl";
 import en from "../../../../messages/en.json" with { type: "json" };
 import ro from "../../../../messages/ro.json" with { type: "json" };
 import ru from "../../../../messages/ru.json" with { type: "json" };
+import { authEmailHtml } from "./auth-html";
 
 /**
- * Plain-text auth emails, rendered in the worker from the same next-intl
- * catalogs as the UI. Plain text only: no HTML, so nothing in a link or name
- * can inject markup.
+ * Auth emails, rendered in the worker from the same next-intl catalogs as the
+ * UI: plain text, and an HTML part with a button (Max, 2026-12-29: the link was
+ * not clickable). The HTML escapes every value, so nothing in it injects markup.
  */
 export const AUTH_TEMPLATES = {
   "identity.set_password": "setPassword",
@@ -28,13 +29,28 @@ export function renderAuthEmail(
   template: AuthTemplate,
   locale: EmailLocale,
   values: AuthEmailValues,
-): { subject: string; text: string } {
+): { subject: string; text: string; html: string } {
   const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "emails" });
   const key = AUTH_TEMPLATES[template];
   // A code email says to ignore it and never share the code; a link email says nothing changes.
   const footer = "code" in values ? t("ignoreCode") : t("ignore");
   const text = [t(`${key}.body`, values), footer, `— ${t("signature")}`].join("\n\n");
-  return { subject: t(`${key}.subject`), text };
+  const subject = t(`${key}.subject`);
+  const html = authEmailHtml({
+    locale,
+    subject,
+    paragraphs: text.split("\n\n"),
+    highlight:
+      "code" in values
+        ? { kind: "code", code: values.code }
+        : {
+            kind: "link",
+            url: values.link,
+            button: t(key === "resetPassword" ? "resetPassword.button" : "setPassword.button"),
+            fallback: t("linkFallback"),
+          },
+  });
+  return { subject, text, html };
 }
 
 /**
