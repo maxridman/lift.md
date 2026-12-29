@@ -34,6 +34,13 @@ export interface DroppedFiles {
 const carriesFiles = (event: DragEvent) =>
   Array.from(event.dataTransfer?.types ?? []).includes("Files");
 
+/**
+ * React also passes on events from a portal (a drawer or menu written inside
+ * the target but shown elsewhere); those are not over the target.
+ */
+const isInside = (event: DragEvent) =>
+  event.target instanceof Node && event.currentTarget.contains(event.target);
+
 /** Splits a drop into its files and the number of folders in it. */
 function readDrop(data: DataTransfer): DroppedFiles {
   const items = Array.from(data.items ?? []).filter((item) => item.kind === "file");
@@ -92,13 +99,13 @@ export function useFileDrop(
     over: enabled && over,
     props: {
       onDragEnter(event) {
-        if (!enabled || !carriesFiles(event)) return;
+        if (!enabled || !carriesFiles(event) || !isInside(event)) return;
         event.preventDefault();
         depth.current += 1;
         setOver(true);
       },
       onDragOver(event) {
-        if (!carriesFiles(event)) return;
+        if (!carriesFiles(event) || !isInside(event)) return;
         event.preventDefault();
         if (!enabled) {
           event.dataTransfer.dropEffect = "none";
@@ -108,12 +115,12 @@ export function useFileDrop(
         event.dataTransfer.dropEffect = "copy";
       },
       onDragLeave(event) {
-        if (!enabled || !carriesFiles(event)) return;
+        if (!enabled || !carriesFiles(event) || !isInside(event)) return;
         depth.current = Math.max(0, depth.current - 1);
         if (depth.current === 0) setOver(false);
       },
       onDrop(event) {
-        if (!carriesFiles(event)) return;
+        if (!carriesFiles(event) || !isInside(event)) return;
         event.preventDefault();
         depth.current = 0;
         setOver(false);

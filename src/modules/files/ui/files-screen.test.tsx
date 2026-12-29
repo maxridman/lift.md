@@ -11,6 +11,13 @@ import type { Level } from "../engine/access";
 import { type FilesActions, FilesScreen } from "./files-screen";
 import type { FilesScreenView, FilesTreeData, LoadFolders } from "./types";
 
+// jsdom has no canvas: the document stays loading, which is all these tests need.
+vi.mock("pdfjs-dist", () => ({
+  version: "test",
+  GlobalWorkerOptions: {},
+  getDocument: () => ({ promise: new Promise(() => {}), destroy: async () => {} }),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/en/files/shared",
@@ -129,14 +136,23 @@ describe("FilesScreen", () => {
   const nav = () => screen.getByRole("navigation", { name: "Folders" });
 
   it("lists folders before files, downloads through Files, and shows a file being checked", () => {
-    render(view());
+    const sheet = {
+      id: "e3",
+      createdAt: "2026-12-13T10:00:00Z",
+      file: {
+        name: "costs.xlsx",
+        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        sizeBytes: 10,
+      },
+    };
+    render(view({ entries: [...view().entries, sheet] }));
     const rows = within(screen.getByRole("list", { name: "Folders and files" })).getAllByRole(
       "listitem",
     );
     expect(rows[0]!.textContent).toContain("Botanica");
     expect(rows[1]!.textContent).toContain("plan.pdf");
-    expect(screen.getByRole("link", { name: "plan.pdf" }).getAttribute("href")).toBe(
-      "/api/v1/files/entries/e1",
+    expect(screen.getByRole("link", { name: "costs.xlsx" }).getAttribute("href")).toBe(
+      "/api/v1/files/entries/e3",
     );
     expect(screen.getByText("Checking the file…")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
@@ -253,6 +269,26 @@ describe("FilesScreen", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it.each([
+    ["the heading", () => screen.getByRole("heading", { level: 1 })],
+    ["the search box", () => screen.getByRole("searchbox")],
+    ["the folder tree", () => nav()],
+  ])("takes files dropped on %s, not only on the list", async (_where, target) => {
+    render(view({ folder: { id: "f9", name: "Acte", isTop: false }, level: "write" }));
+    dropFiles(target(), [pdf("act-1.pdf")]);
+    expect(await screen.findByRole("dialog", { name: "Upload" })).toBeTruthy();
+  });
+
+  it("keeps an open dialog when files are dropped on it", async () => {
+    render(view());
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    const dialog = await screen.findByRole("dialog");
+    const title = dialog.textContent;
+    dropFiles(dialog, [pdf("act-1.pdf")]);
+    expect(screen.getByRole("dialog").textContent).toBe(title);
+    expect(screen.queryByRole("dialog", { name: "Upload" })).toBeNull();
   });
 
   it("uploads files dropped on a folder row into that folder", async () => {
@@ -422,6 +458,38 @@ describe("FilesScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Actions for act.pdf" }));
     expect(await screen.findByRole("menuitem", { name: "Download" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
+  });
+
+  it("opens a PDF in place, and still offers its download", async () => {
+    render(view());
+    await userEvent.click(screen.getByRole("button", { name: "plan.pdf" }));
+    const dialog = await screen.findByRole("dialog", { name: "plan.pdf" });
+    expect(
+      within(dialog).getByRole("link", { name: "Open original" }).getAttribute("href"),
+    ).toMatch(/^\/api\/v1\/files\/entries\/[^?]+\?view=1$/);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(screen.getByRole("button", { name: "Actions for plan.pdf" }));
+    const item = await screen.findByRole("menuitem", { name: "Download" });
+    expect(item.hasAttribute("download")).toBe(true);
+    expect(item.getAttribute("href")).not.toContain("view=1");
+  });
+
+  it("steps between files with the arrow keys, but not while a PDF is being scrolled", async () => {
+    const file = { name: "photo.jpg", mimeType: "image/jpeg", sizeBytes: 10 };
+    render(
+      view({
+        entries: [...view().entries, { id: "e4", createdAt: "2026-12-13T10:00:00Z", file }],
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "plan.pdf" }));
+    const pages = await screen.findByRole("document", { name: "plan.pdf" });
+    pages.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("dialog", { name: "plan.pdf" })).toBeTruthy();
+    pages.blur();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(await screen.findByRole("dialog", { name: "photo.jpg" })).toBeTruthy();
   });
 
   it("says when a search finds nothing", () => {
