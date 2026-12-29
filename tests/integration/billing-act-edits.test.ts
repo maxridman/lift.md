@@ -493,14 +493,21 @@ describeWithDb("edits of acts with approval", () => {
         }),
       ],
     });
+    const bad = { ...item(b, 0).edits[0]!, amountBani: "-1" };
+    const wrong = { ...item(b, 0), edits: [bad] };
     const saved = await saveManyActEdits(
       db,
       accountant,
-      { items: [item(a, 7), item(b, 0)] },
+      { items: [item(a, 7), wrong, item(b, 0)] },
       clock,
     );
-    expect(saved[0]!.result).toEqual({ code: "act_edits_changed", editId: null });
-    expect(saved[1]!.result).toMatchObject({ set: { netBani: "90000" } });
+    expect(saved[0]!.result).toEqual({
+      code: "act_edits_changed",
+      editId: null,
+      current: null,
+    });
+    expect(saved[1]!.result).toEqual({ code: "validation", editId: bad.id });
+    expect(saved[2]!.result).toMatchObject({ set: { netBani: "90000" } });
   });
 
   it("doesn't overwrite or send edits a colleague started again", async () => {

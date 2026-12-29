@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { notifyPermissionHolders } from "@/modules/notifications";
@@ -149,7 +149,8 @@ export async function saveActEdits(
         statementId: act.statementId,
         ...values,
         createdBy: by,
-        editors: [by],
+        // Edits that came back keep the people who typed them.
+        editors: [...new Set([...(await returnedEditors(tx, act.statementId)), by])],
         createdAt: now,
       });
     }
@@ -168,7 +169,14 @@ export async function saveActEdits(
 export interface SavedActEdits {
   statementId: string;
   /** What is saved now, or why it was refused and which edit is at fault. */
-  result: { set: ActEditSetView | null } | { code: string; editId: string | null };
+  result:
+    | { set: ActEditSetView | null }
+    | {
+        code: string;
+        editId: string | null;
+        /** What is saved now, when the list was made over something else. */
+        current?: ActEditSetView | null;
+      };
 }
 
 /** Saves several acts in one request; one that is refused doesn't hold back the rest. */
@@ -184,20 +192,48 @@ export async function saveManyActEdits(
   for (const item of items) {
     const { statementId } = item;
     try {
-      saved.push({ statementId, result: await saveActEdits(db, ctx, item, deps) });
+      const checked = saveActEditsSchema.safeParse(item);
+      if (!checked.success) {
+        saved.push({
+          statementId,
+          result: { code: "validation", editId: wrongEdit(item, checked) },
+        });
+        continue;
+      }
+      saved.push({ statementId, result: await saveActEdits(db, ctx, checked.data, deps) });
     } catch (error) {
       const editId = error instanceof DomainError ? (error.errors?.[0]?.path ?? null) : null;
-      saved.push({ statementId, result: { code: refusalCode(error, statementId), editId } });
+      const code = refusalCode(error, statementId);
+      if (code !== "act_edits_changed") {
+        saved.push({ statementId, result: { code, editId } });
+        continue;
+      }
+      const open = await db.transaction((tx) => selectOpenActEditSet(tx, statementId));
+      saved.push({ statementId, result: { code, editId, current: open ? setView(open) : null } });
     }
   }
   return saved;
 }
+
+/** The id of the edit a failed check is about. */
+function wrongEdit(item: Record<string, unknown>, { error }: z.ZodSafeParseError<unknown>) {
+  const [list, index] = error.issues[0]?.path ?? [];
+  const edit: unknown =
+    list === "edits" && Array.isArray(item.edits) ? item.edits[Number(index)] : undefined;
+  return editIdSchema.safeParse(edit).data?.id ?? null;
+}
+const editIdSchema = z.object({ id: z.uuid() });
 
 /** A refusal's own code; anything unexpected is logged and told as "internal". */
 export function refusalCode(error: unknown, entityId: string): string {
   if (error instanceof DomainError) return error.code;
   logger().error({ err: error, entityId }, "act edits: one of several failed");
   return "internal";
+}
+
+async function returnedEditors(tx: Tx, statementId: string): Promise<string[]> {
+  const [last] = await selectCurrentActEditSets(tx, [statementId]);
+  return last?.status === "returned" ? last.editors : [];
 }
 
 async function withdraw(tx: Tx, ctx: ActorContext, open: ActEditSetRow, by: string, now: Date) {

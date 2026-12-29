@@ -364,7 +364,11 @@ function UnitCells({
         disabled={locked || off}
         onAdd={(stop) =>
           change((edits) => [
-            ...edits,
+            // Typed again from the same day: the new days replace the old ones.
+            ...edits.filter(
+              (e) =>
+                e.kind !== "stop_add" || e.elevatorId !== unit.elevatorId || e.from !== stop.from,
+            ),
             { id: newEditId(), kind: "stop_add", elevatorId: unit.elevatorId, ...stop },
           ])
         }

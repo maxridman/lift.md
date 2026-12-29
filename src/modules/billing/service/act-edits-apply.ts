@@ -21,7 +21,6 @@ import { newId } from "@/platform/ids";
 import { Conflict, DomainError, ValidationFailed } from "@/platform/problem";
 
 import type { ActEditInput, ActEditKind } from "../act-edits";
-import { currentPrice } from "../act-edits-model";
 import { type ActState, actState, type StoredEdit } from "../act-view";
 import { selectActRows } from "../db/act-edits";
 import { insertFeeOverride, removeFeeOverride } from "../db/fee-override";
@@ -147,7 +146,7 @@ async function describe(
       const same =
         edit.scope === "onward"
           ? u.overrideBani === null && u.feeBani === edit.amountBani
-          : currentPrice(u) === edit.amountBani && (state.quarterly || u.overrideBani !== null);
+          : u.overrideBani === edit.amountBani;
       if (same) return null;
       const old: StoredEdit["old"] = {
         feeBani: u.feeBani,

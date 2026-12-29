@@ -168,7 +168,11 @@ const statementIds = z.array(z.uuid()).min(1).max(500);
 /** Several acts saved in one request, each on its own: a bulk change or a pasted column. */
 export const ACT_SAVE_BATCH = 20;
 export const saveManyActEditsSchema = z.object({
-  items: z.array(saveActEditsSchema).min(1).max(ACT_SAVE_BATCH),
+  /** Each is checked on its own while saving: a wrong one must not hold back the others. */
+  items: z
+    .array(z.looseObject({ statementId: z.uuid() }))
+    .min(1)
+    .max(ACT_SAVE_BATCH),
 });
 export const sendActEditsSchema = z.object({
   month: billingMonthSchema,

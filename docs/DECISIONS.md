@@ -1104,6 +1104,26 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
   - **Ending a contract** inside a month already closed still needs that month reopened (ADR-025).
 - **Rejected:** three monthly acts printed as one (three numbers and debts for one document, and VAT off by a ban); the quarter's sum entered as a monthly fee (bills three times too much in the other months); an act in the month a contract ends (it could fall due in a month already closed); a table of billed months (the unique index, the period lock and quarter-start changes already cover it).
 
+### ADR-114
+
+**Accounting edits draft acts in one grid; the Head of Servicing approves.** Accepted 2026-12-29 by Max ("все изменения должны прийти начальнику отдела по обслуживанию для согласования"; he chose "Да, прямо в CRM"). Plan: [act-edits.plan.md](../.claude/plans/act-edits.plan.md).
+
+- **Context.** Hundreds of acts must be corrected fast: price per elevator, elevators, stopped days, contract number, amount, residential or commercial. An act is computed from the register and servicing, so a change typed into the act alone is lost at the next generation (ADR-104). Accounting could already change those data directly, approved by nobody.
+- **Decision.** Edits are a proposal, one open set per draft act (`billing.act_edit_set`). Nothing changes until approval; then each edit becomes the register or servicing change it stands for and the act is generated again, in one transaction.
+- **As built.**
+  - **Preview is the real thing.** Saving applies the edits in a savepoint and rolls it back, so the total shown is what approval gives. There is no second formula in the browser. New elevators get a placeholder number in a preview, so company numbers are not used up.
+  - **Inner calls** run as a system actor with only the rights the edits need, on behalf of a person: neither side holds all of them. Stops are reported in the proposer's name and confirmed in the approver's.
+  - **What the approver saw is what is applied.** The set's version, every old value and the expected total are compared; any difference refuses and shows the new total. Part of a set can be approved; the rest goes back as its own returned set with a reason.
+  - **Two people.** Nobody who typed or sent an edit approves it, except holders of `register.billed.direct` (Global Admin only by default).
+  - **No way around.** Once a contract has ever had an act, even one deleted as a draft, its fee, number, coverage, idle policy and building type change directly only with `register.billed.direct`. The check is in the server actions, so the register import keeps working.
+  - **Open edits** block approving the act and closing the month.
+  - **Many at once.** The grid saves up to 20 acts a request, one request after another. Changing 210 acts with 628 elevators by a percentage took 15 s, saved and recomputed.
+  - **Quarterly acts (ADR-113).** The price cell holds the quarter's amount and changes this act only, because the quarter's first months may be closed. The plan had said the monthly fee. That fee is changed by a Global Admin on the contract page. One price for many acts leaves quarterly ones out and says so.
+  - **Stops** are typed as days with both ends included ("12-16" is five days), always taken off the fee, inside the act's period or at most a month before it.
+- **Still direct, on purpose:** ending a contract, how often it is billed, manual lines, parts, the register import.
+- **Rejected:** editing the act's own lines (lost at the next generation); correcting acts in Excel before the import (needs a wipe of the base; Max chose the CRM); one approval per edit (hundreds of clicks); a new grid library (the cells are `@/ui` inputs).
+- **Not supported yet:** swapping the numbers of two contracts in one step; stops of a closed month; a price that starts in a later month (enter it on that month's act).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

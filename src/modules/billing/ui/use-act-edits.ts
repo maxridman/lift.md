@@ -41,6 +41,14 @@ type Entries = Record<string, ActEntry>;
 const entriesOf = (acts: readonly ActView[]): Entries =>
   Object.fromEntries(acts.map((a) => [a.statementId, entryOf(a.set)]));
 
+type Refusal = Extract<SavedActEdits["result"], { code: string }>;
+/** Whether what the server holds is a list this page sent. */
+const ownSave = ({ code, current }: Refusal, sent: ReadonlySet<string>) =>
+  code === "act_edits_changed" &&
+  current !== undefined &&
+  current?.status !== "sent" &&
+  (current?.edits ?? []).every((e) => sent.has(e.edit.id));
+
 /** Fresh data from the server, except where something is still being typed. */
 const merge = (acts: readonly ActView[], now: Entries): Entries =>
   Object.fromEntries(
@@ -75,6 +83,8 @@ export function useActEdits(acts: readonly ActView[], save: SaveActEdits) {
   const waiting = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const running = useRef<Promise<void>>(Promise.resolve());
+  /** Edit ids of lists whose answer never came: the server may have saved them. */
+  const lost = useRef(new Map<string, ReadonlySet<string>>());
 
   const put = useCallback((id: string, change: (entry: ActEntry) => ActEntry) => {
     const entry = latest.current[id];
@@ -103,15 +113,30 @@ export function useActEdits(acts: readonly ActView[], save: SaveActEdits) {
         for (const id of ids) {
           put(id, (now) => ({ ...now, problem: { code, editId: null } }));
           if (PASSING.has(code)) waiting.current.add(id);
+          if (code === "network") {
+            const before = lost.current.get(id) ?? [];
+            const sent = typed.get(id)!.edits.map((e) => e.id);
+            lost.current.set(id, new Set([...before, ...sent]));
+          }
         }
         return false;
       }
       let theirs: string | null = null;
       for (const { statementId: id, result } of answer.data) {
         const { edits, comment } = typed.get(id)!;
+        const mine = lost.current.get(id);
+        lost.current.delete(id);
+        if ("code" in result && mine && ownSave(result, mine)) {
+          // Our own save went through and only its answer was lost: go on from it.
+          put(id, (now) => ({ ...now, set: result.current ?? null, problem: null }));
+          waiting.current.add(id);
+          continue;
+        }
         put(id, (now) => {
           if ("code" in result) {
-            if (!NOT_OURS.has(result.code)) return { ...now, problem: result };
+            if (!NOT_OURS.has(result.code)) {
+              return { ...now, problem: { code: result.code, editId: result.editId } };
+            }
             theirs = result.code;
             return { ...now, unsaved: false };
           }
@@ -132,6 +157,7 @@ export function useActEdits(acts: readonly ActView[], save: SaveActEdits) {
     [put, report, router, save],
   );
 
+  const again = useRef<() => Promise<void>>(() => Promise.resolve());
   const flush = useCallback((): Promise<void> => {
     clearTimeout(timer.current);
     running.current = running.current.then(async () => {
@@ -139,32 +165,30 @@ export function useActEdits(acts: readonly ActView[], save: SaveActEdits) {
         const ids = [...waiting.current].slice(0, ACT_SAVE_BATCH);
         for (const id of ids) waiting.current.delete(id);
         const dirty = ids.filter((id) => latest.current[id]?.unsaved);
-        if (dirty.length > 0 && !(await saveBatch(dirty))) return;
+        if (dirty.length > 0 && !(await saveBatch(dirty))) break;
       }
+      if (waiting.current.size === 0) return;
+      // The request failed, so it is tried again by itself.
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => void again.current(), RETRY_AFTER_MS);
     });
     return running.current;
   }, [saveBatch]);
+  useEffect(() => {
+    again.current = flush;
+  }, [flush]);
 
   const schedule = useCallback(
     (id: string) => {
       waiting.current.add(id);
       clearTimeout(timer.current);
-      const save = () =>
-        void flush().then(() => {
-          // Only a request that failed leaves something waiting.
-          if (waiting.current.size > 0) timer.current = setTimeout(save, RETRY_AFTER_MS);
-        });
-      timer.current = setTimeout(save, SAVE_AFTER_MS);
+      timer.current = setTimeout(() => void flush(), SAVE_AFTER_MS);
     },
     [flush],
   );
 
   // Leaving the page saves what was typed last.
-  const leave = useRef(flush);
-  useEffect(() => {
-    leave.current = flush;
-  }, [flush]);
-  useEffect(() => () => void leave.current(), []);
+  useEffect(() => () => void again.current(), []);
 
   const change = useCallback(
     (id: string, next: (edits: ActEditInput[]) => ActEditInput[]) => {

@@ -1,6 +1,6 @@
 # Plan: edit acts in the CRM, with the Head of Servicing's approval
 
-**Status:** proposal, waiting for Max. Asked by Max on 2026-12-29: accounting must be able to correct hundreds of acts quickly inside the CRM (stops, number of elevators, contract number, amount, residential or commercial), every change goes to the Head of Servicing for approval, and the result must be the correct base. Proposed decision record: ADR-114.
+**Status:** confirmed by Max 2026-12-29 ("Да, прямо в CRM"), built; what differs from this plan is in [ADR-114](../../docs/DECISIONS.md#adr-114). Asked by Max on 2026-12-29: accounting must be able to correct hundreds of acts quickly inside the CRM (stops, number of elevators, contract number, amount, residential or commercial), every change goes to the Head of Servicing for approval, and the result must be the correct base. Decision record: ADR-114.
 
 ## What exists today
 
