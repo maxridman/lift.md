@@ -76,6 +76,12 @@ export const GUIDE_TARGETS = {
   "bank.import-yes": "commit",
 
   "tasks.new": "open",
+  "tasks.calendar": "open",
+  "tasks.newMeeting": "open",
+  "meeting-create.title": "fill",
+  "meeting-create.participantIds": "fill",
+  "meeting-create.submit": "commit",
+  "tasks.calendarLink": "commit",
   "task-create.title": "fill",
   "task-create.assigneeId": "fill",
   "task-create.dueOn": "fill",

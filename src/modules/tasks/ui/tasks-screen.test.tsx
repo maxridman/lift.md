@@ -60,6 +60,8 @@ const task = (over: Partial<TaskView>): TaskView => ({
   assignee: "Ion",
   givenBy: "Ana",
   dueOn: null,
+  dueMinute: null,
+  remindBefore: [],
   createdAt: "2026-12-14T08:00:00Z",
   doneAt: null,
   source: "crm",

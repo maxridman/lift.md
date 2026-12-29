@@ -100,6 +100,10 @@ const NOT_SERVICES: Record<string, string> = {
   "register.startParamOfCode": "pure engine (Telegram link to one elevator, ADR-102)",
   "tasks.compareTasks": "pure engine",
   "tasks.isOverdue": "pure engine",
+  "tasks.formatMinute": "pure engine (a due time's HH:MM, ADR-099)",
+  "tasks.parseMinute": "pure engine (HH:MM to minutes, ADR-099)",
+  "tasks.sendCalendarReminders":
+    "worker cron, no actor; rings the bell as its own tasks.work actor before meetings and timed tasks (ADR-099)",
   "tasks.sendDueReminders":
     "worker cron, no actor; rings the bell as its own tasks.work actor for reminders people set",
   "servicing.idleReasonKind": "pure engine (stop kind per reason, ADR-077)",
@@ -238,6 +242,8 @@ const NOT_SERVICES: Record<string, string> = {
     "worker handler for a kept report; writes suggestions that change nothing until reviewed",
   "files.linkCookieName": "pure helper (a cookie's name)",
   "files.visitorAddress": "pure helper (which addresses count as one visitor)",
+  "tasks.readCalendarFeed":
+    "no session: the link's secret is the credential; reads as its owner with their rights now (ADR-099)",
   "files.openLink":
     "a visitor without an account; the link's address and password decide (ADR-111)",
   "files.viewLink": "a visitor without an account; reads with the link author's current rights",

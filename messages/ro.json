@@ -197,7 +197,20 @@
       "title": "Este disponibilă o versiune nouă a CRM",
       "body": "Reîncărcați pentru a o deschide. Ce nu ați salvat pe această pagină se va pierde.",
       "refresh": "Reîncarcă"
-    }
+    },
+    "calendar": {
+      "today": "Astăzi",
+      "previous": "Înapoi",
+      "next": "Înainte",
+      "views": "Vizualizare calendar",
+      "view": {
+        "month": "Lună",
+        "week": "Săptămână",
+        "day": "Zi",
+        "agenda": "Agendă"
+      }
+    },
+    "removeItem": "Elimină {item}"
   },
   "shell": {
     "home": "Pagina principală",
@@ -3478,6 +3491,31 @@
       "billingActEditsDecided": {
         "title": "Corectările tale de acte au fost decise",
         "body": "{month}: aprobate {approved}, returnate {returned}"
+      },
+      "meetingInvited": {
+        "title": "Invitație la ședință",
+        "body": "{title}, {when}"
+      },
+      "meetingChanged": {
+        "title": "Ședință modificată",
+        "body": "{title}, acum {when}"
+      },
+      "meetingCancelled": {
+        "title": "Ședință anulată",
+        "body": "{title}, {when}"
+      },
+      "meetingReminder": {
+        "title": "Memento ședință",
+        "body": "{title}, {when}"
+      },
+      "meetingAnswered": {
+        "title": "Răspuns la ședință",
+        "body": "{name}: {answer}. {title}, {when}"
+      },
+      "meetingAnswers": {
+        "going": "vine",
+        "not_going": "nu vine",
+        "maybe": "poate"
       }
     },
     "clientTemplates": {
@@ -5312,7 +5350,16 @@
     "taskNoOneToAssign": "Nu am cui s-o dau: niciun alt angajat legat de Telegram.",
     "taskAlreadyTheirs": "Această persoană are deja sarcina.",
     "noticeOpen": "Deschide în CRM",
-    "noticeMore": "🔔 {count, plural, one {Încă o notificare vă așteaptă} few {Încă # notificări vă așteaptă} other {Încă # de notificări vă așteaptă}} în CRM."
+    "noticeMore": "🔔 {count, plural, one {Încă o notificare vă așteaptă} few {Încă # notificări vă așteaptă} other {Încă # de notificări vă așteaptă}} în CRM.",
+    "meetingGoingButton": "✅ Vin",
+    "meetingMaybeButton": "🤔 Poate",
+    "meetingNotGoingButton": "❌ Nu vin",
+    "meetingAnswerSaved": "Salvat: {answer} — {title}.",
+    "meetingAnswer_going": "vin",
+    "meetingAnswer_maybe": "poate",
+    "meetingAnswer_not_going": "nu vin",
+    "meetingCantAnswer": "Nu pot salva acest răspuns. Deschideți întâlnirea în CRM: Prezentare > Sarcini > Calendar.",
+    "meetingWasCancelled": "Această întâlnire a fost anulată."
   },
   "telegram": {
     "groups": {
@@ -6193,7 +6240,127 @@
     "notesFailed": "Notele nu au putut fi încărcate. Închideți și deschideți din nou sarcina.",
     "newNote": "Notă nouă",
     "addNote": "Adaugă Notă",
-    "noteAdded": "Notă adăugată"
+    "noteAdded": "Notă adăugată",
+    "calendar": {
+      "calendarView": "Calendar",
+      "listView": "Listă",
+      "description": "Sarcinile mele cu termen și întâlnirile mele. Colegii aleși apar doar ca timp ocupat.",
+      "label": "Calendarul sarcinilor și întâlnirilor",
+      "empty": "Nimic planificat în aceste zile.",
+      "loadFailed": "Calendarul nu s-a putut încărca.",
+      "retry": "Încearcă din nou",
+      "whose": "Ale cui sarcini",
+      "sides": {
+        "mine": "Primite de mine",
+        "given": "Date de mine"
+      },
+      "colleagues": "Arată timpul ocupat al colegilor",
+      "task": "Sarcină",
+      "taskDone": "Sarcină îndeplinită",
+      "busyOf": "Ocupat · {name}",
+      "taskMoved": "Termenul a fost schimbat",
+      "meetingMoved": "Întâlnirea a fost mutată",
+      "newMeeting": "Întâlnire Nouă",
+      "newMeetingIntro": "Fiecare invitat primește o notificare și poate răspunde Vin, Poate sau Nu vin.",
+      "editMeeting": "Editează Întâlnirea",
+      "editFromIntro": "Schimbările se aplică din această zi; întâlnirile anterioare din serie rămân neschimbate.",
+      "meeting": "Întâlnire",
+      "meetingTitle": "Titlu",
+      "allDay": "Toată ziua",
+      "startDay": "Ziua de început",
+      "startTime": "Ora de început",
+      "endDay": "Ziua de sfârșit",
+      "endTime": "Ora de sfârșit",
+      "participants": "Participanți",
+      "participantsHint": "Angajații care participă. Dvs. sunteți organizatorul.",
+      "location": "Locul",
+      "about": "Ascensor, Proiect sau Client",
+      "aboutHint": "Opțional: despre ce este întâlnirea.",
+      "aboutKind": {
+        "elevator": "Ascensor",
+        "project": "Proiect",
+        "client": "Client"
+      },
+      "repeat": "Repetare",
+      "repeats": {
+        "none": "Nu se repetă",
+        "daily": "În fiecare zi",
+        "weekdays": "În fiecare zi lucrătoare (luni–vineri)",
+        "weekly": "În fiecare săptămână",
+        "biweekly": "O dată la două săptămâni",
+        "monthly": "În fiecare lună"
+      },
+      "repeatUntil": "Repetă până la",
+      "repeatUntilHint": "Lăsați gol pentru a repeta fără sfârșit.",
+      "repeatUntilText": "{kind}, până la {day}",
+      "repeatCountText": "{kind}, de {count} ori",
+      "reminders": "Mementouri",
+      "remindersHint": "Până la trei, înainte de început. Fiecare își poate schimba propriile mementouri.",
+      "remindAtStart": "La început",
+      "remindMinutes": "Cu {count} minute înainte",
+      "remindHours": "{count, plural, one {Cu # oră înainte} few {Cu # ore înainte} other {Cu # de ore înainte}}",
+      "remindDays": "{count, plural, one {Cu # zi înainte} few {Cu # zile înainte} other {Cu # de zile înainte}}",
+      "guests": "Invitați",
+      "guestsHint": "Persoane din afara companiei, ca text simplu.",
+      "busyWarning": "Au deja altă întâlnire atunci: {names}",
+      "meetingCreated": "Întâlnirea a fost planificată",
+      "meetingSaved": "Întâlnirea a fost salvată",
+      "meetingGone": "Această întâlnire nu este disponibilă. Poate a fost anulată sau nu sunteți invitat.",
+      "myAnswer": "Veniți?",
+      "answers": {
+        "pending": "Fără răspuns",
+        "going": "Vin",
+        "maybe": "Poate",
+        "not_going": "Nu vin"
+      },
+      "answered": "Răspunsul a fost salvat",
+      "edit": "Editează",
+      "editFrom": "Editează aceasta și următoarele",
+      "editSeries": "Editează toată seria",
+      "cancelOne": "Anulează doar aceasta",
+      "cancelSeries": "Anulează seria",
+      "cancelMeeting": "Anulează întâlnirea",
+      "cancelOneTitle": "Anulați această întâlnire din serie?",
+      "cancelTitle": "Anulați întâlnirea?",
+      "cancelHint": "Participanții primesc o notificare. Acțiunea nu poate fi anulată.",
+      "cancelled": "Întâlnirea a fost anulată",
+      "when": "Când",
+      "allDayOn": "{day}, toată ziua",
+      "organizer": "Organizator",
+      "myReminders": "Mementourile mele",
+      "noReminders": "Fără mementouri",
+      "changeReminders": "Schimbă mementourile",
+      "remindersSaved": "Mementourile au fost salvate",
+      "aboutPlaceholder": "Cod ascensor, adresă, proiect sau client"
+    },
+    "dueTime": "Ora termenului",
+    "dueTimeHint": "Opțional: ora termenului, ca sarcina să apară la acea oră în calendar.",
+    "remindBeforeHint": "Mementouri pentru executant înainte de ora termenului.",
+    "calendarLink": {
+      "title": "Link de calendar",
+      "description": "Vedeți întâlnirile și sarcinile din CRM în Google Calendar, Outlook sau în calendarul telefonului. Într-un singur sens: modificările se fac în CRM.",
+      "none": "Nu aveți un link de calendar.",
+      "create": "Creați link",
+      "created": "Link de calendar creat",
+      "shownOnce": "Copiați adresa acum",
+      "shownOnceHelp": "Este afișată o singură dată. Oricine o are vede titlurile și orele întâlnirilor și sarcinilor dvs., deci nu o transmiteți. Dacă a ajuns la altcineva, înlocuiți-o.",
+      "address": "Adresa calendarului",
+      "copy": "Copiați adresa",
+      "copied": "Adresa a fost copiată",
+      "copyFailed": "Nu s-a putut copia. Selectați adresa și copiați-o manual.",
+      "done": "Gata",
+      "howTo": "În Google Calendar: Alte calendare, +, Din URL. În Outlook: Adăugați calendar, Abonare de pe web. Pe iPhone: Setări, Calendar, Conturi, Adăugați calendar abonat. Aplicațiile îl actualizează la câteva ore.",
+      "active": "Linkul de calendar este activ.",
+      "made": "creat",
+      "lastRead": "citit ultima dată",
+      "replace": "Înlocuiți linkul",
+      "replaceTitle": "Înlocuiți linkul de calendar?",
+      "replaceHelp": "Adresa veche nu mai funcționează imediat. Calendarele abonate la ea trebuie să primească adresa nouă.",
+      "stop": "Opriți linkul",
+      "stopTitle": "Opriți linkul de calendar?",
+      "stopHelp": "Adresa nu mai funcționează imediat, iar calendarele abonate nu se mai actualizează.",
+      "stopped": "Linkul de calendar a fost oprit"
+    }
   },
   "roster": {
     "weekRange": "{from} – {to}",

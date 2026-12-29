@@ -23,6 +23,7 @@ import {
   type TaskRow,
   updateTaskRow,
 } from "../db/tasks";
+import { parseMinute } from "../engine/calendar";
 import type { TaskPriority, TaskSource, TaskStatus } from "../engine/tasks";
 import {
   createTaskSchema,
@@ -31,6 +32,7 @@ import {
   purchaseTaskSchema,
   queryTaskSchema,
   reassignTaskSchema,
+  rescheduleTaskSchema,
   rosterTaskSchema,
   setTaskStatusSchema,
   taskIdSchema,
@@ -128,6 +130,9 @@ interface NewTask {
   source: TaskSource;
   sourceRef: string | null;
   priority?: TaskPriority;
+  /** Due time, minutes after midnight Chisinau, and the assignee's reminders before it (ADR-099). */
+  dueMinute?: number | null;
+  remindBefore?: number[];
 }
 
 /** Inserts with audit and the assignee's bell; false when the message already gave them this task. */
@@ -216,6 +221,8 @@ export async function createTask(
         source: "crm",
         sourceRef: null,
         priority: data.priority,
+        dueMinute: data.dueTime === null ? null : parseMinute(data.dueTime),
+        remindBefore: data.remindBefore,
       },
       at,
     ),
@@ -688,6 +695,8 @@ export async function updateTask(
       title: data.title,
       description: data.description,
       dueOn: data.dueOn ?? null,
+      dueMinute: data.dueTime === null ? null : parseMinute(data.dueTime),
+      remindBefore: data.remindBefore,
       priority: data.priority,
       elevatorId: relink ? (data.elevatorId ?? null) : old.elevatorId,
       projectId: relink ? (data.projectId ?? null) : old.projectId,
@@ -696,10 +705,53 @@ export async function updateTask(
       title: old.title,
       description: old.description,
       dueOn: old.dueOn,
+      dueMinute: old.dueMinute,
+      remindBefore: old.remindBefore,
       priority: old.priority as TaskPriority,
       elevatorId: old.elevatorId,
       projectId: old.projectId,
     };
+    if (JSON.stringify(after) === JSON.stringify(before)) return;
+    await updateTaskRow(tx, old.id, after, by, at);
+    await recordAudit(tx, ctx, {
+      action: "tasks.task.update",
+      entityType: "task",
+      entityId: old.id,
+      before,
+      after,
+    });
+  });
+}
+
+/**
+ * Dragging a task to another day or time on the calendar (ADR-099): the
+ * same people who may edit it (its giver, tasks.manage), with the version
+ * they saw. Dropped on a day without a time, it keeps no time and its
+ * before-reminders go (they need a time).
+ */
+export async function rescheduleTask(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof rescheduleTaskSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, WORK);
+  const data = rescheduleTaskSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  const at = clock(deps);
+  await inTransaction(db, async (tx) => {
+    const old = await selectTask(tx, data.id, { lock: true });
+    if (!old || !canSee(ctx, old)) throw new NotFound();
+    if (!can(ctx, MANAGE) && old.createdBy !== by) throw new Forbidden(MANAGE);
+    if (old.status !== "open") throw new Conflict("task_closed");
+    if (old.version !== data.version) throw new Conflict("stale_task");
+    const dueMinute = data.dueTime === null ? null : parseMinute(data.dueTime);
+    const after = {
+      dueOn: data.dueOn,
+      dueMinute,
+      remindBefore: dueMinute === null ? [] : old.remindBefore,
+    };
+    const before = { dueOn: old.dueOn, dueMinute: old.dueMinute, remindBefore: old.remindBefore };
     if (JSON.stringify(after) === JSON.stringify(before)) return;
     await updateTaskRow(tx, old.id, after, by, at);
     await recordAudit(tx, ctx, {

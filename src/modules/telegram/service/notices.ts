@@ -37,6 +37,7 @@ import { causeId } from "../engine/ids";
 import { BURST_WINDOW_MS, fitsBurst, quietUntil } from "../engine/quiet";
 import { type BotLocale, botText, linkLocale } from "../engine/texts";
 import type { InlineKeyboard } from "../ports";
+import { meetingAnswerRow } from "./meeting-press";
 import { queueMessage } from "./outbound";
 
 /**
@@ -247,9 +248,28 @@ export function renderBellNotice(
   const notice = describeNotice(template, capped, t, locale);
   const lines = [`🔔 ${notice.title}`, ...(notice.body ? [notice.body] : [])];
   const url = crmUrl(appUrl, locale, notice.href);
-  if (!url) return { text: lines.join("\n") };
-  if (!url.startsWith("https://")) return { text: [...lines, url].join("\n") };
-  return { text: lines.join("\n"), keyboard: [[{ text: botText(locale)("noticeOpen"), url }]] };
+  const https = url?.startsWith("https://") ?? false;
+  const answer = answerRow(template, data, locale);
+  const rows: InlineKeyboard = [
+    ...(answer ? [answer] : []),
+    ...(url && https ? [[{ text: botText(locale)("noticeOpen"), url }]] : []),
+  ];
+  const text = (url && !https ? [...lines, url] : lines).join("\n");
+  return rows.length > 0 ? { text, keyboard: rows } : { text };
+}
+
+/** Invites and changes to a meeting are answered from Telegram too (ADR-099). */
+const ANSWERABLE = new Set(["tasks.meeting.invited", "tasks.meeting.changed"]);
+const MEETING_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function answerRow(
+  template: string,
+  data: Readonly<Record<string, string | number>>,
+  locale: BotLocale,
+): InlineKeyboard[number] | null {
+  const id = data.meetingId;
+  if (!ANSWERABLE.has(template) || typeof id !== "string" || !MEETING_ID.test(id)) return null;
+  return meetingAnswerRow(locale, id);
 }
 
 function crmUrl(

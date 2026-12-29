@@ -87,4 +87,15 @@ export const profileShots: readonly ShotDefinition[] = [
       { n: 6, find: saveButton },
     ],
   },
+  {
+    article: "profile",
+    id: "calendar-link",
+    path: () => PATH,
+    prepare: async (c) => {
+      await card(c, c.label("tasks.calendarLink.title")).evaluate((el) =>
+        el.scrollIntoView({ block: "center" }),
+      );
+    },
+    markers: [{ n: 9, find: (c) => card(c, c.label("tasks.calendarLink.title")) }],
+  },
 ];

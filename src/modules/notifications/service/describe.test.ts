@@ -70,6 +70,33 @@ const SAMPLE: Record<string, Record<string, string | number>> = {
   "tasks.task.done": { taskId: ID, title: "Check the door" },
   "tasks.task.reassigned": { taskId: ID, title: "Check the door" },
   "tasks.task.reminder": { taskId: ID, title: "Check the door" },
+  "tasks.meeting.invited": {
+    meetingId: ID,
+    title: "Planning",
+    startsAt: "2027-01-05T07:00:00.000Z",
+  },
+  "tasks.meeting.changed": {
+    meetingId: ID,
+    title: "Planning",
+    startsAt: "2027-01-05T07:00:00.000Z",
+  },
+  "tasks.meeting.cancelled": {
+    meetingId: ID,
+    title: "Planning",
+    startsAt: "2027-01-05T07:00:00.000Z",
+  },
+  "tasks.meeting.reminder": {
+    meetingId: ID,
+    title: "Planning",
+    startsAt: "2027-01-05T07:00:00.000Z",
+  },
+  "tasks.meeting.answered": {
+    meetingId: ID,
+    title: "Planning",
+    startsAt: "2027-01-05T07:00:00.000Z",
+    name: "Ion Rusu",
+    answer: "not_going",
+  },
   "printing.job.failed": { jobId: ID, reason: "paper_out", labels: 12 },
   "sales.spec.received": { opportunityId: ID, number: "OP-0007" },
   "sales.offer.submitted": { opportunityId: ID, number: "OF-0007" },
@@ -121,11 +148,31 @@ describe("describeNotice (ADR-097)", () => {
     expect(href("backups.dump.downloaded")).toBe("/admin/audit?f.module=backups");
     expect(href("tenders.tender.changed")).toBe(`/procurement/tenders/${ID}`);
     expect(href("tasks.task.done")).toBe(`/tasks?task=${ID}`);
+    expect(href("tasks.meeting.invited")).toBe(`/tasks?view=calendar&meeting=${ID}`);
     expect(href("sales.offer.decided")).toBe(`/sales/opportunities/${ID}`);
     expect(href("sales.milestone.due")).toBe("/billing/milestones");
     expect(href("billing.email.failed")).toBe(`/billing/statements/${ID}`);
     expect(href("telegram.chat.pending")).toBe("/admin/telegram");
     expect(href("platform.outbox.gave_up")).toBeUndefined();
+  });
+
+  it("says a meeting's time in Chisinau and who answered what (ADR-099)", () => {
+    const reminder = describeNotice(
+      "tasks.meeting.reminder",
+      SAMPLE["tasks.meeting.reminder"]!,
+      EN,
+      "en",
+    );
+    expect(`${reminder.title} ${reminder.body ?? ""}`).toContain("Planning");
+    expect(`${reminder.title} ${reminder.body ?? ""}`).toMatch(/09:00/);
+    const answered = describeNotice(
+      "tasks.meeting.answered",
+      SAMPLE["tasks.meeting.answered"]!,
+      EN,
+      "en",
+    );
+    expect(`${answered.title} ${answered.body ?? ""}`).toContain("Ion Rusu");
+    expect(`${answered.title} ${answered.body ?? ""}`).not.toContain("not_going");
   });
 
   it("never builds a link from a value that is not an id", () => {

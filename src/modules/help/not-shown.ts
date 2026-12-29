@@ -80,4 +80,6 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   "act-edits.1": SMALL_CONTROL,
   "act-edits.2": LATER,
   "act-approvals.1": SMALL_CONTROL,
+  "tasks.4": LATER,
+  "tasks.5": SMALL_CONTROL,
 };

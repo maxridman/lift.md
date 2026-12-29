@@ -5,6 +5,8 @@ import type { ShotDefinition } from "../shots";
  * hold no general tasks, so no marker depends on a task row.
  */
 const ALL = "/tasks?side=all";
+/** The calendar, a week on a desktop (a phone opens the Agenda). */
+const CALENDAR = "/tasks?view=calendar&cv=week";
 
 export const tasksShots: readonly ShotDefinition[] = [
   {
@@ -29,6 +31,7 @@ export const tasksShots: readonly ShotDefinition[] = [
             .getByRole("button", { name: c.label("tasks.status"), exact: true }),
       },
       { n: 5, find: ({ page }) => page.locator('[data-slot="data-table"]').first() },
+      { n: 7, find: ({ page }) => page.locator('[data-guide="tasks.calendar"]') },
     ],
   },
   {
@@ -40,5 +43,35 @@ export const tasksShots: readonly ShotDefinition[] = [
       await c.page.getByRole("dialog").waitFor();
     },
     markers: [{ n: 6, find: ({ page }) => page.getByRole("dialog") }],
+  },
+  {
+    article: "tasks",
+    id: "calendar",
+    path: () => CALENDAR,
+    prepare: async ({ page }) => {
+      await page.locator(".lift-calendar").waitFor();
+    },
+    markers: [
+      {
+        n: 8,
+        find: (c) => c.page.getByRole("group", { name: c.label("ui.calendar.views"), exact: true }),
+      },
+      {
+        n: 9,
+        find: (c) =>
+          c.page.getByRole("combobox", { name: c.label("tasks.calendar.whose"), exact: true }),
+      },
+      { n: 10, find: ({ page }) => page.locator('[data-guide="tasks.newMeeting"]') },
+    ],
+  },
+  {
+    article: "tasks",
+    id: "meeting",
+    path: () => CALENDAR,
+    prepare: async ({ page }) => {
+      await page.locator('[data-guide="tasks.newMeeting"]').click();
+      await page.getByRole("dialog").waitFor();
+    },
+    markers: [{ n: 11, find: ({ page }) => page.getByRole("dialog") }],
   },
 ];

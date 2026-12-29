@@ -176,6 +176,32 @@ export function chisinauTimeOn(day: IsoDate, hour: number): Date {
   return new Date(instant);
 }
 
+/** A Chișinău wall-clock moment: the business day and minutes after midnight (the calendar's zone, ADR-099). */
+export function chisinauWall(instant: Date): { day: IsoDate; minute: number } {
+  const { year, month, day, hour, minute } = chisinauParts(toInstant(instant));
+  return { day: `${year}-${month}-${day}`, minute: Number(hour) * 60 + Number(minute) };
+}
+
+/**
+ * The instant of a Chișinău wall-clock moment (09:30 on 29.03.2027), across
+ * daylight saving changes. A time that does not exist (03:30 on the spring
+ * change day) comes out an hour later on the wall; a time that happens twice
+ * (the autumn change) is the first one.
+ */
+export function chisinauInstant(wall: { day: IsoDate; minute: number }): Date {
+  const match = ISO_DATE.exec(wall.day);
+  if (!match || !isValidCalendarDate(+match[1]!, +match[2]!, +match[3]!)) {
+    throw new RangeError(`Invalid date: ${wall.day}`);
+  }
+  if (!Number.isInteger(wall.minute) || wall.minute < 0 || wall.minute >= 1440)
+    throw new RangeError(`Invalid minute: ${wall.minute}`);
+  const wallUtc = Date.UTC(+match[1]!, +match[2]! - 1, +match[3]!, 0, wall.minute);
+  let instant = wallUtc - chisinauOffsetMs(wallUtc);
+  const corrected = wallUtc - chisinauOffsetMs(instant);
+  if (corrected !== instant) instant = corrected;
+  return new Date(instant);
+}
+
 /** Every "YYYY-MM" month from `from` to `to`, both included, oldest first (empty when from is after to). */
 export function monthsBetween(from: string, to: string): string[] {
   const out: string[] = [];

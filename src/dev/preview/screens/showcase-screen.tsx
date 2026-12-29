@@ -3,6 +3,10 @@ import { Bell, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import {
+  Calendar,
+  type CalendarEntry,
+  type CalendarView,
+  MultiSelect,
   MediaGallery,
   Alert,
   Avatar,
@@ -139,6 +143,7 @@ export function ShowcaseScreen() {
   const [formDrawer, setFormDrawer] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [date, setDate] = useState<IsoDate | null>("2026-12-11" as IsoDate);
+  const [people, setPeople] = useState<string[]>(["a"]);
   const [fee, setFee] = useState<bigint | null>(125000n);
   const [picked, setPicked] = useState<File | null>(null);
 
@@ -240,6 +245,23 @@ export function ShowcaseScreen() {
             />
             <Field label="Textarea" className="md:col-span-2">
               <Textarea placeholder="…" />
+            </Field>
+            <Field label="MultiSelect" hint="max 3">
+              {(p) => (
+                <MultiSelect
+                  {...p}
+                  max={3}
+                  placeholder={t("choose")}
+                  value={people}
+                  onChange={setPeople}
+                  options={[
+                    { value: "a", label: "Ana Rusu" },
+                    { value: "b", label: "Ion Ciobanu" },
+                    { value: "c", label: "Maria Lungu" },
+                    { value: "d", label: "Victor Popa" },
+                  ]}
+                />
+              )}
             </Field>
             <div className="flex flex-col gap-3">
               <Checkbox label="Checkbox" description={t("hint")} defaultChecked />
@@ -475,6 +497,10 @@ export function ShowcaseScreen() {
         <KanbanDemo />
       </Section>
 
+      <Section id="calendar" title="Calendar (Tasks, ADR-099)">
+        <CalendarDemo />
+      </Section>
+
       <Section id="roster-grid" title="Roster grid (rosters, ADR-081)">
         <Card>
           <RosterGrid
@@ -594,6 +620,61 @@ const DEMO_TASKS: DemoTask[] = [
 ];
 
 /** A board that saves nothing: moves land after a short pause; "Fail next" shows the rollback. */
+const CALENDAR_DEMO: readonly CalendarEntry[] = [
+  {
+    id: "m1",
+    title: "Weekly planning",
+    start: "2026-12-29T09:00",
+    end: "2026-12-29T10:00",
+    allDay: false,
+    tone: "primary",
+    detail: "Office, room 2",
+  },
+  {
+    id: "t1",
+    title: "Send the December acts",
+    start: "2026-12-30",
+    allDay: true,
+    tone: "warning",
+    movable: true,
+  },
+  {
+    id: "t2",
+    title: "Order door rollers",
+    start: "2026-12-28",
+    allDay: true,
+    tone: "neutral",
+    done: true,
+  },
+  {
+    id: "b1",
+    title: "Busy",
+    start: "2026-12-31T11:00",
+    end: "2026-12-31T12:30",
+    allDay: false,
+    tone: "busy",
+  },
+];
+
+function CalendarDemo() {
+  const [view, setView] = useState<CalendarView>("week");
+  const [date, setDate] = useState("2026-12-29");
+  return (
+    <Card>
+      <Calendar
+        label="Calendar"
+        emptyText="Nothing planned"
+        entries={CALENDAR_DEMO}
+        view={view}
+        onViewChange={setView}
+        date={date}
+        onDateChange={setDate}
+        onEntryMove={() => Promise.resolve(true)}
+      />
+    </Card>
+  );
+}
+
 function KanbanDemo() {
   const t = useTranslations("preview.showcase");
   const [tasks, setTasks] = useState(DEMO_TASKS);

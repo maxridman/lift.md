@@ -1,4 +1,4 @@
-import { formatMonth, type UiLocale } from "@/platform/dates";
+import { formatDateTime, formatMonth, type UiLocale } from "@/platform/dates";
 
 import type { NotificationTemplate } from "./inbox";
 
@@ -43,6 +43,27 @@ function monthly(key: string): Describe {
         month: valid ? formatMonth(month, locale) : "",
       }),
       href: valid ? `/billing/periods/${month}` : undefined,
+    };
+  };
+}
+
+/** A meeting notice opens the meeting on the Tasks calendar, on its day (ADR-099). */
+function meeting(key: string): Describe {
+  return (data, t) => {
+    const meetingId = id(data.meetingId);
+    const startsAt = new Date(str(data.startsAt));
+    const valid = !Number.isNaN(startsAt.getTime());
+    return {
+      title: t(`${key}.title`),
+      body: t(`${key}.body`, {
+        title: str(data.title),
+        when: valid ? formatDateTime(startsAt) : "",
+        name: str(data.name),
+        answer: t(
+          `meetingAnswers.${["going", "not_going", "maybe"].includes(str(data.answer)) ? str(data.answer) : "going"}`,
+        ),
+      }),
+      href: meetingId ? `/tasks?view=calendar&meeting=${meetingId}` : undefined,
     };
   };
 }
@@ -198,6 +219,11 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
   "tasks.task.done": generalTask("generalTaskDone"),
   "tasks.task.reassigned": generalTask("generalTaskReassigned"),
   "tasks.task.reminder": generalTask("generalTaskReminder"),
+  "tasks.meeting.invited": meeting("meetingInvited"),
+  "tasks.meeting.changed": meeting("meetingChanged"),
+  "tasks.meeting.cancelled": meeting("meetingCancelled"),
+  "tasks.meeting.reminder": meeting("meetingReminder"),
+  "tasks.meeting.answered": meeting("meetingAnswered"),
   "printing.job.failed": (data, t) => ({
     title: t("printFailed.title"),
     body: t("printFailed.body", {

@@ -35,6 +35,13 @@ const GENERAL_TASK_DATA = z.strictObject({
   title: z.string().min(1).max(200),
 });
 
+/** A meeting on the Tasks calendar (ADR-099): `startsAt` is the occurrence's start. */
+const MEETING_DATA = z.strictObject({
+  meetingId: z.uuid(),
+  title: z.string().min(1).max(200),
+  startsAt: z.iso.datetime({ offset: true }),
+});
+
 /** News (ADR-100 part B). */
 const NEWS_DATA = z.strictObject({
   postId: z.uuid(),
@@ -153,6 +160,18 @@ const TEMPLATES = {
   "tasks.task.reassigned": { permission: "tasks.work", data: GENERAL_TASK_DATA },
   // A reminder someone set on an open task (ADR-083), every N hours 08:00 to 20:00.
   "tasks.task.reminder": { permission: "tasks.work", data: GENERAL_TASK_DATA },
+  // Meetings on the Tasks calendar (ADR-099): to participants, and answers to the organiser.
+  "tasks.meeting.invited": { permission: "tasks.work", data: MEETING_DATA },
+  "tasks.meeting.changed": { permission: "tasks.work", data: MEETING_DATA },
+  "tasks.meeting.cancelled": { permission: "tasks.work", data: MEETING_DATA },
+  "tasks.meeting.reminder": { permission: "tasks.work", data: MEETING_DATA },
+  "tasks.meeting.answered": {
+    permission: "tasks.work",
+    data: MEETING_DATA.extend({
+      name: z.string().min(1).max(200),
+      answer: z.enum(["going", "not_going", "maybe"]),
+    }),
+  },
   // A sticker print job failed or was lost (ADR-072): to whoever sent it.
   "printing.job.failed": {
     permission: "register.qr.manage",

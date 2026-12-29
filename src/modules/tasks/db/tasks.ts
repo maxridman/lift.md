@@ -41,6 +41,8 @@ export async function updateTaskRow(
       | "title"
       | "description"
       | "dueOn"
+      | "dueMinute"
+      | "remindBefore"
       | "priority"
       | "status"
       | "doneBy"
