@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsDownUp, ChevronsUpDown, Pencil, Send } from "lucide-react";
+import { Check, ChevronsDownUp, ChevronsUpDown, Pencil, Send, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -15,6 +15,7 @@ import {
   Card,
   Checkbox,
   cn,
+  ConfirmDialog,
   EmptyState,
   Input,
   PageHeader,
@@ -27,7 +28,7 @@ import {
   useToast,
 } from "@/ui";
 
-import { gridRow, percentOf, removeUnit, setPrice, setType } from "../act-edits-model";
+import { deleteAct, gridRow, percentOf, removeUnit, setPrice, setType } from "../act-edits-model";
 import type { ActEditSetView, ActView } from "../service/act-edits";
 import {
   AddElevatorDialog,
@@ -42,10 +43,13 @@ import { type ActEntry, type SaveActEdits, useActEdits } from "./use-act-edits";
 import { type ActColumn, useActSort } from "./use-act-sort";
 
 const FILTERS = ["all", "unchecked", "edited", "sent", "returned"] as const;
+/** The longest reason the server keeps. */
+const REASON_LIMIT = 500;
 type Filter = (typeof FILTERS)[number];
 
 const COLUMNS: readonly { id: ActColumn; className?: string; align?: "end" }[] = [
-  { id: "act", className: "ps-10" },
+  { id: "act", className: "ps-9" },
+  { id: "number" },
   { id: "type" },
   { id: "elevators", className: "text-end", align: "end" },
   { id: "stops", className: "text-end", align: "end" },
@@ -115,6 +119,8 @@ export function ActEditsScreen({
   });
   const [bulk, setBulk] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
+  /** The acts someone asked to delete, until the reason is given. */
+  const [deleting, setDeleting] = useState<readonly string[] | null>(null);
   const [removing, setRemoving] = useState<{ id: string; contractUnitId: string } | null>(null);
   /** The acts on their way to approval. */
   const [sending, setSending] = useState<ReadonlySet<string> | null>(null);
@@ -244,12 +250,16 @@ export function ActEditsScreen({
     [],
   );
 
+  const askDelete = useCallback((id: string) => setDeleting([id]), []);
+  const deletable = ticked.filter((a) => a.act && states.get(a.statementId) !== "sent");
+
   const applyBulk = (what: BulkChange): boolean => {
     if (what.kind === "percent" && percentOf("0", what.percent) === null) return false;
     // A quarter's prices are for three months: one monthly price doesn't fit them.
     const quarters = what.kind === "price" ? ticked.filter((a) => a.act?.quarterly).length : 0;
     for (const { statementId, act } of ticked) {
       if (!act || states.get(statementId) === "sent") continue;
+      if (gridRow(act, entries[statementId]!.edits).deletion) continue;
       if (what.kind === "price" && act.quarterly) continue;
       change(statementId, (edits) => {
         if (what.kind === "type") return setType(act, edits, what.type, newEditId);
@@ -403,6 +413,15 @@ export function ActEditsScreen({
               >
                 {t("changeTicked")}
               </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                iconLeft={<Trash2 />}
+                disabled={deletable.length === 0}
+                onClick={() => setDeleting(deletable.map((a) => a.statementId))}
+              >
+                {t("deleteTicked")}
+              </Button>
               <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
                 {t("untick")}
               </Button>
@@ -416,7 +435,7 @@ export function ActEditsScreen({
           />
         ) : (
           <div className="overflow-x-auto">
-            <div className="min-w-256" data-act-grid>
+            <div className="min-w-244" data-act-grid>
               <div
                 className={cn(
                   GRID,
@@ -459,6 +478,7 @@ export function ActEditsScreen({
                   onRecall={recallOne}
                   onAddElevator={setAdding}
                   onRemoveElevator={remove}
+                  onDelete={askDelete}
                 />
               ))}
             </div>
@@ -467,6 +487,26 @@ export function ActEditsScreen({
       </Card>
       {bulk ? (
         <BulkDialog count={ticked.length} onClose={() => setBulk(false)} onApply={applyBulk} />
+      ) : null}
+      {deleting ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          title={t("deleteDialog.title", { count: deleting.length })}
+          description={t(
+            deleting.some((id) => byId.get(id)?.correction)
+              ? "deleteDialog.correction"
+              : "deleteDialog.description",
+          )}
+          confirmLabel={t("deleteDialog.confirm")}
+          tone="danger"
+          requireReason
+          onConfirm={(reason) => {
+            const kept = reason!.slice(0, REASON_LIMIT);
+            for (const id of deleting) change(id, () => deleteAct(kept, newEditId));
+            setSelected(new Set());
+          }}
+        />
       ) : null}
       {addingTo ? (
         <AddElevatorDialog

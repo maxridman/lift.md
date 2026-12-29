@@ -9,7 +9,7 @@ import { gridRow, stoppedDays } from "../act-edits-model";
 import type { ActView } from "../service/act-edits";
 import type { ActEntry } from "./use-act-edits";
 
-export type ActColumn = "act" | "type" | "elevators" | "stops" | "amount" | "status";
+export type ActColumn = "act" | "number" | "type" | "elevators" | "stops" | "amount" | "status";
 /** The order of the status column: what still needs the accountant comes first. */
 const STATUS_ORDER = ["unchecked", "edited", "returned", "sent", "all"] as const;
 export type ActStage = (typeof STATUS_ORDER)[number];
@@ -51,6 +51,7 @@ export function useActSort({
       if (!act) return null;
       const row = gridRow(act, entry.edits);
       if (column === "act") return `${clients[view.clientId] ?? ""} ${row.number}`;
+      if (column === "number") return row.number;
       if (column === "type") return t(`types.${row.type ?? "mixed"}`);
       if (column === "elevators") return row.elevators;
       if (column === "stops") return stoppedDays(act, row, view.lines, month);

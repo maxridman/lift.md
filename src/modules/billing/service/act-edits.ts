@@ -34,7 +34,7 @@ import {
 } from "../db/act-edits";
 import { selectCorrectionTarget } from "../db/period";
 import { lockPeriodsExclusive, selectPeriodStatus } from "../db/statements";
-import { type Act, describeEdits, liveState, previewEdits } from "./act-edits-apply";
+import { type Act, describeEdits, previewEdits } from "./act-edits-apply";
 
 /**
  * Accounting's side of editing acts (ADR-114): edits are saved as they are
@@ -118,8 +118,7 @@ export async function saveActEdits(
     if (!act.hasDraft && data.edits.length > 0) throw new Conflict("not_draft");
 
     const people = { requestId: ctx.requestId, proposer: by, approver: by };
-    const state = data.edits.length === 0 ? undefined : await liveState(tx, act, people);
-    const edits = state ? await describeEdits(tx, act, state, data.edits, people) : [];
+    const { edits, state } = await describeEdits(tx, act, data.edits, people);
     if (edits.length === 0) {
       if (open) await withdraw(tx, ctx, open, by, now);
       return { set: null };
@@ -372,6 +371,8 @@ export interface ActView {
   act: (ActState & { netBani: string; totalBani: string }) | null;
   /** Each elevator's amount on the draft, by contract unit. */
   lines: { contractUnitId: string; netBani: string; idleDays: number }[];
+  /** The draft corrects an approved act, which stays when the draft is deleted. */
+  correction: boolean;
   needsRegeneration: boolean;
   checked: boolean;
   set: ActEditSetView | null;
@@ -396,6 +397,7 @@ export function actView(row: ActRow, set: ActEditSetRow | undefined): ActView {
       netBani: l.netBani,
       idleDays: l.idleDays,
     })),
+    correction: row.approved !== null,
     needsRegeneration: row.needsRegeneration,
     checked,
     set: set && !settled ? setView(set) : null,

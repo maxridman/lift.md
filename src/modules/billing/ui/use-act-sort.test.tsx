@@ -38,6 +38,7 @@ const view = (id: string, number: string, netBani: string, idleDays = 0): ActVie
   lines: [{ contractUnitId: `u-${id}`, netBani, idleDays }],
   needsRegeneration: false,
   checked: false,
+  correction: false,
   set: null,
 });
 const entry = (edits: ActEditInput[] = []) => ({ edits, set: null }) as unknown as ActEntry;
@@ -66,6 +67,7 @@ const start = () =>
 describe("sorting the act grid", () => {
   it.each<[ActColumn, string]>([
     ["act", "zyx"],
+    ["number", "zyx"],
     ["type", "yzx"],
     ["elevators", "xyz"],
     ["stops", "yzx"],

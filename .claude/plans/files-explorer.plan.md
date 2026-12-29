@@ -1,6 +1,6 @@
 # Plan: Files with a folder tree, clearer rights and external links
 
-**Status:** confirmed by Max 2026-12-27 (card option "Build, the admin sees everything"); steps 1 to 3 live (#196 to #199), step 4 built. Decision record: [ADR-111](../../docs/DECISIONS.md#adr-111), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
+**Status:** confirmed by Max 2026-12-27 (card option "Build, the admin sees everything"); steps 1 to 4 live (#196 to #199, #201), step 5 (gates and audit) done. Decision record: [ADR-111](../../docs/DECISIONS.md#adr-111), which changes [ADR-070](../../docs/DECISIONS.md#adr-070).
 
 **Asked by Max (2026-12-27, in Russian):** remove the stacked tabs; sections on the left as in Windows, showing the main shared folders; whoever creates a folder in the shared section gives single people the right to read, edit or delete; the Global Admin sees everything; links with a password and an expiry date to share downloads with outside organisations.
 
@@ -78,16 +78,16 @@ Sees and manages all shared folders, all links to shared files and the shared bi
 Each step updates its help article (ro, ru, en) and screenshots, and adds a CRM update file. Owning docs: DATABASE, API, SECURITY, FRONTEND-ARCHITECTURE, DECISIONS, ROADMAP, PROGRESS.
 
 ## 6. Acceptance criteria
-- [ ] One row above the list in Files; no tab rows. Existing `/files/...` links open the same folder.
-- [ ] Each of the four levels can do exactly what the table in 3.2 says (test matrix), and a person without a right gets 404.
-- [ ] Only the Global Admin opens another person's My Files, can't change them, doesn't see deleted items there, and each download leaves an audit row; an Administrator gets 404.
-- [ ] A binned item comes back within 30 days and is gone, object included, after 30, also when the first storage delete fails. Purging a linked file works.
-- [ ] Wrong password, expired, closed, binned target, deactivated author, author without the right: no download and no name shown (one integration test each).
-- [ ] After 5 wrong passwords from one address in 15 minutes a correct one from it is refused, and works after the window; also with parallel attempts.
-- [ ] With `requireClean` on, an unscanned file is refused.
-- [ ] Search is right for a person with more than 500 readable files.
-- [ ] No token, password or file name in app logs, new audit rows or stored idempotent answers (test on captured output).
-- [ ] Coverage of `engine/` and the link service at least 90 %.
+- [x] One row above the list in Files; no tab rows. Existing `/files/...` links open the same folder. *(e2e `files.spec.ts` (no tabs, tree and search open the same folders))*
+- [x] Each of the four levels can do exactly what the table in 3.2 says (test matrix), and a person without a right gets 404. *(integration `files.test.ts` (edit and delete rights, rights in every folder inside, migration 0120))*
+- [x] Only the Global Admin opens another person's My Files, can't change them, doesn't see deleted items there, and each download leaves an audit row; an Administrator gets 404. *(integration `files.test.ts` (My Files of others, audited downloads))*
+- [x] A binned item comes back within 30 days and is gone, object included, after 30, also when the first storage delete fails. Purging a linked file works. *(integration `files-bin.test.ts` (30 days to the minute, storage failing first))*
+- [x] Wrong password, expired, closed, binned target, deactivated author, author without the right: no download and no name shown (one integration test each). *(integration `files-links.test.ts`, one test each)*
+- [x] After 5 wrong passwords from one address in 15 minutes a correct one from it is refused, and works after the window; also with parallel attempts. *(integration `files-links.test.ts`, parallel tries included)*
+- [x] With `requireClean` on, an unscanned file is refused. *(integration `files-links.test.ts`)*
+- [x] Search is right for a person with more than 500 readable files. *(integration `files.test.ts` (more than 500 files))*
+- [x] No token, password or file name in app logs, new audit rows or stored idempotent answers (test on captured output). *(`links-routes.test.ts` on captured logs; integration `files-links.test.ts` (database, audit, outbox), `files.test.ts` (upload audit); links keep no idempotent answers)*
+- [x] Coverage of `engine/` and the link service at least 90 %. *(`engine/` 100 %, link service files 93 to 100 % of lines, 2026-12-27)*
 
 ## 7. Risks
 - **A link leaves the company by mistake.** Password and expiry are required, the author sees every link and closes it in one click, the Global Admin sees all.

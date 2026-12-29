@@ -601,6 +601,18 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 11. A figure that isn't in the supplier's answer never reaches the draft, no contact or bank detail leaves the CRM, and nothing is saved without a person. *(`supplier-answer.test.ts` unit and integration, `supplier-messages.test.tsx`, 2026-12-26)*
 - [x] 12. Savings count only items with a full cost and a reference. *(`savings.test.ts`, integration `procurement-savings.test.ts`, 2026-12-26)*
 
+## Files: folder tree, rights, bin, external links (ADR-111)
+
+**Outcome:** files are found in a folder tree as in Windows, people get read, edit or delete per person, deleted items come back for 30 days, and a file or folder goes outside the company as a link with a password and an end date.
+
+**Plan:** [files-explorer.plan.md](../.claude/plans/files-explorer.plan.md), confirmed by Max 2026-12-27.
+
+**Acceptance criteria:**
+- [x] 1. The ten criteria of the plan (section 6), each with its test. *(2026-12-27)*
+- [x] 2. Standard gate green; reviews, verification loop and ECC audit recorded. *([FILES-EXPLORER.md](audits/FILES-EXPLORER.md), 2026-12-27)*
+- [ ] 3. On crm.lift.md Max makes a link to a real file and downloads it without signing in. *(the only path not run against the real storage)*
+- [ ] 4. The first nightly purge on the server removes what is 30 days old. *(not before 2027-01-12; worker log)*
+
 ## Edit statements with approval (ADR-114)
 
 **Outcome:** accounting corrects a month's draft statements in one grid; each change takes effect only when the Head of Servicing approves it.

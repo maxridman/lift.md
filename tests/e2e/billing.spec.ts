@@ -89,7 +89,7 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   await axe(page);
 
   // M2 phase 9: a correction starts a new draft version with a reason.
-  await page.getByRole("button", { name: "Correct" }).click();
+  await page.getByRole("button", { name: "Correct", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: /Reason/ }).fill("Fee agreed lower");
   await dialog.getByRole("button", { name: "Start correction" }).click();

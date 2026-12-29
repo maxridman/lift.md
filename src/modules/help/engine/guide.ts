@@ -52,6 +52,7 @@ export const GUIDE_TARGETS = {
   "line-amount.submit": "commit",
 
   "act-edits.act": "look",
+  "act-edits.delete": "commit",
   "act-edits.send": "commit",
   "act-approvals.approve-ticked": "commit",
 
