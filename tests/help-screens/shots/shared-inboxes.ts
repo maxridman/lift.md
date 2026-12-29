@@ -22,7 +22,7 @@ export const sharedInboxesShots: readonly ShotDefinition[] = [
       {
         n: 1,
         find: (c) =>
-          c.page.getByRole("button", { name: c.label("mail.inboxes.connect"), exact: true }),
+          c.page.getByRole("button", { name: c.label("mail.inboxes.connectZoho"), exact: true }),
       },
       { n: 2, find: ({ page }) => page.locator(CARD).first() },
       { n: 3, find: members },

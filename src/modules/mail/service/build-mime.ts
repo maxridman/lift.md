@@ -1,11 +1,11 @@
 /**
- * Builds the RFC 822 message Gmail sends (ADR-065) with nodemailer's
+ * Builds the RFC 822 message a mailbox sends (ADR-065) with nodemailer's
  * composer: no transport, and no reading of files or addresses named in the
  * content. Header values were cleaned when the message was stored.
  */
 import MailComposer from "nodemailer/lib/mail-composer";
 
-/** Carries our own id, in case Gmail replaces the Message-ID we chose. */
+/** Carries our own id, in case the provider replaces the Message-ID we chose. */
 export const OWN_ID_HEADER = "X-Lift-Message-Id";
 
 export interface MimeInput {
@@ -29,7 +29,8 @@ export interface MimeInput {
   }[];
 }
 
-export async function buildMime(input: MimeInput): Promise<Buffer> {
+/** The finished message. With `keepBcc` the Bcc recipients stand in its header. */
+export async function buildMime(input: MimeInput, keepBcc: boolean): Promise<Buffer> {
   const composer = new MailComposer({
     from: input.from.name
       ? { name: input.from.name, address: input.from.address }
@@ -54,7 +55,6 @@ export async function buildMime(input: MimeInput): Promise<Buffer> {
     disableUrlAccess: true,
   });
   const node = composer.compile();
-  // Gmail reads the Bcc recipients from the header and removes it before delivery.
-  (node as unknown as { keepBcc: boolean }).keepBcc = true;
+  (node as unknown as { keepBcc: boolean }).keepBcc = keepBcc;
   return node.build();
 }

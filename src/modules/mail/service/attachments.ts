@@ -28,7 +28,7 @@ import { MAX_MESSAGE_BYTES } from "../engine/model";
 import { gatewayErrorCode } from "../ports";
 import { authorizeAny, readableMailbox } from "./access";
 import { ATTACHMENTS_REQUESTED } from "./events";
-import { secretContext, type WorkerDeps } from "./mailboxes";
+import { type MailServers, withMailbox } from "./mail-client";
 import { attachmentParts, partOf } from "./parse-message";
 
 const READ = ["mail.connect", "mail.inbox.read"] as const;
@@ -167,7 +167,7 @@ const fetchPayload = z.object({
 });
 
 /**
- * Worker (`mail.fetch-attachments`): reads the message from Gmail once and
+ * Worker (`mail.fetch-attachments`): reads the message from its mailbox once and
  * stores the asked parts. A program, or a part that holds nothing, is marked
  * blocked. Running it again finds nothing left to do; a transient failure
  * throws so the queue retries.
@@ -175,7 +175,7 @@ const fetchPayload = z.object({
 export async function runFetchAttachments(
   db: Db,
   ctx: ActorContext,
-  deps: Pick<WorkerDeps, "box" | "gateway"> & { storage: ObjectStorage },
+  deps: MailServers & { storage: ObjectStorage },
   payload: unknown,
 ): Promise<FetchOutcome> {
   authorize(ctx, "mail.connect");
@@ -192,12 +192,12 @@ export async function runFetchAttachments(
   }
   let raw: Buffer;
   try {
-    const client = deps.gateway.forMailbox(deps.box.open(sealed, secretContext(m.id)));
-    raw = (await client.getRaw(first.gmailMessageId)).raw;
+    raw = await withMailbox(db, deps, m, sealed, (client) => client.raw(first.gmailMessageId));
   } catch (error) {
     const code = gatewayErrorCode(error);
     if (code === "not_found") return { outcome: "skipped", stored: 0 };
-    if (code === "invalid_grant" || code === "refused") return { outcome: "refused", stored: 0 };
+    if (code === "invalid_grant" || code === "refused" || code === "imap_off")
+      return { outcome: "refused", stored: 0 };
     throw error;
   }
   const wanted = rows.map((r) => ({ row: r, part: partOf(r.gmailAttachmentId) }));

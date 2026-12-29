@@ -1075,6 +1075,7 @@
     "act_edit_own": "You can't approve your own edits",
     "act_edit_total_changed": "The statement's data changed, so the total was counted again. Check it and approve once more",
     "needs_act_edit": "This is already on a statement. Change it under Billing, Edit Statements, so the Head of Servicing can approve it",
+    "mailbox_other_provider": "This address is already connected at another mail provider. Disconnect it first.",
     "act_edit_building_exists": "The client already has a building at this address, of another type. Pick it from the list",
     "act_edit_other_act": "This address already has its own statement this month. Add the elevator there"
   },
@@ -5554,7 +5555,7 @@
       "fakeMode": "Demo mode: mailboxes are simulated and no real mail is read or sent.",
       "myMailbox": "My Mailbox",
       "empty": "Your mailbox is not connected",
-      "emptyHint": "Google asks you to sign in with your lift.md account and to allow access to Gmail.",
+      "emptyHint": "Sign in at your mail provider to read and answer your lift.md mail here.",
       "connect": "Connect My Gmail",
       "reconnect": "Connect Again",
       "pause": "Pause Sync",
@@ -5562,7 +5563,7 @@
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect this mailbox?",
       "disconnectBody": "The platform stops reading it and gives up its access at Google. Your mail stays in Gmail.",
-      "connectingHint": "Connecting: this takes a few seconds after Google sends you back. Refresh the page to see the result.",
+      "connectingHint": "Connecting: this takes a few seconds. The page updates by itself.",
       "address": "Address",
       "status": "Status",
       "name": "Name",
@@ -5590,12 +5591,30 @@
       "signatures": "Signatures",
       "signaturesHint": "The signature goes under every message sent from this address. An administrator changes it.",
       "signatureOf": "Signature of {address}",
-      "noSignature": "No signature is set yet."
+      "noSignature": "No signature is set yet.",
+      "provider": "Provider",
+      "providers": {
+        "gmail": "Gmail",
+        "zoho": "Zoho Mail"
+      },
+      "emptyHintZoho": "You need an app password from your Zoho account. The form shows how to make one.",
+      "connectZoho": "Connect My Zoho",
+      "disconnectBodyZoho": "The platform stops reading it and deletes the app password. Your mail stays in Zoho. Delete the app password in your Zoho account too.",
+      "zohoErrors": {
+        "invalid_grant": "Zoho did not accept the app password. Check that it belongs to this address, make a new one and connect again.",
+        "imap_off": "IMAP access is off for this mailbox. Turn it on in Zoho Mail (Settings, Mail Accounts, IMAP), then connect again.",
+        "code_expired": "The app password waited too long. Connect again.",
+        "unavailable": "Zoho could not be reached. Try again in a few minutes.",
+        "rate_limited": "Zoho asked us to slow down. Try again in a few minutes.",
+        "refused": "Zoho refused the connection. Connect again.",
+        "bad_response": "Zoho sent an unexpected answer. Try again; if it repeats, tell an administrator.",
+        "unknown": "Something went wrong with this mailbox. Connect again."
+      }
     },
     "inboxes": {
       "title": "Shared Inboxes",
       "description": "Company mailboxes such as office@lift.md, read by the people you choose. Only members see their mail.",
-      "off": "Mail is not set up yet. Set MAIL_GATEWAY and the Google client first.",
+      "off": "Mail is not set up yet. Set MAIL_GATEWAY first.",
       "fakeMode": "Demo mode: mailboxes are simulated and no real mail is read or sent.",
       "connect": "Connect Shared Inbox",
       "connectIntro": "Google opens next. Sign in as the shared mailbox itself (for example office@lift.md) and allow access to Gmail.",
@@ -5611,14 +5630,16 @@
       "addMember": "Add Member",
       "removeMember": "Remove Member",
       "pickPerson": "Choose a person",
-      "formerUser": "Former user"
+      "formerUser": "Former user",
+      "connectGmail": "Connect Gmail Inbox",
+      "connectZoho": "Connect Zoho Inbox"
     },
     "inbox": {
       "description": "Your lift.md mailbox and the shared inboxes you belong to.",
       "accounts": "Mail Accounts",
       "noMailboxes": "No mailbox connected yet",
-      "noMailboxesHint": "Connect your lift.md Gmail to read and answer mail here.",
-      "connect": "Connect My Gmail",
+      "noMailboxesHint": "Connect your lift.md mailbox to read and answer mail here.",
+      "connect": "Connect My Mailbox",
       "mailboxes": "Mailboxes",
       "myMailbox": "My Mailbox",
       "unreadCount": "{count, plural, one {# unread conversation} other {# unread conversations}}",
@@ -5682,7 +5703,7 @@
       "saveTitle": "Save to Files",
       "saveWhere": "Folder",
       "savedTo": "Saved to {folder}",
-      "notReady": "\"{name}\" is still being fetched from Gmail. Try again in a minute.",
+      "notReady": "\"{name}\" is still being fetched from the mailbox. Try again in a minute.",
       "download": "Download",
       "openInTab": "Open in a new tab",
       "queue": "Status and assignee",
@@ -5748,7 +5769,7 @@
       "discardTitle": "Discard this draft?",
       "discardBody": "The text and the uploaded files will not be kept.",
       "discard": "Discard",
-      "noSender": "You have no connected mailbox to write from. Connect your Gmail under Mail Accounts.",
+      "noSender": "You have no connected mailbox to write from. Connect yours under Mail Accounts.",
       "inactive": "This mailbox is paused or disconnected, so you cannot write from it."
     },
     "outgoing": {
@@ -5764,17 +5785,20 @@
         "failed": "Not Sent"
       },
       "errors": {
-        "invalid_grant": "Google no longer accepts this connection. Connect the mailbox again.",
-        "refused": "Google refused to send the message. Check the addresses.",
-        "too_large": "The message is larger than Gmail allows.",
+        "invalid_grant": "The mail provider no longer accepts this connection. Connect the mailbox again.",
+        "refused": "The mail server refused the message. Check the addresses.",
+        "too_large": "The message is larger than the mail provider allows.",
         "file_unavailable": "An attachment is not available. Write the message again.",
-        "source_gone": "The original message is no longer in Gmail.",
+        "source_gone": "The original message is no longer in the mailbox.",
         "mailbox_inactive": "The mailbox is paused or disconnected.",
-        "unavailable": "Google could not be reached.",
-        "rate_limited": "Google limited sending. Try again later.",
-        "bad_response": "Google sent an unexpected answer.",
-        "unknown": "The message was not sent."
-      }
+        "unavailable": "The mail server could not be reached.",
+        "rate_limited": "The mail provider limited sending. Try again later.",
+        "bad_response": "The mail server sent an unexpected answer.",
+        "unknown": "The message was not sent.",
+        "imap_off": "IMAP access is off for this mailbox. Turn it on in Zoho Mail, then connect the mailbox again.",
+        "unconfirmed": "The connection broke while sending, so the message may have gone out. Look in the Sent folder of the mailbox before you send it again."
+      },
+      "notTo": "Sent to the others, but the mail server refused: {addresses}"
     },
     "signatures": {
       "title": "Email Signatures",
@@ -5795,6 +5819,19 @@
       "preview": "Preview",
       "nothing": "There will be no signature.",
       "saved": "Signature saved"
+    },
+    "zoho": {
+      "title": "Connect Zoho Mailbox",
+      "stepImap": "In Zoho Mail (mail.zoho.eu), open Settings, Mail Accounts, IMAP and turn IMAP Access on.",
+      "stepPassword": "At accounts.zoho.eu, signed in as this mailbox, open Security, App Passwords and make a new password named CRM.",
+      "stepPaste": "Paste that password here. It is stored encrypted and never shown again.",
+      "address": "Mailbox Address",
+      "addressHint": "A real Zoho mailbox, for example service@lift.md.",
+      "name": "Name",
+      "password": "App Password",
+      "passwordHint": "Not your usual Zoho password.",
+      "connect": "Connect",
+      "checking": "Checking the password with Zoho"
     }
   },
   "files": {

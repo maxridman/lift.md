@@ -1,38 +1,36 @@
 /**
- * The Gmail sync (ADR-065, job `mail.sync`): a mailbox's mail is copied from
+ * The sync of one mailbox (job `mail.sync`), and how it goes for Gmail
+ * (ADR-065; Zoho: service/sync-imap.ts): a mailbox's mail is copied from
  * Gmail into the mail tables. A new mailbox first imports the last 90 days
  * (backfill), a batch per run; after that each run follows Gmail's history
  * from the stored cursor. An expired cursor starts the backfill again, which
  * stores nothing twice. Google is reached only from the worker.
  */
 import { recordAudit } from "@/modules/audit";
-import { notifyUsers } from "@/modules/notifications";
 import { type ActorContext, authorize } from "@/platform/actor";
-import type { SecretBox } from "@/platform/crypto";
 import type { Db } from "@/platform/db/transaction";
-import { newId } from "@/platform/ids";
 
 import * as mq from "../db/mailboxes";
 import * as q from "../db/sync";
 import { BACKFILL_DAYS } from "../engine/model";
-import { clientLinksOf, flagsOf, shouldImport } from "../engine/rules";
+import { flagsOf, shouldImport } from "../engine/rules";
 import {
   type ClientAddressBook,
   gatewayErrorCode,
   type HistoryChange,
   type MailboxClient,
-  type MailboxGateway,
 } from "../ports";
-import { secretContext } from "./mailboxes";
-import { parseMessage } from "./parse-message";
+import { gmailOf, imapOf, type MailServers } from "./mail-client";
+import { isMessageFault, type SyncRun, storeMessage, tellMembers } from "./store-message";
+import { type FolderStates, syncImap } from "./sync-imap";
 
-export interface SyncDeps {
-  box: SecretBox;
-  gateway: Pick<MailboxGateway, "forMailbox">;
+export interface SyncDeps extends MailServers {
   addressBook: ClientAddressBook;
   /** New messages imported at most per run (default 100). */
   batch?: number;
   now?: () => Date;
+  /** What Zoho's folders looked like at the last run, kept by the worker between runs. */
+  folderStates?: FolderStates;
 }
 
 export type SyncOutcome =
@@ -43,12 +41,12 @@ export type SyncOutcome =
       imported: number;
       updated: number;
       removed: number;
-      /** Messages that could not be read or stored (left in Gmail, not retried). */
+      /** Messages that could not be read or stored (left in the mailbox, not retried). */
       skipped: number;
     };
 
-/** Google no longer accepts the token: the owner has to connect again. */
-const FATAL = new Set(["invalid_grant", "refused"]);
+/** The provider no longer lets us in: the owner has to connect again. */
+const FATAL = new Set(["invalid_grant", "refused", "imap_off"]);
 const BACKFILL_QUERY = `newer_than:${BACKFILL_DAYS}d`;
 const ENTITY = "mail_mailbox";
 /**
@@ -58,21 +56,13 @@ const ENTITY = "mail_mailbox";
  */
 const BACKFILL_PREFIX = "backfill:";
 
-interface Run {
-  db: Db;
-  ctx: ActorContext;
-  deps: SyncDeps;
-  mailbox: mq.MailboxRow;
+interface Run extends SyncRun {
   client: MailboxClient;
-  publicDomains: Set<string>;
-  counts: { imported: number; updated: number; removed: number; skipped: number };
-  /** New mail for a shared inbox (not old mail being copied): each conversation and who has it. */
-  arrived: Map<string, string | null>;
-  /** Following Gmail's history, so what comes in is new. */
-  following: boolean;
+  /** New messages imported at most per run. */
+  batch: number;
 }
 
-/** Syncs one mailbox. Transient Google failures are reported, not thrown; the next run retries. */
+/** Syncs one mailbox. Transient failures of the provider are reported, not thrown; the next run retries. */
 export async function runSync(
   db: Db,
   ctx: ActorContext,
@@ -84,33 +74,24 @@ export async function runSync(
   if (!m || m.status !== "active") return { outcome: "skipped" };
   const sealed = await mq.selectSecret(db, m.id);
   if (!sealed) return { outcome: "skipped" };
-  const client = deps.gateway.forMailbox(deps.box.open(sealed, secretContext(m.id)));
-  const run: Run = {
+  const run: SyncRun = {
     db,
     ctx,
-    deps,
     mailbox: m,
-    client,
+    addressBook: deps.addressBook,
     publicDomains: await q.selectPublicDomains(db),
     counts: { imported: 0, updated: 0, removed: 0, skipped: 0 },
     arrived: new Map(),
     following: false,
   };
+  const batch = deps.batch ?? 100;
 
   try {
-    let result;
-    if (m.historyId === null) {
-      const start = (await client.profile()).historyId;
-      // Kept before importing anything, so a run cut short resumes from the same start.
-      await q.recordSync(db, m.id, { historyId: `${BACKFILL_PREFIX}${start}` });
-      result = await backfill(run, start);
-    } else if (m.historyId.startsWith(BACKFILL_PREFIX)) {
-      result = await backfill(run, m.historyId.slice(BACKFILL_PREFIX.length));
-    } else {
-      run.following = true;
-      result = await follow(run, m.historyId);
-    }
-    await finish(run, result.cursor);
+    const result =
+      m.provider === "zoho"
+        ? await fromImap(run, deps, sealed, batch)
+        : await fromGmail(Object.assign(run, { client: gmailOf(deps, m, sealed), batch }));
+    await finish(run, deps, result.cursor);
     return { outcome: result.done ? "synced" : "backfilling", ...run.counts };
   } catch (error) {
     const code = gatewayErrorCode(error);
@@ -134,17 +115,50 @@ export async function runSync(
   }
 }
 
+/** What a run leaves behind: the cursor to store (undefined keeps it) and whether it read everything. */
+export interface SyncStep {
+  cursor: string | null | undefined;
+  done: boolean;
+}
+
+async function fromImap(
+  run: SyncRun,
+  deps: SyncDeps,
+  sealed: mq.SealedRow,
+  batch: number,
+): Promise<SyncStep> {
+  const session = imapOf(deps, run.mailbox, sealed);
+  try {
+    const now = (deps.now ?? (() => new Date()))();
+    return await syncImap(run, { session, batch, now, states: deps.folderStates });
+  } finally {
+    await session.close();
+  }
+}
+
+async function fromGmail(run: Run): Promise<SyncStep> {
+  const { historyId } = run.mailbox;
+  if (historyId === null) {
+    const start = (await run.client.profile()).historyId;
+    // Kept before importing anything, so a run cut short resumes from the same start.
+    await q.recordSync(run.db, run.mailbox.id, { historyId: `${BACKFILL_PREFIX}${start}` });
+    return backfill(run, start);
+  }
+  if (historyId.startsWith(BACKFILL_PREFIX)) {
+    return backfill(run, historyId.slice(BACKFILL_PREFIX.length));
+  }
+  run.following = true;
+  return follow(run, historyId);
+}
+
 /**
  * One backfill step: imports up to a batch of the 90 days' messages it doesn't
  * hold yet, newest first. When a pass finds nothing new, history is followed
  * from where the backfill started (`start`), which replays every change made
  * in Gmail meanwhile; replaying is harmless.
  */
-async function backfill(
-  run: Run,
-  start: string,
-): Promise<{ cursor: string | null | undefined; done: boolean }> {
-  const limit = run.deps.batch ?? 100;
+async function backfill(run: Run, start: string): Promise<SyncStep> {
+  const limit = run.batch;
   let pageToken: string | undefined;
   do {
     const page = await run.client.listMessages(BACKFILL_QUERY, pageToken);
@@ -170,10 +184,7 @@ async function backfill(
  * read pages is applied; a run cut short by the batch limit reads the same
  * history again next time (applying it twice changes nothing).
  */
-async function follow(
-  run: Run,
-  cursor: string,
-): Promise<{ cursor: string | null | undefined; done: boolean }> {
+async function follow(run: Run, cursor: string): Promise<SyncStep> {
   const changes: HistoryChange[] = [];
   let latest = cursor;
   let pageToken: string | undefined;
@@ -190,7 +201,7 @@ async function follow(
     throw error;
   }
 
-  const limit = run.deps.batch ?? 100;
+  const limit = run.batch;
   // The last change of each message decides; additions keep their order.
   const last = new Map<string, HistoryChange>();
   for (const c of changes) last.set(c.messageId, c);
@@ -228,141 +239,24 @@ async function relabel(run: Run, gmailId: string, labelIds: string[]) {
 /**
  * Imports one message. A message that can't be parsed or stored (malformed
  * MIME, a value the database refuses) is skipped and counted, so one bad
- * email never stops the mailbox's sync; Google's own failures still throw.
+ * email never stops the mailbox's sync; every other failure throws, and the
+ * next run tries the message again.
  */
 async function importMessage(run: Run, gmailId: string): Promise<void> {
   try {
-    await storeMessage(run, gmailId);
+    const raw = await run.client.getRaw(gmailId);
+    if (shouldImport(raw.labelIds)) await storeMessage(run, raw);
   } catch (error) {
-    if (gatewayErrorCode(error) !== null) throw error;
+    // Deleted in Gmail between the listing and now.
+    if (gatewayErrorCode(error) === "not_found") return;
+    if (!isMessageFault(error)) throw error;
     run.counts.skipped += 1;
   }
 }
 
-/** Fetches, parses and stores one message with its thread, people, attachments and client links. */
-async function storeMessage(run: Run, gmailId: string): Promise<void> {
-  let raw;
-  try {
-    raw = await run.client.getRaw(gmailId);
-  } catch (error) {
-    // Deleted in Gmail between the listing and now.
-    if (gatewayErrorCode(error) === "not_found") return;
-    throw error;
-  }
-  if (!shouldImport(raw.labelIds)) return;
-  const parsed = await parseMessage({
-    raw: raw.raw,
-    labelIds: raw.labelIds,
-    internalDate: raw.internalDate,
-    mailboxAddress: run.mailbox.address,
-  });
-  const addresses = [...new Set(parsed.participants.map((p) => p.address))];
-  const matches = await run.deps.addressBook.match(run.db, run.ctx, addresses, run.publicDomains);
-  const links = clientLinksOf(addresses, run.mailbox.address, matches);
-
-  const shared = run.mailbox.kind === "shared";
-  const inInbox = raw.labelIds.includes("INBOX") && !parsed.trashed;
-  const incoming = shared && inInbox && parsed.direction === "in";
-  const stored = await run.db.transaction(async (tx) => {
-    const threadId = await q.upsertThread(tx, {
-      id: newId(),
-      mailboxId: run.mailbox.id,
-      gmailThreadId: raw.threadId,
-      subject: parsed.subject,
-      lastMessageAt: parsed.sentAt,
-      // Only what waits in the Gmail inbox is work; old filed mail starts closed.
-      status: shared ? (inInbox ? "open" : "done") : null,
-    });
-    const messageId = newId();
-    const inserted = await q.insertMessage(tx, {
-      id: messageId,
-      threadId,
-      mailboxId: run.mailbox.id,
-      gmailId,
-      rfcMessageId: parsed.rfcMessageId,
-      direction: parsed.direction,
-      sentAt: parsed.sentAt,
-      fromName: parsed.fromName,
-      subject: parsed.subject,
-      snippet: parsed.snippet,
-      bodyText: parsed.bodyText,
-      bodyHtml: parsed.bodyHtml,
-      sizeBytes: raw.raw.length,
-      labelIds: raw.labelIds,
-      unread: parsed.unread,
-      trashed: parsed.trashed,
-    });
-    if (!inserted) return null;
-    await q.insertParticipants(
-      tx,
-      parsed.participants.map((p) => ({ messageId, ...p })),
-    );
-    await q.insertAttachments(
-      tx,
-      parsed.attachments.map((a) => ({
-        id: newId(),
-        messageId,
-        // The part's position: fetching re-reads the raw message and takes this part.
-        gmailAttachmentId: `part:${a.part}`,
-        contentId: a.contentId,
-        filename: a.filename,
-        mimeType: a.mimeType,
-        sizeBytes: a.sizeBytes,
-        state: a.state,
-      })),
-    );
-    await q.insertThreadClients(tx, threadId, links);
-    if (!incoming) return { threadId, assigneeId: null };
-    const { assigneeId, reopened } = await q.reopenThread(tx, threadId);
-    if (reopened) {
-      await recordAudit(tx, run.ctx, {
-        action: "mail.thread.reopen",
-        entityType: "mail_thread",
-        entityId: threadId,
-        before: { status: "done", assigneeId },
-        after: { status: assigneeId === null ? "open" : "assigned", assigneeId },
-      });
-    }
-    return { threadId, assigneeId };
-  });
-  if (!stored) return;
-  run.counts.imported += 1;
-  if (incoming && run.following) run.arrived.set(stored.threadId, stored.assigneeId);
-}
-
-/**
- * The bell for a run's new mail in a shared inbox: whoever has the
- * conversation, else one notice for all members however many came. No subject
- * or address: notices also go to Telegram.
- */
-async function tellMembers(run: Run): Promise<void> {
-  if (run.arrived.size === 0) return;
-  const mailboxId = run.mailbox.id;
-  await run.db.transaction(async (tx) => {
-    let waiting = 0;
-    for (const [threadId, assigneeId] of run.arrived) {
-      const told =
-        assigneeId !== null &&
-        (await notifyUsers(tx, run.ctx, {
-          template: "mail.thread.answered",
-          userIds: [assigneeId],
-          data: { threadId },
-        })) > 0;
-      // Nobody has it, or whoever does no longer works here: everyone hears of it.
-      if (!told) waiting += 1;
-    }
-    if (waiting === 0) return;
-    await notifyUsers(tx, run.ctx, {
-      template: "mail.inbox.received",
-      userIds: (await mq.selectMembers(tx, [mailboxId])).map((r) => r.userId),
-      data: { mailboxId, count: waiting },
-    });
-  });
-}
-
 /** Stores the cursor and sync time, with one audit row for a run that changed anything. */
-async function finish(run: Run, cursor: string | null | undefined) {
-  const at = (run.deps.now ?? (() => new Date()))();
+async function finish(run: SyncRun, deps: SyncDeps, cursor: string | null | undefined) {
+  const at = (deps.now ?? (() => new Date()))();
   const { imported, updated, removed, skipped } = run.counts;
   await run.db.transaction(async (tx) => {
     const set = cursor === undefined ? { lastSyncAt: at } : { lastSyncAt: at, historyId: cursor };

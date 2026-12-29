@@ -20,6 +20,7 @@ import {
   ATTACHMENT_STATES,
   DIRECTIONS,
   LINK_ENTITY_TYPES,
+  MAIL_PROVIDERS,
   MAILBOX_KINDS,
   MAILBOX_STATUSES,
   MATCH_KINDS,
@@ -48,12 +49,17 @@ export const mailbox = mailSchema.table(
   {
     id: uuid().primaryKey(),
     kind: text().notNull(),
+    /** Never changes: another provider's copy of the mailbox is another row. */
+    provider: text().notNull().default("gmail"),
     address: citext().notNull(),
     /** The owner of a personal mailbox; null for shared ones. */
     ownerId: uuid("owner_id"),
     displayName: text("display_name"),
     status: text().notNull().default("connecting"),
-    /** Gmail history id the next sync starts from; null until the backfill has run. */
+    /**
+     * Gmail: the history id the next sync starts from; null until the backfill
+     * has run. Zoho: `imap` once the backfill has run (message_location holds the rest).
+     */
     historyId: text("history_id"),
     lastSyncAt: at("last_sync_at"),
     errorCode: text("error_code"),
@@ -64,6 +70,7 @@ export const mailbox = mailSchema.table(
   },
   (t) => [
     check("mailbox_kind_ck", sql.raw(`kind IN (${list(MAILBOX_KINDS)})`)),
+    check("mailbox_provider_ck", sql.raw(`provider IN (${list(MAIL_PROVIDERS)})`)),
     check("mailbox_status_ck", sql.raw(`status IN (${list(MAILBOX_STATUSES)})`)),
     check("mailbox_owner_ck", sql`(${t.kind} = 'personal') = (${t.ownerId} IS NOT NULL)`),
     check("mailbox_address_ck", sql`${t.address} ~ '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'`),
@@ -78,7 +85,7 @@ export const mailbox = mailSchema.table(
   ],
 );
 
-/** The refresh token, sealed with CREDENTIALS_MASTER_KEY (context `mail:mailbox:<id>`). */
+/** The refresh token (Gmail) or app-specific password (Zoho), sealed with CREDENTIALS_MASTER_KEY (context `mail:mailbox:<id>`). */
 export const mailboxSecret = mailSchema.table("mailbox_secret", {
   mailboxId: uuid("mailbox_id").primaryKey(),
   ciphertext: bytea().notNull(),
@@ -88,7 +95,7 @@ export const mailboxSecret = mailSchema.table("mailbox_secret", {
   rotatedAt: at("rotated_at").notNull().defaultNow(),
 });
 
-/** An authorization code waiting for the worker (sealed, deleted once used). */
+/** An authorization code or a pasted password waiting for the worker (sealed, deleted once used). */
 export const oauthCode = mailSchema.table(
   "oauth_code",
   {
@@ -179,6 +186,7 @@ export const message = mailSchema.table(
     id: uuid().primaryKey(),
     threadId: uuid("thread_id").notNull(),
     mailboxId: uuid("mailbox_id").notNull(),
+    /** Gmail's id; for Zoho a hash of the message's own headers (engine/imap.ts). */
     gmailId: text("gmail_id").notNull(),
     rfcMessageId: text("rfc_message_id"),
     direction: text().notNull(),
@@ -216,6 +224,33 @@ export const message = mailSchema.table(
     index("message_unread_idx")
       .on(t.mailboxId)
       .where(sql`${t.unread} AND NOT ${t.trashed}`),
+  ],
+);
+
+/**
+ * Where the copies of a Zoho mailbox's messages lie (ADR-112): IMAP names a
+ * message only by its folder and a number that changes when it is moved. A
+ * place not seen in one run is `missing`; not seen again, it is deleted, and
+ * with its last place the message.
+ */
+export const messageLocation = mailSchema.table(
+  "message_location",
+  {
+    mailboxId: uuid("mailbox_id").notNull(),
+    folder: text().notNull(),
+    uidValidity: bigint("uid_validity", { mode: "number" }).notNull(),
+    uid: bigint({ mode: "number" }).notNull(),
+    /** message.gmail_id. A message that could not be read has a place but no row. */
+    messageKey: text("message_key").notNull(),
+    seen: boolean().notNull(),
+    internalDate: at("internal_date").notNull(),
+    missing: boolean().notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.mailboxId, t.folder, t.uidValidity, t.uid] }),
+    check("message_location_key_ck", sql`length(${t.messageKey}) = 64`),
+    check("message_location_folder_ck", sql`length(${t.folder}) BETWEEN 1 AND 1000`),
+    index("message_location_key_idx").on(t.mailboxId, t.messageKey),
   ],
 );
 
@@ -277,7 +312,7 @@ export const threadLink = mailSchema.table(
   ],
 );
 
-/** Messages written here (reply, forward, new), sent through Gmail by the worker. */
+/** Messages written here (reply, forward, new), sent through the mailbox by the worker. */
 export const outgoing = mailSchema.table(
   "outgoing",
   {
@@ -318,6 +353,11 @@ export const outgoing = mailSchema.table(
     status: text().notNull().default("queued"),
     gmailId: text("gmail_id"),
     errorCode: text("error_code"),
+    /** Recipients the mail server refused although the others got it (Zoho). */
+    refusedAddresses: text("refused_addresses")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     requestedAt: at("requested_at").notNull().defaultNow(),
     /** When it was last put in the queue (written, or sent again by hand). */
     queuedAt: at("queued_at").notNull().defaultNow(),

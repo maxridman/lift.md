@@ -19,6 +19,8 @@ const SEND_ERRORS = [
   "unavailable",
   "rate_limited",
   "bad_response",
+  "imap_off",
+  "unconfirmed",
 ] as const;
 type SendError = (typeof SEND_ERRORS)[number];
 const isSendError = (code: string | null): code is SendError =>
@@ -43,7 +45,7 @@ export function OutgoingList({
   const t = useTranslations("mail.outgoing");
   const { busy, run } = useMailAction();
   const [discarding, setDiscarding] = useState<OutgoingEntry | null>(null);
-  useRefreshWhile(items.some((i) => i.status !== "failed"));
+  useRefreshWhile(items.some((i) => i.status !== "failed" && i.refused.length === 0));
   if (items.length === 0) return null;
 
   return (
@@ -70,6 +72,9 @@ export function OutgoingList({
               {i.subject || t("noSubject")}
               {i.snippet ? ` - ${i.snippet}` : ""}
             </p>
+            {i.refused.length > 0 ? (
+              <p className="text-danger">{t("notTo", { addresses: i.refused.join(", ") })}</p>
+            ) : null}
             {i.status === "failed" ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-danger">

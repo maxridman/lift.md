@@ -305,16 +305,36 @@ describe("OutgoingList", () => {
       files: 0,
       status: "failed" as const,
       errorCode: "refused",
+      refused: [],
       requestedAt: "2026-12-01T08:00:00.000Z",
     };
     render(<OutgoingList items={[item]} canWork retry={retry} discard={discard} />);
-    expect(screen.getByText(/Google refused to send/)).toBeTruthy();
+    expect(screen.getByText(/mail server refused the message/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Send Again" }));
     expect(retry).toHaveBeenCalledWith({ outgoingId: "o1" });
     await userEvent.click(screen.getByRole("button", { name: "Discard" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Discard" }));
     await waitFor(() => expect(discard).toHaveBeenCalledWith({ outgoingId: "o1" }));
+  });
+});
+
+describe("OutgoingList, partly refused", () => {
+  it("names the recipients the server refused, with nothing to send again", () => {
+    const item = {
+      id: "o1",
+      to: ["ion@client.md", "gone@client.md"],
+      subject: "Act",
+      snippet: "Hi",
+      files: 0,
+      status: "sent" as const,
+      errorCode: null,
+      refused: ["gone@client.md"],
+      requestedAt: "2026-12-01T08:00:00.000Z",
+    };
+    render(<OutgoingList items={[item]} canWork retry={done()} discard={done()} />);
+    expect(screen.getByText(/refused: gone@client.md/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send Again" })).toBeNull();
   });
 });
 

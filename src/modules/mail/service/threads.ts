@@ -20,7 +20,7 @@ import type { LinkKind, MailboxKind, ThreadStatus } from "../engine/model";
 import { gatewayErrorCode } from "../ports";
 import { authorizeAny, canWork, readableMailbox, readableMailboxes } from "./access";
 import { THREAD_MODIFIED } from "./events";
-import { secretContext, type WorkerDeps } from "./mailboxes";
+import { type MailServers, withMailbox } from "./mail-client";
 
 export { FOLDERS, type Folder } from "../db/threads";
 
@@ -339,14 +339,14 @@ const modifyPayload = z.object({
 });
 
 /**
- * Worker (`mail.modify`): applies a label change in Gmail. A mailbox that is
- * gone or paused, or messages Gmail no longer has, end the job quietly; a
+ * Worker (`mail.modify`): applies a label change in the mailbox. A mailbox that is
+ * gone or paused, or messages it no longer has, end the job quietly; a
  * transient failure throws so the queue retries.
  */
 export async function runModify(
   db: Db,
   ctx: ActorContext,
-  deps: Pick<WorkerDeps, "box" | "gateway">,
+  deps: MailServers,
   payload: unknown,
 ): Promise<"applied" | "skipped" | "refused"> {
   authorize(ctx, "mail.connect");
@@ -355,14 +355,15 @@ export async function runModify(
   if (!m || (m.status !== "active" && m.status !== "paused")) return "skipped";
   const sealed = await mq.selectSecret(db, m.id);
   if (!sealed) return "skipped";
-  const client = deps.gateway.forMailbox(deps.box.open(sealed, secretContext(m.id)));
   try {
-    await client.modify(data.gmailIds, data.add, data.remove);
+    await withMailbox(db, deps, m, sealed, (client) =>
+      client.modify(data.gmailIds, data.add, data.remove),
+    );
     return "applied";
   } catch (error) {
     const code = gatewayErrorCode(error);
     if (code === "not_found") return "skipped";
-    if (code === "invalid_grant" || code === "refused") return "refused";
+    if (code === "invalid_grant" || code === "refused" || code === "imap_off") return "refused";
     throw error;
   }
 }

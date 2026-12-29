@@ -4,9 +4,18 @@ import { Pause, Play, PlugZap, Unplug } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Alert, Button, Card, ConfirmDialog, DateText, DescriptionList, StatusBadge } from "@/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  DateText,
+  DescriptionList,
+  StatusBadge,
+  useRefreshWhile,
+} from "@/ui";
 
-import { isMailboxError, type MailboxItem } from "./types";
+import { mailboxErrorKey, type MailboxItem } from "./types";
 import { type MailAction, useMailAction } from "./use-mail-action";
 
 type Action = MailAction;
@@ -28,7 +37,7 @@ export function MailboxCard({
   title: string;
   pause: Action;
   disconnect: Action;
-  /** Starts the Google consent again (error or still connecting). */
+  /** Connects again (error or still connecting); true when the browser leaves for Google. */
   reconnect?: () => Promise<boolean>;
   children?: React.ReactNode;
 }) {
@@ -37,11 +46,8 @@ export function MailboxCard({
   const [connecting, setConnecting] = useState(false);
   const [confirm, setConfirm] = useState(false);
 
-  const error = mailbox.errorCode
-    ? isMailboxError(mailbox.errorCode)
-      ? t(`errors.${mailbox.errorCode}`)
-      : t("errors.unknown")
-    : null;
+  const error = mailbox.errorCode ? t(mailboxErrorKey(mailbox.provider, mailbox.errorCode)) : null;
+  useRefreshWhile(mailbox.status === "connecting");
 
   return (
     <Card
@@ -110,6 +116,7 @@ export function MailboxCard({
           columns={2}
           items={[
             { label: t("address"), value: mailbox.address },
+            { label: t("provider"), value: t(`providers.${mailbox.provider}`) },
             {
               label: t("status"),
               value: <StatusBadge domain="mailbox" status={mailbox.status} />,
@@ -131,7 +138,7 @@ export function MailboxCard({
         open={confirm}
         onOpenChange={setConfirm}
         title={t("disconnectTitle")}
-        description={t("disconnectBody")}
+        description={t(mailbox.provider === "zoho" ? "disconnectBodyZoho" : "disconnectBody")}
         confirmLabel={t("disconnect")}
         tone="danger"
         onConfirm={async () => {

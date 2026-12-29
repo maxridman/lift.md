@@ -1,6 +1,6 @@
 import type { HelpArticle } from "../engine/article";
 
-/** Overview > Mail: the user's Gmail and the shared inboxes in the CRM (M9, ADR-065). */
+/** Overview > Mail: the user's mailbox and the shared inboxes in the CRM (M9, ADR-065, ADR-112). */
 export const mail: HelpArticle = {
   id: "mail",
   section: "overview",
@@ -10,14 +10,24 @@ export const mail: HelpArticle = {
   screenshots: ["inbox", "accounts"],
   guides: [
     {
-      id: "connect-gmail",
+      id: "connect-zoho",
       howTo: 0,
+      permissions: ["mail.connect"],
+      steps: [
+        { textStep: 2, page: "/mail/accounts", target: "mail.connect-zoho" },
+        { textStep: 3, page: "/mail/accounts", target: "mail-connect-zoho.password" },
+        { textStep: 3, page: "/mail/accounts", target: "mail-connect-zoho.submit" },
+      ],
+    },
+    {
+      id: "connect-gmail",
+      howTo: 1,
       permissions: ["mail.connect"],
       steps: [{ textStep: 1, page: "/mail/accounts", target: "mail.connect" }],
     },
     {
       id: "write-email",
-      howTo: 7,
+      howTo: 8,
       permissions: ["mail.connect"],
       steps: [
         { textStep: 0, page: "/mail", target: "mail.compose" },
@@ -31,7 +41,7 @@ export const mail: HelpArticle = {
     ru: {
       title: "Почта",
       purpose:
-        "Здесь вы читаете почту своего ящика lift.md в Gmail и общих ящиков, например office@lift.md, отвечаете на письма и пишете новые, не выходя из CRM. Письма от клиентов помечаются названием клиента, чтобы сразу было видно, о ком переписка.",
+        "Здесь вы читаете почту своего ящика lift.md (Zoho или Gmail) и общих ящиков, например office@lift.md, отвечаете на письма и пишете новые, не выходя из CRM. Письма от клиентов помечаются названием клиента, чтобы сразу было видно, о ком переписка.",
       access: [
         "Подключить свой ящик могут офисные роли (у Техника и Монтажа почты по умолчанию нет).",
         "Свой ящик видите только вы. Даже Главный Администратор не может его открыть.",
@@ -45,15 +55,15 @@ export const mail: HelpArticle = {
         },
         {
           label: "Список переписок",
-          text: "Слева выбор ящика («Мой Ящик» или общий) кнопка «Написать Письмо» и папки «Входящие», «Отправленные», «Архив», «Корзина». У общего ящика вместо «Входящих» и «Архива» папки «Открытые», «Назначенные» и «Закрытые». Сверху поиск по отправителю, адресу или теме. Ниже по строке на переписку: отправитель, клиент, тема, начало письма и дата. Непрочитанные выделены жирным. Стрелки «Раньше» и «Новее» листают по 50 переписок. Пока ящик не подключён, здесь кнопка «Подключить Gmail».",
+          text: "Слева выбор ящика («Мой Ящик» или общий) кнопка «Написать Письмо» и папки «Входящие», «Отправленные», «Архив», «Корзина». У общего ящика вместо «Входящих» и «Архива» папки «Открытые», «Назначенные» и «Закрытые». Сверху поиск по отправителю, адресу или теме. Ниже по строке на переписку: отправитель, клиент, тема, начало письма и дата. Непрочитанные выделены жирным. Стрелки «Раньше» и «Новее» листают по 50 переписок. Пока ящик не подключён, здесь кнопка «Подключить Мой Ящик».",
         },
         {
           label: "Мой Ящик",
           text: "Ваш ящик: адрес, статус и время последней синхронизации. Если с ящиком проблема, здесь написано, что сделать.",
         },
         {
-          label: "Подключить Gmail / Отключить",
-          text: "«Подключить Gmail» открывает Google: войдите с учётной записью lift.md и разрешите доступ к Gmail. У подключённого ящика здесь «Приостановить», «Возобновить», «Подключить Снова» и «Отключить».",
+          label: "Подключить Zoho, Подключить Gmail / Отключить",
+          text: "Кнопка вашего почтового сервиса. «Подключить Zoho» открывает форму для пароля приложения, «Подключить Gmail» открывает Google. У подключённого ящика здесь «Приостановить», «Возобновить», «Подключить Снова» и «Отключить».",
         },
         {
           label: "Общие Ящики",
@@ -62,12 +72,22 @@ export const mail: HelpArticle = {
       ],
       howTo: [
         {
-          title: "Как подключить свой ящик",
+          title: "Как подключить ящик Zoho",
+          steps: [
+            "В Zoho Mail (mail.zoho.eu) откройте «Настройки», «Почтовые аккаунты», «IMAP» и включите доступ IMAP.",
+            "На accounts.zoho.eu откройте Security, App Passwords и создайте пароль с именем CRM.",
+            "В CRM откройте «Почта», «Почтовые Аккаунты» и нажмите «Подключить Zoho».",
+            "Вставьте пароль приложения и нажмите «Подключить».",
+          ],
+          note: "Это не ваш обычный пароль Zoho. CRM хранит его в зашифрованном виде. Загружаются письма за последние 90 дней, новые проверяются примерно раз в минуту.",
+        },
+        {
+          title: "Как подключить ящик Gmail",
           steps: [
             "Откройте «Почта» и нажмите «Почтовые Аккаунты».",
             "Нажмите «Подключить Gmail».",
             "В окне Google выберите свой адрес lift.md и разрешите доступ к Gmail.",
-            "Вас вернёт в CRM. Через несколько секунд обновите страницу: статус станет «Активен».",
+            "Вас вернёт в CRM. Через несколько секунд статус станет «Активен».",
           ],
           note: "После подключения CRM загружает письма за последние 90 дней, а потом проверяет новые примерно раз в минуту.",
         },
@@ -79,7 +99,7 @@ export const mail: HelpArticle = {
             "Вверху нажмите «В Архив», «В Корзину» или «Отметить Непрочитанным». Из корзины переписку возвращает «Восстановить».",
             "Стрелка «Назад к почте» возвращает к списку.",
           ],
-          note: "Архив, корзина и прочитанное меняются и в самом Gmail.",
+          note: "Архив, корзина и прочитанное меняются и в самом ящике Zoho или Gmail.",
         },
         {
           title: "Как работать с письмами общего ящика",
@@ -87,7 +107,7 @@ export const mail: HelpArticle = {
             "Выберите общий ящик: новые письма лежат в «Открытых».",
             "Откройте переписку и в поле «Ответственный» выберите коллегу. Ему придёт уведомление, а переписка появится в «Назначенных».",
             "Ответьте клиенту как обычно.",
-            "Когда вопрос решён, нажмите «Закрыть». Переписка уйдёт в «Закрытые» и в архив Gmail.",
+            "Когда вопрос решён, нажмите «Закрыть». Переписка уйдёт в «Закрытые» и в архив ящика.",
           ],
           note: "Если клиент напишет снова, переписка сама откроется, а ответственный получит уведомление. «Открыть Снова» возвращает её вручную.",
         },
@@ -112,7 +132,7 @@ export const mail: HelpArticle = {
         {
           title: "Как открыть вложение",
           steps: [
-            "Под письмом нажмите на имя файла. В первый раз CRM берёт его из Gmail, это занимает несколько секунд.",
+            "Под письмом нажмите на имя файла. В первый раз CRM берёт его из ящика, это занимает несколько секунд.",
             "PDF, фото и видео открываются прямо в окне. Остальные файлы, например Word и Excel, скачиваются.",
             "Чтобы сохранить файл в CRM, нажмите значок папки рядом с ним и выберите папку в «Файлах».",
           ],
@@ -126,7 +146,7 @@ export const mail: HelpArticle = {
             "Если нужно, нажмите «Добавить файлы» и выберите фото, видео или документы.",
             "Нажмите «Отправить». Подпись и прежний текст письма добавятся сами.",
           ],
-          note: "Пока письмо уходит, под перепиской стоит «Отправляется». Отправленное письмо есть и в Gmail, в папке «Отправленные».",
+          note: "Пока письмо уходит, под перепиской стоит «Отправляется». Отправленное письмо есть и в самом ящике, в папке «Отправленные».",
         },
         {
           title: "Как написать новое письмо",
@@ -142,7 +162,7 @@ export const mail: HelpArticle = {
       statuses: [
         {
           label: "Подключается",
-          text: "Google дал доступ, ящик подключается. Обновите страницу через несколько секунд.",
+          text: "CRM проверяет доступ к ящику. Это занимает несколько секунд, страница обновится сама.",
         },
         { label: "Активен", text: "Почта синхронизируется." },
         {
@@ -151,15 +171,23 @@ export const mail: HelpArticle = {
         },
         {
           label: "Требует внимания",
-          text: "Google отказал или связь прервалась. Причина написана на карточке; обычно помогает «Подключить Снова».",
+          text: "Почтовый сервис отказал или связь прервалась. Причина написана на карточке; обычно помогает «Подключить Снова».",
         },
-        { label: "Отключён", text: "CRM больше не читает ящик. Письма остались в Gmail." },
+        { label: "Отключён", text: "CRM больше не читает ящик. Письма остались в Zoho или Gmail." },
         {
           label: "Не Отправлено",
           text: "Письмо не ушло, причина написана рядом. «Отправить Снова» повторяет отправку, «Удалить» убирает письмо.",
         },
       ],
       mistakes: [
+        {
+          problem: "Пишет, что Zoho не принял пароль приложения.",
+          fix: "Создайте в Zoho новый пароль приложения, войдя именно под этим адресом, и нажмите «Подключить Снова». Обычный пароль Zoho не подходит.",
+        },
+        {
+          problem: "Пишет, что связь прервалась и письмо могло уйти.",
+          fix: "Сначала посмотрите папку «Отправленные» в самом ящике. Нажимайте «Отправить Снова», только если письма там нет.",
+        },
         {
           problem: "Пишет «Вы вошли в Google под другим аккаунтом».",
           fix: "Нажмите «Подключить Снова» и в Google выберите именно свой адрес lift.md.",
@@ -185,7 +213,7 @@ export const mail: HelpArticle = {
     ro: {
       title: "E-mail",
       purpose:
-        "Aici citiți e-mailurile din cutia dvs. lift.md din Gmail și din cutiile comune, de exemplu office@lift.md, răspundeți și scrieți mesaje noi, fără să ieșiți din CRM. Mesajele de la clienți sunt marcate cu numele clientului, ca să vedeți imediat despre cine e vorba.",
+        "Aici citiți e-mailurile din cutia dvs. lift.md (Zoho sau Gmail) și din cutiile comune, de exemplu office@lift.md, răspundeți și scrieți mesaje noi, fără să ieșiți din CRM. Mesajele de la clienți sunt marcate cu numele clientului, ca să vedeți imediat despre cine e vorba.",
       access: [
         "Rolurile de birou își pot conecta propria cutie poștală (Tehnicianul și Montajul nu au e-mail implicit).",
         "Cutia dvs. o vedeți doar dvs. Nici Administratorul Global nu o poate deschide.",
@@ -199,15 +227,15 @@ export const mail: HelpArticle = {
         },
         {
           label: "Lista conversațiilor",
-          text: "În stânga alegeți cutia („Cutia Mea Poștală” sau una comună) butonul „Mesaj Nou” și dosarele „Primite”, „Trimise”, „Arhivă”, „Coș”. La o cutie comună, în loc de „Primite” și „Arhivă” sunt „Deschise”, „Atribuite” și „Închise”. Sus, căutarea după expeditor, adresă sau subiect. Mai jos câte un rând pe conversație: expeditor, client, subiect, începutul mesajului și data. Cele necitite sunt îngroșate. Săgețile „Mai vechi” și „Mai noi” răsfoiesc câte 50 de conversații. Cât cutia nu e conectată, aici este butonul „Conectează Gmail”.",
+          text: "În stânga alegeți cutia („Cutia Mea Poștală” sau una comună) butonul „Mesaj Nou” și dosarele „Primite”, „Trimise”, „Arhivă”, „Coș”. La o cutie comună, în loc de „Primite” și „Arhivă” sunt „Deschise”, „Atribuite” și „Închise”. Sus, căutarea după expeditor, adresă sau subiect. Mai jos câte un rând pe conversație: expeditor, client, subiect, începutul mesajului și data. Cele necitite sunt îngroșate. Săgețile „Mai vechi” și „Mai noi” răsfoiesc câte 50 de conversații. Cât cutia nu e conectată, aici este butonul „Conectează Cutia Mea”.",
         },
         {
           label: "Cutia Mea Poștală",
           text: "Cutia dvs.: adresa, starea și ora ultimei sincronizări. Dacă e o problemă, aici scrie ce trebuie făcut.",
         },
         {
-          label: "Conectează Gmail / Deconectează",
-          text: "„Conectează Gmail” deschide Google: autentificați-vă cu contul lift.md și permiteți accesul la Gmail. La o cutie conectată aici sunt „Pauză Sincronizare”, „Reia Sincronizarea”, „Conectează din Nou” și „Deconectează”.",
+          label: "Conectează Zoho, Conectează Gmail / Deconectează",
+          text: "Butonul serviciului dvs. de e-mail. „Conectează Zoho” deschide formularul pentru parola de aplicație, „Conectează Gmail” deschide Google. La o cutie conectată aici sunt „Pauză Sincronizare”, „Reia Sincronizarea”, „Conectează din Nou” și „Deconectează”.",
         },
         {
           label: "Cutii Poștale Comune",
@@ -216,12 +244,22 @@ export const mail: HelpArticle = {
       ],
       howTo: [
         {
-          title: "Cum vă conectați cutia poștală",
+          title: "Cum conectați o cutie Zoho",
+          steps: [
+            "În Zoho Mail (mail.zoho.eu) deschideți Setări, Conturi de e-mail, IMAP și porniți accesul IMAP.",
+            "La accounts.zoho.eu deschideți Security, App Passwords și creați o parolă cu numele CRM.",
+            "În CRM deschideți „E-mail”, „Conturi de E-mail” și apăsați „Conectează Zoho”.",
+            "Lipiți parola de aplicație și apăsați „Conectează”.",
+          ],
+          note: "Nu este parola dvs. obișnuită Zoho. CRM-ul o păstrează criptată. Se încarcă mesajele din ultimele 90 de zile, iar cele noi se verifică cam o dată pe minut.",
+        },
+        {
+          title: "Cum conectați o cutie Gmail",
           steps: [
             "Deschideți „E-mail” și apăsați „Conturi de E-mail”.",
             "Apăsați „Conectează Gmail”.",
             "În fereastra Google alegeți adresa dvs. lift.md și permiteți accesul la Gmail.",
-            "Reveniți în CRM. După câteva secunde reîmprospătați pagina: starea devine „Activă”.",
+            "Reveniți în CRM. După câteva secunde starea devine „Activă”.",
           ],
           note: "După conectare CRM-ul încarcă mesajele din ultimele 90 de zile, apoi verifică mesajele noi cam o dată pe minut.",
         },
@@ -233,7 +271,7 @@ export const mail: HelpArticle = {
             "Sus apăsați „Arhivează”, „Mută în Coș” sau „Marchează Necitit”. Din coș o readuce „Restabilește”.",
             "Săgeata „Înapoi la e-mail” vă întoarce la listă.",
           ],
-          note: "Arhiva, coșul și starea citit se schimbă și în Gmail.",
+          note: "Arhiva, coșul și starea citit se schimbă și în cutia Zoho sau Gmail.",
         },
         {
           title: "Cum lucrați cu mesajele unei cutii comune",
@@ -241,7 +279,7 @@ export const mail: HelpArticle = {
             "Alegeți cutia comună: mesajele noi sunt în „Deschise”.",
             "Deschideți conversația și în câmpul „Responsabil” alegeți un coleg. El primește o notificare, iar conversația apare în „Atribuite”.",
             "Răspundeți clientului ca de obicei.",
-            "Când totul e rezolvat, apăsați „Închide”. Conversația trece în „Închise” și în arhiva Gmail.",
+            "Când totul e rezolvat, apăsați „Închide”. Conversația trece în „Închise” și în arhiva cutiei.",
           ],
           note: "Dacă clientul scrie din nou, conversația se redeschide singură, iar responsabilul primește o notificare. „Redeschide” o readuce manual.",
         },
@@ -266,7 +304,7 @@ export const mail: HelpArticle = {
         {
           title: "Cum deschideți un atașament",
           steps: [
-            "Sub mesaj apăsați pe numele fișierului. Prima dată CRM-ul îl ia din Gmail, ceea ce durează câteva secunde.",
+            "Sub mesaj apăsați pe numele fișierului. Prima dată CRM-ul îl ia din cutie, ceea ce durează câteva secunde.",
             "PDF-urile, fotografiile și videoclipurile se deschid direct în fereastră. Celelalte fișiere, de exemplu Word și Excel, se descarcă.",
             "Ca să păstrați fișierul în CRM, apăsați pictograma de dosar de lângă el și alegeți dosarul din „Fișiere”.",
           ],
@@ -280,7 +318,7 @@ export const mail: HelpArticle = {
             "Dacă e nevoie, apăsați „Adaugă fișiere” și alegeți fotografii, video sau documente.",
             "Apăsați „Trimite”. Semnătura și textul mesajului anterior se adaugă singure.",
           ],
-          note: "Cât mesajul pleacă, sub conversație scrie „Se Trimite”. Mesajul trimis apare și în Gmail, în dosarul „Trimise”.",
+          note: "Cât mesajul pleacă, sub conversație scrie „Se Trimite”. Mesajul trimis apare și în cutia poștală, în dosarul „Trimise”.",
         },
         {
           title: "Cum scrieți un mesaj nou",
@@ -296,7 +334,7 @@ export const mail: HelpArticle = {
       statuses: [
         {
           label: "Se conectează",
-          text: "Google a dat acces, cutia se conectează. Reîmprospătați pagina peste câteva secunde.",
+          text: "CRM-ul verifică accesul la cutie. Durează câteva secunde, pagina se actualizează singură.",
         },
         { label: "Activă", text: "E-mailurile se sincronizează." },
         {
@@ -305,15 +343,26 @@ export const mail: HelpArticle = {
         },
         {
           label: "Necesită atenție",
-          text: "Google a refuzat sau legătura s-a întrerupt. Motivul e scris pe card; de obicei ajută „Conectează din Nou”.",
+          text: "Serviciul de e-mail a refuzat sau legătura s-a întrerupt. Motivul e scris pe card; de obicei ajută „Conectează din Nou”.",
         },
-        { label: "Deconectată", text: "CRM-ul nu mai citește cutia. Mesajele rămân în Gmail." },
+        {
+          label: "Deconectată",
+          text: "CRM-ul nu mai citește cutia. Mesajele rămân în Zoho sau Gmail.",
+        },
         {
           label: "Netrimis",
           text: "Mesajul nu a plecat, motivul e scris alături. „Trimite Din Nou” repetă trimiterea, „Șterge” scoate mesajul.",
         },
       ],
       mistakes: [
+        {
+          problem: "Scrie că Zoho nu a acceptat parola de aplicație.",
+          fix: "Creați în Zoho o parolă de aplicație nouă, autentificat chiar cu această adresă, și apăsați „Conectează din Nou”. Parola obișnuită Zoho nu merge.",
+        },
+        {
+          problem: "Scrie că s-a întrerupt conexiunea și mesajul poate să fi plecat.",
+          fix: "Verificați mai întâi dosarul „Trimise” din cutia poștală. Apăsați „Trimite Din Nou” doar dacă mesajul nu este acolo.",
+        },
         {
           problem: "Scrie „V-ați autentificat la Google cu alt cont”.",
           fix: "Apăsați „Conectează din Nou” și alegeți în Google exact adresa dvs. lift.md.",
@@ -339,7 +388,7 @@ export const mail: HelpArticle = {
     en: {
       title: "Mail",
       purpose:
-        "Here you read the mail of your lift.md Gmail mailbox and of shared inboxes such as office@lift.md, answer it and write new messages without leaving the CRM. Mail from clients carries the client's name, so you see at once who a conversation is about.",
+        "Here you read the mail of your lift.md mailbox (Zoho or Gmail) and of shared inboxes such as office@lift.md, answer it and write new messages without leaving the CRM. Mail from clients carries the client's name, so you see at once who a conversation is about.",
       access: [
         "Office roles can connect their own mailbox (Technician and Installation have no mail by default).",
         "Only you see your own mailbox. Not even the Global Admin can open it.",
@@ -353,15 +402,15 @@ export const mail: HelpArticle = {
         },
         {
           label: "Conversation list",
-          text: "On the left, pick the mailbox (“My Mailbox” or a shared one) press “New Message” or pick a folder: “Inbox”, “Sent”, “Archive”, “Trash”. A shared inbox has “Open”, “Assigned” and “Done” instead of “Inbox” and “Archive”. On top, search by sender, address or subject. Below, one row per conversation: sender, client, subject, the start of the message and the date. Unread ones are bold. The “Older” and “Newer” arrows page through 50 at a time. Until a mailbox is connected, the “Connect My Gmail” button is here.",
+          text: "On the left, pick the mailbox (“My Mailbox” or a shared one) press “New Message” or pick a folder: “Inbox”, “Sent”, “Archive”, “Trash”. A shared inbox has “Open”, “Assigned” and “Done” instead of “Inbox” and “Archive”. On top, search by sender, address or subject. Below, one row per conversation: sender, client, subject, the start of the message and the date. Unread ones are bold. The “Older” and “Newer” arrows page through 50 at a time. Until a mailbox is connected, the “Connect My Mailbox” button is here.",
         },
         {
           label: "My Mailbox",
           text: "Your mailbox: address, status and when it last synced. If something is wrong, it says here what to do.",
         },
         {
-          label: "Connect My Gmail / Disconnect",
-          text: "“Connect My Gmail” opens Google: sign in with your lift.md account and allow access to Gmail. A connected mailbox has “Pause Sync”, “Resume Sync”, “Connect Again” and “Disconnect” here.",
+          label: "Connect My Zoho, Connect My Gmail / Disconnect",
+          text: "The button of your mail provider. “Connect My Zoho” opens a form for an app password, “Connect My Gmail” opens Google. A connected mailbox has “Pause Sync”, “Resume Sync”, “Connect Again” and “Disconnect” here.",
         },
         {
           label: "Shared Inboxes",
@@ -370,12 +419,22 @@ export const mail: HelpArticle = {
       ],
       howTo: [
         {
-          title: "How to connect your mailbox",
+          title: "How to connect a Zoho mailbox",
+          steps: [
+            "In Zoho Mail (mail.zoho.eu), open Settings, Mail Accounts, IMAP and turn IMAP Access on.",
+            "At accounts.zoho.eu, open Security, App Passwords and make a password named CRM.",
+            "In the CRM open Mail, “Mail Accounts” and press “Connect My Zoho”.",
+            "Paste the app password and press “Connect”.",
+          ],
+          note: "This is not your usual Zoho password. The CRM stores it encrypted. It loads the last 90 days of mail, then checks for new mail about once a minute.",
+        },
+        {
+          title: "How to connect a Gmail mailbox",
           steps: [
             "Open Mail and press “Mail Accounts”.",
             "Press “Connect My Gmail”.",
             "On Google's screen choose your lift.md address and allow access to Gmail.",
-            "You come back to the CRM. After a few seconds refresh the page: the status turns “Active”.",
+            "You come back to the CRM. After a few seconds the status turns “Active”.",
           ],
           note: "Once connected, the CRM loads the last 90 days of mail, then checks for new mail about once a minute.",
         },
@@ -387,7 +446,7 @@ export const mail: HelpArticle = {
             "At the top press “Archive”, “Move to Trash” or “Mark Unread”. “Restore” brings a conversation back from the trash.",
             "The “Back to mail” arrow returns to the list.",
           ],
-          note: "Archive, trash and read change in Gmail itself too.",
+          note: "Archive, trash and read change in the Zoho or Gmail mailbox itself too.",
         },
         {
           title: "How to work through a shared inbox",
@@ -395,7 +454,7 @@ export const mail: HelpArticle = {
             "Pick the shared inbox: new mail is in “Open”.",
             "Open a conversation and pick a colleague under “Assignee”. They get a notification, and the conversation shows in “Assigned”.",
             "Answer the client as usual.",
-            "When it is settled, press “Close”. The conversation moves to “Done” and to Gmail's archive.",
+            "When it is settled, press “Close”. The conversation moves to “Done” and to the mailbox's archive.",
           ],
           note: "If the client writes again, the conversation reopens by itself and the assignee gets a notification. “Reopen” brings it back by hand.",
         },
@@ -420,7 +479,7 @@ export const mail: HelpArticle = {
         {
           title: "How to open an attachment",
           steps: [
-            "Press the file's name under the message. The first time the CRM gets it from Gmail, which takes a few seconds.",
+            "Press the file's name under the message. The first time the CRM gets it from the mailbox, which takes a few seconds.",
             "PDFs, photos and videos open right in the window. Other files, such as Word and Excel, download.",
             "To keep a file in the CRM, press the folder icon next to it and pick a folder in Files.",
           ],
@@ -434,7 +493,7 @@ export const mail: HelpArticle = {
             "If needed, press “Add files” and pick photos, videos or documents.",
             "Press “Send”. The signature and the earlier text are added by themselves.",
           ],
-          note: "While it goes out, “Sending” stands under the conversation. The sent message is in Gmail's Sent folder too.",
+          note: "While it goes out, “Sending” stands under the conversation. The sent message is in the mailbox's Sent folder too.",
         },
         {
           title: "How to write a new message",
@@ -450,17 +509,17 @@ export const mail: HelpArticle = {
       statuses: [
         {
           label: "Connecting",
-          text: "Google gave access and the mailbox is being connected. Refresh the page in a few seconds.",
+          text: "The CRM is checking access to the mailbox. It takes a few seconds and the page updates by itself.",
         },
         { label: "Active", text: "Mail is syncing." },
         { label: "Paused", text: "Syncing is stopped. “Resume Sync” starts it again." },
         {
           label: "Needs Attention",
-          text: "Google refused or the connection broke. The reason is on the card; “Connect Again” usually fixes it.",
+          text: "The mail provider refused or the connection broke. The reason is on the card; “Connect Again” usually fixes it.",
         },
         {
           label: "Disconnected",
-          text: "The CRM no longer reads the mailbox. The mail stays in Gmail.",
+          text: "The CRM no longer reads the mailbox. The mail stays in Zoho or Gmail.",
         },
         {
           label: "Not Sent",
@@ -468,6 +527,14 @@ export const mail: HelpArticle = {
         },
       ],
       mistakes: [
+        {
+          problem: "It says Zoho did not accept the app password.",
+          fix: "Make a new app password in Zoho, signed in as this very address, and press “Connect Again”. The usual Zoho password does not work.",
+        },
+        {
+          problem: "It says the connection broke and the message may have gone out.",
+          fix: "Look in the Sent folder of the mailbox first. Press “Send Again” only if the message is not there.",
+        },
         {
           problem: "It says “You signed in to Google with a different account”.",
           fix: "Press “Connect Again” and choose exactly your lift.md address on Google's screen.",

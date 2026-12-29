@@ -1,7 +1,8 @@
 /**
  * Ports of the mail module (docs/ARCHITECTURE.md section 4.3, ADR-065). The
  * Gmail adapter (src/integrations/gmail) and its fake serve `MailboxGateway`
- * structurally; the composition root wires them and the register's
+ * structurally, and the Zoho adapter (src/integrations/zoho) `ImapGateway`
+ * (ADR-112); the composition root wires them and the register's
  * `ClientAddressBook` in.
  */
 import type { ActorContext } from "@/platform/actor";
@@ -109,6 +110,75 @@ export interface MailboxGateway {
   revoke(refreshToken: string): Promise<void>;
 }
 
+// Mailboxes on an IMAP and SMTP server (Zoho, ADR-112). The adapter is thin: what a
+// message is, where its copies lie and what a run changes is decided in service/sync-imap.ts.
+export type FolderRole = "inbox" | "sent" | "archive" | "trash";
+
+export interface ImapFolder {
+  path: string;
+  /** null for the user's own folders. Drafts and spam are never listed. */
+  role: FolderRole | null;
+  /** Changes with the folder's messages and their read marks; null when the server doesn't say. */
+  state: string | null;
+}
+
+export interface ImapEntry {
+  uid: number;
+  seen: boolean;
+  /** When the server received it (epoch ms); kept when a message is moved. */
+  internalDate: number;
+  size: number;
+}
+
+export interface ImapListing {
+  uidValidity: string;
+  messages: ImapEntry[];
+}
+
+export interface ImapAccount {
+  address: string;
+  /** An app-specific password made in Zoho for the platform. */
+  password: string;
+}
+
+export interface Envelope {
+  from: string;
+  /** Everyone who gets it, Bcc included. */
+  to: readonly string[];
+}
+
+/** One connection to a mailbox, opened on first use. Always `close` it. */
+export interface ImapSession {
+  /** Signs in for reading and for sending; throws when either is refused. */
+  verify(): Promise<void>;
+  folders(): Promise<ImapFolder[]>;
+  /** The messages of a folder received since a day. */
+  list(path: string, since: Date): Promise<ImapListing>;
+  /** Header blocks by UID; messages gone meanwhile are left out. */
+  headers(path: string, uidValidity: string, uids: readonly number[]): Promise<Map<number, Buffer>>;
+  /** A whole message, not marked as read; null when it isn't there (any more). */
+  raw(path: string, uidValidity: string, uid: number): Promise<Buffer | null>;
+  setSeen(path: string, uidValidity: string, uids: readonly number[], seen: boolean): Promise<void>;
+  /** Moves messages; answers the new UIDs when the server tells them. */
+  move(
+    path: string,
+    uidValidity: string,
+    uids: readonly number[],
+    to: string,
+  ): Promise<{ uidValidity: string; uids: Map<number, number> } | null>;
+  /** The folder with this role, made when the mailbox has none. */
+  ensureFolder(role: FolderRole): Promise<string>;
+  /** UIDs of a folder whose header holds this value. */
+  findByHeader(path: string, header: string, value: string): Promise<ImapListing>;
+  /** Sends a finished message; answers the recipients the server refused. */
+  send(raw: Buffer, envelope: Envelope): Promise<{ refused: string[] }>;
+  close(): Promise<void>;
+}
+
+export interface ImapGateway {
+  open(account: ImapAccount): ImapSession;
+}
+
 export type MailGatewayErrorCode =
   | "invalid_grant"
   | "cursor_expired"
@@ -116,7 +186,11 @@ export type MailGatewayErrorCode =
   | "rate_limited"
   | "unavailable"
   | "bad_response"
-  | "refused";
+  | "refused"
+  /** IMAP is switched off in the mailbox's own settings. */
+  | "imap_off"
+  /** A message was handed over, but the server's answer was lost. */
+  | "unconfirmed";
 
 const GATEWAY_CODES: ReadonlySet<string> = new Set<MailGatewayErrorCode>([
   "invalid_grant",
@@ -126,15 +200,19 @@ const GATEWAY_CODES: ReadonlySet<string> = new Set<MailGatewayErrorCode>([
   "unavailable",
   "bad_response",
   "refused",
+  "imap_off",
+  "unconfirmed",
 ]);
 
+const GATEWAY_ERRORS: ReadonlySet<string> = new Set(["GmailError", "MailProviderError"]);
+
 /**
- * The stable code of a gateway failure (the adapter throws `GmailError` with
- * `code`), or null for anything else. Structural, so the module never imports
+ * The stable code of a gateway failure (an adapter throws `GmailError` or
+ * `MailProviderError` with `code`), or null for anything else. Structural, so the module never imports
  * the adapter.
  */
 export function gatewayErrorCode(error: unknown): MailGatewayErrorCode | null {
-  if (!(error instanceof Error) || error.name !== "GmailError") return null;
+  if (!(error instanceof Error) || !GATEWAY_ERRORS.has(error.name)) return null;
   const code = (error as { code?: unknown }).code;
   return typeof code === "string" && GATEWAY_CODES.has(code)
     ? (code as MailGatewayErrorCode)

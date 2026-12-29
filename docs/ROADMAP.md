@@ -515,6 +515,25 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [ ] 9. Uptime, blocklist and backup-heartbeat alerts reach Telegram technical notices. *(manual trigger)*
 - [ ] 10. Standard gate green on each PR; security, database and TypeScript reviews recorded; verification loop and ECC audit saved.
 
+## Zoho Mail instead of Google Workspace (ADR-112)
+
+**Outcome:** company mail runs on Zoho Mail in the EU, staff read and send it in the CRM's Mail module or in Zoho's own apps; Gmail mailboxes still work in the CRM, and Google can be cancelled without losing mail.
+
+**Plan:** [zoho-mail.plan.md](../.claude/plans/zoho-mail.plan.md), confirmed by Max 2026-12-27: switch first, connector after ([ADR-112](DECISIONS.md#adr-112)).
+
+**Acceptance criteria:**
+- [ ] 1. The trial answered every must-have of the plan's section 6 before anything was paid. *(answers in the plan)*
+- [x] 2. The adapter passes its contract tests against a real IMAP server in CI: new, moved, copied and deleted messages, read state, a missing UIDVALIDITY and a connection broken mid-message lose and duplicate nothing. *(CI)*
+- [x] 3. A moved message keeps its client links, assignee and linked work. *(integration test)*
+- [x] 4. The bytes sent hold no Bcc header; a lost answer never sends a message twice. *(unit and integration tests)*
+- [ ] 5. A new email shows in CRM Mail within 2 minutes; read, archive and trash show in Zoho within 2 minutes, and the other way round. *(production check, 10 emails each)*
+- [ ] 6. Test mail lands in the inbox at Gmail and Outlook.com, with SPF, DKIM and DMARC passing. *(manual check)*
+- [ ] 7. A document email and a sign-in code arrive through the CRM's own sender with Google switched off. *(production check)*
+- [ ] 8. Message counts per mailbox match Google's, duplicates from labels explained. *(count report)*
+- [ ] 9. Drive files are exported and Google sign-ins on `@lift.md` replaced before Workspace is cancelled, if it is. *(Max)*
+- [ ] 10. The lawyer has updated the staff notice. *(Max)*
+- [ ] 11. Standard gate green on each PR; security, database and TypeScript reviews recorded; verification loop and ECC audit saved.
+
 ## News, in-app Help and improvement requests (ADR-100)
 
 **Outcome:** every CRM window has a Help tab (what it is for, a screenshot with numbered markers, step-by-step scenarios, statuses, common mistakes, company notes); staff see each CRM version's changes and company news on Overview, Home and the phone home; anyone can send an improvement request that the Global Admin plans into the next update.

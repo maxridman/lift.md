@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
-import { mailMode } from "@/composition";
+import { mailSetup } from "@/composition";
 import { currentActor, listStaff } from "@/modules/identity";
 import { listSharedInboxes } from "@/modules/mail";
 import { SharedInboxesScreen } from "@/modules/mail/ui/shared-inboxes-screen";
@@ -13,6 +13,7 @@ import { newId } from "@/platform/ids";
 import {
   addInboxMemberAction,
   connectMailboxAction,
+  connectZohoAction,
   disconnectMailboxAction,
   removeInboxMemberAction,
   setMailboxPausedAction,
@@ -39,10 +40,11 @@ export default async function SharedInboxesPage({
   ]);
   return (
     <SharedInboxesScreen
-      mode={mailMode()}
+      setup={mailSetup()}
       inboxes={inboxes.map((m) => ({ ...m, lastSyncAt: m.lastSyncAt?.toISOString() ?? null }))}
       staff={staff.map((s) => ({ id: s.id, name: s.name }))}
       connect={connectMailboxAction}
+      connectZoho={connectZohoAction}
       pause={setMailboxPausedAction}
       disconnect={disconnectMailboxAction}
       addMember={addInboxMemberAction}
