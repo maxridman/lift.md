@@ -21,6 +21,12 @@ export const actEdits: HelpArticle = {
       permissions: ["billing.act_edit.write"],
       steps: [{ textStep: 0, page: "/billing/acts", target: "act-edits.send" }],
     },
+    {
+      id: "delete-act",
+      howTo: 4,
+      permissions: ["billing.act_edit.write"],
+      steps: [{ textStep: 0, page: "/billing/acts", target: "act-edits.delete" }],
+    },
   ],
   text: {
     ru: {
@@ -50,7 +56,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Строка акта",
-          text: "Клиент, номер договора, тип здания, лифты, дни простоя, сумма и статус. Поля меняются прямо здесь. Изменённое поле жёлтое, под ним написано, что было.",
+          text: "Клиент, номер договора, тип здания, лифты, дни простоя, сумма, статус и корзина, которая удаляет акт. Поля меняются прямо здесь. Изменённое поле жёлтое, под ним написано, что было.",
         },
         {
           label: "Строка лифта",
@@ -94,6 +100,15 @@ export const actEdits: HelpArticle = {
             "Пока решения нет, правки можно «Отозвать» и продолжить.",
             "Возвращённый акт показывает причину: нажмите «Править снова» или «Оставить акт как есть».",
           ],
+        },
+        {
+          title: "Как удалить ненужный акт",
+          steps: [
+            "Нажмите корзину в конце строки акта. Чтобы удалить несколько, отметьте их и нажмите «Удалить выбранные».",
+            "Напишите причину и подтвердите. «Вернуть» отменяет удаление.",
+            "Нажмите «На согласование». Акт удалится, когда Руководитель Обслуживания согласует.",
+          ],
+          note: "Договор остаётся, поэтому при новом формировании месяца акт появится снова. Чтобы актов больше не было, расторгните договор. У исправления утверждённого акта удалится только исправление.",
         },
       ],
       statuses: [
@@ -149,7 +164,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Rândul actului",
-          text: "Clientul, numărul contractului, tipul clădirii, ascensoarele, zilele de oprire, suma și starea. Câmpurile se schimbă chiar aici. Un câmp schimbat e galben, iar sub el scrie ce era.",
+          text: "Clientul, numărul contractului, tipul clădirii, ascensoarele, zilele de oprire, suma, starea și coșul care șterge actul. Câmpurile se schimbă chiar aici. Un câmp schimbat e galben, iar sub el scrie ce era.",
         },
         {
           label: "Rândul ascensorului",
@@ -193,6 +208,15 @@ export const actEdits: HelpArticle = {
             "Cât timp nu există o decizie, puteți apăsa „Retrage” și continua.",
             "Un act returnat arată motivul: apăsați „Corectează din nou” sau „Lasă actul așa cum este”.",
           ],
+        },
+        {
+          title: "Cum ștergeți un act de prisos",
+          steps: [
+            "Apăsați coșul de la capătul rândului actului. Ca să ștergeți mai multe, bifați-le și apăsați „Șterge cele alese”.",
+            "Scrieți motivul și confirmați. „Pune înapoi” anulează ștergerea.",
+            "Apăsați „Trimite spre aprobare”. Actul se șterge când aprobă Șeful Deservirii.",
+          ],
+          note: "Contractul rămâne, deci actul apare din nou când luna este generată iar. Ca să nu mai fie acte, reziliați contractul. La corectarea unui act aprobat se șterge doar corectarea.",
         },
       ],
       statuses: [
@@ -248,7 +272,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Statement row",
-          text: "Client, contract number, building type, elevators, stopped days, amount and status. The fields change right here. A changed field turns yellow, with the old value under it.",
+          text: "Client, contract number, building type, elevators, stopped days, amount, status and a bin that deletes the statement. The fields change right here. A changed field turns yellow, with the old value under it.",
         },
         {
           label: "Elevator row",
@@ -292,6 +316,15 @@ export const actEdits: HelpArticle = {
             "Until there is a decision, you can press “Take back” and go on.",
             "A returned statement shows the reason: press “Edit again” or “Leave statement as it is”.",
           ],
+        },
+        {
+          title: "How to delete a statement you don't need",
+          steps: [
+            "Press the bin at the end of the statement's row. To delete several, tick them and press “Delete ticked”.",
+            "Write the reason and confirm. “Put back” undoes it.",
+            "Press “Send for approval”. The statement is deleted once the Head Of Servicing approves.",
+          ],
+          note: "The contract stays, so the statement comes back when the month is generated again. To stop statements for good, terminate the contract. With a correction of an approved statement, only the correction is deleted.",
         },
       ],
       statuses: [

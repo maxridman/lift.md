@@ -114,6 +114,28 @@ test("accounting edits an act and the Head of Servicing approves it", async ({ b
   await acc.getByRole("button", { name: "Leave statement as it is" }).click();
   await expect(acc.getByRole("checkbox", { name: /is checked/ })).toBeChecked();
 
+  // Its bin stands right above those of its elevators.
+  const bin = acc.getByRole("button", { name: /^Delete statement/ });
+  const unitBin = acc.getByRole("button", { name: /^Take elevator/ });
+  expect((await bin.boundingBox())!.x).toBe((await unitBin.boundingBox())!.x);
+
+  // An act nobody needs: deleted with a reason, gone only once approved.
+  await bin.click();
+  const ask = acc.getByRole("dialog").or(acc.getByRole("alertdialog"));
+  await ask.getByRole("textbox").fill("Made twice by mistake");
+  await ask.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(acc.getByText("Delete Statement", { exact: true })).toBeVisible();
+  await axe(acc);
+  await acc.getByRole("button", { name: "Send for approval (1)" }).click();
+  await expect(acc.getByText("Waiting For Approval")).toBeVisible();
+  await boss.goto("/en/servicing/act-edits");
+  await boss.getByRole("searchbox", { name: /Client, contract/ }).fill(tag);
+  await expect(boss.getByText("Delete statement. Reason: Made twice by mistake")).toBeVisible();
+  await boss.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(boss.getByText("1 statement changed").first()).toBeVisible();
+  await acc.goto(`/en/billing/acts?month=${MONTH}&q=${tag}`);
+  await expect(acc.getByText(seeded.clientName)).toBeHidden();
+
   // A billed contract no longer changes by hand.
   await acc.goto(`/en/register/contracts/${seeded.contractId}`);
   await expect(acc.getByRole("link", { name: "Edit on the statements" })).toBeVisible();

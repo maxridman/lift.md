@@ -30,7 +30,7 @@ type BuildingType = UnitRow["type"];
 
 /** One layout for the head, the acts and their elevators; an act without edits is one line. */
 export const GRID =
-  "grid grid-cols-[1.25rem_minmax(10rem,1fr)_minmax(7rem,9rem)_10rem_4.25rem_6rem_minmax(8.5rem,10.5rem)_minmax(8rem,9rem)] items-start gap-2 px-4";
+  "grid grid-cols-[1.25rem_minmax(9rem,1fr)_minmax(7rem,9rem)_10rem_4.25rem_minmax(5.5rem,6rem)_minmax(8rem,10.5rem)_minmax(8rem,9rem)_2rem] items-start gap-2 px-4";
 
 export interface ActRowProps {
   view: ActView;
@@ -51,6 +51,7 @@ export interface ActRowProps {
   onRecall: (id: string) => void;
   onAddElevator: (id: string) => void;
   onRemoveElevator: (id: string, contractUnitId: string) => void;
+  onDelete: (id: string) => void;
 }
 
 /** One act: its own cells, and its elevators when it is open. */
@@ -62,7 +63,9 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
   // Its draft was deleted meanwhile: only taking the edits back is left.
   if (!act) return <LostAct {...props} />;
   const row = gridRow(act, entry.edits);
-  const locked = entry.set?.status === "sent" || props.sending;
+  const waits = entry.set?.status === "sent" || props.sending;
+  // Nothing else can change on an act that is to be deleted.
+  const locked = waits || row.deletion !== undefined;
   const net = entry.set && entry.set.status !== "returned" ? entry.set.netBani : act.netBani;
   const Fold = open ? ChevronDown : ChevronRight;
 
@@ -106,7 +109,9 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
             title={client}
             onClick={() => props.onToggle(id)}
           >
-            <span className="line-clamp-2 leading-tight">{client}</span>
+            <span className={cn("line-clamp-2 leading-tight", row.deletion && "line-through")}>
+              {client}
+            </span>
           </button>
         </span>
         <GridCell
@@ -153,6 +158,17 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
           onCommit={commitTotal}
         />
         <ActStatus {...props} />
+        {locked ? null : (
+          <IconButton
+            size="sm"
+            variant="ghost"
+            label={t("deleteAct", { number: act.number })}
+            onClick={() => props.onDelete(id)}
+            data-guide="act-edits.delete"
+          >
+            <Trash2 />
+          </IconButton>
+        )}
       </div>
       {entry.problem ? <Problem entry={entry} view={view} /> : null}
       {open ? (
@@ -179,7 +195,7 @@ export const ActRow = memo(function ActRow(props: ActRowProps) {
                 aria-label={t("comment")}
                 placeholder={t("comment")}
                 maxLength={500}
-                disabled={locked || entry.edits.length === 0}
+                disabled={waits || entry.edits.length === 0}
                 value={entry.comment}
                 onChange={(e) => props.onComment(id, e.target.value)}
               />
@@ -234,6 +250,9 @@ function ActStatus({ view, entry, checked, onCheck, onChange, onRecall }: ActRow
     return (
       <span className="flex flex-col items-start gap-1 pt-1">
         <Badge tone="info">{t("status.sent")}</Badge>
+        {entry.edits.some((e) => e.kind === "act_delete") ? (
+          <span className="text-secondary text-danger">{t("status.deleted")}</span>
+        ) : null}
         <Button size="sm" variant="ghost" onClick={() => onRecall(id)}>
           {t("recall")}
         </Button>
@@ -253,6 +272,20 @@ function ActStatus({ view, entry, checked, onCheck, onChange, onRecall }: ActRow
             {t("leaveAsIs")}
           </Button>
         </span>
+      </span>
+    );
+  }
+  const deletion = entry.edits.find((e) => e.kind === "act_delete");
+  if (deletion) {
+    return (
+      <span className="flex flex-col items-start gap-1 pt-1">
+        <Badge tone="danger">{t("status.deleted")}</Badge>
+        <span className="line-clamp-2 text-secondary text-text-muted" title={deletion.reason}>
+          {deletion.reason}
+        </span>
+        <Button size="sm" variant="ghost" onClick={() => onChange(id, () => [])}>
+          {t("putBack")}
+        </Button>
       </span>
     );
   }
@@ -419,22 +452,9 @@ function UnitCells({
           />
         ) : null}
       </span>
-      <span className="flex items-start justify-between gap-2">
-        <span className="pt-1.5 text-secondary text-text-muted numeric">
-          {off ? (
-            <Badge tone="danger">{t("removed")}</Badge>
-          ) : (
-            <>
-              {line && untouched && line.netBani !== row.priceBani ? (
-                <span className="block">{t("onAct", { amount: lei(line.netBani) })}</span>
-              ) : null}
-              {unit.overrideBani !== null && !row.fee ? (
-                <span className="block">{t("byHand")}</span>
-              ) : null}
-            </>
-          )}
-        </span>
-        {off ? (
+      {off ? (
+        <span className="col-span-2 flex flex-col items-start gap-1 pt-1.5">
+          <Badge tone="danger">{t("removed")}</Badge>
           <Button
             size="sm"
             variant="ghost"
@@ -443,7 +463,17 @@ function UnitCells({
           >
             {t("putBack")}
           </Button>
-        ) : (
+        </span>
+      ) : (
+        <>
+          <span className="pt-1.5 text-secondary text-text-muted numeric">
+            {line && untouched && line.netBani !== row.priceBani ? (
+              <span className="block">{t("onAct", { amount: lei(line.netBani) })}</span>
+            ) : null}
+            {unit.overrideBani !== null && !row.fee ? (
+              <span className="block">{t("byHand")}</span>
+            ) : null}
+          </span>
           <IconButton
             size="sm"
             variant="ghost"
@@ -453,8 +483,8 @@ function UnitCells({
           >
             <Trash2 />
           </IconButton>
-        )}
-      </span>
+        </>
+      )}
     </div>
   );
 }
@@ -511,17 +541,16 @@ function AddedUnit({
           <span className="text-end text-secondary text-text-muted">{t("perMonth")}</span>
         ) : null}
       </span>
-      <span className="flex justify-end">
-        <IconButton
-          size="sm"
-          variant="ghost"
-          label={t("dropAdded")}
-          disabled={locked}
-          onClick={() => onChange(id, (edits) => dropEdit(edits, edit.id))}
-        >
-          <Trash2 />
-        </IconButton>
-      </span>
+      <span />
+      <IconButton
+        size="sm"
+        variant="ghost"
+        label={t("dropAdded")}
+        disabled={locked}
+        onClick={() => onChange(id, (edits) => dropEdit(edits, edit.id))}
+      >
+        <Trash2 />
+      </IconButton>
     </div>
   );
 }

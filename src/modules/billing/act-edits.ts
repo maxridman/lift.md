@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { IdleReason } from "@/modules/servicing";
 import { lineWithinLimit } from "@/platform/money";
 
-import { billingMonthSchema, BUILDING_TYPES, LINE_AMOUNT_SCOPES } from "./schemas";
+import { billingMonthSchema, BUILDING_TYPES, LINE_AMOUNT_SCOPES, reasonSchema } from "./schemas";
 
 const optionalText = (max: number) =>
   z
@@ -96,6 +96,8 @@ export const actEditInputSchema = z.discriminatedUnion("kind", [
     contractUnitId: z.uuid(),
     lastDay: z.iso.date(),
   }),
+  /** Deletes the draft. Alone in its set: nothing else could be true of a deleted act. */
+  z.object({ ...editId, kind: z.literal("act_delete"), reason: reasonSchema }),
 ]);
 export type ActEditInput = z.output<typeof actEditInputSchema>;
 export type ActEditKind = ActEditInput["kind"];
@@ -117,6 +119,8 @@ function actEditTarget(edit: ActEditInput): string {
       return `unit_add:${edit.elevatorId ?? edit.id}`;
     case "unit_remove":
       return `unit_remove:${edit.contractUnitId}`;
+    case "act_delete":
+      return "act_delete";
   }
 }
 
@@ -125,6 +129,7 @@ const EDIT_ISSUES = {
   order: "errors.until_before_from",
   elevator: "errors.required",
   removed: "errors.actEditRemoved",
+  deleted: "errors.actEditDeleted",
 } as const;
 
 export const saveActEditsSchema = z.object({
@@ -150,6 +155,7 @@ export const saveActEditsSchema = z.object({
         if (targets.has(target) || ids.has(edit.id)) add(index, EDIT_ISSUES.duplicate);
         targets.add(target);
         ids.add(edit.id);
+        if (edit.kind === "act_delete" && edits.length > 1) add(index, EDIT_ISSUES.deleted);
         if (edit.kind === "stop_add" && edit.lastDay < edit.from) add(index, EDIT_ISSUES.order);
         if (
           edit.kind === "unit_add" &&

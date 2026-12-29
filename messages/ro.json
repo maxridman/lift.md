@@ -514,7 +514,8 @@
     "partNumber": "Sunt permise doar litere, cifre și semne precum - . /",
     "amount": "Introdu o sumă",
     "actEditTwice": "Același lucru este schimbat de două ori",
-    "actEditRemoved": "Acest ascensor este scos din act"
+    "actEditRemoved": "Acest ascensor este scos din act",
+    "actEditDeleted": "Actul se șterge, alte corectări nu se potrivesc cu el"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -3076,7 +3077,8 @@
         "returned": "Returnat",
         "edited": "{count, plural, one {# corectare} few {# corectări} other {# de corectări}}",
         "checked": "Verificat",
-        "unchecked": "Verifică"
+        "unchecked": "Verifică",
+        "deleted": "Șterge Actul"
       },
       "recall": "Retrage",
       "takeUp": "Corectează din nou",
@@ -3165,7 +3167,10 @@
         "added": "din {from}, {amount} pe lună",
         "removeElevator": "Scoate ascensorul {about}",
         "removed": "ultima zi {lastDay}",
-        "alsoOn": "Se schimbă și actele contractelor {numbers}"
+        "alsoOn": "Se schimbă și actele contractelor {numbers}",
+        "deleteAct": "Șterge actul. Motiv: {reason}",
+        "actDeleted": "ciorna se șterge",
+        "correctionDeleted": "corectarea se șterge, rămâne actul aprobat"
       },
       "onAct": "{amount} în acest act",
       "wrong": "Scrieți o sumă, de exemplu 1 250,00",
@@ -3174,7 +3179,15 @@
       "perMonth": "pe lună",
       "pasted": "Prețuri lipite: {count}",
       "pasteSkipped": "Rânduri sărite: {count}. Nu sunt sume, au căzut pe rânduri blocate sau sub listă",
-      "quartersSkipped": "Acte trimestriale neschimbate: {count}. Puneți prețurile lor în rândurile ascensoarelor"
+      "quartersSkipped": "Acte trimestriale neschimbate: {count}. Puneți prețurile lor în rândurile ascensoarelor",
+      "deleteAct": "Șterge actul {number}",
+      "deleteTicked": "Șterge cele alese",
+      "deleteDialog": {
+        "title": "Ștergi {count, plural, one {# act} few {# acte} other {# de acte}}?",
+        "description": "Actul se șterge după aprobarea Șefului Deservirii. Celelalte corectări ale lui se pierd imediat. Contractul și ascensoarele rămân, deci actul apare din nou când luna este generată iar. Ca să nu mai fie acte, reziliază contractul.",
+        "correction": "Printre cele alese sunt corectări ale unor acte aprobate: se șterge doar corectarea, actul aprobat rămâne. O ciornă obișnuită se șterge de tot. Toate acestea după aprobarea Șefului Deservirii. Celelalte corectări ale acestor acte se pierd imediat.",
+        "confirm": "Șterge"
+      }
     },
     "actApprovals": {
       "title": "Corectări De Acte",
@@ -3205,7 +3218,8 @@
       "returnBody": "Actul rămâne cum este. Contabilitatea vede motivul și poate repara corectările.",
       "returnedToast": "Corectările au fost returnate contabilității",
       "approvedToast": "{count, plural, one {# act schimbat} few {# acte schimbate} other {# de acte schimbate}}",
-      "refusedToast": "{count, plural, one {# act nu a fost schimbat} few {# acte nu au fost schimbate} other {# de acte nu au fost schimbate}}. Motivul este pe card"
+      "refusedToast": "{count, plural, one {# act nu a fost schimbat} few {# acte nu au fost schimbate} other {# de acte nu au fost schimbate}}. Motivul este pe card",
+      "approveDeletes": "{count, plural, one {Dintre ele, # act se șterge.} few {Dintre ele, # acte se șterg.} other {Dintre ele, # de acte se șterg.}}"
     }
   },
   "notifications": {

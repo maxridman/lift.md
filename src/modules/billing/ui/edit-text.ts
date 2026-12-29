@@ -76,6 +76,12 @@ export function useEditText(month: string) {
           was: null,
           now: t("texts.removed", { lastDay: day(edit.lastDay) }),
         };
+      case "act_delete":
+        return {
+          what: t("texts.deleteAct", { reason: edit.reason }),
+          was: null,
+          now: t(old.approvedTotalBani ? "texts.correctionDeleted" : "texts.actDeleted"),
+        };
     }
   };
 }

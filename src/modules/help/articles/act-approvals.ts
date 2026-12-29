@@ -41,7 +41,7 @@ export const actApprovals: HelpArticle = {
         },
         {
           label: "Карточка акта",
-          text: "Клиент, договор, кто и когда отправил, сумма с НДС до и после. Ниже каждая правка: зачёркнуто старое, жирным новое, и пояснение бухгалтерии.",
+          text: "Клиент, договор, кто и когда отправил, сумма с НДС до и после. Ниже каждая правка: зачёркнуто старое, жирным новое, и пояснение бухгалтерии. «Удалить акт» удаляет черновик целиком, причина написана рядом.",
         },
         {
           label: "Вернуть и Согласовать",
@@ -97,7 +97,7 @@ export const actApprovals: HelpArticle = {
         },
         {
           label: "Cardul actului",
-          text: "Clientul, contractul, cine și când a trimis, suma cu TVA înainte și după. Mai jos fiecare corectare: tăiat ce era, cu litere groase ce va fi, și nota contabilității.",
+          text: "Clientul, contractul, cine și când a trimis, suma cu TVA înainte și după. Mai jos fiecare corectare: tăiat ce era, cu litere groase ce va fi, și nota contabilității. „Șterge actul” șterge toată ciorna, motivul e alături.",
         },
         {
           label: "Returnează și Aprobă",
@@ -153,7 +153,7 @@ export const actApprovals: HelpArticle = {
         },
         {
           label: "Statement card",
-          text: "The client, contract, who sent it and when, and the amount with VAT before and after. Below, each edit: the old value struck through, the new one in bold, and accounting's note.",
+          text: "The client, contract, who sent it and when, and the amount with VAT before and after. Below, each edit: the old value struck through, the new one in bold, and accounting's note. Delete statement removes the whole draft, with the reason beside it.",
         },
         {
           label: "Return and Approve",
