@@ -122,8 +122,9 @@ export async function runSend(
     // It must not read as "not sent" when this attempt, or one before it, may have sent it.
     const doubt =
       smtp && (unsent ? row.attemptedAt !== null : code === null || code === UNCONFIRMED);
-    const shown =
-      error instanceof Unsendable ? error.code : doubt ? UNCONFIRMED : (code ?? "unavailable");
+    // A writer who already knew of the doubt sees what stopped the new attempt.
+    const known = error instanceof Unsendable && row.errorCode !== null;
+    const shown = doubt && !known ? UNCONFIRMED : (code ?? "unavailable");
     await markFailed(db, ctx, row, shown);
     // Nobody expected this one: the job fails too, so it reaches the log.
     if (code === null) throw error;

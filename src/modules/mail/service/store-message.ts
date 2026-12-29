@@ -37,8 +37,9 @@ class Unreadable extends Error {}
  */
 export function isMessageFault(error: unknown): boolean {
   if (error instanceof Unreadable) return true;
-  // Data errors, broken constraints, and a value too large for an index.
-  return /^(22|23|54)/.test(postgresError(error)?.code ?? "");
+  // Data errors, a value a column refuses, and one too large for an index. Not the
+  // other broken constraints: a client deleted meanwhile is gone on the next run.
+  return /^(22|23502|23514|54)/.test(postgresError(error)?.code ?? "");
 }
 
 /** Parses and stores one message with its thread, people, attachments and client links. */

@@ -92,7 +92,8 @@ export async function syncImap(
   await applyChanges(run, changes, added, roles);
 
   const done = left === 0;
-  if (done) {
+  // A place that could not be read is looked for again, so no folder counts as unchanged.
+  if (done && unread === 0) {
     const unsettled = new Set(changes.unseen.map((p) => p.folder));
     options.states?.set(run.mailbox.id, {
       listedAt: relist ? now.getTime() : last.listedAt,

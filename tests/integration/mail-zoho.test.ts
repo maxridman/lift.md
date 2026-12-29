@@ -11,6 +11,7 @@ import {
   failStuckOutgoing,
   type FolderStates,
   getThread,
+  type ImapGateway,
   listMyMailboxes,
   listOutgoing,
   listSharedInboxes,
@@ -408,6 +409,26 @@ describeWithDb("mail: Zoho", () => {
       expect(await messages(id)).toMatchObject([{ label_ids: ["UNREAD"] }]);
     });
 
+    it("keeps a moved message whose new place could not be read once", async () => {
+      const { id, address } = await inbox();
+      const folderStates: FolderStates = new Map();
+      const uid = zoho.deliver(address, "INBOX", mail());
+      await sync(id, { folderStates });
+      zoho.moveThere(address, "INBOX", uid, "Projects/Alba");
+      // The server lists the message there but leaves it out when asked for its headers.
+      const partial: ImapGateway = {
+        open: (account) => ({
+          ...zoho.open(account),
+          headers: () => Promise.resolve(new Map<number, Buffer>()),
+        }),
+      };
+      const books = { addressBook: clientAddressBook, folderStates };
+      await runSync(w.db, w.worker, { ...deps(), ...books, imap: partial }, { mailboxId: id });
+      await sync(id, { folderStates });
+      await sync(id, { folderStates });
+      expect(await messages(id)).toMatchObject([{ label_ids: ["UNREAD"] }]);
+    });
+
     it("joins answers to their conversation, also when they come first", async () => {
       const { id, address } = await inbox();
       zoho.deliver(address, "INBOX", mail({ id: "r2", subject: "2", refs: "<r1@firma.md>" }));
@@ -635,6 +656,15 @@ describeWithDb("mail: Zoho", () => {
         outcome: "failed",
         code: "unconfirmed",
       });
+    });
+
+    it("never calls a doubtful message unsent when the mailbox went meanwhile", async () => {
+      const { id, address } = await inbox();
+      const outgoingId = await write(id);
+      zoho.nextSend(address, { lost: "delivered" });
+      await expect(send(outgoingId)).rejects.toMatchObject({ code: "unconfirmed" });
+      await w.db.execute(sql`UPDATE mail.mailbox SET status = 'error' WHERE id = ${id}`);
+      expect(await send(outgoingId, at(2))).toEqual({ outcome: "failed", code: "unconfirmed" });
     });
 
     it("asks the writer about a doubtful message whose job was lost", async () => {
