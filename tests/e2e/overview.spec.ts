@@ -154,6 +154,8 @@ test("the overview refreshes on request and its figures open the lists behind th
   expect(arranged).not.toContain("news");
   expect(arranged.at(-2)).toBe("accounting");
   expect(arranged.slice(0, 4)).toEqual(["attention", "figures", "today", "tasks"]);
+  // dnd-kit swallows every click for 50 ms after a drop; no person is that fast.
+  await page.waitForTimeout(150);
   await page.getByRole("button", { name: "Gata" }).click();
   await expect(page.getByRole("button", { name: "Personalizează" })).toBeVisible();
   await page.reload();
