@@ -547,11 +547,16 @@ export async function selectCoveredContracts(db: DbExecutor, start: string, end:
     client_id: string;
     quarterly: boolean;
     elevator_ids: string[];
+    buildings: { id: string; address: string }[];
   }>(sql`
-    SELECT c.id, c.number, c.client_id, ${quarterlyOn(start)} AS quarterly, e.elevator_ids
+    SELECT c.id, c.number, c.client_id, ${quarterlyOn(start)} AS quarterly, e.elevator_ids, e.buildings
       FROM register.contract c
-      JOIN LATERAL (SELECT array_agg(DISTINCT u.elevator_id::text) AS elevator_ids
+      JOIN LATERAL (SELECT array_agg(DISTINCT u.elevator_id::text) AS elevator_ids,
+                           jsonb_agg(DISTINCT jsonb_build_object('id', b.id,
+                             'address', concat_ws(', ', b.address_line, b.locality))) AS buildings
                       FROM register.contract_unit u
+                      JOIN register.elevator el ON el.id = u.elevator_id
+                      JOIN register.building b ON b.id = el.building_id
                      WHERE u.contract_id = c.id AND u.cancelled_at IS NULL
                        AND u.coverage && ${month}) e ON e.elevator_ids IS NOT NULL
      WHERE c.status <> 'draft' AND c.validity && ${month}
@@ -562,6 +567,7 @@ export async function selectCoveredContracts(db: DbExecutor, start: string, end:
     clientId: r.client_id,
     quarterly: r.quarterly,
     elevatorIds: r.elevator_ids,
+    buildings: r.buildings,
   }));
 }
 
@@ -570,14 +576,16 @@ export async function selectQuarterlyContractOn(
   db: DbExecutor,
   elevatorId: string,
   day: string,
-): Promise<string | undefined> {
-  const { rows } = await db.execute<{ id: string }>(sql`
-    SELECT c.id FROM register.contract c JOIN register.contract_unit u ON u.contract_id = c.id
+): Promise<{ contractId: string; buildingId: string } | undefined> {
+  const { rows } = await db.execute<{ contract_id: string; building_id: string }>(sql`
+    SELECT c.id AS contract_id, e.building_id
+      FROM register.contract c JOIN register.contract_unit u ON u.contract_id = c.id
+      JOIN register.elevator e ON e.id = u.elevator_id
      WHERE u.elevator_id = ${elevatorId}::uuid AND u.cancelled_at IS NULL
        AND u.coverage @> ${day}::date AND c.validity @> ${day}::date
        AND c.status <> 'draft' AND ${quarterlyOn(day)}
      LIMIT 1`);
-  return rows[0]?.id;
+  return rows[0] && { contractId: rows[0].contract_id, buildingId: rows[0].building_id };
 }
 
 /** The units that hold an elevator on `from` or later, oldest first. */
@@ -645,6 +653,7 @@ export async function selectElevatorLabels(db: DbExecutor, ids: readonly string[
       id: elevator.id,
       internalCode: elevator.internalCode,
       entrance: elevator.entrance,
+      buildingId: building.id,
       addressLine: building.addressLine,
       locality: building.locality,
       buildingType: building.type,

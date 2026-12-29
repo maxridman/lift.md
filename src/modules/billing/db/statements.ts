@@ -84,6 +84,10 @@ export async function resetEmptyPeriod(db: DbExecutor, month: string): Promise<b
 export interface MonthStatementRow {
   id: string;
   contractId: string;
+  /** Null: the whole contract, from before acts were made per address (ADR-115). */
+  buildingId: string | null;
+  /** Was approved once: its number and debt stay, also when e-Factura rejected it. */
+  issued: boolean;
   needsRegeneration: boolean;
   inputsStale: boolean;
   maxVersionNo: number;
@@ -100,6 +104,11 @@ export const inList = (ids: readonly string[]) =>
 /** A version whose statement covers a quarter, not one month (ADR-113). */
 export const coversQuarter = (alias: string) => sql`(${sql.raw(alias)}.snapshot ? 'periodFrom')`;
 
+/** The address an act bills, as its version was computed; null for a whole contract's. */
+export const actAddress = (statementAlias: string, versionAlias: string) => sql`
+  CASE WHEN ${sql.raw(statementAlias)}.building_id IS NOT NULL
+       THEN ${sql.raw(versionAlias)}.snapshot #>> '{units,0,building,address}' END`;
+
 /** The month's statements with their draft and live versions, locked for update. */
 export async function selectMonthStatements(
   tx: Tx,
@@ -112,6 +121,8 @@ export async function selectMonthStatements(
   const { rows } = await tx.execute<{
     id: string;
     contract_id: string;
+    building_id: string | null;
+    issued: boolean;
     needs_regeneration: boolean;
     inputs_stale: boolean;
     max_version_no: number | null;
@@ -120,7 +131,8 @@ export async function selectMonthStatements(
     live_id: string | null;
     live_hash: string | null;
   }>(sql`
-    SELECT s.id, s.contract_id, s.needs_regeneration, s.inputs_stale,
+    SELECT s.id, s.contract_id, s.building_id, s.live_version_id IS NOT NULL AS issued,
+           s.needs_regeneration, s.inputs_stale,
            (SELECT max(v.version_no) FROM billing.statement_version v WHERE v.statement_id = s.id) AS max_version_no,
            d.id AS draft_id, d.inputs_hash AS draft_hash, l.id AS live_id, l.inputs_hash AS live_hash
       FROM billing.statement s
@@ -133,12 +145,46 @@ export async function selectMonthStatements(
   return rows.map((r) => ({
     id: r.id,
     contractId: r.contract_id,
+    buildingId: r.building_id,
+    issued: r.issued,
     needsRegeneration: r.needs_regeneration,
     inputsStale: r.inputs_stale,
     maxVersionNo: Number(r.max_version_no ?? 0),
     draft: r.draft_id && r.draft_hash ? { id: r.draft_id, inputsHash: r.draft_hash } : null,
     live: r.live_id && r.live_hash ? { id: r.live_id, inputsHash: r.live_hash } : null,
   }));
+}
+
+/**
+ * The month's contracts whose act still covers all their addresses, as acts did
+ * before ADR-115, and why it can't be split: it was issued, or edits of it
+ * (ADR-114) are open or came back and were not settled. Null: only a draft.
+ */
+export async function selectWholeActs(
+  tx: Tx,
+  month: string,
+  contractIds?: readonly string[],
+): Promise<Map<string, "issued" | "edited" | null>> {
+  if (contractIds !== undefined && contractIds.length === 0) return new Map();
+  const filter =
+    contractIds === undefined ? sql`` : sql`AND s.contract_id IN (${inList(contractIds)})`;
+  const { rows } = await tx.execute<{ contract_id: string; issued: boolean; edited: boolean }>(sql`
+    SELECT * FROM (
+      SELECT s.contract_id, s.live_version_id IS NOT NULL AS issued,
+             EXISTS (SELECT 1 FROM billing.statement_version v
+                      WHERE v.statement_id = s.id AND v.status = 'draft') AS has_draft,
+             coalesce((SELECT e.status IN ('draft','sent') OR (e.status = 'returned' AND NOT EXISTS (
+                         SELECT 1 FROM billing.act_check c
+                          WHERE c.statement_id = s.id AND c.checked_at > e.decided_at))
+                         FROM billing.act_edit_set e WHERE e.statement_id = s.id
+                        ORDER BY e.id DESC LIMIT 1), false) AS edited
+        FROM billing.statement s
+       WHERE s.period_month = ${month}::date AND s.source = 'period'
+         AND s.building_id IS NULL ${filter}) w
+     WHERE issued OR has_draft OR edited`);
+  return new Map(
+    rows.map((r) => [r.contract_id, r.issued ? "issued" : r.edited ? "edited" : null] as const),
+  );
 }
 
 export async function insertStatements(
@@ -344,6 +390,8 @@ export async function selectPeriodSummaries(db: DbExecutor, limit: number) {
 export interface StatementReviewRow {
   id: string;
   contractId: string;
+  /** The act's address (ADR-115); null when it covers the whole contract. */
+  address: string | null;
   clientId: string;
   number: string | null;
   versionId: string;
@@ -378,6 +426,7 @@ export async function selectReviewRows(
   const { rows } = await db.execute<{
     id: string;
     contract_id: string;
+    address: string | null;
     client_id: string;
     number: string | null;
     version_id: string;
@@ -402,7 +451,8 @@ export async function selectReviewRows(
        WHERE s.period_month = ${month}::date AND s.source = 'period'
          AND v.status NOT IN ('superseded','cancelled')
        ORDER BY v.statement_id, (v.status = 'draft') DESC, v.version_no DESC)
-    SELECT s.id, s.contract_id, s.client_id, s.number, c.id AS version_id, c.version_no, c.status,
+    SELECT s.id, s.contract_id, s.client_id, s.number, ${actAddress("s", "c")} AS address,
+           c.id AS version_id, c.version_no, c.status,
            c.net_bani::text, c.vat_bani::text, c.total_bani::text, c.warnings,
            s.needs_regeneration, s.inputs_stale, ${coversQuarter("c")} AS quarterly,
            (SELECT count(*)::int FROM billing.statement_line l
@@ -416,21 +466,28 @@ export async function selectReviewRows(
                AND (l.calculation->>'idleDays')::int > 0) AS idle_deduction,
            (SELECT count(*)::int FROM billing.statement_line l
              WHERE l.statement_version_id = c.id AND l.kind = 'spare_part') AS parts,
-           (SELECT pv.total_bani::text FROM billing.statement ps
+           -- Last time all addresses may still have been on one act: then this one's lines of it.
+           (SELECT CASE WHEN ps.building_id IS NOT DISTINCT FROM s.building_id THEN pv.total_bani::text
+                        ELSE (SELECT sum(pl.total_bani)::text FROM billing.statement_line pl
+                               WHERE pl.statement_version_id = pv.id
+                                 AND pl.building_id = s.building_id) END
+              FROM billing.statement ps
               JOIN billing.statement_version pv ON pv.statement_id = ps.id
              WHERE ps.contract_id = s.contract_id
+               AND (ps.building_id IS NULL OR ps.building_id = s.building_id)
                AND ps.period_month = (${month}::date
                  - CASE WHEN ${coversQuarter("c")} THEN interval '3 months' ELSE interval '1 month' END)::date
                AND ${coversQuarter("pv")} = ${coversQuarter("c")}
                AND ps.source = 'period'
                AND pv.status NOT IN ('superseded','cancelled')
-             ORDER BY (pv.status = 'draft') ASC, pv.version_no DESC LIMIT 1) AS previous_total
+             ORDER BY ps.building_id IS NULL, (pv.status = 'draft') ASC, pv.version_no DESC LIMIT 1) AS previous_total
       FROM billing.statement s JOIN cur c ON c.statement_id = s.id
      WHERE s.period_month = ${month}::date AND s.source = 'period'
-     ORDER BY s.client_id, s.contract_id`);
+     ORDER BY s.client_id, s.contract_id, address, s.id`);
   return rows.map((r) => ({
     id: r.id,
     contractId: r.contract_id,
+    address: r.address,
     clientId: r.client_id,
     number: r.number,
     versionId: r.version_id,

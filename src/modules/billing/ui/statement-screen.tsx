@@ -276,7 +276,7 @@ export function StatementScreen({
           contract,
           month: periodLabel(statement.month, statement.quarterly, locale),
         })}
-        description={clientName ?? undefined}
+        description={[clientName, statement.address].filter(Boolean).join(" · ") || undefined}
         breadcrumbs={[
           { label: tn("groupBilling") },
           { label: t("periods.title"), href: "/billing/periods" },
@@ -376,6 +376,9 @@ export function StatementScreen({
                   contract
                 ),
               },
+              ...(statement.address
+                ? [{ label: t("review.address"), value: statement.address }]
+                : []),
               ...(milestone
                 ? [
                     {

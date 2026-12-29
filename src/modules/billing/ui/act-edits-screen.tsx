@@ -447,6 +447,7 @@ export function ActEditsScreen({
                   view={a}
                   entry={entries[a.statementId]!}
                   client={clients[a.clientId] ?? ""}
+                  address={a.address}
                   month={month}
                   open={open.has(a.statementId)}
                   selected={selected.has(a.statementId)}

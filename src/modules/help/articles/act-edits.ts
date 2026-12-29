@@ -56,7 +56,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Строка акта",
-          text: "Клиент, номер договора, тип здания, лифты, дни простоя, сумма, статус и корзина, которая удаляет акт. Поля меняются прямо здесь. Изменённое поле жёлтое, под ним написано, что было.",
+          text: "Клиент (и адрес, если у договора несколько актов), номер договора, тип здания, лифты, дни простоя, сумма, статус и корзина, которая удаляет акт. Поля меняются прямо здесь. Изменённое поле жёлтое, под ним написано, что было.",
         },
         {
           label: "Строка лифта",
@@ -64,7 +64,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Добавить лифт и пояснение",
-          text: "Лифт берётся из реестра (с другого договора того же клиента он перейдёт) или создаётся новый. Если здания ещё нет в реестре, выберите «Новое здание» и впишите адрес и тип: оно появится в реестре после согласования. Пояснение увидит Руководитель Обслуживания.",
+          text: "Лифт берётся из реестра (с другого договора того же клиента он перейдёт) или создаётся новый. Если здания ещё нет в реестре, выберите «Новое здание» и впишите адрес и тип: оно появится в реестре после согласования. Если адрес новый для договора, у него будет свой акт; если акт этого адреса уже есть, добавьте лифт в нём. Пояснение увидит Руководитель Обслуживания.",
         },
       ],
       howTo: [
@@ -164,7 +164,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Rândul actului",
-          text: "Clientul, numărul contractului, tipul clădirii, ascensoarele, zilele de oprire, suma, starea și coșul care șterge actul. Câmpurile se schimbă chiar aici. Un câmp schimbat e galben, iar sub el scrie ce era.",
+          text: "Clientul (și adresa, dacă contractul are mai multe acte), numărul contractului, tipul clădirii, ascensoarele, zilele de oprire, suma, starea și coșul care șterge actul. Câmpurile se schimbă chiar aici. Un câmp schimbat e galben, iar sub el scrie ce era.",
         },
         {
           label: "Rândul ascensorului",
@@ -172,7 +172,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Adaugă ascensor și nota",
-          text: "Ascensorul se ia din registru (de pe alt contract al aceluiași client se mută) sau se creează unul nou. Dacă clădirea nu e încă în registru, alegeți „Clădire nouă” și scrieți adresa și tipul: apare în registru după aprobare. Nota o vede Șeful Deservirii.",
+          text: "Ascensorul se ia din registru (de pe alt contract al aceluiași client se mută) sau se creează unul nou. Dacă clădirea nu e încă în registru, alegeți „Clădire nouă” și scrieți adresa și tipul: apare în registru după aprobare. Dacă adresa e nouă pentru contract, va avea actul ei; dacă actul acelei adrese există deja, adăugați ascensorul acolo. Nota o vede Șeful Deservirii.",
         },
       ],
       howTo: [
@@ -272,7 +272,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Statement row",
-          text: "Client, contract number, building type, elevators, stopped days, amount, status and a bin that deletes the statement. The fields change right here. A changed field turns yellow, with the old value under it.",
+          text: "Client (and the address, when the contract has several statements), contract number, building type, elevators, stopped days, amount, status and a bin that deletes the statement. The fields change right here. A changed field turns yellow, with the old value under it.",
         },
         {
           label: "Elevator row",
@@ -280,7 +280,7 @@ export const actEdits: HelpArticle = {
         },
         {
           label: "Add elevator and note",
-          text: "The elevator comes from the register (from another contract of the same client it moves) or is made new. If its building isn't in the register yet, choose New Building and type its address and type: it joins the register once approved. The Head Of Servicing sees the note.",
+          text: "The elevator comes from the register (from another contract of the same client it moves) or is made new. If its building isn't in the register yet, choose New Building and type its address and type: it joins the register once approved. An address new to the contract gets its own statement; if that address has one already, add the elevator there. The Head Of Servicing sees the note.",
         },
       ],
       howTo: [

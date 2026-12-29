@@ -2,6 +2,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
+import { actKey } from "../act-key";
 import type { CloseBlockers } from "../close-blockers";
 import { billingPeriod } from "./schema";
 
@@ -13,14 +14,14 @@ import { billingPeriod } from "./schema";
 /** Statuses a document may have when its month closes (ARCHITECTURE 5.6 step 6). */
 export const CLOSABLE_STATUSES = ["uploaded", "exported", "signed", "delivered"] as const;
 
-/** The contracts that have a statement in the month that was not cancelled. */
-export async function selectBilledContracts(db: DbExecutor, month: string): Promise<Set<string>> {
-  const { rows } = await db.execute<{ contract_id: string }>(sql`
-    SELECT DISTINCT s.contract_id FROM billing.statement s
+/** The month's acts that were not cancelled, as `actKey`s. */
+export async function selectBilledActs(db: DbExecutor, month: string): Promise<Set<string>> {
+  const { rows } = await db.execute<{ contract_id: string; building_id: string | null }>(sql`
+    SELECT DISTINCT s.contract_id, s.building_id FROM billing.statement s
       JOIN billing.statement_version v ON v.statement_id = s.id
      WHERE s.period_month = ${month}::date AND s.source = 'period'
        AND v.status NOT IN ('superseded','cancelled')`);
-  return new Set(rows.map((r) => r.contract_id));
+  return new Set(rows.map((r) => actKey(r.contract_id, r.building_id)));
 }
 
 export async function selectCloseBlockers(
@@ -79,6 +80,8 @@ export async function selectContractActs(
   db: DbExecutor,
   contractId: string,
   from: string,
+  /** Only acts that bill this address; else all of the contract's. */
+  buildingId?: string,
 ): Promise<{ approved: string[]; byHand: string[] }> {
   const { rows } = await db.execute<{ kind: "approved" | "by_hand"; month: string }>(sql`
     SELECT DISTINCT kind, to_char(period_month, 'YYYY-MM') AS month FROM (
@@ -87,6 +90,7 @@ export async function selectContractActs(
        WHERE s.contract_id = ${contractId}::uuid AND s.source = 'period'
          AND s.period_month >= ${from}::date
          AND v.status NOT IN ('draft','superseded','cancelled')
+         ${buildingId ? sql`AND (s.building_id IS NULL OR s.building_id = ${buildingId}::uuid)` : sql``}
       UNION ALL
       SELECT 'by_hand', period_month FROM billing.manual_charge
        WHERE contract_id = ${contractId}::uuid AND removed_at IS NULL
@@ -126,6 +130,8 @@ export async function reopenPeriodRow(db: DbExecutor, month: string) {
 export interface CorrectionTarget {
   statementId: string;
   contractId: string;
+  /** Null: a milestone, or an act for the whole contract (ADR-115). */
+  buildingId: string | null;
   periodMonth: string;
   number: string | null;
   liveVersionId: string | null;
@@ -143,6 +149,7 @@ export async function selectCorrectionTarget(
   const { rows } = await tx.execute<{
     id: string;
     contract_id: string;
+    building_id: string | null;
     period_month: string;
     number: string | null;
     live_version_id: string | null;
@@ -150,7 +157,7 @@ export async function selectCorrectionTarget(
     max_version_no: number | null;
     source: "period" | "milestone";
   }>(sql`
-    SELECT s.id, s.contract_id, s.source, to_char(s.period_month, 'YYYY-MM-DD') AS period_month, s.number,
+    SELECT s.id, s.contract_id, s.building_id, s.source, to_char(s.period_month, 'YYYY-MM-DD') AS period_month, s.number,
            s.live_version_id,
            EXISTS (SELECT 1 FROM billing.statement_version v
                     WHERE v.statement_id = s.id AND v.status = 'draft') AS has_draft,
@@ -164,6 +171,7 @@ export async function selectCorrectionTarget(
   return {
     statementId: r.id,
     contractId: r.contract_id,
+    buildingId: r.building_id,
     periodMonth: r.period_month,
     number: r.number,
     liveVersionId: r.live_version_id,

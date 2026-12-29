@@ -52,7 +52,11 @@ Edit kind `act_delete`, no migration. Test first: `billing-act-edits.test.ts` 24
 
 New buildings in `unit_add` and the PDF that shows by itself, the same day: integration 25 of 25, component tests, e2e. Reviews: one medium finding (another spelling of an address made a second building) and one low, both fixed.
 
-## 4. Open items
+## 4. One act per address (ADR-115, added 2026-12-29)
+
+Plan with an `architect` review (10 points, all taken in or written down). Migration `0126`. Test first for the calculation: `billing-act-per-address.test.ts` (11 cases, the migration's backfill among them) and `match.test.ts`; screens by component tests and e2e. Reviews: `typescript-reviewer`, `database-reviewer` and `security-reviewer`, no critical or high finding. Fixed: a manual line generated the whole month again and brought deleted acts back; the backfill could give an act rejected by e-Factura a single address; the notice about a changed contract number missed other months; an invoice still in draft could stand for the sent one in bank matching. Written down in PROGRESS: no rollback of the app past `0126`, deferrals per act, 10 MB per email.
+
+## 5. Open items
 
 1. `pnpm billing:reproduce` on a copy of the live data (the sandbox can't read it).
 2. Contract numbers can't be swapped between two contracts in one step.

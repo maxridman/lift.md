@@ -362,6 +362,7 @@ export interface ElevatorLabel {
   internalCode: string;
   /** "str. Ismail 5, sc. 2, Chișinău" */
   address: string;
+  buildingId: string;
   buildingType: "residential" | "commercial";
   clientId: string;
   clientName: string;
@@ -383,6 +384,7 @@ export async function describeElevators(
     id: r.id,
     internalCode: r.internalCode,
     address: [r.addressLine, r.entrance, r.locality].filter(Boolean).join(", "),
+    buildingId: r.buildingId,
     buildingType: r.buildingType as ElevatorLabel["buildingType"],
     clientId: r.clientId,
     clientName: r.clientName,

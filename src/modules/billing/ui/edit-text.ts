@@ -34,7 +34,11 @@ export function useEditText(month: string) {
           }),
         };
       case "number":
-        return { what: t("texts.number"), was: old.number ?? null, now: edit.number };
+        return {
+          what: [t("texts.number"), ...(old.otherActs ? [t("texts.otherActs")] : [])].join(". "),
+          was: old.number ?? null,
+          now: edit.number,
+        };
       case "building_type":
         return {
           what: [
@@ -77,7 +81,7 @@ export function useEditText(month: string) {
           now: t("texts.added", {
             from: day(edit.coverageFrom),
             amount: money(edit.feeBani)!,
-          }),
+          }).concat(old.ownAct ? `. ${t("texts.ownAct")}` : ""),
         };
       case "unit_remove":
         return {

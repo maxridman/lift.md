@@ -84,6 +84,7 @@ const SERVICES: Record<string, number> = {
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
+  "billing.sameAddress": "pure comparison of two typed addresses (ADR-114)",
   "assistant.callCost": "pure engine",
   "assistant.searchCost": "pure engine",
   "procurement.findOffers":

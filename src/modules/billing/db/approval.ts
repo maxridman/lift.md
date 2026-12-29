@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
-import { coversQuarter, inList } from "./statements";
+import { actAddress, coversQuarter, inList } from "./statements";
 import {
   companyProfile,
   invoice,
@@ -23,6 +23,8 @@ const LIVE = sql`('approved','uploaded','exported','signed','delivered')`;
 export interface ApprovalCandidate {
   statementId: string;
   contractId: string;
+  /** Null: an act for the whole contract (ADR-115). */
+  buildingId: string | null;
   clientId: string;
   number: string | null;
   needsRegeneration: boolean;
@@ -34,6 +36,7 @@ export interface ApprovalCandidate {
     inputsHash: string;
     warnings: { code: string; ref: string }[];
     snapshot: Record<string, unknown>;
+    address: string | null;
     totalBani: bigint;
   };
 }
@@ -49,6 +52,8 @@ export async function selectApprovalCandidates(
   const { rows } = await tx.execute<{
     id: string;
     contract_id: string;
+    building_id: string | null;
+    address: string | null;
     client_id: string;
     number: string | null;
     needs_regeneration: boolean;
@@ -60,7 +65,7 @@ export async function selectApprovalCandidates(
     snapshot: Record<string, unknown>;
     total_bani: string;
   }>(sql`
-    SELECT s.id, s.contract_id, s.client_id, s.number, s.needs_regeneration, s.live_version_id,
+    SELECT s.id, s.contract_id, s.building_id, ${actAddress("s", "d")} AS address, s.client_id, s.number, s.needs_regeneration, s.live_version_id,
            d.corrects_version_id, d.id AS draft_id, d.inputs_hash, d.warnings, d.snapshot, d.total_bani::text AS total_bani
       FROM billing.statement s
       JOIN billing.statement_version d ON d.statement_id = s.id AND d.status = 'draft'
@@ -70,6 +75,7 @@ export async function selectApprovalCandidates(
   return rows.map((r) => ({
     statementId: r.id,
     contractId: r.contract_id,
+    buildingId: r.building_id,
     clientId: r.client_id,
     number: r.number,
     needsRegeneration: r.needs_regeneration,
@@ -80,6 +86,7 @@ export async function selectApprovalCandidates(
       inputsHash: r.inputs_hash,
       warnings: r.warnings,
       snapshot: r.snapshot,
+      address: r.address,
       totalBani: BigInt(r.total_bani),
     },
   }));

@@ -47,6 +47,7 @@ const statement = (status: string, lines: StatementLineView[]): StatementDetail 
   id: id(1),
   contractId: id(4),
   clientId: id(5),
+  address: "str. Test 5, Chișinău",
   milestoneId: null,
   month: "2026-12",
   quarterly: false,

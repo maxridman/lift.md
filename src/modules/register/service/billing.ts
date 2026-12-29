@@ -98,6 +98,8 @@ export interface CoveredContract {
   quarterly: boolean;
   /** Its elevators covered in the month. */
   elevatorIds: string[];
+  /** The addresses they stand at: each gets its own act (ADR-115). */
+  buildings: { id: string; address: string }[];
 }
 
 /** The contracts that cover an elevator in the month, without fees (billing's checklist and close). */
@@ -134,12 +136,12 @@ export async function elevatorCoverage(
 /**
  * The quarterly contract covering an elevator on a day, for billing's
  * `lateBillingMonth` port. No ActorContext: the servicing service that asks
- * has authorized its caller, and only an id comes back.
+ * has authorized its caller, and only ids come back.
  */
 export async function quarterlyContractOn(
   db: DbExecutor,
   input: { elevatorId: string; day: string },
-): Promise<string | undefined> {
+): Promise<{ contractId: string; buildingId: string } | undefined> {
   return selectQuarterlyContractOn(db, input.elevatorId, input.day);
 }
 

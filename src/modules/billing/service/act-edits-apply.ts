@@ -21,6 +21,7 @@ import type { Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { Conflict, DomainError, ValidationFailed } from "@/platform/problem";
 
+import { actKey } from "../act-key";
 import { type ActEditInput, type ActEditKind, type NewBuilding, sameAddress } from "../act-edits";
 import { type ActState, actState, type StoredEdit } from "../act-view";
 import { selectActRows } from "../db/act-edits";
@@ -61,6 +62,8 @@ export const editActor = (requestId: string, onBehalfOf: string): SystemActor =>
 export interface Act {
   statementId: string;
   contractId: string;
+  /** Null when it covers the whole contract (ADR-115). */
+  buildingId: string | null;
   clientId: string;
   /** "YYYY-MM"; a quarter's last month. */
   month: string;
@@ -95,11 +98,12 @@ const ORDER: readonly Exclude<ActEditKind, "act_delete">[] = [
 async function liveState(tx: Tx, act: Act, people: EditPeople): Promise<ActState> {
   const ctx = editActor(people.requestId, people.approver);
   const { computed } = await computeMonth(tx, ctx, act.month, [act.contractId]);
-  if (!computed[0]) throw new Conflict("statement_not_computed");
-  const amounts = computed[0].result.lines.flatMap((l) =>
+  const own = computed.find((c) => c.key === actKey(act.contractId, act.buildingId));
+  if (!own) throw new Conflict("statement_not_computed");
+  const amounts = own.result.lines.flatMap((l) =>
     l.kind === "service_fee" ? [[l.sourceId, String(l.netBani)] as const] : [],
   );
-  return actState(computed[0].input, new Map(amounts));
+  return actState(own.input, new Map(amounts));
 }
 
 const firstDay = (act: Act, state: ActState) =>
@@ -133,6 +137,34 @@ async function buildingAt(tx: Tx, ctx: SystemActor, act: Act, wanted: NewBuildin
   if (found && found.type !== wanted.type) throw new Conflict("act_edit_building_exists");
   return found;
 }
+
+/**
+ * True when an elevator added at this address gets an act of its own (ADR-115).
+ * Refused when the address has one this month: the elevator belongs in that act.
+ */
+async function newAct(tx: Tx, act: Act, buildingId: string | undefined): Promise<boolean> {
+  if (act.buildingId === null || act.buildingId === buildingId) return false;
+  if (!buildingId) return true;
+  const rows = await selectMonthStatements(tx, `${act.month}-01`, [act.contractId]);
+  const there = rows.find((s) => s.buildingId === buildingId);
+  if (there && (there.draft || there.issued)) throw new Conflict("act_edit_other_act");
+  return true;
+}
+
+/** Told to the reader: the number is the contract's, so its acts at other addresses or months change too. */
+async function otherActs(tx: Tx, act: Act): Promise<StoredEdit["old"]> {
+  const key = { contractId: act.contractId, fromMonth: "2000-01-01" };
+  const months = new Set((await selectAffectedStatements(tx, key)).map((s) => s.month));
+  for (const month of months) {
+    const rows = await selectMonthStatements(tx, `${month}-01`, [act.contractId]);
+    if (rows.some((s) => s.id !== act.statementId && (s.draft || s.issued))) {
+      return { otherActs: "yes" };
+    }
+  }
+  return {};
+}
+
+const separate = (is: boolean): StoredEdit["old"] => (is ? { ownAct: "yes" } : {});
 
 /** The month's other acts a building's type changes too, by contract number. */
 async function otherActsOf(tx: Tx, ctx: SystemActor, act: Act, buildingId: string) {
@@ -177,7 +209,12 @@ async function describe(
     }
     case "number":
       if (state.number === edit.number) return null;
-      return { edit, old: { number: state.number }, label: state.number, address: null };
+      return {
+        edit,
+        old: { number: state.number, ...(await otherActs(tx, act)) },
+        label: state.number,
+        address: null,
+      };
     case "building_type": {
       const u = state.units.find((x) => x.buildingId === edit.buildingId);
       if (!u) throw new Conflict("act_edit_outdated");
@@ -218,24 +255,29 @@ async function describe(
       if (edit.newElevator) {
         const { buildingId, newBuilding, registrationNo } = edit.newElevator;
         if (newBuilding) {
-          await buildingAt(tx, ctx, act, newBuilding);
+          const there = await buildingAt(tx, ctx, act, newBuilding);
+          const old = separate(await newAct(tx, act, there?.id));
           const address = `${newBuilding.addressLine}, ${newBuilding.locality}`;
-          return { edit, old: {}, label: registrationNo ?? "", address };
+          return { edit, old, label: registrationNo ?? "", address };
         }
         const [building] = await describeBuildings(tx, ctx, { ids: [buildingId!] });
         if (!building || building.clientId !== act.clientId) {
           throw new Conflict("act_edit_other_client");
         }
+        const old = separate(await newAct(tx, act, building.id));
         const address = `${building.addressLine}, ${building.locality}`;
-        return { edit, old: {}, label: registrationNo ?? "", address };
+        return { edit, old, label: registrationNo ?? "", address };
       }
       const [found] = await describeElevators(tx, ctx, { ids: [edit.elevatorId!] });
       if (!found) throw new Conflict("elevator_not_on_contract");
       if (found.clientId !== act.clientId) throw new Conflict("act_edit_other_client");
       const other = await otherContract(tx, ctx, act, edit);
-      const old: StoredEdit["old"] = other
-        ? { contractUnitId: other.contractUnitId, contractNumber: other.contractNumber }
-        : {};
+      const old: StoredEdit["old"] = {
+        ...separate(await newAct(tx, act, found.buildingId)),
+        ...(other
+          ? { contractUnitId: other.contractUnitId, contractNumber: other.contractNumber }
+          : {}),
+      };
       return { edit, old, label: found.internalCode, address: found.address };
     }
   }
@@ -276,8 +318,9 @@ export async function describeEdits(
 }
 
 const sameOld = (a: StoredEdit["old"], b: StoredEdit["old"]) => {
-  // Which other acts share the building is only told to the reader.
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)].filter((k) => k !== "alsoOn"));
+  // Which other acts change along is only told to the reader.
+  const told = new Set(["alsoOn", "otherActs"]);
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)].filter((k) => !told.has(k)));
   return [...keys].every((k) => (a[k] ?? null) === (b[k] ?? null));
 };
 
@@ -289,6 +332,8 @@ interface Run {
   deps: RegisterDeps & { now: () => Date };
   /** Contracts whose act of the month changes with this one. */
   contracts: Set<string>;
+  /** This act, and those that added elevators get at other addresses: `actKey`s. */
+  acts: Set<string>;
   /** The elevators on the act so far. */
   elevators: Set<string>;
 }
@@ -369,12 +414,18 @@ async function newElevator(
   act: Act,
   { buildingId, newBuilding, kind, registrationNo }: NewElevator,
   deps: Run["deps"],
-): Promise<string> {
+): Promise<{ id: string; buildingId: string }> {
   const inBuilding =
     buildingId ??
     (await buildingAt(tx, ctx, act, newBuilding!))?.id ??
     (await createBuilding(tx, ctx, { clientId: act.clientId, ...newBuilding! }, deps)).id;
-  return (await createElevator(tx, ctx, { buildingId: inBuilding, kind, registrationNo }, deps)).id;
+  const { id } = await createElevator(
+    tx,
+    ctx,
+    { buildingId: inBuilding, kind, registrationNo },
+    deps,
+  );
+  return { id, buildingId: inBuilding };
 }
 
 async function addUnit(
@@ -396,9 +447,10 @@ async function addUnit(
       await endCoverage(tx, ctx, { contractUnitId, lastDay: addDays(coverageFrom, -1) }, deps);
     }
   }
-  const elevatorId = edit.newElevator
+  const { id: elevatorId, buildingId } = edit.newElevator
     ? await newElevator(tx, ctx, act, edit.newElevator, deps)
-    : edit.elevatorId!;
+    : (await describeElevators(tx, ctx, { ids: [edit.elevatorId!] }))[0]!;
+  if (act.buildingId !== null) run.acts.add(actKey(act.contractId, buildingId));
   run.elevators.add(elevatorId);
   const { contractId } = act;
   const { id } = await attachElevatorToContract(
@@ -425,10 +477,19 @@ export interface ActTotals {
   totalBani: bigint;
 }
 
-/** The act's draft as it stands; zero when nothing is left to bill. */
-async function totals(tx: Tx, statementId: string): Promise<ActTotals> {
-  const [row] = await selectActRows(tx, { statementIds: [statementId] });
-  return { netBani: row?.draft?.netBani ?? 0n, totalBani: row?.draft?.totalBani ?? 0n };
+/** The drafts of the act and of the acts it brought along; zero when nothing is left to bill. */
+async function totals(tx: Tx, { act, acts }: Run): Promise<ActTotals> {
+  const statementIds = (await selectMonthStatements(tx, `${act.month}-01`, [act.contractId]))
+    .filter((s) => acts.has(actKey(s.contractId, s.buildingId)))
+    .map((s) => s.id);
+  const rows = await selectActRows(tx, { statementIds });
+  return rows.reduce(
+    (sum, { draft }) => ({
+      netBani: sum.netBani + (draft?.netBani ?? 0n),
+      totalBani: sum.totalBani + (draft?.totalBani ?? 0n),
+    }),
+    { netBani: 0n, totalBani: 0n },
+  );
 }
 
 /** Applies stored edits and generates the act, and the acts they reach, again. */
@@ -465,6 +526,7 @@ export async function applyEdits(
       ...(options.preview ? { previewElevatorNo: () => --number } : {}),
     },
     contracts: new Set([act.contractId]),
+    acts: new Set([actKey(act.contractId, act.buildingId)]),
     elevators: new Set(state.units.map((u) => u.elevatorId)),
   };
   const edits = input.edits
@@ -483,17 +545,17 @@ export async function applyEdits(
   }
   for (const stored of left) await forEdit(stored.edit, () => applyOne(tx, run, stored));
   await regenerate(tx, ctx, run, now);
-  return totals(tx, act.statementId);
+  return totals(tx, run);
 }
 
-/** Other acts are generated again only where a draft already exists: a deleted one stays deleted. */
+/** Other acts are generated again only where they already exist: a deleted one stays deleted. */
 async function regenerate(tx: Tx, ctx: SystemActor, run: Run, now: Date): Promise<void> {
-  const { month, contractId } = run.act;
-  const rows = await selectMonthStatements(tx, `${month}-01`, [...run.contracts]);
-  const contractIds = rows
-    .filter((s) => s.contractId === contractId || s.draft)
-    .map((s) => s.contractId);
-  const { failed } = await generatePeriod(tx, ctx, { month, contractIds }, { now: () => now });
+  const { failed } = await generatePeriod(
+    tx,
+    ctx,
+    { month: run.act.month, contractIds: [...run.contracts] },
+    { now: () => now, scope: { acts: run.acts, siblings: true } },
+  );
   if (failed.length > 0) throw new Conflict("statement_not_computed");
 }
 
