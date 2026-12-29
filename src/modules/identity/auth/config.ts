@@ -11,6 +11,7 @@ import type { UserActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
 import type { ClientIpHeader } from "@/platform/http";
 import { newId } from "@/platform/ids";
+import { E164 } from "@/platform/phone";
 
 import { accountLimitKey, countAccountAttempt } from "../db/account-limit";
 import { authUser, selectAuthFacts } from "../db/auth-tables";
@@ -79,7 +80,6 @@ const ACCOUNT_LIMITED_PATHS: Record<string, "email" | "phoneNumber"> = {
 };
 /** Sign-in codes by SMS per user and hour before codes fall back to email (ADR-069). */
 export const SMS_CODES_PER_HOUR = 10;
-const E164 = /^\+[1-9][0-9]{6,14}$/;
 
 /** Endpoints we never expose: sign-up, self-service account changes, phone OTP (no SMS). */
 export const DISABLED_AUTH_PATHS = [

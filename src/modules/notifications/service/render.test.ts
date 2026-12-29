@@ -1,4 +1,4 @@
-import { renderAuthEmail } from "./render";
+import { renderAuthEmail, renderAuthSms, SMS_TEMPLATES, type SmsTemplate } from "./render";
 
 const link = "https://ops.lift.md/set-password?token=abc";
 
@@ -43,4 +43,20 @@ describe("renderAuthEmail", () => {
       expect(mail.text).not.toContain("http");
     },
   );
+});
+
+describe("renderAuthSms", () => {
+  // Plain Latin letters only (Max 2026-12-29): Cyrillic or diacritics switch an SMS
+  // to Unicode, which carries 70 characters a segment instead of 160.
+  const LATIN_ONLY = /^[ -~]+$/;
+  const templates = Object.keys(SMS_TEMPLATES) as SmsTemplate[];
+
+  it.each(
+    (["ro", "ru", "en"] as const).flatMap((locale) => templates.map((t) => [locale, t] as const)),
+  )("writes the %s %s text in plain Latin letters within one segment", (locale, template) => {
+    const text = renderAuthSms(template, locale, { code: "482913", minutes: 10 });
+    expect(text).toMatch(LATIN_ONLY);
+    expect(text).toContain("482913");
+    expect(text.length).toBeLessThanOrEqual(160);
+  });
 });
