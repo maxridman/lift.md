@@ -89,7 +89,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Оборудование",
-          text: "Тип оборудования, подъезд, регистрационный и серийный номер, производитель, модель, грузоподъёмность, число остановок и дата ввода в эксплуатацию. Серийный номер назначает производитель при заказе лифта, обычно это 6 цифр.",
+          text: "Тип оборудования, подъезд, регистрационный и серийный номер, производитель, модель, грузоподъёмность, число остановок и дата ввода в эксплуатацию. Серийный номер назначает производитель при заказе лифта, обычно это 6 цифр. Пока его нет, вверху страницы лифта и на телефоне видно «Нет серийного номера» с кнопкой «Добавить серийный номер» для Техника, Руководителя Обслуживания, Монтажа и Администратора.",
         },
         {
           label: "Обслуживание",
@@ -235,7 +235,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Echipament",
-          text: "Tipul echipamentului, scara, numărul de înregistrare și de serie, producătorul, modelul, capacitatea, numărul de stații și data punerii în funcțiune. Numărul de serie îl atribuie producătorul la comanda ascensorului, de obicei 6 cifre.",
+          text: "Tipul echipamentului, scara, numărul de înregistrare și de serie, producătorul, modelul, capacitatea, numărul de stații și data punerii în funcțiune. Numărul de serie îl atribuie producătorul la comanda ascensorului, de obicei 6 cifre. Cât timp lipsește, sus pe pagina ascensorului și pe telefon apare „Lipsește numărul de serie” cu butonul „Adaugă numărul de serie” pentru Tehnician, Șef Deservire, Montaj și Administrator.",
         },
         {
           label: "Deservire",
@@ -381,7 +381,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Equipment",
-          text: "Equipment kind, entrance, registration and serial number, manufacturer, model, capacity, stops and commissioning date. The manufacturer gives the serial number when the elevator is ordered, usually 6 digits.",
+          text: "Equipment kind, entrance, registration and serial number, manufacturer, model, capacity, stops and commissioning date. The manufacturer gives the serial number when the elevator is ordered, usually 6 digits. While it is missing, the elevator's page and its phone page show “No serial number” with an “Add serial number” button for Technician, Head of Servicing, Installation and Admin.",
         },
         {
           label: "Service",

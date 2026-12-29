@@ -53,9 +53,14 @@ export default async function FieldElevatorPage({
       />
     ) : null;
   const canSetPhoto = can(actor, "register.elevator.photo") && !elevator.archived;
+  const canAddSerial = can(actor, "register.elevator.serial");
   if (!can(actor, "servicing.read")) {
     return (
-      <FieldElevatorScreen elevator={elevator} canSetPhoto={canSetPhoto}>
+      <FieldElevatorScreen
+        elevator={elevator}
+        canSetPhoto={canSetPhoto}
+        canAddSerial={canAddSerial}
+      >
         {where(false)}
       </FieldElevatorScreen>
     );
@@ -69,6 +74,7 @@ export default async function FieldElevatorPage({
     <FieldElevatorScreen
       elevator={elevator}
       canSetPhoto={canSetPhoto}
+      canAddSerial={canAddSerial}
       notice={openIdle ? <OpenIdleNotice openIdle={openIdle} /> : null}
       actions={
         <FieldServicingButtons

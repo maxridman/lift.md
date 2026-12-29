@@ -16,5 +16,16 @@ export const v20261229_15: Release = {
       help: "elevators",
       suggestions: [2],
     },
+    {
+      id: "elevator-serial-reminder",
+      section: "register",
+      text: {
+        ro: "Pagina ascensorului fără număr de serie amintește de el, și pe telefon. Tehnicianul, șeful de deservire, montajul sau administratorul îl adaugă acolo, de exemplu la prima vizită; câmpul rămâne opțional. După numărul întreg ascensorul se găsește și în căutarea de pe telefon, în sarcini și în botul Telegram.",
+        ru: "Карточка лифта без серийного номера напоминает о нём, и на телефоне тоже. Техник, начальник обслуживания, монтаж или администратор добавляют его прямо там, например при первом визите; поле остаётся необязательным. По полному номеру лифт находится и в поиске на телефоне, в задачах и в Telegram-боте.",
+        en: "The page of an elevator without a serial number reminds you of it, on the phone too. A technician, the head of servicing, installation or an admin adds it right there, for example on the first visit; the field stays optional. The whole number also finds the elevator in the phone search, in tasks and in the Telegram bot.",
+      },
+      help: "phone",
+      suggestions: [2],
+    },
   ],
 };

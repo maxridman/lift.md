@@ -14,6 +14,7 @@ import {
 } from "../db/register";
 import { liftCodesIn } from "../engine/elevator-code";
 import { matchWords } from "../engine/match-words";
+import { serialsIn } from "../engine/serial";
 import { holdsName } from "../engine/names-in-text";
 import { type Deps, nowOf } from "./common";
 
@@ -79,7 +80,7 @@ export interface ElevatorMatch {
 /**
  * Elevators for a free-text description (the Telegram picker, M5, ADR-063):
  * up to `limit` active lifts by how many of the words match their code,
- * address or client; `preferIds` (a technician's own lifts) rank first among
+ * address or client, or by a whole serial number; `preferIds` (a technician's own lifts) rank first among
  * equals, and alone, without words, they are the answer.
  */
 export async function matchElevators(
@@ -94,14 +95,21 @@ export async function matchElevators(
   },
 ): Promise<ElevatorMatch[]> {
   authorize(ctx, "register.read");
-  const words = matchWords(input.q.slice(0, 1000));
+  const text = input.q.slice(0, 1000);
+  const words = matchWords(text);
   const prefer = z
     .array(z.uuid())
     .max(500)
     .parse(input.preferIds ?? []);
   const limit = Math.min(Math.max(input.limit ?? 5, 1), 10);
   const servicedOn = input.servicedOn === undefined ? null : z.iso.date().parse(input.servicedOn);
-  const rows = await selectElevatorMatches(db, { words, prefer, limit, servicedOn });
+  const rows = await selectElevatorMatches(db, {
+    words,
+    serials: serialsIn(text),
+    prefer,
+    limit,
+    servicedOn,
+  });
   return rows.map((r) => ({
     id: r.id,
     internalCode: r.internalCode,

@@ -229,11 +229,14 @@ export async function updateElevator(
   deps: Deps = {},
 ): Promise<void> {
   authorize(ctx, ELEVATOR);
-  const { elevatorId, ...data } = updateElevatorSchema.parse(input);
+  const { elevatorId, serialNoWas, ...fields } = updateElevatorSchema.parse(input);
   const by = actingUserId(ctx, ELEVATOR);
   await db.transaction(async (tx) => {
     const before = await selectElevator(tx, elevatorId, true);
     if (!before || before.archivedAt) throw new NotFound();
+    // A technician may have added the number while this form was open.
+    const untouched = serialNoWas !== undefined && serialNoWas === fields.serialNo;
+    const data = untouched ? { ...fields, serialNo: before.serialNo } : fields;
     await updateElevatorRow(tx, elevatorId, { ...data, updatedAt: nowOf(deps), updatedBy: by });
     await recordAudit(tx, ctx, {
       action: "register.elevator.update",

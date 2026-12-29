@@ -27,6 +27,7 @@ import type { ElevatorQr } from "../service/qr";
 import type { ElevatorDetail } from "../service/queries";
 import { ElevatorPhoto } from "./elevator-photo";
 import { elevatorDefaults, elevatorFields } from "./client-fields";
+import { MissingSerialAlert } from "./missing-serial-alert";
 import { ElevatorQrCard } from "./elevator-qr-card";
 
 const linkClass = "text-text underline underline-offset-4 hover:text-primary";
@@ -95,6 +96,7 @@ export function ElevatorDetailScreen({
           </PermissionGate>
         }
       />
+      <MissingSerialAlert elevator={e} canAdd={permissions.has("register.elevator.serial")} />
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title={t("elevator.equipment")} className="xl:col-span-2">
           <DescriptionList
@@ -215,6 +217,7 @@ export function ElevatorDetailScreen({
             manufacturer: e.manufacturer ?? "",
             model: e.model ?? "",
             serialNo: e.serialNo ?? "",
+            serialNoWas: e.serialNo ?? "",
             capacityKg: e.capacityKg,
             stops: e.stops,
             commissionedOn: e.commissionedOn,
