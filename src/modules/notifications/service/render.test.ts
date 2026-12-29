@@ -89,9 +89,16 @@ describe("renderAuthSms", () => {
   it.each(
     (["ro", "ru", "en"] as const).flatMap((locale) => templates.map((t) => [locale, t] as const)),
   )("writes the %s %s text in plain Latin letters within one segment", (locale, template) => {
-    const text = renderAuthSms(template, locale, { code: "482913", minutes: 10 });
+    const isLink = template === "identity.set_password" || template === "identity.reset_password";
+    // The longest real link: a ten-character SMS token on the set-password page.
+    const link = `https://crm.lift.md/${locale}/reset-password?token=Xk7pQ2aB9d`;
+    const text = renderAuthSms(
+      template,
+      locale,
+      isLink ? { link, hours: 24 } : { code: "482913", minutes: 10 },
+    );
     expect(text).toMatch(LATIN_ONLY);
-    expect(text).toContain("482913");
+    expect(text).toContain(isLink ? link : "482913");
     expect(text.length).toBeLessThanOrEqual(160);
   });
 });

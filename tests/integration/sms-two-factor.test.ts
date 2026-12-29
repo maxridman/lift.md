@@ -10,6 +10,7 @@ import {
   getMyCodeSettings,
   sendPhoneCheck,
   switchToEmailCodes,
+  updateUser,
 } from "../../src/modules/identity";
 import { type Auth, createAuth } from "../../src/modules/identity/auth/config";
 import { issueSetPasswordLink } from "../../src/modules/identity/auth/set-password";
@@ -344,6 +345,125 @@ describeWithDb("sign-in codes by SMS", () => {
       pending,
     );
     expect(verify.status).toBe(200);
+  });
+
+  it("sends the invite link by SMS beside the email; the SMS link sets the password and confirms the phone", async () => {
+    const email = `${newId()}@lift.local`;
+    const userId = await createUser(db, { role: "accounting", email });
+    const phone = "+37369555777";
+    await db.execute(sql`UPDATE identity."user" SET phone_number = ${phone} WHERE id = ${userId}`);
+    await issueSetPasswordLink(
+      auth,
+      db,
+      null,
+      { userId, email, locale: "ru", phone },
+      { box, appUrl: APP_URL },
+    );
+    const byEmail = (await last(email))!;
+    const bySms = (await last(phone))!;
+    expect(byEmail).toMatchObject({ template: "identity.set_password", channel: "email" });
+    expect(bySms).toMatchObject({ template: "identity.set_password", channel: "sms" });
+    const smsToken = new URL(bySms.secret.link!).searchParams.get("token")!;
+    const emailToken = new URL(byEmail.secret.link!).searchParams.get("token")!;
+    expect(smsToken).toMatch(/^[A-Za-z0-9]{10}$/);
+    expect(smsToken).not.toBe(emailToken);
+
+    // The worker sends one Latin SMS segment with the short link.
+    const sms = createFakeSms();
+    expect(
+      await deliver(
+        db,
+        { mailer, box, sms: sms.factory },
+        { eventId: newId(), deliveryId: bySms.id, retryCount: 0, retryLimit: 5 },
+      ),
+    ).toBe("sent");
+    expect(sms.sent[0]!.text).toContain(bySms.secret.link!);
+    expect(sms.sent[0]!.text).toMatch(/^[ -~]+$/);
+    expect(sms.sent[0]!.text.length).toBeLessThanOrEqual(160);
+
+    expect(await user(userId)).toEqual({ channel: "email", verified: false });
+    expect((await call("/reset-password", { token: smsToken, newPassword: PASSWORD })).status).toBe(
+      200,
+    );
+    // The SMS reached that phone, so it is confirmed and the SMS backup is on.
+    expect(await user(userId)).toEqual({ channel: "sms", verified: true });
+    // The email link ends with it: it can no longer reset the password.
+    expect(
+      (await call("/reset-password", { token: emailToken, newPassword: `${PASSWORD}x` })).status,
+    ).toBe(400);
+  });
+
+  it("an invite opened from the email leaves the phone unconfirmed and ends the SMS link", async () => {
+    const email = `${newId()}@lift.local`;
+    const userId = await createUser(db, { role: "accounting", email });
+    const phone = "+37369555778";
+    await db.execute(sql`UPDATE identity."user" SET phone_number = ${phone} WHERE id = ${userId}`);
+    await issueSetPasswordLink(
+      auth,
+      db,
+      null,
+      { userId, email, locale: "ro", phone },
+      { box, appUrl: APP_URL },
+    );
+    const emailToken = new URL((await last(email))!.secret.link!).searchParams.get("token")!;
+    const smsToken = new URL((await last(phone))!.secret.link!).searchParams.get("token")!;
+    expect(
+      (await call("/reset-password", { token: emailToken, newPassword: PASSWORD })).status,
+    ).toBe(200);
+    expect(await user(userId)).toEqual({ channel: "email", verified: false });
+    expect(
+      (await call("/reset-password", { token: smsToken, newPassword: `${PASSWORD}x` })).status,
+    ).toBe(400);
+  });
+
+  it("a corrected number voids the old SMS link and sends fresh links", async () => {
+    const email = `${newId()}@lift.local`;
+    const userId = await createUser(db, { role: "accounting", email });
+    const phone = "+37369555779";
+    await db.execute(sql`UPDATE identity."user" SET phone_number = ${phone} WHERE id = ${userId}`);
+    await issueSetPasswordLink(
+      auth,
+      db,
+      null,
+      { userId, email, locale: "ro", phone },
+      { box, appUrl: APP_URL },
+    );
+    const oldToken = new URL((await last(phone))!.secret.link!).searchParams.get("token")!;
+    const adminId = await createUser(db, { role: "admin" });
+    await updateUser(
+      db,
+      auth,
+      actor(adminId, ["identity.user.manage"]),
+      { userId, name: "Ana Contabil", phoneNumber: "069 555 780", locale: "ro" },
+      { box, appUrl: APP_URL },
+    );
+    // The link that went to the mistyped number no longer works.
+    expect((await call("/reset-password", { token: oldToken, newPassword: PASSWORD })).status).toBe(
+      400,
+    );
+    // Fresh links went to the email and to the corrected number.
+    const fresh = (await last("+37369555780"))!;
+    expect(fresh).toMatchObject({ template: "identity.set_password", channel: "sms" });
+    const freshToken = new URL(fresh.secret.link!).searchParams.get("token")!;
+    expect(
+      (await call("/reset-password", { token: freshToken, newPassword: PASSWORD })).status,
+    ).toBe(200);
+    expect(await user(userId)).toEqual({ channel: "sms", verified: true });
+  });
+
+  it("a plain user manager can't change the phone of someone with more access", async () => {
+    const email = `${newId()}@lift.local`;
+    const targetId = await createUser(db, { role: "global_admin", email });
+    const managerId = await createUser(db, { role: "admin" });
+    await expect(
+      updateUser(
+        db,
+        auth,
+        actor(managerId, ["identity.user.manage"]),
+        { userId: targetId, name: "Max Test", phoneNumber: "069 555 781", locale: "ro" },
+        { box, appUrl: APP_URL },
+      ),
+    ).rejects.toMatchObject({ code: "phone_locked" });
   });
 
   it("records a failed SMS for a retry, and never puts the code in the error", async () => {
