@@ -5328,7 +5328,16 @@
     "taskNoOneToAssign": "No one to give it to: no other staff linked to Telegram.",
     "taskAlreadyTheirs": "That person already has this task.",
     "noticeOpen": "Open in CRM",
-    "noticeMore": "🔔 {count, plural, one {# more notification is} other {# more notifications are}} waiting in the CRM."
+    "noticeMore": "🔔 {count, plural, one {# more notification is} other {# more notifications are}} waiting in the CRM.",
+    "meetingGoingButton": "✅ Going",
+    "meetingMaybeButton": "🤔 Maybe",
+    "meetingNotGoingButton": "❌ Not going",
+    "meetingAnswerSaved": "Saved: {answer} — {title}.",
+    "meetingAnswer_going": "going",
+    "meetingAnswer_maybe": "maybe",
+    "meetingAnswer_not_going": "not going",
+    "meetingCantAnswer": "I can't save this answer. Open the meeting in the CRM: Overview > Tasks > Calendar.",
+    "meetingWasCancelled": "This meeting was cancelled."
   },
   "telegram": {
     "groups": {

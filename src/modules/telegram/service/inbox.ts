@@ -44,6 +44,7 @@ import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
 import { askLanguage, chooseLanguage, isLanguageData } from "./language";
 import { answerReminder, isReminderData } from "./reminders";
+import { isMeetingData, meetingPress } from "./meeting-press";
 import { isTaskData, mentionTasks, messageMentions, taskPress } from "./mentions";
 import { answerBlocksLaunch, answerQueryQuestion, isLaunchData } from "./query-actions";
 
@@ -99,6 +100,7 @@ export type ProcessOutcome =
   | "task_started"
   | "task_reassign"
   | "task_reassigned"
+  | "meeting_answered"
   | "query_answer"
   | IntakeOutcome;
 
@@ -340,6 +342,7 @@ async function pressedButton(
   if (isReminderData(callback.data)) return answerReminder(step, chat, callback, link);
   if (isLanguageData(callback.data)) return chooseLanguage(step, chat, callback, link);
   if (isTaskData(callback.data)) return taskPress(step, chat, callback, link);
+  if (isMeetingData(callback.data)) return meetingPress(step, chat, callback, link);
   if (isLaunchData(callback.data)) return answerBlocksLaunch(step, chat, callback, link);
   return answerButton(step, chat, callback, link);
 }

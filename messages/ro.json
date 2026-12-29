@@ -5328,7 +5328,16 @@
     "taskNoOneToAssign": "Nu am cui s-o dau: niciun alt angajat legat de Telegram.",
     "taskAlreadyTheirs": "Această persoană are deja sarcina.",
     "noticeOpen": "Deschide în CRM",
-    "noticeMore": "🔔 {count, plural, one {Încă o notificare vă așteaptă} few {Încă # notificări vă așteaptă} other {Încă # de notificări vă așteaptă}} în CRM."
+    "noticeMore": "🔔 {count, plural, one {Încă o notificare vă așteaptă} few {Încă # notificări vă așteaptă} other {Încă # de notificări vă așteaptă}} în CRM.",
+    "meetingGoingButton": "✅ Vin",
+    "meetingMaybeButton": "🤔 Poate",
+    "meetingNotGoingButton": "❌ Nu vin",
+    "meetingAnswerSaved": "Salvat: {answer} — {title}.",
+    "meetingAnswer_going": "vin",
+    "meetingAnswer_maybe": "poate",
+    "meetingAnswer_not_going": "nu vin",
+    "meetingCantAnswer": "Nu pot salva acest răspuns. Deschideți întâlnirea în CRM: Prezentare > Sarcini > Calendar.",
+    "meetingWasCancelled": "Această întâlnire a fost anulată."
   },
   "telegram": {
     "groups": {

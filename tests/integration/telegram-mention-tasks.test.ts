@@ -4,13 +4,20 @@ import { Pool } from "pg";
 
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
-import { listLinkedTasks, listTasks } from "../../src/modules/tasks";
+import {
+  cancelMeeting,
+  createMeeting,
+  getMeeting,
+  listLinkedTasks,
+  listTasks,
+} from "../../src/modules/tasks";
 import {
   approveTelegramGroup,
   createLinkCode,
   handleWebhook,
   listTelegramGroups,
   processUpdate,
+  renderBellNotice,
   sendOutbound,
 } from "../../src/modules/telegram";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
@@ -441,6 +448,61 @@ describeWithDb("telegram @mention tasks", () => {
     // A closed task is not moved.
     expect(await press(ion, ion.id, `tk:${own.id}`, at(72))).toBe("task_done");
     expect(await press(petru, petru.id, `tr:${own.id}`, at(73))).toBe("button_refused");
+  });
+
+  it("answers a meeting invite from Telegram, only in the private chat (ADR-099)", async () => {
+    const { id } = await createMeeting(
+      db,
+      vasileUser,
+      {
+        title: "Planificare",
+        startDay: "2026-12-16",
+        startTime: "09:00",
+        endDay: "2026-12-16",
+        endTime: "10:00",
+        participantIds: [ionUser.userId],
+      },
+      { now: () => at(80) },
+    );
+    // The invite carries the three answers and, on https, Open in CRM.
+    const { keyboard } = renderBellNotice(
+      "tasks.meeting.invited",
+      { meetingId: id, title: "Planificare", startsAt: "2026-12-16T07:00:00.000Z" },
+      "ro",
+      "https://crm.lift.md",
+    );
+    expect(keyboard![0]!.map((b) => ("data" in b ? b.data : null))).toEqual([
+      `mt:${id}:g`,
+      `mt:${id}:m`,
+      `mt:${id}:n`,
+    ]);
+    expect(keyboard![1]![0]).toMatchObject({ text: "Deschide în CRM" });
+
+    const answerOf = async (userId: string) =>
+      (await getMeeting(db, admin, { id })).participants.find((p) => p.userId === userId)!.answer;
+    // Not in a group, and not for someone who was not invited.
+    expect(await press(ion, MAINT, `mt:${id}:g`, at(81))).toBe("button_refused");
+    expect(await press(petru, petru.id, `mt:${id}:g`, at(81))).toBe("button_refused");
+    expect(await press(ion, ion.id, `mt:${id}:x`, at(81))).toBe("button_refused");
+    expect(await answerOf(ionUser.userId)).toBe("pending");
+
+    expect(await press(ion, ion.id, `mt:${id}:n`, at(82))).toBe("meeting_answered");
+    await flush(at(82));
+    expect(await answerOf(ionUser.userId)).toBe("not_going");
+    expect(lastTo(ion.id).text).toBe("Salvat: nu vin — Planificare.");
+    const { rows: told } = await db.execute<{ template: string }>(sql`
+      SELECT template FROM notifications.notification
+       WHERE user_id = ${vasileUser.userId} AND data->>'meetingId' = ${id}`);
+    expect(told.map((b) => b.template)).toEqual(["tasks.meeting.answered"]);
+    const { rows: audit } = await db.execute<{ action: string }>(sql`
+      SELECT action FROM audit.audit_log WHERE entity_id = ${id} ORDER BY occurred_at, id`);
+    expect(audit.map((a) => a.action)).toContain("tasks.meeting.answer");
+
+    // A cancelled meeting is not answered.
+    await cancelMeeting(db, vasileUser, { id, version: 1 }, { now: () => at(83) });
+    expect(await press(ion, ion.id, `mt:${id}:g`, at(84))).toBe("button_refused");
+    await flush(at(84));
+    expect(lastTo(ion.id).text).toBe("Această întâlnire a fost anulată.");
   });
 
   it("lists general tasks in /mytasks", async () => {

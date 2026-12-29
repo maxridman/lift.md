@@ -5328,7 +5328,16 @@
     "taskNoOneToAssign": "Некому передать: нет других сотрудников, привязанных к Telegram.",
     "taskAlreadyTheirs": "У этого человека уже есть эта задача.",
     "noticeOpen": "Открыть в CRM",
-    "noticeMore": "🔔 {count, plural, one {Ещё # уведомление ждёт} few {Ещё # уведомления ждут} many {Ещё # уведомлений ждут} other {Ещё # уведомления ждут}} в CRM."
+    "noticeMore": "🔔 {count, plural, one {Ещё # уведомление ждёт} few {Ещё # уведомления ждут} many {Ещё # уведомлений ждут} other {Ещё # уведомления ждут}} в CRM.",
+    "meetingGoingButton": "✅ Приду",
+    "meetingMaybeButton": "🤔 Возможно",
+    "meetingNotGoingButton": "❌ Не приду",
+    "meetingAnswerSaved": "Сохранено: {answer} — {title}.",
+    "meetingAnswer_going": "приду",
+    "meetingAnswer_maybe": "возможно",
+    "meetingAnswer_not_going": "не приду",
+    "meetingCantAnswer": "Не могу сохранить ответ. Откройте встречу в CRM: Обзор > Задачи > Календарь.",
+    "meetingWasCancelled": "Эта встреча отменена."
   },
   "telegram": {
     "groups": {
