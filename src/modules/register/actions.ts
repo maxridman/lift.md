@@ -21,11 +21,9 @@ import {
   createClientFormSchema,
   createContractSchema,
   createElevatorSchema,
-  setBuildingTypeSchema,
   updateBuildingSchema,
   updateClientSchema,
   updateContactSchema,
-  updateContractSchema,
   updateElevatorSchema,
   locationTargetSchema,
   setLocationSchema,
@@ -52,11 +50,10 @@ import {
 import {
   createBuilding,
   createElevator,
-  setBuildingType,
   updateBuilding,
   updateElevator,
 } from "./service/buildings";
-import { createContract, updateContract } from "./service/contracts";
+import { createContract } from "./service/contracts";
 import { setElevatorPhoto, setElevatorPhotoSchema } from "./service/photos";
 import {
   attachContractFiles,
@@ -149,12 +146,6 @@ export async function updateBuildingAction(raw: unknown) {
     name: "register.updateBuilding",
   });
 }
-export async function setBuildingTypeAction(raw: unknown) {
-  return runAction(raw, setBuildingTypeSchema, (ctx, i) => setBuildingType(db(), ctx, i), {
-    ...REGISTER,
-    name: "register.setBuildingType",
-  });
-}
 export async function createElevatorAction(raw: unknown) {
   return runAction(raw, createElevatorSchema, (ctx, i) => createElevator(db(), ctx, i), {
     ...REGISTER,
@@ -171,12 +162,6 @@ export async function createContractAction(raw: unknown) {
   return runAction(raw, createContractSchema, (ctx, i) => createContract(db(), ctx, i), {
     ...REGISTER,
     name: "register.createContract",
-  });
-}
-export async function updateContractAction(raw: unknown) {
-  return runAction(raw, updateContractSchema, (ctx, i) => updateContract(db(), ctx, i), {
-    ...REGISTER,
-    name: "register.updateContract",
   });
 }
 export async function searchRegisterAction(raw: unknown) {

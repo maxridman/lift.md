@@ -3,6 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
 import { payment, paymentAllocation } from "./schema";
+import { coversQuarter } from "./statements";
 
 /**
  * Data access for payments and allocations (M2 phase 11, ADR-055). Lock
@@ -217,15 +218,17 @@ export async function selectPaymentAllocations(db: DbExecutor, paymentId: string
     description: string | null;
     number: string | null;
     period_month: string | null;
+    quarterly: boolean | null;
     amount_bani: string;
     created_at: Date | string;
     reversed_at: Date | string | null;
   }>(sql`
     SELECT a.id, a.statement_id, a.receivable_id, r.description, s.number,
-           s.period_month::text AS period_month,
+           s.period_month::text AS period_month, ${coversQuarter("v")} AS quarterly,
            a.amount_bani::text AS amount_bani, a.created_at, a.reversed_at
       FROM billing.payment_allocation a
       LEFT JOIN billing.statement s ON s.id = a.statement_id
+      LEFT JOIN billing.statement_version v ON v.id = s.live_version_id
       LEFT JOIN billing.manual_receivable r ON r.id = a.receivable_id
      WHERE a.payment_id = ${paymentId}
      ORDER BY a.created_at, a.id`);
@@ -236,6 +239,7 @@ export async function selectPaymentAllocations(db: DbExecutor, paymentId: string
     description: r.description,
     number: r.number,
     periodMonth: r.period_month,
+    quarterly: r.quarterly === true,
     amountBani: BigInt(r.amount_bani),
     createdAt: new Date(r.created_at),
     reversedAt: r.reversed_at ? new Date(r.reversed_at) : null,
@@ -368,23 +372,26 @@ export async function selectClientStatements(db: DbExecutor, clientId: string, l
     id: string;
     number: string | null;
     period_month: string;
+    quarterly: boolean;
     issue_date: string | null;
     due_date: string | null;
     total_bani: string;
     paid_bani: string;
     payment_status: string;
   }>(sql`
-    SELECT s.id, s.number, s.period_month::text AS period_month, s.issue_date::text AS issue_date,
+    SELECT s.id, s.number, s.period_month::text AS period_month, ${coversQuarter("v")} AS quarterly,
+           s.issue_date::text AS issue_date,
            s.due_date::text AS due_date, s.total_bani::text AS total_bani,
            s.paid_bani::text AS paid_bani, s.payment_status
-      FROM billing.statement s
-     WHERE s.client_id = ${clientId} AND s.live_version_id IS NOT NULL
+      FROM billing.statement s JOIN billing.statement_version v ON v.id = s.live_version_id
+     WHERE s.client_id = ${clientId}
      ORDER BY s.period_month DESC, s.number DESC
      LIMIT ${limit}`);
   return res.rows.map((r) => ({
     id: r.id,
     number: r.number,
     periodMonth: r.period_month,
+    quarterly: r.quarterly,
     issueDate: r.issue_date,
     dueDate: r.due_date,
     totalBani: BigInt(r.total_bani),

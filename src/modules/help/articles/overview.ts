@@ -46,7 +46,7 @@ export const overview: HelpArticle = {
         },
         {
           label: "Прогноз Денежных Средств",
-          text: "Текущий месяц и два следующих: абонплата, поступления по срокам, этапы оплаты, средние расходы и итог. Ниже — сколько просрочено и под риском, этапы без даты и расходы без категории.",
+          text: "Текущий месяц и два следующих: абонплата, поступления по срокам, этапы оплаты, средние расходы и итог. Договоры с квартальным актом учитываются сразу за три месяца, после конца квартала. Ниже — сколько просрочено и под риском, этапы без даты и расходы без категории.",
         },
         {
           label: "Бухгалтерия",
@@ -151,7 +151,7 @@ export const overview: HelpArticle = {
         },
         {
           label: "Prognoza Numerarului",
-          text: "Luna curentă și următoarele două: abonamente, creanțe ce devin scadente, etape de plată, cheltuieli medii și net. Dedesubt: ce e restant și cu risc, etapele fără dată și cheltuielile necategorisite.",
+          text: "Luna curentă și următoarele două: abonamente, creanțe ce devin scadente, etape de plată, cheltuieli medii și net. Contractele cu act trimestrial intră cu trei luni deodată, după sfârșitul trimestrului. Dedesubt: ce e restant și cu risc, etapele fără dată și cheltuielile necategorisite.",
         },
         {
           label: "Contabilitate",
@@ -256,7 +256,7 @@ export const overview: HelpArticle = {
         },
         {
           label: "Cash Forecast",
-          text: "This month and the next two: servicing fees, receivables falling due, payment milestones, average spending and the net. Below it: what is overdue and at risk, milestones with no date and uncategorized spending.",
+          text: "This month and the next two: servicing fees, receivables falling due, payment milestones, average spending and the net. Contracts with a quarterly statement count three months at once, after the quarter ends. Below it: what is overdue and at risk, milestones with no date and uncategorized spending.",
         },
         {
           label: "Accounting",

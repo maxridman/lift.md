@@ -471,7 +471,7 @@
     "idno": "IDNO are 13 cifre",
     "iban": "IBAN nevalid (MD + 22 caractere)",
     "passwordMismatch": "Parolele nu coincid",
-    "phone": "Folosiți formatul internațional, de ex. +373 69 123 456",
+    "phone": "Introduceți un număr din Moldova, de ex. 069 123 456, sau unul străin cu prefixul țării, de ex. +40 721 234 567",
     "bic": "BIC invalid (8 sau 11 litere și cifre)",
     "until_before_from": "Sfârșitul este înainte de început",
     "in_future": "Data nu poate fi în viitor",
@@ -511,7 +511,10 @@
     "fxRate": "Un curs mai mare ca 0, de ex. 17,2345",
     "sellBelowBuy": "Cursul de vânzare nu poate fi mai mic decât cel de cumpărare.",
     "quoteSeller": "Alegeți un furnizor sau scrieți un vânzător, nu ambele",
-    "partNumber": "Sunt permise doar litere, cifre și semne precum - . /"
+    "partNumber": "Sunt permise doar litere, cifre și semne precum - . /",
+    "amount": "Introdu o sumă",
+    "actEditTwice": "Același lucru este schimbat de două ori",
+    "actEditRemoved": "Acest ascensor este scos din act"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -699,7 +702,9 @@
     "manageSuggestions": "Cereri De Îmbunătățire",
     "news": "Noutăți",
     "emailSignatures": "Semnături E-mail",
-    "assistant": "Asistent AI"
+    "assistant": "Asistent AI",
+    "editActs": "Corectarea Actelor",
+    "actApprovals": "Corectări De Acte"
   },
   "settingsPage": {
     "description": "Datele companiei, TVA, banca, salariile, licitațiile și mesajele, într-un singur loc."
@@ -1041,7 +1046,19 @@
     "supplier_answer_running": "Un alt răspuns al dvs. încă se citește. Așteptați un minut.",
     "supplier_answer_daily_limit": "Ați atins limita de 40 de răspunsuri pe zi. Continuați mâine sau adăugați oferta manual.",
     "global_admin_grants": "Doar Administratorul Global poate acorda această permisiune.",
-    "restore_folder_required": "Alegeți un dosar comun în care să restabiliți"
+    "restore_folder_required": "Alegeți un dosar comun în care să restabiliți",
+    "quarter_already_billed": "Din acest trimestru există deja un act aprobat. Alegeți un trimestru ulterior.",
+    "quarter_has_manual_lines": "O ciornă din acest trimestru are rânduri sau sume introduse manual. Eliminați-le întâi, apoi schimbați periodicitatea actelor.",
+    "quarterly_statement": "Într-un act trimestrial suma se schimbă doar pentru el. Plata lunară se schimbă în contract.",
+    "statement_cycle_changed": "Altcineva a schimbat în același timp periodicitatea actelor acestui contract. Reîncărcați pagina și încercați din nou.",
+    "act_edits_sent": "Aceste corectări așteaptă deja aprobarea. Retrage-le ca să le schimbi",
+    "act_edits_changed": "Altcineva a schimbat sau a decis aceste corectări. Pagina arată acum ultimele date",
+    "act_edit_outdated": "Datele actului s-au schimbat după această corectare. Anuleaz-o și fă-o din nou",
+    "act_edit_dates": "Zilele nu se potrivesc cu luna actului sau cu perioada ascensorului în contract",
+    "act_edit_other_client": "Această clădire sau ascensor aparține altui client",
+    "act_edit_own": "Nu poți aproba propriile corectări",
+    "act_edit_total_changed": "Datele actului s-au schimbat, totalul a fost recalculat. Verifică-l și aprobă încă o dată",
+    "needs_act_edit": "Acest lucru este deja într-un act. Schimbă-l în Corectarea Actelor, ca Șeful Deservirii să aprobe"
   },
   "users": {
     "title": "Utilizatori",
@@ -1053,7 +1070,7 @@
     "phone": "Telefon",
     "emailHint": "Este datul de autentificare. Aici vin codurile de intrare și linkurile pentru parolă.",
     "emailSelfHint": "E-mailul dvs. de autentificare îl schimbă alt administrator.",
-    "phoneHint": "Opțional, pentru intrare cu telefonul. De ex. +373 69 123 456",
+    "phoneHint": "Opțional, pentru intrare cu telefonul. De ex. 069 123 456; +373 se adaugă singur",
     "role": "Rol",
     "status": "Stare",
     "language": "Limba",
@@ -1250,7 +1267,10 @@
     "procurement_quote_read": "Vizualizarea ofertelor și a prețurilor de achiziție",
     "procurement_sourcing_settings": "Setarea taxelor de import",
     "procurement_sourcing_use": "Căutarea prețurilor pieselor pe internet",
-    "files_link_create": "Crearea linkurilor pentru persoane din afară"
+    "files_link_create": "Crearea linkurilor pentru persoane din afară",
+    "billing_act_edit_write": "Corectarea actelor cu aprobare",
+    "billing_act_edit_approve": "Aprobarea corectărilor de acte",
+    "register_billed_direct": "Schimbarea contractelor și actelor fără aprobare"
   },
   "permissionGroups": {
     "currency": "Cursuri Valutare",
@@ -1497,7 +1517,26 @@
       "terminated": "Contract reziliat",
       "created": "Contract creat",
       "saved": "Contract salvat",
-      "empty": "Niciun contract"
+      "empty": "Niciun contract",
+      "cycle": {
+        "title": "Act de lucrări",
+        "label": "Cât de des",
+        "change": "Schimbă",
+        "options": {
+          "month": "În Fiecare Lună",
+          "quarter": "O Dată pe Trimestru"
+        },
+        "next": {
+          "month": "{month}: din nou în fiecare lună",
+          "quarter": "{month}: o dată pe trimestru"
+        },
+        "intro": "O dată pe trimestru: un act și o factură pentru trei luni, făcute cu ultima lună a trimestrului (martie, iunie, septembrie, decembrie). Plățile lunare rămân aceleași; opririle și piesele celor trei luni sunt incluse.",
+        "from": "Din trimestrul",
+        "fromHint": "Un trimestru cu un act deja aprobat nu mai poate fi schimbat.",
+        "saved": "Periodicitatea actelor a fost salvată"
+      },
+      "editOnActs": "Corectează în acte",
+      "changedOnActs": "Acest contract are deja acte. Numărul, prețurile, ascensoarele și taxa pe timpul opririi se schimbă în Corectarea Actelor, cu aprobarea Șefului Deservirii."
     },
     "fee": {
       "monthly": "Plata lunară",
@@ -2133,7 +2172,16 @@
       "procurement_request_paid": "Suma plătită înregistrată",
       "procurement_request_safety": "Indicat dacă e piesă de siguranță",
       "procurement_certificate_add": "Declarație de conformitate adăugată",
-      "procurement_certificate_remove": "Declarație de conformitate eliminată"
+      "procurement_certificate_remove": "Declarație de conformitate eliminată",
+      "register_contract_statement_cycle": "Periodicitatea actelor schimbată",
+      "billing_act_edit_save": "Corectările actului salvate",
+      "billing_act_edit_send": "Corectările actului trimise spre aprobare",
+      "billing_act_edit_recall": "Corectările actului retrase",
+      "billing_act_edit_withdraw": "Corectările actului anulate",
+      "billing_act_edit_check": "Marcaj de verificare a actului",
+      "billing_act_edit_approve": "Corectările actului aprobate",
+      "billing_act_edit_return": "Corectările actului returnate",
+      "register_contract_set_number": "Numărul contractului schimbat"
     },
     "page": {
       "title": "Audit",
@@ -2461,7 +2509,9 @@
       "noVatRule": "{count, plural, =0 {Fiecare rând are regulă TVA} one {# act cu un rând fără regulă TVA} few {# acte cu rânduri fără regulă TVA} other {# de acte cu rânduri fără regulă TVA}}",
       "zeroFee": "{count, plural, =0 {Niciun ascensor fără tarif} one {# act cu un ascensor fără tarif} few {# acte cu ascensoare fără tarif} other {# de acte cu ascensoare fără tarif}}",
       "inputsStale": "{count, plural, =0 {Niciun act aprobat nu s-a schimbat după aprobare} one {# act aprobat cu date schimbate} few {# acte aprobate cu date schimbate} other {# de acte aprobate cu date schimbate}}",
-      "unpricedParts": "{count, plural, =0 {Toate piesele aprobate au preț} one {# piesă aprobată are nevoie de preț} few {# piese aprobate au nevoie de preț} other {# de piese aprobate au nevoie de preț}}"
+      "unpricedParts": "{count, plural, =0 {Toate piesele aprobate au preț} one {# piesă aprobată are nevoie de preț} few {# piese aprobate au nevoie de preț} other {# de piese aprobate au nevoie de preț}}",
+      "later": "Mai târziu",
+      "quarterlyLater": "{count, plural, one {# contract primește act trimestrial} few {# contracte primesc act trimestrial} other {# de contracte primesc act trimestrial}}: {month}"
     },
     "review": {
       "title": "Actele pentru {month}",
@@ -2472,7 +2522,7 @@
       "idleDays": "Zile de oprire",
       "parts": "Piese",
       "total": "Total",
-      "change": "Față de luna trecută",
+      "change": "Față de perioada trecută",
       "warnings": "Avertismente",
       "regenerate": "De Generat Din Nou",
       "stale": "Date Schimbate",
@@ -2483,12 +2533,13 @@
         "warnings": "Cu Avertismente",
         "no_vat_rule": "Fără Regulă TVA",
         "flagged": "Semnalate",
-        "changed": "Schimbate Față De Luna Trecută"
+        "changed": "Schimbate Față De Perioada Trecută"
       },
       "empty": "Încă nu există acte",
       "emptyHint": "Generează actele lunii ca să le revizuiești aici.",
       "noMatch": "Niciun act nu corespunde",
-      "idleDeduction": "Scăzut pentru zilele de oprire, fără TVA"
+      "idleDeduction": "Scăzut pentru zilele de oprire, fără TVA",
+      "quarterly": "Trimestrial"
     },
     "statement": {
       "title": "Act {contract}, {month}",
@@ -2519,7 +2570,8 @@
       "pdfPending": "PDF-ul se pregătește",
       "preview": "Previzualizare",
       "openPdf": "Deschide PDF",
-      "milestone": "Etapă de Plată"
+      "milestone": "Etapă de Plată",
+      "edit": "Corectează actul"
     },
     "vat": {
       "title": "Reguli TVA",
@@ -2572,7 +2624,9 @@
       "confirm": "Aprobă",
       "done": "Actele au fost aprobate",
       "refused": "{count, plural, one {# act nu a fost aprobat} few {# acte nu au fost aprobate} other {# de acte nu au fost aprobate}}",
-      "refusedHint": "Generează luna din nou sau rezolvă avertismentele, apoi aprobă-le."
+      "refusedHint": "Generează luna din nou sau rezolvă avertismentele, apoi aprobă-le.",
+      "refusedOpenItems": "Opriri sau piese din lunile trimestrului așteaptă încă o decizie în Deservire. Rezolvați-le, generați luna din nou, apoi aprobați.",
+      "refusedOpenEdits": "Aceste acte au corectări nedecise. Trimite-le sau anulează-le în Corectarea Actelor, iar pe cele în așteptare aprobă-le în Deservire."
     },
     "company": {
       "title": "Datele Companiei",
@@ -2606,7 +2660,10 @@
       "confirm": "Închide luna",
       "done": "Luna a fost închisă",
       "notReady": "Luna nu se poate închide încă",
-      "notReadyHint": "Se așteaptă: {flagged, plural, =0 {} one {# act cu date schimbate, } few {# acte cu date schimbate, } other {# de acte cu date schimbate, }}{notSent, plural, =0 {nimic altceva} one {# document netrimis în e-Factura sau neexportat} few {# documente netrimise în e-Factura sau neexportate} other {# de documente netrimise în e-Factura sau neexportate}}."
+      "notReadyHint": "Se așteaptă: {flagged, plural, =0 {} one {# act cu date schimbate, } few {# acte cu date schimbate, } other {# de acte cu date schimbate, }}{notSent, plural, =0 {nimic altceva} one {# document netrimis în e-Factura sau neexportat} few {# documente netrimise în e-Factura sau neexportate} other {# de documente netrimise în e-Factura sau neexportate}}.",
+      "notBilled": "Încă nu există act pentru contractele: {contracts}. Generează actele lunii.",
+      "undecided": "Contracte trimestriale cu o oprire sau o piesă de decis în această lună: {contracts}. Rezolvați-le întâi în Deservire.",
+      "openEdits": "Corectări încă nedecise: {count, plural, one {# act} few {# acte} other {# de acte}}. Rezolvă-le în Corectarea Actelor sau în Deservire."
     },
     "reopen": {
       "action": "Redeschide luna",
@@ -2655,14 +2712,16 @@
       "computed": "calculat:",
       "effect": {
         "month": "Se schimbă doar acest act. Suma rămâne cum o scrieți: regenerarea o păstrează, iar zilele de oprire nu o mai reduc. Contractul și lunile următoare rămân cu plata lor.",
-        "onward": "Plata lunară a ascensorului din contract se schimbă din această lună până la următoarea schimbare. Actul acesta și cele următoare o urmează; zilele de oprire o reduc în continuare."
+        "onward": "Plata lunară a ascensorului din contract se schimbă din această lună până la următoarea schimbare. Actul acesta și cele următoare o urmează; zilele de oprire o reduc în continuare.",
+        "quarter": "Se schimbă doar acest act. Suma este pentru tot trimestrul și rămâne cum o scrieți: regenerarea o păstrează, iar zilele de oprire nu o mai reduc. Plata lunară se schimbă în contract."
       },
       "changed": "Suma a fost schimbată",
       "reset": "Înapoi la suma calculată, {code}",
       "resetTitle": "Reveniți la suma calculată?",
       "resetDescription": "Suma pusă manual se elimină. Rândul se calculează din nou din plata din contract și zilele de oprire.",
       "resetConfirm": "Folosește suma calculată",
-      "resetDone": "Suma calculată a revenit"
+      "resetDone": "Suma calculată a revenit",
+      "amountHintQuarter": "Pentru tot trimestrul, în lei. TVA se adaugă după regula blocului."
     },
     "discard": {
       "all": "Șterge ciornele",
@@ -2956,6 +3015,196 @@
         "approved": "Aprobată",
         "rejected": "Respinsă"
       }
+    },
+    "actEdits": {
+      "title": "Corectarea Actelor",
+      "description": "Corectează ciornele actelor lunii într-un singur tabel. Actul se schimbă doar după aprobarea Șefului Deservirii.",
+      "month": "Luna",
+      "send": "Trimite spre aprobare ({count})",
+      "sentToast": "{count, plural, one {# act trimis} few {# acte trimise} other {# de acte trimise}} spre aprobare",
+      "sendUnsaved": "Unele corectări nu sunt salvate. Corectați ce este marcat cu roșu și încercați din nou",
+      "needsRegeneration": "Datele unor acte s-au schimbat după generare. Generează luna din nou, apoi corectează-le.",
+      "filters": {
+        "all": "Toate",
+        "unchecked": "Neverificate",
+        "edited": "Corectate",
+        "sent": "În Așteptare",
+        "returned": "Returnate"
+      },
+      "search": "Client, contract, adresă sau ascensor",
+      "unfoldAll": "Arată ascensoarele",
+      "foldAll": "Ascunde ascensoarele",
+      "unfold": "Arată ascensoarele actului {number}",
+      "fold": "Ascunde ascensoarele actului {number}",
+      "totals": "{acts, plural, one {# act} few {# acte} other {# de acte}}, {elevators, plural, one {# ascensor} few {# ascensoare} other {# de ascensoare}}, fără TVA:",
+      "ticked": "{count, plural, one {# act ales} few {# acte alese} other {# de acte alese}}",
+      "markChecked": "Marchează ca verificate",
+      "changeTicked": "Schimbă la toate cele alese",
+      "untick": "Anulează alegerea",
+      "tickAll": "Alege toate actele afișate",
+      "select": "Alege actul {number}",
+      "empty": "Nu sunt ciorne de acte în această lună",
+      "emptyHint": "Generează mai întâi luna în Luni De Facturare.",
+      "nothingFound": "Niciun act găsit",
+      "columns": {
+        "act": "Act și client",
+        "type": "Tip",
+        "elevators": "Ascensoare",
+        "stops": "Zile de oprire",
+        "amount": "Suma fără TVA",
+        "status": "Stare"
+      },
+      "cells": {
+        "number": "Numărul contractului, {client}",
+        "type": "Tipul clădirii, {client}",
+        "total": "Suma actului fără TVA, {client}",
+        "price": "Prețul pentru ascensorul {code}",
+        "checked": "Actul {number} este verificat"
+      },
+      "types": {
+        "commercial": "Comercială",
+        "residential": "Locativă",
+        "mixed": "Diferite"
+      },
+      "days": "{count, plural, =0 {niciuna} one {# zi} few {# zile} other {# de zile}}",
+      "was": "era {value}",
+      "putBack": "Pune înapoi",
+      "status": {
+        "saving": "Se salvează…",
+        "sent": "Așteaptă Aprobarea",
+        "returned": "Returnat",
+        "edited": "{count, plural, one {# corectare} few {# corectări} other {# de corectări}}",
+        "checked": "Verificat",
+        "unchecked": "Verifică"
+      },
+      "recall": "Retrage",
+      "takeUp": "Corectează din nou",
+      "leaveAsIs": "Lasă actul așa cum este",
+      "undoAll": "Anulează tot",
+      "withVat": "cu TVA {total}",
+      "notSaved": "Aceste corectări nu sunt salvate",
+      "scope": {
+        "label": "De când, ascensorul {code}",
+        "onward": "Din această lună",
+        "month": "Doar acest act"
+      },
+      "removed": "Scos Din Act",
+      "byHand": "setat manual",
+      "added": "Adăugat",
+      "addElevator": "Adaugă ascensor",
+      "removeElevator": "Scoate ascensorul {code} din act",
+      "dropAdded": "Nu adăuga acest ascensor",
+      "newElevator": "Ascensor nou {registrationNo}",
+      "movedFrom": "trece din contractul {number}",
+      "draftDeleted": "Ciorna acestui act a fost ștearsă. Generează luna din nou sau renunță la corectări.",
+      "comment": "Notă pentru Șeful Deservirii",
+      "stops": {
+        "label": "{days}: zilele de oprire ale ascensorului {code}",
+        "title": "Zile de oprire, {code}",
+        "none": "niciuna",
+        "remove": "Scoate {days}",
+        "days": "Zile",
+        "placeholder": "12-16",
+        "hint": "Zilele lunii, prima și ultima incluse. Altă lună: 28.11-3.12",
+        "wrong": "Scrie zilele ca 12, 12-16 sau 28.11-3.12",
+        "reason": "Motiv",
+        "add": "Adaugă zilele",
+        "byHand": "Suma acestui ascensor este pusă manual pentru acest act, deci zilele de oprire nu o micșorează."
+      },
+      "removeDialog": {
+        "title": "Scoți {code} din act?",
+        "description": "Ascensorul iese din contract după ziua de mai jos. În registru rămâne.",
+        "lastDay": "Ultima zi în contract",
+        "lastDayHint": "Ultima zi a lunii trecute îl scoate din tot actul.",
+        "confirm": "Scoate",
+        "cancel": "Anulează"
+      },
+      "addDialog": {
+        "title": "Adaugă Un Ascensor",
+        "register": "Din registru",
+        "new": "Ascensor nou",
+        "elevator": "Ascensor",
+        "elevatorHint": "Caută după ID, adresă sau număr de serie printre ascensoarele acestui client.",
+        "moves": "Acum este în contractul {number}. Din ziua de mai jos trece de acolo aici.",
+        "building": "Clădire",
+        "kind": "Fel",
+        "registrationNo": "Număr de înregistrare",
+        "from": "În act din",
+        "fee": "Prețul pe lună fără TVA",
+        "confirm": "Adaugă",
+        "cancel": "Anulează"
+      },
+      "bulkDialog": {
+        "title": "Schimbă {count, plural, one {# act} few {# acte} other {# de acte}}",
+        "description": "Schimbarea devine o corectare în fiecare act ales. Le poți anula pe fiecare înainte de trimitere.",
+        "what": "Ce se schimbă",
+        "kinds": {
+          "price": "Un singur preț pentru fiecare ascensor",
+          "percent": "Mărește sau micșorează prețurile cu un procent",
+          "type": "Tipul clădirii"
+        },
+        "price": "Prețul pe ascensor fără TVA",
+        "percent": "Procent",
+        "percentHint": "5 mărește cu 5%, -5 micșorează cu 5%",
+        "type": "Tipul clădirii",
+        "wrong": "Introdu un număr valid",
+        "confirm": "Schimbă",
+        "cancel": "Anulează"
+      },
+      "texts": {
+        "fee": "Preț, {about}",
+        "feeMonth": "{amount}, doar acest act",
+        "feeOnward": "{amount}, din această lună",
+        "number": "Numărul contractului",
+        "type": "Tipul clădirii, {about}",
+        "stops": "Zile de oprire, {about}",
+        "stopGone": "scoase",
+        "addElevator": "Adaugă ascensorul {about}",
+        "newElevator": "Nou: {kind}, {about}",
+        "added": "din {from}, {amount} pe lună",
+        "removeElevator": "Scoate ascensorul {about}",
+        "removed": "ultima zi {lastDay}",
+        "alsoOn": "Se schimbă și actele contractelor {numbers}"
+      },
+      "onAct": "{amount} în acest act",
+      "wrong": "Scrieți o sumă, de exemplu 1 250,00",
+      "wrongTotal": "Suma nu poate fi folosită: verificați numărul. Dacă un ascensor intră sau iese la mijlocul lunii, schimbați prețurile ascensoarelor",
+      "perQuarter": "pe trimestru",
+      "perMonth": "pe lună",
+      "pasted": "Prețuri lipite: {count}",
+      "pasteSkipped": "Rânduri sărite: {count}. Nu sunt sume, au căzut pe rânduri blocate sau sub listă",
+      "quartersSkipped": "Acte trimestriale neschimbate: {count}. Puneți prețurile lor în rândurile ascensoarelor"
+    },
+    "actApprovals": {
+      "title": "Corectări De Acte",
+      "description": "Ce vrea contabilitatea să schimbe în acte. Actul se schimbă doar când îl aprobi.",
+      "approveTicked": "Aprobă cele alese ({count})",
+      "tickAll": "Alege toate",
+      "tick": "Alege actul {number}",
+      "search": "Client, contract, adresă sau ascensor",
+      "empty": "Nimic de aprobat",
+      "emptyHint": "Aici apar corectările trimise de contabilitate.",
+      "nothingFound": "Nicio corectare găsită",
+      "truncated": "Sunt afișate primele {count} acte. Restul apar după ce le decizi pe acestea.",
+      "monthTitle": "Actele din {month}",
+      "sentBy": "Trimis de {name}, {date}",
+      "sent": "Trimis {date}",
+      "counting": "Se calculează…",
+      "keep": "Aprobă: {what}",
+      "leftOut": "Se returnează",
+      "comment": "Notă: {text}",
+      "approve": "Aprobă",
+      "approvePart": "Aprobă cele bifate",
+      "return": "Returnează",
+      "approveTitle": "Aprobi {count, plural, one {# act} few {# acte} other {# de acte}}?",
+      "approveBody": "Actele se schimbă imediat. Totalul lor cu TVA trece de la {before} la {after}.",
+      "partTitle": "Aprobi o parte din corectări?",
+      "partBody": "Corectări aplicate: {kept}. Corectări returnate contabilității: {left}. Scrie de ce.",
+      "returnTitle": "Returnezi aceste corectări?",
+      "returnBody": "Actul rămâne cum este. Contabilitatea vede motivul și poate repara corectările.",
+      "returnedToast": "Corectările au fost returnate contabilității",
+      "approvedToast": "{count, plural, one {# act schimbat} few {# acte schimbate} other {# de acte schimbate}}",
+      "refusedToast": "{count, plural, one {# act nu a fost schimbat} few {# acte nu au fost schimbate} other {# de acte nu au fost schimbate}}. Motivul este pe card"
     }
   },
   "notifications": {
@@ -3152,6 +3401,14 @@
       "filesLinkLocked": {
         "title": "Un link s-a închis",
         "body": "La linkul pentru „{recipient}” s-a introdus de prea multe ori o parolă greșită. Dacă mai este nevoie de el, creați unul nou."
+      },
+      "billingActEditsSent": {
+        "title": "Corectări de acte de aprobat",
+        "body": "{count, plural, one {# act} few {# acte} other {# de acte}} din {month}"
+      },
+      "billingActEditsDecided": {
+        "title": "Corectările tale de acte au fost decise",
+        "body": "{month}: aprobate {approved}, returnate {returned}"
       }
     },
     "clientTemplates": {

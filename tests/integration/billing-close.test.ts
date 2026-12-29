@@ -178,6 +178,9 @@ describeWithDb("billing close, reopen and corrections", () => {
       notSent: 1,
       draftInvoices: 1,
       invoicesNotSent: 0,
+      notBilled: [],
+      undecided: [],
+      openEdits: 0,
     });
     await expect(closePeriod(db, accountant, { month: "2026-02" })).rejects.toMatchObject({
       code: "period_not_closable",

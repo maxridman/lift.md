@@ -30,6 +30,7 @@ export {
 } from "./service/statements";
 export type { AffectedKey } from "./db/statements";
 export * from "./schemas";
+export * from "./act-edits";
 export {
   type ApprovalResult,
   approveStatements,
@@ -49,7 +50,9 @@ export { issueMilestoneStatement, type MilestoneIssueResult } from "./service/mi
 export { type CloseBlockers, closeBlocked } from "./close-blockers";
 export {
   closePeriod,
+  contractActsFrom,
   getCloseBlockers,
+  lateBillingMonth,
   PERIOD_CLOSED,
   PERIOD_REOPENED,
   reopenPeriod,
@@ -57,6 +60,27 @@ export {
 export { createCorrection } from "./service/correct";
 export { addManualCharge, removeManualCharge } from "./service/manual";
 export { changeLineAmount, resetLineAmount } from "./service/line-amount";
+export {
+  type ActEditSetView,
+  type ActView,
+  assertDirectEdit,
+  checkActs,
+  listActs,
+  needsActEdit,
+  recallActEdits,
+  saveActEdits,
+  saveManyActEdits,
+  sendActEdits,
+} from "./service/act-edits";
+export {
+  approveActEdits,
+  type ApproveActEditsResult,
+  listSentActEdits,
+  previewSentActEdits,
+  returnActEdits,
+  type SentActEdits,
+} from "./service/act-edits-decide";
+export type { ActState, ActStop, ActUnit, StoredEdit } from "./act-view";
 export { discardDrafts, type DiscardResult } from "./service/discard";
 export {
   BILLING_FILES,

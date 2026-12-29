@@ -28,8 +28,13 @@ export interface StatementUnit {
   elevatorCode: string;
   building: { id: string; type: BuildingType; address: string };
   coverage: DateRange;
-  /** The fee version effective on day 1 of the month. */
+  /** The fee version effective on day 1 of the month (of its last covered month, in a quarter). */
   monthlyFeeBani: Bani;
+  /**
+   * The fee of each covered month of a statement over several months
+   * (ADR-113), by the month's first day; left out for a single month.
+   */
+  monthlyFees?: { month: IsoDate; feeBani: Bani }[];
   descriptionRo: string;
 }
 
@@ -44,6 +49,11 @@ export interface StatementPart {
   id: string;
   elevatorId: string;
   installedOn: IsoDate;
+  /**
+   * First day of the month it bills in, when that is not the install month: it
+   * was approved after that month closed. Left out otherwise.
+   */
+  billedIn?: IsoDate;
   name: string;
   /** Up to 3 decimals, as text (never a float). */
   quantity: string;
@@ -88,12 +98,17 @@ export interface VatRuleInput {
 
 export interface StatementInput {
   engineVersion: EngineVersion;
-  /** Calendar month, Europe/Chisinau. */
+  /** Calendar month, Europe/Chisinau; the last one when `periodFrom` is set. */
   period: { year: number; month: number };
+  /**
+   * The first month of a statement over several months (a quarter, ADR-113).
+   * Left out for a single month, so the inputs hash of those never changes.
+   */
+  periodFrom?: { year: number; month: number };
   contract: { id: string; number: string; validity: DateRange; idlePolicy: IdlePolicy };
   units: StatementUnit[];
   idlePeriods: StatementIdlePeriod[];
-  /** Approved, billable parts billed in this month. */
+  /** Approved, billable parts billed in the statement's months. */
   spareParts: StatementPart[];
   /**
    * Manual lines of this month. Left out (not empty) when there are none,
@@ -105,6 +120,20 @@ export interface StatementInput {
   vatRules: VatRuleInput[];
 }
 
+/** One month of a fee line that covers several (ADR-113). */
+export interface FeeMonth {
+  /** The month's first day. */
+  month: IsoDate;
+  daysInMonth: number;
+  coveredDays: number;
+  idleDays: number;
+  billableDays: number;
+  monthlyFeeBani: string;
+  baseFeeBani: string;
+  netBani: string;
+}
+
+/** Over several months the days and the base fee are sums; `months` has each one. */
 export interface FeeCalculation {
   kind: "service_fee";
   daysInMonth: number;
@@ -116,6 +145,8 @@ export interface FeeCalculation {
   policy: IdlePolicy["kind"];
   /** The idle periods that took days, with their days in this month (for the PDF). */
   idle: { id: string; from: IsoDate; to: IsoDate; days: number }[];
+  /** Each covered month, on a statement over several months. */
+  months?: FeeMonth[];
   /** Present when the line's amount was set by hand: what the engine computed instead. */
   override?: { id: string; computedBani: string };
 }

@@ -95,7 +95,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Форма «Новый пользователь»",
-          text: "Имя, рабочая почта (это логин), телефон (необязательно, для входа по телефону), роль и язык. Кнопка «Создать и отправить ссылку» создаёт пользователя и отправляет ему письмо со ссылкой для пароля. Ссылка действует 24 часа.",
+          text: "Имя, рабочая почта (это логин), телефон (необязательно, для входа по телефону; молдавский номер можно писать как 069 123 456, +373 CRM добавит сама), роль и язык. Кнопка «Создать и отправить ссылку» создаёт пользователя и отправляет ему письмо со ссылкой для пароля. Ссылка действует 24 часа.",
         },
         {
           label: "Кнопки страницы",
@@ -214,7 +214,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Formularul „Utilizator nou”",
-          text: "Nume, e-mail de serviciu (este datul de autentificare), telefon (opțional, pentru intrare cu telefonul), rol și limbă. „Creează și trimite linkul” creează utilizatorul și îi trimite un e-mail cu link pentru parolă. Linkul este valabil 24 de ore.",
+          text: "Nume, e-mail de serviciu (este datul de autentificare), telefon (opțional, pentru intrare cu telefonul; un număr din Moldova se poate scrie 069 123 456, CRM adaugă singur +373), rol și limbă. „Creează și trimite linkul” creează utilizatorul și îi trimite un e-mail cu link pentru parolă. Linkul este valabil 24 de ore.",
         },
         {
           label: "Butoanele paginii",
@@ -333,7 +333,7 @@ export const users: HelpArticle = {
         },
         {
           label: "The “New user” form",
-          text: "Name, work email (the login), phone (optional, for signing in by phone), role and language. “Create and send link” creates the user and emails them a link to set their password. The link works for 24 hours.",
+          text: "Name, work email (the login), phone (optional, for signing in by phone; a Moldovan number can be typed as 069 123 456, the CRM adds +373 itself), role and language. “Create and send link” creates the user and emails them a link to set their password. The link works for 24 hours.",
         },
         {
           label: "Page buttons",

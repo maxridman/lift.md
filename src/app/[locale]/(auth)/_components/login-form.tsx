@@ -9,6 +9,7 @@ import { z } from "zod";
 import { Link } from "@/i18n/navigation";
 import { latinOnly } from "@/modules/identity/engine/password-policy";
 import { REMEMBER_DEVICE_HEADER } from "@/modules/identity/engine/session-policy";
+import { toE164 } from "@/platform/phone";
 import {
   Alert,
   Button,
@@ -24,14 +25,13 @@ import {
 import { authPost, type AuthResult } from "./auth-api";
 import { CodeForm } from "./code-form";
 
-const PHONE = /^\+[1-9][0-9]{6,14}$/;
 const schema = z.object({
   identifier: z
     .string()
     .trim()
     .min(1)
     .max(320)
-    .refine((v) => PHONE.test(v.replace(/[\s()-]/g, "")) || z.email().safeParse(v).success, {
+    .refine((v) => toE164(v) !== null || z.email().safeParse(v).success, {
       error: "errors.invalid",
     }),
   password: z.string().min(1).max(128),
@@ -51,10 +51,11 @@ export function LoginForm({ next, servicePhone }: { next: string; servicePhone?:
 
   async function onSubmit(values: z.output<typeof schema>) {
     setResult(null);
-    const phone = values.identifier.replace(/[\s()-]/g, "");
+    // "068 822 822" signs in as +37368822822, the way phone numbers are stored.
+    const phone = values.identifier.includes("@") ? null : toE164(values.identifier);
     // Only plain office roles get the longer session; the server decides (session-policy).
     const headers = remember ? { [REMEMBER_DEVICE_HEADER]: "1" } : undefined;
-    const outcome = PHONE.test(phone)
+    const outcome = phone
       ? await authPost(
           "/sign-in/phone-number",
           { phoneNumber: phone, password: values.password },

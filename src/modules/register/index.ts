@@ -54,7 +54,9 @@ export {
   cancelContractUnitEntry,
   createContract,
   endCoverage,
+  setContractNumber,
   setMonthlyFee,
+  setStatementCycle,
   terminateContract,
   updateContract,
 } from "./service/contracts";
@@ -72,6 +74,7 @@ export {
   type ContractDetail,
   type ElevatorDetail,
   type ElevatorListItem,
+  contractOfUnit,
   getClient,
   getContract,
   getElevator,
@@ -92,10 +95,15 @@ export {
 export {
   type BillableContract,
   type BillableUnit,
+  type CoveredContract,
+  listCoveredContracts,
+  quarterlyContractOn,
   type DocumentParties,
   type DocumentRecipients,
   getDocumentParties,
   getDocumentRecipients,
+  elevatorCoverage,
+  type ElevatorCoverage,
   getBillableUnits,
   getClientReach,
   type ClientReach,
@@ -105,6 +113,7 @@ export {
 export * from "./schemas";
 export type {
   CompanyLookup,
+  ContractActs,
   GeocodeHit,
   GeocodePrecision,
   GeocodeQuery,

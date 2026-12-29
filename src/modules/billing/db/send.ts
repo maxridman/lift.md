@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { inList } from "./statements";
+import { coversQuarter, inList } from "./statements";
 
 /** A live invoice with what its document email needs (M8 phase 4). */
 export interface SendableInvoice {
@@ -21,6 +21,8 @@ export interface SendableInvoice {
     dueDate: string | null;
     pdfFileId: string | null;
     milestoneLabel: string | null;
+    /** Covers the quarter that ends with the invoice's month (ADR-113). */
+    quarterly: boolean;
   }[];
 }
 
@@ -61,6 +63,7 @@ export async function selectSendableInvoices(
       dueDate: string | null;
       pdfFileId: string | null;
       milestoneLabel: string | null;
+      quarterly: boolean;
     }[];
   }>(sql`
     SELECT i.id AS invoice_id, i.client_id, to_char(i.period_month, 'YYYY-MM') AS period_month,
@@ -71,7 +74,8 @@ export async function selectSendableInvoices(
              SELECT json_agg(json_build_object(
                       'statementId', s.id, 'number', s.number, 'totalBani', v.total_bani::text,
                       'dueDate', s.due_date, 'pdfFileId', v.pdf_file_id,
-                      'milestoneLabel', v.snapshot #>> '{milestone,label}')
+                      'milestoneLabel', v.snapshot #>> '{milestone,label}',
+                      'quarterly', ${coversQuarter("v")})
                     ORDER BY s.number)
                FROM billing.invoice_statement x
                JOIN billing.statement_version v ON v.id = x.statement_version_id

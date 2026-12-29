@@ -32,6 +32,8 @@ import { companyRegister } from "./company-register";
 import { bankSettings } from "./bank-settings";
 import { billingSettings } from "./billing-settings";
 import { efactura } from "./efactura";
+import { actApprovals } from "./act-approvals";
+import { actEdits } from "./act-edits";
 import { billingMilestones } from "./billing-milestones";
 import { payroll } from "./payroll";
 import { payrollEmployees } from "./payroll-employees";
@@ -74,6 +76,8 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   parts,
   servicingQueries,
   billingPeriods,
+  actEdits,
+  actApprovals,
   receivables,
   payments,
   bank,

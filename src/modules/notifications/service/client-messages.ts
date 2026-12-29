@@ -6,6 +6,7 @@ import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, Forbidden, NotFound } from "@/platform/problem";
+import { E164 } from "@/platform/phone";
 
 import {
   type ClientMessageRow,
@@ -41,7 +42,6 @@ import { smsAvailable } from "./sms";
 const MANAGE = "notifications.template.manage" as const;
 const SEND = "notifications.client.send" as const;
 const LOG_LIMIT = 100;
-const E164 = /^\+[1-9][0-9]{6,14}$/;
 
 type Deps = { now?: () => Date };
 const clock = (deps: Deps) => (deps.now ?? (() => new Date()))();

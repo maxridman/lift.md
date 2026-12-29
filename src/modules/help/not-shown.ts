@@ -77,4 +77,7 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   "sales.2": SMALL_CONTROL,
   "sales-contracts.2": LATER,
   "opportunity.2": SHOWN_THERE,
+  "act-edits.1": SMALL_CONTROL,
+  "act-edits.2": LATER,
+  "act-approvals.1": SMALL_CONTROL,
 };

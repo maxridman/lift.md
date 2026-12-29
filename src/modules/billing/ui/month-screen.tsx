@@ -27,6 +27,7 @@ import {
 } from "@/ui";
 
 import { type CloseBlockers, closeBlocked } from "../close-blockers";
+import { quarterMonths } from "../periods";
 import type { getPeriodChecklist } from "../service/checklist";
 import type { GenerationResult } from "../service/generate";
 import type { StatementReviewRow } from "../service/statements";
@@ -146,6 +147,9 @@ export function MonthScreen({
   const [state, setState] = useTableUrlState(reviewTableDef);
   const month = formatMonth(checklist.month, locale);
   const s = checklist.statements;
+  const notSent = closeBlockers
+    ? closeBlockers.notSent + closeBlockers.invoicesNotSent + closeBlockers.draftInvoices
+    : 0;
 
   const show = state.filters.show as ReviewFilter | undefined;
   const q = state.q.trim().toLocaleLowerCase();
@@ -226,6 +230,7 @@ export function MonthScreen({
       cell: (r) => (
         <span className="flex flex-wrap items-center gap-1">
           <StatusBadge domain="statementVersion" status={r.status as "draft"} />
+          {r.quarterly ? <Badge tone="neutral">{t("review.quarterly")}</Badge> : null}
           {r.needsRegeneration ? <Badge tone="warning">{t("review.regenerate")}</Badge> : null}
           {r.inputsStale ? <Badge tone="warning">{t("review.stale")}</Badge> : null}
         </span>
@@ -385,11 +390,26 @@ export function MonthScreen({
         s.drafts === 0 &&
         closeBlocked(closeBlockers) ? (
           <Alert tone="info" title={t("close.notReady")}>
-            {t("close.notReadyHint", {
-              flagged: closeBlockers.flagged,
-              notSent:
-                closeBlockers.notSent + closeBlockers.invoicesNotSent + closeBlockers.draftInvoices,
-            })}
+            {closeBlockers.flagged + notSent > 0 ? (
+              <p>{t("close.notReadyHint", { flagged: closeBlockers.flagged, notSent })}</p>
+            ) : null}
+            {closeBlockers.openEdits > 0 ? (
+              <p>{t("close.openEdits", { count: closeBlockers.openEdits })}</p>
+            ) : null}
+            {closeBlockers.undecided.length > 0 ? (
+              <p>
+                {t("close.undecided", {
+                  contracts: closeBlockers.undecided.map((c) => c.number).join(", "),
+                })}
+              </p>
+            ) : null}
+            {closeBlockers.notBilled.length > 0 ? (
+              <p>
+                {t("close.notBilled", {
+                  contracts: closeBlockers.notBilled.map((c) => c.number).join(", "),
+                })}
+              </p>
+            ) : null}
           </Alert>
         ) : null}
         {profileMissing ? (
@@ -467,6 +487,23 @@ export function MonthScreen({
                 soft
                 text={t("checklist.inputsStale", { count: s.inputsStale })}
               />
+              {checklist.quarterlyLater.length > 0 ? (
+                <li className="flex flex-wrap items-center gap-2">
+                  <Badge tone="info">{t("checklist.later")}</Badge>
+                  <span>
+                    {t("checklist.quarterlyLater", {
+                      count: checklist.quarterlyLater.length,
+                      month: formatMonth(quarterMonths(checklist.month)[2], locale),
+                    })}
+                  </span>
+                  <span className="text-secondary text-text-muted numeric">
+                    {checklist.quarterlyLater
+                      .slice(0, 20)
+                      .map((c) => c.number)
+                      .join(", ")}
+                  </span>
+                </li>
+              ) : null}
             </ul>
           </div>
         </Card>

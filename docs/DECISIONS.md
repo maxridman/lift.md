@@ -606,6 +606,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Max's part:** the sms.md contract, legal name and personal-data processing agreement (Law 195/2024), the first deposit (500 MDL) and the sender name (suggested `LIFTMD`); then a test SMS to an Orange, a Moldcell and a Unite number before staff rely on it (Phase 5 acceptance criterion 5).
 - **Rejected:** Better Auth's phone-number plugin endpoints for the check (they also change numbers and reset passwords by phone, all kept disabled); SMS as the default (needs every phone entered and verified; email works for everyone today).
 - **Amended 2026-12-14 by Max ("by default we take code from email, SMS is optional"; "No e-mail code? Send over SMS"):** the code always goes to the work email first. The profile choice now allows an SMS backup (same check, same columns). The code page names where the code went, masked (`m***@lift.md`, `••• 23`; the send-otp response carries `channel`, `to`, `smsBackup`). It offers "No email code? Send it by SMS" (`/two-factor/send-otp?via=sms`) only to users with the backup on; the per-hour SMS cap still applies. `?via=email` is gone because email is the default.
+- **Amended 2026-12-29 by Max** ("it sends SMS in cyrillic, i think we need to avoid that"; yes to adding +373 for local numbers): every code SMS is plain Latin (printable ASCII) in all three languages, Russian transliterated ("Kod vhoda lift.md: …"), so it stays one GSM 7-bit segment; a test in `notifications/service/render.test.ts` holds this. Phone numbers are read by `platform/phone` (`toE164`): a Moldovan number typed the local way (`068 822 822`, `68822822`, `37368822822`) is stored as `+37368822822`; a foreign number still needs `+` or `00`. The user forms, the sign-in form and the register's `moldovanE164` use it. First real SMS 2026-12-29 after sms.md fixed the account (earlier sends ended `Failed` at sms.md, also from its own site).
 
 ### ADR-070
 
@@ -1087,6 +1088,42 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
   - **Record.** Openings and downloads are kept without anything about the visitor. The author is told of the first download. Tries are deleted after a day, ended links and their record after 365 days. My Links shows ended links for 30 days; `files.manage` holders also see and close links to shared items.
   - **Files** are always sent as downloads, through a storage address good for five minutes. In production only files that passed the malware scan; the demo server runs without the scanner (ADR-063).
   - **Host logs.** Our logs never hold the address, the password or a file name. Railway's own HTTP log records request paths, so it holds link addresses, visible to members of the Railway project only; the address alone opens nothing without the password.
+
+### ADR-113
+
+**Quarterly statements of works for some contracts.** Accepted 2026-12-27 by Max (asked that day: several clients want one act per quarter; he chose "Акт и счёт раз в квартал"). 2026-12-28 he confirmed calendar quarters (January to March and so on) and one act, one invoice and one tax invoice per quarter, for contracts with VAT too. Plan: [quarterly-statements.plan.md](../.claude/plans/quarterly-statements.plan.md). ADR-112 is reserved by the Zoho Mail plan.
+
+- **Context.** ADR-049 makes one statement per contract and month. Accounting's acts for the last quarter of 2026 hold two contracts with one act for October to December.
+- **Decision.** A dated setting per contract, changed only at the start of a calendar quarter. The act belongs to the quarter's last month, so its number, invoice, due date and payments follow the existing rules. Its amount is the sum of the three months, each computed as today; VAT is computed once on the quarter's line, as accounting prints it (three monthly VAT amounts differ by 0,01).
+- **As built.**
+  - **Setting.** `register.contract_quarterly` holds only the quarterly ranges; a range given up is cancelled, not deleted. A change is refused while that quarter has an approved act, or lines or amounts entered by hand.
+  - **Engine.** Not a second entry point, as first planned: `billing-engine@1` takes optional fields (first month, fee per month, months of the calculation). Without them the input and its hash are the same as before, so stored versions reproduce unchanged.
+  - **Late parts.** A part approved after its month was closed is billed in the current month. For a quarterly contract it goes on the act of the quarter it was installed in, while that act's month is open and the act is not approved. Before this change the engine refused the whole contract for any late part.
+  - **Whose part.** A part belongs to the contract that covered the elevator on the day it was installed, so an elevator that moved between a quarterly and a monthly contract has each part billed once.
+  - **Closing a month** is refused while a contract that is due has no act (monthly contracts too), and while a quarterly contract billed later has a stop or part to decide in it, because a stop can't be decided once its month is closed. A contract that should bill nothing gets an act with an amount set by hand.
+  - **Approving** a quarterly act is refused while its own elevators have a stop or part to decide in the quarter; other contracts go on.
+  - **Ending a contract** inside a month already closed still needs that month reopened (ADR-025).
+- **Rejected:** three monthly acts printed as one (three numbers and debts for one document, and VAT off by a ban); the quarter's sum entered as a monthly fee (bills three times too much in the other months); an act in the month a contract ends (it could fall due in a month already closed); a table of billed months (the unique index, the period lock and quarter-start changes already cover it).
+
+### ADR-114
+
+**Accounting edits draft acts in one grid; the Head of Servicing approves.** Accepted 2026-12-29 by Max ("все изменения должны прийти начальнику отдела по обслуживанию для согласования"; he chose "Да, прямо в CRM"). Plan: [act-edits.plan.md](../.claude/plans/act-edits.plan.md).
+
+- **Context.** Hundreds of acts must be corrected fast: price per elevator, elevators, stopped days, contract number, amount, residential or commercial. An act is computed from the register and servicing, so a change typed into the act alone is lost at the next generation (ADR-104). Accounting could already change those data directly, approved by nobody.
+- **Decision.** Edits are a proposal, one open set per draft act (`billing.act_edit_set`). Nothing changes until approval; then each edit becomes the register or servicing change it stands for and the act is generated again, in one transaction.
+- **As built.**
+  - **Preview is the real thing.** Saving applies the edits in a savepoint and rolls it back, so the total shown is what approval gives. There is no second formula in the browser. New elevators get a placeholder number in a preview, so company numbers are not used up.
+  - **Inner calls** run as a system actor with only the rights the edits need, on behalf of a person: neither side holds all of them. Stops are reported in the proposer's name and confirmed in the approver's.
+  - **What the approver saw is what is applied.** The set's version, every old value and the expected total are compared; any difference refuses and shows the new total. Part of a set can be approved; the rest goes back as its own returned set with a reason.
+  - **Two people.** Nobody who typed or sent an edit approves it, except holders of `register.billed.direct` (Global Admin only by default).
+  - **No way around.** Once a contract has ever had an act, even one deleted as a draft, its fee, number, coverage, idle policy and building type change directly only with `register.billed.direct`. The check is in the server actions, so the register import keeps working.
+  - **Open edits** block approving the act and closing the month.
+  - **Many at once.** The grid saves up to 20 acts a request, one request after another. Changing 210 acts with 628 elevators by a percentage took 15 s, saved and recomputed.
+  - **Quarterly acts (ADR-113).** The price cell holds the quarter's amount and changes this act only, because the quarter's first months may be closed. The plan had said the monthly fee. That fee is changed by a Global Admin on the contract page. One price for many acts leaves quarterly ones out and says so.
+  - **Stops** are typed as days with both ends included ("12-16" is five days), always taken off the fee, inside the act's period or at most a month before it.
+- **Still direct, on purpose:** ending a contract, how often it is billed, manual lines, parts, the register import.
+- **Rejected:** editing the act's own lines (lost at the next generation); correcting acts in Excel before the import (needs a wipe of the base; Max chose the CRM); one approval per edit (hundreds of clicks); a new grid library (the cells are `@/ui` inputs).
+- **Not supported yet:** swapping the numbers of two contracts in one step; stops of a closed month; a price that starts in a later month (enter it on that month's act).
 
 ## Open decisions
 

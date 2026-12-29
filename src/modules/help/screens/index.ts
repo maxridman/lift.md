@@ -45,6 +45,8 @@ import companyRegisterScreens from "./company-register.json" with { type: "json"
 import bankSettingsScreens from "./bank-settings.json" with { type: "json" };
 import billingSettingsScreens from "./billing-settings.json" with { type: "json" };
 import efacturaScreens from "./efactura.json" with { type: "json" };
+import actApprovalsScreens from "./act-approvals.json" with { type: "json" };
+import actEditsScreens from "./act-edits.json" with { type: "json" };
 import billingMilestonesScreens from "./billing-milestones.json" with { type: "json" };
 import salesScreens from "./sales.json" with { type: "json" };
 import salesApprovalsScreens from "./sales-approvals.json" with { type: "json" };
@@ -109,6 +111,8 @@ export const HELP_SCREENS: Readonly<Record<string, HelpScreenFile>> = {
   "bank-settings": bankSettingsScreens as HelpScreenFile,
   "billing-settings": billingSettingsScreens as HelpScreenFile,
   efactura: efacturaScreens as HelpScreenFile,
+  "act-approvals": actApprovalsScreens as HelpScreenFile,
+  "act-edits": actEditsScreens as HelpScreenFile,
   "billing-milestones": billingMilestonesScreens as HelpScreenFile,
   sales: salesScreens as HelpScreenFile,
   "sales-approvals": salesApprovalsScreens as HelpScreenFile,

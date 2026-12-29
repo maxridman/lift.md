@@ -28,6 +28,14 @@ describe("renderDocumentEmail", () => {
     expect(mail.replyTo).toBe("office@example.test");
   });
 
+  it("names the months of a quarter (ADR-113)", () => {
+    const quarter = { kind: "month", month: "2027-03", fromMonth: "2027-01" };
+    const mail = (locale: "ro" | "ru") =>
+      renderDocumentEmail("billing.documents", locale, { ...data, period: quarter });
+    expect(mail("ro").subject).toBe("Acte de lucrări, Ianuarie – martie 2027 — SRL „Test Lift”");
+    expect(mail("ru").subject).toContain("Январь – март 2027");
+  });
+
   it("names a milestone in Russian and leaves out a missing invoice", () => {
     const mail = renderDocumentEmail("billing.documents", "ru", {
       ...data,

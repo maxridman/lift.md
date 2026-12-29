@@ -2,16 +2,20 @@ import { z } from "zod";
 
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
+import { toE164 } from "@/platform/phone";
 
 import {
   selectBillableUnits,
+  selectCoveredContracts,
+  selectQuarterlyContractOn,
   selectDocumentParties,
   selectClientContactPoints,
   selectDocumentRecipients,
+  selectElevatorCoverage,
   selectUncoveredElevators,
 } from "../db/register";
 import { parseRange, type Range } from "../engine/periods";
-import { billableUnitsSchema } from "../schemas";
+import { billableUnitsSchema, elevatorCoverageSchema } from "../schemas";
 
 export interface BillableUnit {
   contractUnitId: string;
@@ -32,6 +36,8 @@ export interface BillableContract {
   paymentTermsDays: number;
   idleFeePolicy: string;
   idleFeeParams: Record<string, unknown>;
+  /** Billed by quarter in this month: one statement, with the quarter's last month (ADR-113). */
+  quarterly: boolean;
   units: BillableUnit[];
 }
 
@@ -67,6 +73,7 @@ export async function getBillableUnits(
         paymentTermsDays: row.paymentTermsDays,
         idleFeePolicy: row.idleFeePolicy,
         idleFeeParams: row.idleFeeParams,
+        quarterly: row.quarterly,
         units: [],
       };
       contracts.set(row.contractId, found);
@@ -82,6 +89,58 @@ export async function getBillableUnits(
     });
   }
   return [...contracts.values()];
+}
+
+export interface CoveredContract {
+  id: string;
+  number: string;
+  clientId: string;
+  quarterly: boolean;
+  /** Its elevators covered in the month. */
+  elevatorIds: string[];
+}
+
+/** The contracts that cover an elevator in the month, without fees (billing's checklist and close). */
+export async function listCoveredContracts(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { month: string },
+): Promise<CoveredContract[]> {
+  authorize(ctx, "billing.read");
+  const { month } = billableUnitsSchema.pick({ month: true }).parse(input);
+  const start = `${month}-01`;
+  return selectCoveredContracts(db, start, nextMonth(start));
+}
+
+export interface ElevatorCoverage {
+  contractUnitId: string;
+  contractId: string;
+  contractNumber: string;
+  coverage: { from: string; to: string | null };
+}
+
+/** The contracts that hold an elevator on `from` or later, oldest first (billing's act edits). */
+export async function elevatorCoverage(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof elevatorCoverageSchema>,
+): Promise<ElevatorCoverage[]> {
+  authorize(ctx, "register.read");
+  const { elevatorId, from } = elevatorCoverageSchema.parse(input);
+  const rows = await selectElevatorCoverage(db, elevatorId, from);
+  return rows.map(({ coverage, ...row }) => ({ ...row, coverage: parseRange(coverage) }));
+}
+
+/**
+ * The quarterly contract covering an elevator on a day, for billing's
+ * `lateBillingMonth` port. No ActorContext: the servicing service that asks
+ * has authorized its caller, and only an id comes back.
+ */
+export async function quarterlyContractOn(
+  db: DbExecutor,
+  input: { elevatorId: string; day: string },
+): Promise<string | undefined> {
+  return selectQuarterlyContractOn(db, input.elevatorId, input.day);
 }
 
 /** Active elevators that no contract covers in the month (the billing checklist, at most 500). */
@@ -216,15 +275,7 @@ export interface ClientReach {
  * 456", "37369123456") in E.164, or null when it isn't one. Pure.
  */
 export function moldovanE164(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const digits = raw.replace(/[\s().-]/g, "");
-  let e164: string;
-  if (/^\+[0-9]+$/.test(digits)) e164 = digits;
-  else if (/^00[0-9]+$/.test(digits)) e164 = `+${digits.slice(2)}`;
-  else if (/^373[0-9]{8}$/.test(digits)) e164 = `+${digits}`;
-  else if (/^0[0-9]{8}$/.test(digits)) e164 = `+373${digits.slice(1)}`;
-  else return null;
-  return /^\+[1-9][0-9]{6,14}$/.test(e164) ? e164 : null;
+  return toE164(raw);
 }
 
 /**

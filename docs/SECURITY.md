@@ -60,7 +60,7 @@ Permission catalog (MVP, extendable per module):
 | `register.building.write` | create/edit buildings | accounting, servicing |
 | `register.building.set_type` (sensitive) | change residential/commercial (affects VAT) | accounting |
 | `register.elevator.write` | create/edit elevators | servicing, installation |
-| `register.contract.write` | contracts and coverage | accounting, legal |
+| `register.contract.write` | contracts, coverage and how often the contract gets a statement (ADR-113) | accounting, legal |
 | `register.fee.write` (sensitive) | set monthly fees | accounting |
 | `register.import` | bulk import | admin, accounting |
 | `servicing.read` | view idle periods, parts and elevator history | servicing, accounting, management, technician, installation |
@@ -95,6 +95,9 @@ Permission catalog (MVP, extendable per module):
 | `billing.statement.approve` (sensitive) | approve statements; with `billing.statement.generate` and `sales.contract.read` also issue a due milestone's statement and invoice (M8 phase 2, `/billing/milestones`) | accounting |
 | `billing.statement.correct` (sensitive) | create corrections | accounting |
 | `billing.statement.manual_line` (sensitive) | add manual lines, set a fee line's amount by hand (ADR-104) | accounting |
+| `billing.act_edit.write` | edit draft statements in the grid and send the edits for approval (ADR-114) | accounting |
+| `billing.act_edit.approve` (sensitive) | see, apply or return those edits, with their amounts; never one's own | servicing |
+| `register.billed.direct` (sensitive) | change a contract that has a statement (fee, number, elevators, idle policy, building type, a line's amount) at once, without approval; may approve own edits | none (Global Admin) |
 | `billing.efactura.upload` | push drafts to e-Factura | accounting |
 | `billing.payment.write` | record/allocate payments; add and void receivables added by hand (CRM revision 1, ADR-074) | accounting |
 | `billing.deferral.write` | record a client's request for a later due date on an unpaid statement or receivable, with the client's letter (ADR-085) | accounting, management |

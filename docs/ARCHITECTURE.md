@@ -208,7 +208,7 @@ flowchart LR
   PROJ --> DOCS
 ```
 
-Arrows mean "calls the public service API of". Dependencies point from downstream to upstream and are acyclic. Where an upstream module needs a decision from a downstream one (servicing needs to know whether a billing period is locked), the upstream module defines a port and the composition root wires the downstream implementation (dependency inversion, see 4.3).
+Arrows mean "calls the public service API of". Dependencies point from downstream to upstream and are acyclic. Where an upstream module needs a decision from a downstream one (servicing needs to know whether a billing period is locked), the upstream module defines a port and the composition root wires the downstream implementation (dependency inversion, see 4.3). Such ports today: the period lock (register, servicing), the month a late part is billed in (servicing) and the statements a contract already has (register), the last two for quarterly statements ([ADR-113](DECISIONS.md#adr-113)).
 
 ### 3.4 Request flow
 
@@ -264,7 +264,7 @@ All jobs run in the `worker` container using pg-boss 12 with explicitly created 
 | `bank.ingest-file` | `bank.import.requested.v1` (upload) | on demand, as the worker with `bank.import`; parses, finds the account, marks known lines, writes the preview; expire 120 s | 1 (a crash or expiry starts the parse again); the last failure gives `ingest_failed`; the worker's 10-minute sweep fails imports left working for 30 minutes (`job_lost`) | 3 |
 | `bank.commit-import` | `bank.import.commit_requested.v1` (user confirms) | on demand, on the user's behalf; parses the stored file again and inserts new lines in one transaction under a share lock on the account, then emits `bank.transaction.ingested.v1` | 2; a domain refusal (permission, archived account) fails the import, the last failure gives `commit_failed` | 3 |
 | `billing.period.generate` | `billing.period.generation_requested.v1` (user action) | on demand, runs on the user's behalf; one transaction under the exclusive period lock, so runs for one month serialize; expire 600 s | 2; a domain refusal is final | 2 |
-| `billing.inputs.refresh` | `servicing.idle_period.confirmed.v1`, `servicing.idle_period.changed.v1`, `servicing.spare_part.approved.v1`, `register.fee.changed.v1`, `register.contract.terminated.v1`, `register.building.type_changed.v1` | on event; recomputes affected hashes, sets `needs_regeneration` (drafts) or `inputs_stale` (live), writes an audit row | 5, backoff | 2 |
+| `billing.inputs.refresh` | `servicing.idle_period.confirmed.v1`, `servicing.idle_period.changed.v1`, `servicing.spare_part.approved.v1`, `register.fee.changed.v1`, `register.contract.terminated.v1`, `register.contract.changed.v1` (coverage or number, ADR-114), `register.building.type_changed.v1` | on event; recomputes affected hashes, sets `needs_regeneration` (drafts) or `inputs_stale` (live), writes an audit row | 5, backoff | 2 |
 | `billing.statement.render-pdf` | `billing.statement.approved.v1` | on event; renders the Forma 2 act (branded layout, fonts inlined by `platform/html/fonts.ts`) from the version snapshot through Gotenberg, stores it, sets `pdf_file_id` once (built M2 phase 8); expire 300 s | 6, backoff, dead letter | 2 |
 | `efactura.post` | user action | on demand, concurrency 1, batches of 20 | reconcile then retry, 8 attempts over ~6 h | 2 |
 | `efactura.sync-status` | cron + on demand | every 30 min 08:00 to 20:00 working days | 3 | 2 |
@@ -443,7 +443,7 @@ lift.md/                                # repository root
       servicing/  { ..., ports.ts }
       billing/    { ..., engine/ (pure), efactura/mapper.ts (domain -> XML DTO), ports.ts }
       bank/ projects/ procurement/ sales/ telegram-intake/ documents/ audit/ notifications/ reporting/
-    platform/     { one folder per concern, each with index.ts: action/, actor/, backup/ (Phase 5: sealed streams, retention, mirror plan, `runBackup` over a `BlobStore` port; S3 adapter `src/integrations/s3/blob-store.ts`, wired in `src/composition/backup.ts`, run by `scripts/backup.ts`), clock/, crypto/, dates/, db/ (pool, tx, platform schema), env/, health/, idempotency/, ids/ (uuid v7), json/ (JsonValue: what may be stored in jsonb), logger/, money/, outbox/, pagination/, prefs/, problem/, jobs/ (pg-boss install, queues, job ids), http/ (nonce CSP, `safeNextPath`; route helpers join with the first `/api/v1` handler) }
+    platform/     { one folder per concern, each with index.ts: action/, actor/, backup/ (Phase 5: sealed streams, retention, mirror plan, `runBackup` over a `BlobStore` port; S3 adapter `src/integrations/s3/blob-store.ts`, wired in `src/composition/backup.ts`, run by `scripts/backup.ts`), clock/, crypto/, dates/, db/ (pool, tx, platform schema), env/, health/, idempotency/, ids/ (uuid v7), json/ (JsonValue: what may be stored in jsonb), logger/, money/, outbox/, pagination/, phone/ (`toE164`: local Moldovan numbers to +373, [ADR-069](DECISIONS.md#adr-069)), prefs/, problem/, jobs/ (pg-boss install, queues, job ids), http/ (nonce CSP, `safeNextPath`; route helpers join with the first `/api/v1` handler) }
     integrations/ { efactura/, bankfeed/file/, bankfeed/berlin-group/, gotenberg/, s3/, smtp/, telegram/, stt/, llm/, clamav/, msign/, onec/ }
     composition/  { index.ts (wires ports to adapters by env) }
     worker/       { main.ts, queues.ts, subscriptions.ts, schedules.ts, handlers/ }
@@ -556,6 +556,8 @@ For each contract unit and month `M` with `D` calendar days:
    - `no_adjustment`: `net = base`.
 6. One line per elevator per month, `quantity = 1`, `unit = 'lună'`, `unit_price = net`. The idle adjustment is not a separate negative line; the breakdown (`baseFeeBani`, `idleDays`, `billableDays`, policy, idle period ids) is stored in `calculation` and printed on the statement PDF ("Staționare 12 zile: 08.03 - 19.03"). This keeps e-Factura lines non-negative.
 7. Lines with `net = 0` are kept on the statement (with `FULLY_IDLE` warning) for transparency but excluded from the e-Factura XML if the XSD rejects zero lines (verify).
+8. **By quarter ([ADR-113](DECISIONS.md#adr-113)).** For a contract billed by quarter the statement of March, June, September or December covers three months: each month's net is computed by steps 1 to 5, the nets are added per elevator, and VAT is taken once on the sum. `calculation.months` keeps each month's days, stops and net. In the quarter's first two months the contract is not due.
+9. **Edits with approval ([ADR-114](DECISIONS.md#adr-114)).** Accounting's edits of a draft are stored apart and never touch the engine's output. On approval billing calls the register and servicing services for each edit, in a fixed order, and generates the statement again; the preview runs the same code in a savepoint that is rolled back. Lock order everywhere: the billing period key first, then the contract row.
 
 `round` is **half away from zero to the nearest ban**, implemented with `bigint`: `roundDiv(a, b) = (2a + b) / (2b)` for non-negative `a`, `b` (integer division). No floating point.
 

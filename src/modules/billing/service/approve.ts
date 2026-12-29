@@ -2,9 +2,9 @@ import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { type DocumentParties, getDocumentParties } from "@/modules/register";
-import { getMonthOpenItems } from "@/modules/servicing";
+import { getElevatorsWithOpenItems, getMonthOpenItems } from "@/modules/servicing";
 import { type ActorContext, authorize } from "@/platform/actor";
-import { addDays, formatMonth, lastDayOfMonth } from "@/platform/dates";
+import { addDays, lastDayOfMonth } from "@/platform/dates";
 import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
@@ -26,9 +26,12 @@ import {
   supersedeVersion,
   updateInvoiceTotals,
 } from "../db/approval";
+import { selectOpenEditStatements } from "../db/act-edits";
 import { lockPeriodsExclusive, selectPeriodStatus } from "../db/statements";
+import { periodLabel, quarterMonths } from "../periods";
 import { approveStatementsSchema } from "../schemas";
-import { actingUser, computeMonth } from "./generate";
+import { type Computed, computeMonth } from "./compute-month";
+import { actingUser } from "./generate";
 
 const APPROVE = "billing.statement.approve" as const;
 const GENERATE = "billing.statement.generate" as const;
@@ -45,7 +48,11 @@ export type RefusalReason =
   | "blocking_warning"
   | "engine_refused"
   | "contract_missing"
-  | "correction_required";
+  | "correction_required"
+  /** By quarter: an elevator still has a stop or part to decide in its first two months. */
+  | "open_items"
+  /** Edits of the act are not sent or not decided yet (ADR-114). */
+  | "open_edits";
 
 export interface ApprovalResult {
   month: string;
@@ -133,6 +140,13 @@ export async function approveStatements(
       (await getDocumentParties(tx, ctx, { contractIds })).map((p) => [p.contractId, p]),
     );
 
+    const openEarlier = await quarterlyWithOpenItems(tx, ctx, month, computed);
+
+    const openEdits = await selectOpenEditStatements(
+      tx,
+      candidates.map((c) => c.statementId),
+    );
+
     const ready: { c: (typeof candidates)[number]; p: DocumentParties }[] = [];
     const toFlag: string[] = [];
     for (const c of candidates) {
@@ -143,13 +157,17 @@ export async function approveStatements(
           ? "engine_refused"
           : c.liveVersionId && c.draft.correctsVersionId !== c.liveVersionId
             ? "correction_required"
-            : c.needsRegeneration
-              ? "needs_regeneration"
-              : hashes.get(c.contractId) !== c.draft.inputsHash
-                ? "inputs_changed"
-                : c.draft.warnings.some((w) => BLOCKING_WARNINGS.has(w.code))
-                  ? "blocking_warning"
-                  : null;
+            : openEdits.has(c.statementId)
+              ? "open_edits"
+              : c.needsRegeneration
+                ? "needs_regeneration"
+                : hashes.get(c.contractId) !== c.draft.inputsHash
+                  ? "inputs_changed"
+                  : openEarlier.has(c.contractId)
+                    ? "open_items"
+                    : c.draft.warnings.some((w) => BLOCKING_WARNINGS.has(w.code))
+                      ? "blocking_warning"
+                      : null;
       if (reason) {
         result.refused.push({ statementId: c.statementId, reason });
         if (reason === "inputs_changed" || reason === "engine_refused") toFlag.push(c.statementId);
@@ -238,6 +256,34 @@ export async function approveStatements(
   });
 }
 
+/**
+ * The contracts billed by quarter whose own elevators still have a stop or a
+ * part to decide in the quarter's first two months (ADR-113). The closing
+ * month is checked for everybody; these hold up only their own statement.
+ */
+async function quarterlyWithOpenItems(
+  tx: Tx,
+  ctx: ActorContext,
+  month: string,
+  computed: readonly Computed[],
+): Promise<Set<string>> {
+  const quarterly = computed.filter((c) => c.contract.quarterly);
+  if (quarterly.length === 0) return new Set();
+  const [fromMonth, toMonth] = quarterMonths(month);
+  const open = new Set(
+    await getElevatorsWithOpenItems(tx, ctx, {
+      elevatorIds: quarterly.flatMap((c) => c.input.units.map((u) => u.elevatorId)),
+      fromMonth,
+      toMonth,
+    }),
+  );
+  return new Set(
+    quarterly
+      .filter((c) => c.input.units.some((u) => open.has(u.elevatorId)))
+      .map((c) => c.contract.id),
+  );
+}
+
 const INVOICE_TEXT = {
   ro: {
     service_fee: (month: string, number: string) =>
@@ -305,7 +351,6 @@ async function rebuildInvoice(
     });
   }
   const text = INVOICE_TEXT[a.locale];
-  const monthLabel = formatMonth(a.month, a.locale);
   await insertInvoiceContent(
     tx,
     versionIds.map((statementVersionId) => ({ invoiceId, statementVersionId })),
@@ -322,7 +367,7 @@ async function rebuildInvoice(
           ? text.spare_part
           : s.kind === "manual"
             ? text.manual
-            : text.service_fee)(monthLabel, s.number),
+            : text.service_fee)(periodLabel(a.month, s.quarterly, a.locale), s.number),
         quantity: "1",
         unit: text.unit,
         unitPriceBani: s.netBani,

@@ -247,6 +247,13 @@ export async function signOut(page: Page, menuName: RegExp, label: string): Prom
   await page.getByRole("menuitem", { name: label }).click();
 }
 
+/** Gives a signed-up admin another role, so a spec can act as accounting or servicing. */
+export async function setRole(email: string, role: string): Promise<void> {
+  await withDb((db) =>
+    db.execute(sql`UPDATE identity."user" SET role_code = ${role} WHERE email = ${email}`),
+  );
+}
+
 /**
  * Grants permissions beyond the user's role directly in the database (the
  * admin screen's grant flow has its own spec), e.g. so one admin can enter

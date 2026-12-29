@@ -195,8 +195,9 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
   };
 
   const budget = async (): Promise<Forecast> => {
-    const [fees, receivables, milestones, debits] = await Promise.all([
+    const [fees, quarterly, receivables, milestones, debits] = await Promise.all([
       q.selectFees(db),
+      q.selectQuarterly(db),
       q.selectReceivables(db),
       q.selectOpenMilestones(db),
       q.selectDebits(db, addMonths(month, -3)),
@@ -204,6 +205,7 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
     return forecast({
       today,
       fees,
+      quarterly,
       receivables,
       milestones,
       debits,

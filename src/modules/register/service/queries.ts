@@ -18,6 +18,7 @@ import {
   selectClientPage,
   selectContacts,
   selectContract,
+  selectContractUnit,
   selectContractUnits,
   selectElevator,
   selectBuildingLabels,
@@ -27,6 +28,7 @@ import {
   selectElevatorLabels,
   selectElevatorPage,
   selectFees,
+  selectQuarterlyPeriods,
 } from "../db/register";
 import { parseRange, toInclusive } from "../engine/periods";
 import { listQuerySchema } from "../schemas";
@@ -296,6 +298,18 @@ export async function getElevator(db: Db, ctx: ActorContext, elevatorId: string,
 }
 export type ElevatorDetail = Awaited<ReturnType<typeof getElevator>>;
 
+/** The contract a covered elevator's line belongs to. */
+export async function contractOfUnit(
+  db: DbExecutor,
+  ctx: ActorContext,
+  contractUnitId: string,
+): Promise<string> {
+  authorize(ctx, READ);
+  const unit = await selectContractUnit(db, z.uuid().parse(contractUnitId));
+  if (!unit) throw new NotFound();
+  return unit.contractId;
+}
+
 export async function getContract(db: Db, ctx: ActorContext, contractId: string) {
   authorize(ctx, READ);
   const id = z.uuid().parse(contractId);
@@ -305,6 +319,7 @@ export async function getContract(db: Db, ctx: ActorContext, contractId: string)
   const client = await selectClient(db, row.clientId);
   const units = await selectContractUnits(db, id);
   const validity = toInclusive(parseRange(row.validity));
+  const quarterly = await selectQuarterlyPeriods(db, id);
   return {
     id: row.id,
     clientId: row.clientId,
@@ -316,6 +331,8 @@ export async function getContract(db: Db, ctx: ActorContext, contractId: string)
     validFrom: validity.from,
     validUntil: validity.until,
     paymentTermsDays: row.paymentTermsDays,
+    /** When it gets one statement a quarter (ADR-113); monthly at any other time. */
+    quarterlyPeriods: quarterly.map((q) => toInclusive(parseRange(q.effective))),
     idleFeePolicy: row.idleFeePolicy,
     idleFeeParams: row.idleFeeParams as Record<string, string | number>,
     feesVisible,
@@ -346,6 +363,7 @@ export interface ElevatorLabel {
   /** "str. Ismail 5, sc. 2, Chișinău" */
   address: string;
   buildingType: "residential" | "commercial";
+  clientId: string;
   clientName: string;
 }
 
@@ -366,6 +384,7 @@ export async function describeElevators(
     internalCode: r.internalCode,
     address: [r.addressLine, r.entrance, r.locality].filter(Boolean).join(", "),
     buildingType: r.buildingType as ElevatorLabel["buildingType"],
+    clientId: r.clientId,
     clientName: r.clientName,
   }));
 }

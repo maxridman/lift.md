@@ -1,16 +1,27 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { type CoveredContract, quarterlyContractOn } from "@/modules/register";
+import { getElevatorsWithOpenItems } from "@/modules/servicing";
 import { type ActorContext, authorize } from "@/platform/actor";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
 
 import { type CloseBlockers, closeBlocked } from "../close-blockers";
-import { closePeriodRow, reopenPeriodRow, selectCloseBlockers } from "../db/period";
+import {
+  closePeriodRow,
+  reopenPeriodRow,
+  selectBilledContracts,
+  selectCloseBlockers,
+  selectContractActs,
+} from "../db/period";
 import { lockPeriodsExclusive, selectPeriod, selectPeriodStatus } from "../db/statements";
+import { quarterMonths } from "../periods";
 import { closePeriodSchema, reopenPeriodSchema } from "../schemas";
+import { listDueContracts } from "./due-contracts";
 import { actingUser } from "./generate";
+import { isLockedFrom } from "./vat-rules";
 
 const CLOSE = "billing.period.close" as const;
 const REOPEN = "billing.period.reopen" as const;
@@ -21,8 +32,8 @@ export const PERIOD_REOPENED = "billing.period.reopened.v1";
 /**
  * Closes a generated month (ADR-025): from now on servicing and register
  * changes dated in it, and approvals, are refused with `period_locked`.
- * Allowed only when no draft or flagged statement is left and every live
- * statement and invoice was sent (e-Factura upload or manual export).
+ * Allowed only when every contract due in it has a statement, no draft or
+ * flagged statement is left and every live statement and invoice was sent (e-Factura upload or manual export).
  */
 export async function closePeriod(
   db: Db,
@@ -41,7 +52,7 @@ export async function closePeriod(
     if (status === undefined) throw new NotFound();
     if (status === "closed") throw new Conflict("already_closed");
     if (status === "open") throw new Conflict("period_not_generated");
-    const blockers = await selectCloseBlockers(tx, start);
+    const blockers = await closeBlockers(tx, ctx, month);
     if (closeBlocked(blockers)) throw new Conflict("period_not_closable");
     await closePeriodRow(tx, start, by, now);
     await recordAudit(tx, ctx, {
@@ -104,6 +115,79 @@ export async function reopenPeriod(
   });
 }
 
+/**
+ * The register's ContractActs port (ADR-113). No ActorContext, like
+ * `isLockedFrom`: the register's service has authorized its caller, and it
+ * learns only which months have a statement or work entered by hand.
+ */
+export async function contractActsFrom(
+  tx: Tx,
+  contractId: string,
+  day: string,
+): Promise<{ approved: string[]; byHand: string[] }> {
+  return selectContractActs(tx, contractId, `${day.slice(0, 7)}-01`);
+}
+
+/**
+ * Servicing's `lateBillingMonth` port (ADR-113). A late part of an elevator
+ * that a quarterly contract covered on the install day belongs on that
+ * quarter's statement, before the quarter ends and after it, while its last
+ * month is open and the statement not approved. No ActorContext, like `isLockedFrom`.
+ */
+export async function lateBillingMonth(
+  tx: Tx,
+  part: { elevatorId: string; installedOn: string },
+): Promise<string | null> {
+  const closing = `${quarterMonths(part.installedOn.slice(0, 7))[2]}-01`;
+  if (await isLockedFrom(tx, closing)) return null;
+  const contractId = await quarterlyContractOn(tx, {
+    elevatorId: part.elevatorId,
+    day: part.installedOn,
+  });
+  if (!contractId) return null;
+  const { approved } = await selectContractActs(tx, contractId, closing);
+  return approved.includes(closing.slice(0, 7)) ? null : closing;
+}
+
+/**
+ * Quarterly contracts with a stop or part of this month to decide. Their
+ * statement comes later, and once the month is closed a stop can't be decided.
+ */
+async function undecidedQuarterly(
+  db: DbExecutor,
+  ctx: ActorContext,
+  month: string,
+  later: readonly CoveredContract[],
+): Promise<CloseBlockers["undecided"]> {
+  if (later.length === 0) return [];
+  const elevatorIds = later.flatMap((c) => c.elevatorIds);
+  const open = new Set(
+    await getElevatorsWithOpenItems(db, ctx, { elevatorIds, fromMonth: month, toMonth: month }),
+  );
+  return later
+    .filter((c) => c.elevatorIds.some((id) => open.has(id)))
+    .map((c) => ({ contractId: c.id, number: c.number }));
+}
+
+/** Counts and due contracts of one month; reading contracts needs `billing.read`. */
+async function closeBlockers(
+  db: DbExecutor,
+  ctx: ActorContext,
+  month: string,
+): Promise<CloseBlockers> {
+  const start = `${month}-01`;
+  const counts = await selectCloseBlockers(db, start);
+  const billed = await selectBilledContracts(db, start);
+  const { due, later } = await listDueContracts(db, ctx, month);
+  return {
+    ...counts,
+    notBilled: due
+      .filter((c) => !billed.has(c.id))
+      .map((c) => ({ contractId: c.id, number: c.number })),
+    undecided: await undecidedQuarterly(db, ctx, month, later),
+  };
+}
+
 /** What still blocks closing the month, for the month page (billing.read). */
 export async function getCloseBlockers(
   db: Db,
@@ -112,5 +196,5 @@ export async function getCloseBlockers(
 ): Promise<CloseBlockers> {
   authorize(ctx, "billing.read");
   const { month } = closePeriodSchema.parse(input);
-  return selectCloseBlockers(db, `${month}-01`);
+  return closeBlockers(db, ctx, month);
 }

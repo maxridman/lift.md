@@ -65,7 +65,9 @@ import {
 } from "@/modules/billing";
 import { appSecretBox, efacturaMode } from "@/composition";
 import { runAction } from "@/modules/identity";
+import { type ActorContext, can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
+import { Conflict } from "@/platform/problem";
 
 /**
  * Billing screens' actions (M2 phases 7 and 8). The services authorize,
@@ -167,18 +169,39 @@ export async function removeManualChargeAction(raw: unknown) {
 }
 
 /** One line's amount on a draft (ADR-104); the service recomputes the draft in the same transaction. */
+/** Amounts on an act change through its edits, with approval (ADR-114), except for holders of the right. */
+function onlyDirect(ctx: ActorContext) {
+  if (!can(ctx, "register.billed.direct")) throw new Conflict("needs_act_edit");
+}
+
 export async function changeLineAmountAction(raw: unknown) {
-  return runAction(raw, changeLineAmountSchema, (ctx, i) => changeLineAmount(getDb(), ctx, i), {
-    revalidate: ["/[locale]/billing", "/[locale]/register"],
-    name: "billing.changeLineAmount",
-  });
+  return runAction(
+    raw,
+    changeLineAmountSchema,
+    (ctx, i) => {
+      onlyDirect(ctx);
+      return changeLineAmount(getDb(), ctx, i);
+    },
+    {
+      revalidate: ["/[locale]/billing", "/[locale]/register"],
+      name: "billing.changeLineAmount",
+    },
+  );
 }
 
 export async function resetLineAmountAction(raw: unknown) {
-  return runAction(raw, resetLineAmountSchema, (ctx, i) => resetLineAmount(getDb(), ctx, i), {
-    ...BILLING,
-    name: "billing.resetLineAmount",
-  });
+  return runAction(
+    raw,
+    resetLineAmountSchema,
+    (ctx, i) => {
+      onlyDirect(ctx);
+      return resetLineAmount(getDb(), ctx, i);
+    },
+    {
+      ...BILLING,
+      name: "billing.resetLineAmount",
+    },
+  );
 }
 
 /** Deleting again answers `not_draft`, so no idempotency key is needed. */
