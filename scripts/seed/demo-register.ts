@@ -130,6 +130,7 @@ export function demoRegister(scale = 1): DemoRegister {
           kind: commercial && e === elevators && e > 1 ? "freight_elevator" : "passenger_elevator",
           entrance: `${e}`,
           manufacturer: pick(rand, MANUFACTURERS),
+          serial_no: `SN-${String(c).padStart(4, "0")}${b}${e}`,
           capacity_kg: pick(rand, [320, 400, 630, 1000]),
           stops: 5 + Math.floor(rand() * 12),
         });

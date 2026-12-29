@@ -48,6 +48,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Serial number on the Elevators list (2026-12-29, improvement request #2)
+
+Eugen Zavtur asked for a "Serial number" column and search by it. The list has the column (after the address, sortable, a dash when empty), and `GET /api/v1/elevators` returns `serialNo`. The search above the list and the global search already looked in the serial number; an integration test now covers it (part of the number, any case). No migration. The imported acts held no serial numbers, so the column fills as staff enter them (elevator page > Edit, or the `serial_no` import column).
+
 ### Zoho mailboxes in CRM Mail (2026-12-29, ADR-112)
 
 Built: adapter `integrations/zoho` (IMAP and SMTP, fake, contract tests against Dovecot in CI), migration `0127_mail_zoho`, sync by comparing folders, sending with a "not confirmed" state, "Connect My Zoho" and "Connect Zoho Inbox", help in ro, ru and en with new pictures and two on-screen guides, CRM update 2026.12.29.7. New dependency `imapflow` (approved with the plan). Reviews: `typescript-reviewer` (twice), `database-reviewer`, `security-reviewer`. Fixed: one critical (more than 100 messages moved at once were taken for deleted), two high (a passing failure skipped a message for good; a message that may have gone out read as not sent) and the medium ones except the first limit below.

@@ -81,7 +81,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Строка лифта",
-          text: "Код, адрес, клиент, оборудование, тип здания, договор, ежемесячная оплата (если вам её видно) и состояние. Любой столбец сортируется. Список показывает и сортирует только первые 5 000 совпадений; если их больше, вверху есть предупреждение, уточните поиск или фильтры. Нажмите на строку, чтобы открыть лифт.",
+          text: "Код, адрес, серийный номер (прочерк, если он не заполнен), клиент, оборудование, тип здания, договор, ежемесячная оплата (если вам её видно) и состояние. Любой столбец сортируется. Список показывает и сортирует только первые 5 000 совпадений; если их больше, вверху есть предупреждение, уточните поиск или фильтры. Нажмите на строку, чтобы открыть лифт.",
         },
         {
           label: "Шапка лифта",
@@ -227,7 +227,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Rândul ascensorului",
-          text: "Codul, adresa, clientul, echipamentul, tipul clădirii, contractul, plata lunară (dacă o vedeți) și starea. Orice coloană se poate sorta. Lista afișează și sortează doar primele 5.000 de rezultate; dacă sunt mai multe, sus apare un avertisment, restrângeți căutarea sau filtrele. Apăsați rândul pentru a deschide ascensorul.",
+          text: "Codul, adresa, numărul de serie (liniuță dacă nu e completat), clientul, echipamentul, tipul clădirii, contractul, plata lunară (dacă o vedeți) și starea. Orice coloană se poate sorta. Lista afișează și sortează doar primele 5.000 de rezultate; dacă sunt mai multe, sus apare un avertisment, restrângeți căutarea sau filtrele. Apăsați rândul pentru a deschide ascensorul.",
         },
         {
           label: "Antetul ascensorului",
@@ -373,7 +373,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Elevator row",
-          text: "Code, address, client, equipment, building type, contract, monthly fee (if you may see it) and status. Every column sorts. The list shows and sorts only the first 5,000 matches; when there are more, a warning shows at the top, so narrow the search or filters. Click the row to open the elevator.",
+          text: "Code, address, serial number (a dash when it is not filled in), client, equipment, building type, contract, monthly fee (if you may see it) and status. Every column sorts. The list shows and sorts only the first 5,000 matches; when there are more, a warning shows at the top, so narrow the search or filters. Click the row to open the elevator.",
         },
         {
           label: "Elevator header",

@@ -313,6 +313,7 @@ export async function updateElevatorRow(
 export interface ElevatorListRow {
   id: string;
   internalCode: string;
+  serialNo: string | null;
   kind: string;
   status: string;
   entrance: string | null;
@@ -359,6 +360,7 @@ export async function selectElevatorPage(
   const result = await db.execute<{
     id: string;
     internal_code: string;
+    serial_no: string | null;
     kind: string;
     status: string;
     entrance: string | null;
@@ -376,8 +378,8 @@ export async function selectElevatorPage(
     no_file: boolean;
     draft: boolean;
   }>(sql`
-    SELECT e.id, e.internal_code, e.kind, e.status, e.entrance, b.id AS building_id, b.address_line,
-           b.locality, b.type AS building_type, c.id AS client_id, c.legal_name AS client_name,
+    SELECT e.id, e.internal_code, e.serial_no, e.kind, e.status, e.entrance, b.id AS building_id,
+           b.address_line, b.locality, b.type AS building_type, c.id AS client_id, c.legal_name AS client_name,
            u.id AS contract_unit_id, k.id AS contract_id, k.number AS contract_number,
            f.monthly_fee_bani::text AS monthly_fee_bani, ak.kinds AS agreement_kinds,
            coalesce(k.kind = 'servicing' AND NOT ${LIVE_FILE(sql`k.id`)}, false) AS no_file,
@@ -442,6 +444,7 @@ export async function selectElevatorPage(
   return result.rows.map((r) => ({
     id: r.id,
     internalCode: r.internal_code,
+    serialNo: r.serial_no,
     kind: r.kind,
     status: r.status,
     entrance: r.entrance,

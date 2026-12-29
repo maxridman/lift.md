@@ -17,6 +17,7 @@ vi.mock("@/i18n/navigation", async () =>
 const lift = (over: Partial<Parameters<typeof elevatorSortSpec.id>[0]>) => ({
   id: "00000000-0000-7000-8000-000000000001",
   internalCode: "L-000001",
+  serialNo: null as string | null,
   addressLine: "bd. Cuza Vodă 1",
   entrance: "1",
   locality: "Chișinău",
@@ -66,6 +67,18 @@ describe("register table sorting (CRM revision 1, remark 3)", () => {
       "a",
       "c",
     ]);
+  });
+
+  it("sorts by serial number both ways, lifts without one last", () => {
+    const serials = [
+      lift({ id: "a", serialNo: null }),
+      lift({ id: "b", serialNo: "SN-200" }),
+      lift({ id: "c", serialNo: "SN-100" }),
+    ];
+    const ids = (query: string) =>
+      sortAndPage(serials, state(query), elevatorSortSpec).items.map((r) => r.id);
+    expect(ids("sort=serialNo")).toEqual(["c", "b", "a"]);
+    expect(ids("sort=-serialNo")).toEqual(["b", "c", "a"]);
   });
 
   it("puts maintenance before installation and no contract last", () => {

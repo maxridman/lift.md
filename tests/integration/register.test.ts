@@ -977,6 +977,21 @@ describeWithDb("register", () => {
     });
   });
 
+  it("lists the serial number and finds an elevator by part of it, in any case", async () => {
+    const { elevatorId } = await chain();
+    const tag = newId().slice(-8).toUpperCase();
+    const serialNo = `SN-${tag}-77`;
+    await updateElevator(db, admin, { elevatorId, status: "active", serialNo });
+
+    for (const q of [serialNo, `${tag}-7`, serialNo.toLowerCase()]) {
+      const { rows } = await listElevatorTable(db, reader, { q });
+      expect(rows.map((e) => [e.id, e.serialNo])).toEqual([[elevatorId, serialNo]]);
+    }
+    expect((await searchRegister(db, reader, { q: serialNo })).map((h) => h.id)).toEqual([
+      elevatorId,
+    ]);
+  });
+
   it("refuses every mutation to a reader and writes no audit row", async () => {
     const { clientId, buildingId, elevatorId, contractId } = await chain();
     const unit = await attachElevatorToContract(

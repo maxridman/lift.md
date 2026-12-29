@@ -26,6 +26,7 @@ import { elevatorTableDef } from "./table-defs";
 export interface ElevatorRowView {
   id: string;
   internalCode: string;
+  serialNo: string | null;
   kind: string;
   status: "active" | "decommissioned";
   entrance: string | null;
@@ -80,6 +81,13 @@ export function ElevatorsScreen({
           {e.entrance ? `, ${e.entrance}` : ""}
         </span>
       ),
+    },
+    {
+      id: "serialNo",
+      header: t("elevator.serialNo"),
+      nowrap: true,
+      sortable: true,
+      cell: (e) => (e.serialNo ? <span className="numeric">{e.serialNo}</span> : "—"),
     },
     {
       id: "locality",
