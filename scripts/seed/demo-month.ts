@@ -8,7 +8,13 @@
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { periodLock } from "../../src/composition";
-import { generatePeriod, getPeriodChecklist } from "../../src/modules/billing";
+import {
+  generatePeriod,
+  getPeriodChecklist,
+  listActs,
+  saveActEdits,
+  sendActEdits,
+} from "../../src/modules/billing";
 import { listElevators } from "../../src/modules/register";
 import {
   approveSparePart,
@@ -18,6 +24,7 @@ import {
   recordSparePart,
 } from "../../src/modules/servicing";
 import type { ActorContext } from "../../src/platform/actor";
+import { newId } from "../../src/platform/ids";
 import { addDays, lastDayOfMonth, previousMonth, todayInChisinau } from "../../src/platform/dates";
 
 const PARTS = [
@@ -98,5 +105,51 @@ export async function seedDemoMonth(
     }
   }
   const result = await generatePeriod(db, actor, { month }, { now: () => now });
+  await seedActEdits(db, actor, month, () => now);
   return { month, skipped: false, stops, parts, statements: result.created };
+}
+
+/** Edits of a few drafts (ADR-114): four wait for approval, two are still being typed. */
+async function seedActEdits(
+  db: NodePgDatabase,
+  actor: ActorContext,
+  month: string,
+  now: () => Date,
+): Promise<void> {
+  const acts = (await listActs(db, actor, { month }))
+    .filter((a) => a.act && a.act.units.length > 0 && a.act.stops.length === 0)
+    .slice(0, 6);
+  const sets: { setId: string; version: number }[] = [];
+  for (const [i, { statementId, act }] of acts.entries()) {
+    const unit = act!.units[0]!;
+    const fee = {
+      id: newId(),
+      kind: "fee" as const,
+      contractUnitId: unit.contractUnitId,
+      scope: "onward" as const,
+      amountBani: String(BigInt(unit.feeBani) + 5_000n * BigInt(i + 1)),
+    };
+    const stop = {
+      id: newId(),
+      kind: "stop_add" as const,
+      elevatorId: unit.elevatorId,
+      from: `${month}-12`,
+      lastDay: `${month}-16`,
+      reason: "breakdown" as const,
+    };
+    const { set } = await saveActEdits(
+      db,
+      actor,
+      {
+        statementId,
+        setId: null,
+        version: 0,
+        comment: i % 2 === 0 ? "Price from the new annex" : null,
+        edits: i % 2 === 0 ? [fee, stop] : [fee],
+      },
+      { now },
+    );
+    if (set) sets.push({ setId: set.id, version: set.version });
+  }
+  await sendActEdits(db, actor, { month, sets: sets.slice(0, 4) }, { now });
 }

@@ -20,6 +20,8 @@ const ID2 = "0190a3c2-7c1d-7f00-8000-000000000002";
 
 /** Sample data for every template, as its sender writes it. */
 const SAMPLE: Record<string, Record<string, string | number>> = {
+  "billing.act_edits.sent": { month: "2026-12", count: 3 },
+  "billing.act_edits.decided": { month: "2026-12", approved: 2, returned: 1 },
   "billing.statements.stale": { month: "2026-11", count: 3 },
   "billing.efactura.problem": { month: "2026-11", count: 2 },
   "billing.payments.mismatch": { count: 1 },

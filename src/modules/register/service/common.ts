@@ -10,6 +10,11 @@ export interface Deps {
   periodLock?: PeriodLock;
   /** Needed by a change of the statement cycle, which also fails closed. */
   contractActs?: ContractActs;
+  /**
+   * The next elevator number, only for a change that is always rolled back
+   * (billing's preview, ADR-114): the real sequence never gives a number back.
+   */
+  previewElevatorNo?: () => number;
 }
 export const nowOf = (deps: Deps) => (deps.now ?? (() => new Date()))();
 
@@ -21,6 +26,14 @@ export const nowOf = (deps: Deps) => (deps.now ?? (() => new Date()))();
 export async function assertOpenFrom(tx: Tx, deps: Deps, day: string): Promise<void> {
   if (!deps.periodLock) throw new Error("register needs deps.periodLock (wired by composition)");
   if (await deps.periodLock.isLockedFrom(tx, day)) throw new PeriodLocked();
+}
+
+/**
+ * Takes the shared period key before any contract row. Billing takes the key
+ * first and the contract after (ADR-114), so the other order could deadlock.
+ */
+export async function lockPeriodsFirst(tx: Tx, deps: Deps, day: string): Promise<void> {
+  await deps.periodLock?.isLockedFrom(tx, day);
 }
 
 /** The person behind a change: a user, or the user a worker acts for. */

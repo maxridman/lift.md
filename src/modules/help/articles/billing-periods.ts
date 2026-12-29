@@ -12,7 +12,15 @@ export const billingPeriods: HelpArticle = {
     "/billing/clients/[id]",
   ],
   permissions: ["billing.read"],
-  related: ["elevator-board", "stops", "parts", "receivables", "payments", "contracts"],
+  related: [
+    "act-edits",
+    "elevator-board",
+    "stops",
+    "parts",
+    "receivables",
+    "payments",
+    "contracts",
+  ],
   screenshots: ["month", "review", "statement"],
   guides: [
     {
@@ -44,7 +52,11 @@ export const billingPeriods: HelpArticle = {
     {
       id: "change-amount",
       howTo: 3,
-      permissions: ["billing.statement.manual_line", "billing.statement.generate"],
+      permissions: [
+        "billing.statement.manual_line",
+        "billing.statement.generate",
+        "register.billed.direct",
+      ],
       steps: [
         { textStep: 0, page: "/billing/periods", target: "table.billing-periods" },
         { textStep: 0, page: "/billing/periods/[month]", target: "table.billing-review" },
@@ -151,7 +163,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Строки акта",
-          text: "Абонентская плата по каждому лифту (оплаченные дни из дней месяца и дни простоя), затем запчасти и строки, добавленные вручную. В черновике карандаш у цены меняет сумму лифта; у суммы, заданной вручную, есть отметка «Вручную», сумма по расчёту и стрелка, которая её возвращает. В квартальном акте под лифтом показан каждый из трёх месяцев, а сумма, заданная вручную, действует за весь квартал. Ниже список версий акта.",
+          text: "Абонентская плата по каждому лифту (оплаченные дни из дней месяца и дни простоя), затем запчасти и строки, добавленные вручную. Бухгалтерия правит черновики в окне «Правка Актов» (кнопка «Править акт»), и правки согласует Руководитель Обслуживания. Карандаш у цены меняет сумму сразу и есть только у Главного Администратора; у суммы, заданной вручную, есть отметка «Вручную», сумма по расчёту и стрелка, которая её возвращает. В квартальном акте под лифтом показан каждый из трёх месяцев, а сумма, заданная вручную, действует за весь квартал. Ниже список версий акта.",
         },
       ],
       howTo: [
@@ -188,7 +200,7 @@ export const billingPeriods: HelpArticle = {
             "Выберите, на сколько действует сумма. «Только этот месяц» меняет одну строку этого акта: договор остаётся прежним, а простои эту сумму больше не уменьшают. «С этого месяца и дальше» меняет ежемесячную оплату лифта в договоре.",
             "Введите сумму без НДС и причину, сохраните. Итоги пересчитаются сразу.",
           ],
-          note: "В утверждённом акте сначала нажмите «Исправить». Сумму «Только этот месяц» повторное формирование не стирает; вернуть расчёт можно стрелкой у цены.",
+          note: "Так, сразу и без согласования, меняет сумму только Главный Администратор. Бухгалтерия открывает акт, нажимает «Править акт» и отправляет правку на согласование. В утверждённом акте сначала нажмите «Исправить». Сумму «Только этот месяц» повторное формирование не стирает; вернуть расчёт можно стрелкой у цены.",
         },
         {
           title: "Как удалить черновики",
@@ -314,7 +326,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Rândurile actului",
-          text: "Abonamentul fiecărui ascensor (zilele facturate din zilele lunii și zilele de oprire), apoi piesele și rândurile manuale. Într-o ciornă, creionul de lângă preț schimbă suma ascensorului; o sumă pusă manual are eticheta „Manual”, suma calculată și o săgeată care o readuce. Într-un act trimestrial, sub ascensor apare fiecare dintre cele trei luni, iar suma pusă manual este pentru tot trimestrul. Dedesubt, lista versiunilor actului.",
+          text: "Abonamentul fiecărui ascensor (zilele facturate din zilele lunii și zilele de oprire), apoi piesele și rândurile manuale. Contabilitatea corectează ciornele în „Corectarea Actelor” (butonul „Corectează actul”), iar corectările le aprobă Șeful Deservirii. Creionul de lângă preț schimbă suma imediat și îl are doar Administratorul Global; o sumă pusă manual are eticheta „Manual”, suma calculată și o săgeată care o readuce. Într-un act trimestrial, sub ascensor apare fiecare dintre cele trei luni, iar suma pusă manual este pentru tot trimestrul. Dedesubt, lista versiunilor actului.",
         },
       ],
       howTo: [
@@ -351,7 +363,7 @@ export const billingPeriods: HelpArticle = {
             "Alegeți cât timp se aplică suma. „Doar luna aceasta” schimbă un singur rând din acest act: contractul rămâne la fel, iar opririle nu mai reduc suma. „Din luna aceasta înainte” schimbă plata lunară a ascensorului din contract.",
             "Scrieți suma fără TVA și motivul, apoi salvați. Totalurile se recalculează imediat.",
           ],
-          note: "La un act aprobat apăsați întâi „Corectează”. Generarea din nou nu șterge suma „Doar luna aceasta”; săgeata de lângă preț readuce suma calculată.",
+          note: "Așa, imediat și fără aprobare, schimbă suma doar Administratorul Global. Contabilitatea deschide actul, apasă „Corectează actul” și trimite corectarea spre aprobare. La un act aprobat apăsați întâi „Corectează”. Generarea din nou nu șterge suma „Doar luna aceasta”; săgeata de lângă preț readuce suma calculată.",
         },
         {
           title: "Cum ștergeți ciornele",
@@ -480,7 +492,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Statement lines",
-          text: "The service fee of each elevator (billed days out of the month's days, and idle days), then spare parts and manual lines. On a draft, the pencil by the price changes the elevator's amount; an amount set by hand shows a “Manual” badge, the computed amount and an arrow that brings it back. On a quarterly statement each of the three months is listed under the elevator, and an amount set by hand is for the whole quarter. Below them, the statement's versions.",
+          text: "The service fee of each elevator (billed days out of the month's days, and idle days), then spare parts and manual lines. Accounting edits drafts under Edit Statements (the “Edit statement” button) and the Head Of Servicing approves the edits. The pencil next to a price changes the amount at once and only the Global Admin has it; an amount set by hand shows a “Manual” badge, the computed amount and an arrow that brings it back. On a quarterly statement each of the three months is listed under the elevator, and an amount set by hand is for the whole quarter. Below them, the statement's versions.",
         },
       ],
       howTo: [
@@ -517,7 +529,7 @@ export const billingPeriods: HelpArticle = {
             "Choose how long the amount applies. “This month only” changes one line of this statement: the contract stays the same, and stopped days no longer reduce the amount. “From this month on” changes the elevator's monthly fee in the contract.",
             "Type the amount before VAT and the reason, then save. The totals are recomputed at once.",
           ],
-          note: "On an approved statement, click “Correct” first. Generating again keeps a “This month only” amount; the arrow by the price brings the computed one back.",
+          note: "Only the Global Admin changes an amount this way, at once and without approval. Accounting opens the statement, presses “Edit statement” and sends the edit for approval. On an approved statement, click “Correct” first. Generating again keeps a “This month only” amount; the arrow by the price brings the computed one back.",
         },
         {
           title: "How to delete drafts",

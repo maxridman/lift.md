@@ -600,6 +600,21 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 11. A figure that isn't in the supplier's answer never reaches the draft, no contact or bank detail leaves the CRM, and nothing is saved without a person. *(`supplier-answer.test.ts` unit and integration, `supplier-messages.test.tsx`, 2026-12-26)*
 - [x] 12. Savings count only items with a full cost and a reference. *(`savings.test.ts`, integration `procurement-savings.test.ts`, 2026-12-26)*
 
+## Edit statements with approval (ADR-114)
+
+**Outcome:** accounting corrects a month's draft statements in one grid; each change takes effect only when the Head of Servicing approves it.
+
+**Plan:** [act-edits.plan.md](../.claude/plans/act-edits.plan.md), confirmed by Max 2026-12-29.
+
+**Acceptance criteria:**
+- [x] 1. Before approval no register, servicing or statement row changes. *(`billing-act-edits.test.ts`)*
+- [x] 2. Each kind of edit, once approved, gives the act the previewed total, and the next month follows. *(`billing-act-edits.test.ts`)*
+- [x] 3. A returned or outdated edit changes nothing and shows its reason. *(`billing-act-edits.test.ts`)*
+- [x] 4. Only the two permissions propose or approve; accounting has no way around approval, a deleted draft included. *(`billing-act-edits.test.ts`, `permission-coverage.test.ts`)*
+- [x] 5. About 210 statements with 630 elevators open in under 2 s; a price is changed with the keyboard alone. *(production build on demo data: 1.0 to 1.9 s; `act-edits.spec.ts`)*
+- [ ] 6. Every stored version still reproduces. *(demo data; still to run on a copy of the live data, `pnpm billing:reproduce`)*
+- [ ] 7. Accounting and the Head of Servicing correct and approve a real month. *(sign-off)*
+
 ## Quarterly statements of works (ADR-113)
 
 **Outcome:** a contract whose client asks for it gets one statement and one invoice per calendar quarter; the others stay monthly.

@@ -11,6 +11,7 @@ describe("billing input refresh", () => {
   it("subscribes to every event that can change a statement's inputs", () => {
     expect([...REFRESH_EVENTS].sort()).toEqual([
       "register.building.type_changed.v1",
+      "register.contract.changed.v1",
       "register.contract.cycle_changed.v1",
       "register.contract.terminated.v1",
       "register.fee.changed.v1",

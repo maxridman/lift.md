@@ -188,6 +188,10 @@ export const contracts: HelpArticle = {
       ],
       mistakes: [
         {
+          problem: "Нет кнопок «Установить оплату», «Добавить лифт» или поля номера.",
+          fix: "По договору уже есть акты. Номер, цены и лифты меняются в «Правка Актов» с согласованием Руководителя Обслуживания: нажмите «Править в актах».",
+        },
+        {
           problem: "«Этот месяц закрыт для выставления счетов».",
           fix: "Месяц уже закрыт бухгалтерией. Выберите начало изменения в следующем открытом месяце.",
         },
@@ -314,6 +318,10 @@ export const contracts: HelpArticle = {
       ],
       mistakes: [
         {
+          problem: "Lipsesc butoanele „Setează taxa”, „Adaugă ascensor” sau câmpul numărului.",
+          fix: "Contractul are deja acte. Numărul, prețurile și ascensoarele se schimbă în „Corectarea Actelor”, cu aprobarea Șefului Deservirii: apăsați „Corectează în acte”.",
+        },
+        {
           problem: "„Luna este închisă pentru facturare”.",
           fix: "Contabilitatea a închis deja luna. Alegeți ca început al schimbării următoarea lună deschisă.",
         },
@@ -436,6 +444,10 @@ export const contracts: HelpArticle = {
         { label: "Draft", text: "The contract is not in force yet and is not billed." },
       ],
       mistakes: [
+        {
+          problem: "The “Set fee” and “Add elevator” buttons or the number field are missing.",
+          fix: "The contract already has statements. Its number, prices and elevators change under Edit Statements, with the approval of the Head Of Servicing: press “Edit on the statements”.",
+        },
         {
           problem: "“That month is closed for billing.”",
           fix: "Accounting has already closed the month. Start the change in the next open month.",

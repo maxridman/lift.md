@@ -51,6 +51,10 @@ export const GUIDE_TARGETS = {
   "line-amount.reason": "fill",
   "line-amount.submit": "commit",
 
+  "act-edits.act": "look",
+  "act-edits.send": "commit",
+  "act-approvals.approve-ticked": "commit",
+
   "clients.new": "open",
   "clients.register-search": "fill",
   "create-client.legalAddress": "fill",

@@ -580,6 +580,27 @@ export async function selectQuarterlyContractOn(
   return rows[0]?.id;
 }
 
+/** The units that hold an elevator on `from` or later, oldest first. */
+export async function selectElevatorCoverage(db: DbExecutor, elevatorId: string, from: string) {
+  const { rows } = await db.execute<{
+    unit_id: string;
+    contract_id: string;
+    number: string;
+    coverage: string;
+  }>(sql`
+    SELECT u.id AS unit_id, u.contract_id, c.number, u.coverage::text AS coverage
+      FROM register.contract_unit u JOIN register.contract c ON c.id = u.contract_id
+     WHERE u.elevator_id = ${elevatorId}::uuid AND u.cancelled_at IS NULL
+       AND u.coverage && daterange(${from}::date, NULL)
+     ORDER BY lower(u.coverage)`);
+  return rows.map((r) => ({
+    contractUnitId: r.unit_id,
+    contractId: r.contract_id,
+    contractNumber: r.number,
+    coverage: r.coverage,
+  }));
+}
+
 export async function insertFee(db: DbExecutor, row: typeof feeVersion.$inferInsert) {
   await db.insert(feeVersion).values(row);
 }
@@ -627,6 +648,7 @@ export async function selectElevatorLabels(db: DbExecutor, ids: readonly string[
       addressLine: building.addressLine,
       locality: building.locality,
       buildingType: building.type,
+      clientId: client.id,
       clientName: sql<string>`coalesce(${client.shortName}, ${client.legalName})`,
     })
     .from(elevator)

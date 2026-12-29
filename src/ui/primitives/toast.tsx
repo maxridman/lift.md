@@ -6,7 +6,7 @@
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { cn } from "../lib/cn";
 
 export type ToastTone = "info" | "success" | "warning" | "danger";
@@ -26,18 +26,22 @@ export interface ToastOptions {
 }
 
 export function useToast() {
-  const manager = ToastPrimitive.useToastManager();
-  return {
-    add: ({ tone = "info", title, description, timeout }: ToastOptions) =>
-      manager.add({
-        title,
-        description,
-        type: tone,
-        timeout: timeout ?? (tone === "danger" ? 0 : 5000),
-        priority: tone === "danger" ? "high" : "low",
-      }),
-    close: manager.close,
-  };
+  const { add, close } = ToastPrimitive.useToastManager();
+  // The same object on every render, so it can be a dependency.
+  return useMemo(
+    () => ({
+      add: ({ tone = "info", title, description, timeout }: ToastOptions) =>
+        add({
+          title,
+          description,
+          type: tone,
+          timeout: timeout ?? (tone === "danger" ? 0 : 5000),
+          priority: tone === "danger" ? "high" : "low",
+        }),
+      close,
+    }),
+    [add, close],
+  );
 }
 
 function ToastList() {

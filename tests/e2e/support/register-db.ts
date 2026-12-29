@@ -196,7 +196,12 @@ export async function seedBillableContract(
       { contractUnitId: unit.id, fromMonth, monthlyFeeBani: feeBani },
       openPeriods,
     );
-    return { clientName: `Asociația ${tag}`, contractNumber: `${tag}/B-1`, internalCode };
+    return {
+      clientName: `Asociația ${tag}`,
+      contractId,
+      contractNumber: `${tag}/B-1`,
+      internalCode,
+    };
   });
 }
 

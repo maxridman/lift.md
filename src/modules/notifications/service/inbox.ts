@@ -69,6 +69,22 @@ const TEMPLATES = {
       count: z.number().int().min(1),
     }),
   },
+  // Edits of draft acts (ADR-114): sent to the approvers, the decision to whoever sent them.
+  "billing.act_edits.sent": {
+    permission: "billing.act_edit.approve",
+    data: z.strictObject({
+      month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+      count: z.number().int().min(1),
+    }),
+  },
+  "billing.act_edits.decided": {
+    permission: "billing.act_edit.write",
+    data: z.strictObject({
+      month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+      approved: z.number().int().min(0),
+      returned: z.number().int().min(0),
+    }),
+  },
   // e-Factura refused or lost invoices (M2 phase 10): whoever uploads them acts.
   "billing.efactura.problem": {
     permission: "billing.efactura.upload",

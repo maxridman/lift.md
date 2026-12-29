@@ -74,6 +74,8 @@ M1 (from the M1 plan): admin onboarding (2FA later, ADR-036); granting and revok
 
 Built so far for journeys 5 and 8 (M2 phases 7 to 11): `tests/e2e/billing.spec.ts` generates, approves, issues and sends a month, records a payment (statement partly paid or overdue on the client account) and opens receivables in `ru`; payment rules and the database guards are in `tests/integration/billing-payments.test.ts`. M2 gate mapping: journey 3 `qr.mobile.spec.ts` and `servicing.mobile.spec.ts`; journey 4 `servicing.spec.ts`; journeys 5 and 8 `billing.spec.ts`; journey 6 the correction in `billing.spec.ts` and reopen in `billing-close.test.ts`; journey 7 `billing-close.test.ts` and `servicing-records.test.ts` (`period_locked`). Closing a month is not in the e2e flow because the e2e database is reused between runs and a closed month would block the next run.
 
+Edits with approval (ADR-114): `act-edits-model.test.ts` (what typing becomes, sums shared to the ban), `tests/integration/billing-act-edits.test.ts` (each kind of edit, refusals, rights, no way around approval), `tests/e2e/act-edits.spec.ts` (accounting edits, the Head of Servicing approves; axe in both themes).
+
 Public tenders ([ADR-095](DECISIONS.md#adr-095)): `tests/e2e/tenders.spec.ts` (auth set, in Russian) loads the demo tenders, opens the Closed tab, chooses Participate on a suggested tender, fills in the participation (platform, notes) and sends it back to suggestions, with axe checks on the list and the tender page.
 
 ## 6. Acceptance testing

@@ -223,6 +223,11 @@ export const updateContractSchema = z
   .extend(contractFields.shape)
   .and(idlePolicySchema);
 
+export const setContractNumberSchema = z.object({
+  contractId: z.uuid(),
+  number: contractFields.shape.number,
+});
+
 export const attachElevatorSchema = z
   .object({
     contractId: z.uuid(),
@@ -247,6 +252,8 @@ export const setMonthlyFeeSchema = z.object({
   /** Kept in the audit row when the caller asks for one (billing, ADR-104). */
   reason: z.string().trim().min(5).max(500).optional(),
 });
+/** Which contracts hold an elevator on `from` or later (ADR-114). */
+export const elevatorCoverageSchema = z.object({ elevatorId: z.uuid(), from: isoDate });
 /** How often a contract gets a statement of works (ADR-113). */
 export const STATEMENT_CYCLES = ["month", "quarter"] as const;
 export const setStatementCycleSchema = z.object({

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
 import { Link, useRouter } from "@/i18n/navigation";
+import type { ActionResult } from "@/platform/action";
 import {
   Badge,
   Button,
@@ -32,7 +33,6 @@ import {
   createBuildingAction,
   createContractAction,
   createElevatorAction,
-  setBuildingTypeAction,
   setPrimaryBankAccountAction,
   updateBuildingAction,
   updateClientAction,
@@ -86,12 +86,18 @@ export function ClientDetailScreen({
   client,
   elevators,
   registerPanel,
+  setBuildingType,
+  typeOnActs = [],
 }: {
   client: ClientDetail;
   elevators: ElevatorRowView[];
   /** The areas a building's elevator codes can start with (ADR-094). */
   /** The "State register" panel (ADR-062), under the details; absent without companydir.read. */
   registerPanel?: ReactNode;
+  /** App-level action: a billed building's type changes on its act (ADR-114). */
+  setBuildingType: (values: unknown) => Promise<ActionResult<void>>;
+  /** Buildings an act already bills, for people whose changes need approval. */
+  typeOnActs?: readonly string[];
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -221,7 +227,7 @@ export function ClientDetailScreen({
                             permissions={permissions}
                             permission="register.building.set_type"
                           >
-                            {!client.archived ? (
+                            {!client.archived && !typeOnActs.includes(b.id) ? (
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -587,7 +593,7 @@ export function ClientDetailScreen({
             buildingFields(t, true)[0]!,
             { name: "reason", label: t("form.reason"), kind: "textarea", required: true },
           ]}
-          action={setBuildingTypeAction}
+          action={setBuildingType}
           success={t("building.typeChanged")}
         />
       ) : null}
