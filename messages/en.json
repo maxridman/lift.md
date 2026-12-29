@@ -745,6 +745,7 @@
     "self_change": "You can't change your own role or grant yourself a permission. Ask another administrator.",
     "self_email": "You can't change your own login email. Ask another administrator.",
     "email_locked": "Only the Global Admin can change this user's email.",
+    "phone_locked": "Only the Global Admin can change this user's phone number.",
     "password_not_set": "The user hasn't set a password yet. Send a new password link.",
     "reset_locked": "Only the Global Admin can reset this user's password.",
     "too_many_views": "You have 20 views on this table. Delete one first.",
@@ -5510,7 +5511,9 @@
   },
   "sms": {
     "twoFactorCode": "lift.md sign-in code: {code}. Valid {minutes} min. Never share it.",
-    "phoneCheckCode": "lift.md code to confirm this phone: {code}. Valid {minutes} min."
+    "phoneCheckCode": "lift.md code to confirm this phone: {code}. Valid {minutes} min.",
+    "setPasswordLink": "LIFT.md: you are invited to the CRM. Set your password (valid {hours} h): {link}",
+    "resetPasswordLink": "LIFT.md: new CRM password (valid {hours} h): {link}"
   },
   "codeSettings": {
     "title": "Sign-in codes",

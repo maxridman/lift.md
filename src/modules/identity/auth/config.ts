@@ -22,7 +22,12 @@ import {
   twoFactor as twoFactorTable,
   verification,
 } from "../db/schema";
-import { ensureTwoFactorRow } from "../db/two-factor";
+import {
+  deleteUserVerifications,
+  ensureTwoFactorRow,
+  selectCodeSettings,
+  setCodeChannel,
+} from "../db/two-factor";
 import { checkPassword, PASSWORD_MAX, PASSWORD_MIN } from "../engine/password-policy";
 import {
   REMEMBER_DEVICE_HEADER,
@@ -142,6 +147,16 @@ async function userFacts(db: NodePgDatabase, userId: string) {
     : undefined;
 }
 
+/**
+ * Marks a password token as sent by SMS to this phone (ADR-069, 2026-12-29).
+ * Found again only while the user still has that number, so using the link
+ * confirms that phone and no other.
+ */
+export const smsLinkId = (token: string, phone: string) => `sms-link:${token}:${phone}`;
+
+/** A reset that came through an SMS link, by request: the phone it proves. */
+const resetBySms = new WeakMap<Request, string>();
+
 /** The link in a set-password or reset email: our own page, never Better Auth's GET redirect. */
 export function passwordLink(appUrl: string, locale: string, token: string): string {
   const url = new URL(`/${locale}/reset-password`, appUrl);
@@ -204,16 +219,33 @@ export function createAuth(deps: AuthDeps) {
           ),
         );
       },
-      onPasswordReset: async ({ user: target }) => {
+      onPasswordReset: async ({ user: target }, request) => {
         const facts = await userFacts(db, target.id);
         if (!facts) return;
-        await db.transaction((tx) =>
-          recordAudit(tx, actorFor(target.id, facts.role), {
+        const smsPhone = request ? resetBySms.get(request) : undefined;
+        const actor = actorFor(target.id, facts.role);
+        await db.transaction(async (tx) => {
+          // The other links (the email beside an SMS, an older invite) end here,
+          // with the trusted devices, so a link left in a mailbox can't reset again.
+          await deleteUserVerifications(tx, target.id);
+          const confirmed = smsPhone
+            ? await setCodeChannel(tx, target.id, { sms: smsPhone })
+            : false;
+          await recordAudit(tx, actor, {
             action: "identity.password.set",
             entityType: "user",
             entityId: target.id,
-          }),
-        );
+            after: { via: smsPhone ? "sms" : "email" },
+          });
+          if (confirmed) {
+            await recordAudit(tx, actor, {
+              action: "identity.two_factor.channel_set",
+              entityType: "user",
+              entityId: target.id,
+              after: { channel: "sms", phoneVerified: true, by: "sms_link" },
+            });
+          }
+        });
       },
     },
     verification: { storeIdentifier: "hashed" },
@@ -272,7 +304,8 @@ export function createAuth(deps: AuthDeps) {
             });
           }
           // A link issued before deactivation must not set a password afterwards.
-          const token = body?.token ?? ctx.query?.token;
+          // `||` like Better Auth: an empty body token falls back to the query one.
+          const token = body?.token || ctx.query?.token;
           if (typeof token === "string" && token.length > 0 && token.length <= 256) {
             const id = `reset-password:${token}`;
             const found = await ctx.context.internalAdapter.findVerificationValue(id);
@@ -282,6 +315,14 @@ export function createAuth(deps: AuthDeps) {
                 message: "Invalid token",
                 code: "INVALID_TOKEN",
               });
+            }
+            // A link from an SMS proves the phone it went to, if the user still has it.
+            const phone = found ? (await selectCodeSettings(db, found.value))?.phone : null;
+            if (phone && ctx.request) {
+              const sms = await ctx.context.internalAdapter.findVerificationValue(
+                smsLinkId(token, phone),
+              );
+              if (sms?.value === found?.value) resetBySms.set(ctx.request, phone);
             }
           }
         }

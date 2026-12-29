@@ -29,7 +29,6 @@ import { notifyPermissionHolders } from "./inbox";
 import {
   type AuthEmailValues,
   type AuthTemplate,
-  CODE_TEMPLATES,
   isSmsTemplate,
   renderAuthEmail,
   renderAuthSms,
@@ -118,17 +117,24 @@ export async function requestAuthEmail(
   return id;
 }
 
-const smsRequestSchema = z.object({
-  template: z.enum(Object.keys(SMS_TEMPLATES) as [SmsTemplate, ...SmsTemplate[]]),
+const smsRecipientFields = {
   /** E.164, the same rule as identity.user.phone_number. */
   recipient: z.string().regex(/^\+[1-9][0-9]{6,14}$/),
   locale: z.enum(["ro", "ru", "en"]),
-  ...codeSecret.shape,
-});
+};
+const smsRequestSchema = z.discriminatedUnion("template", [
+  z.object({
+    template: z.enum(["identity.two_factor_code", "identity.phone_check_code"]),
+    ...smsRecipientFields,
+    ...codeSecret.shape,
+  }),
+  /** A set-password link by SMS (Max 2026-12-29, ADR-069): sent beside the email. */
+  z.object({ template: z.enum(linkTemplates), ...smsRecipientFields, ...linkSecret.shape }),
+]);
 export type AuthSmsRequest = z.input<typeof smsRequestSchema>;
 
 /**
- * Queues a code by SMS in the caller's transaction (Phase 5, ADR-069), sealed
+ * Queues a code or a set-password link by SMS in the caller's transaction (Phase 5, ADR-069), sealed
  * like an emailed code; the worker sends it through the sms.md account saved
  * under Admin, SMS. Does not authorize: identity calls it from its own checked
  * flows (the sign-in code step, a user confirming their own phone).
@@ -141,10 +147,11 @@ export async function requestAuthSms(
 ): Promise<string> {
   const request = smsRequestSchema.parse(input);
   const id = newId();
-  const sealed = box.seal(
-    JSON.stringify({ code: request.code, minutes: request.minutes }),
-    `delivery:${id}`,
-  );
+  const secret =
+    "code" in request
+      ? { code: request.code, minutes: request.minutes }
+      : { link: request.link, hours: request.hours };
+  const sealed = box.seal(JSON.stringify(secret), `delivery:${id}`);
   await insertDelivery(tx, {
     id,
     template: request.template,
@@ -176,8 +183,8 @@ export type DeliverOutcome = "sent" | "duplicate" | "skipped";
 
 /** Opens and checks the sealed link or code; any failure has one fixed message, so no fragment leaks into last_error. */
 function openSecret(box: SecretBox, row: DeliveryRow): AuthEmailValues {
-  const isCode = row.channel === "sms" || CODE_TEMPLATES.has(row.template as AuthTemplate);
-  const secretSchema = isCode ? codeSecret : linkSecret;
+  const isLink = (linkTemplates as readonly string[]).includes(row.template);
+  const secretSchema = isLink ? linkSecret : codeSecret;
   try {
     return secretSchema.parse(
       JSON.parse(
@@ -288,8 +295,8 @@ async function sendSms(
   }
   if (!isSmsTemplate(row.template) || !row.secretCiphertext) return "skipped";
   const secret = openSecret(deps.box, row);
-  if (!("code" in secret)) throw new Error("delivery secret unreadable");
-  if (Date.now() - row.createdAt.getTime() > secret.minutes * 60_000) {
+  const validMs = "code" in secret ? secret.minutes * 60_000 : secret.hours * 3_600_000;
+  if (Date.now() - row.createdAt.getTime() > validMs) {
     await expireDelivery(tx, row.id);
     return "skipped";
   }
