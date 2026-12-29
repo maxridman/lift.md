@@ -32,8 +32,9 @@ test("an admin creates an accountant, who sets a password and signs in", async (
   await drawer.getByLabel("Work email").fill(mistypedEmail);
   await drawer.getByLabel("Phone").fill("069 12");
   await drawer.getByRole("button", { name: "Create and send link" }).click();
-  await expect(drawer.getByText("Use the international format")).toBeVisible();
-  await drawer.getByLabel("Phone").fill(`+373 69 ${String(stamp).slice(-6)}`);
+  await expect(drawer.getByText("Enter a Moldovan number")).toBeVisible();
+  // A local number is enough: the CRM adds +373 (ADR-069, 2026-12-29).
+  await drawer.getByLabel("Phone").fill(`069 ${String(stamp).slice(-6)}`);
   await drawer.getByRole("combobox", { name: "Role" }).click();
   await page.getByRole("option", { name: "Accounting" }).click();
   await drawer.getByRole("button", { name: "Create and send link" }).click();

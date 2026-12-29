@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
+import { toE164 } from "@/platform/phone";
 
 import {
   selectBillableUnits,
@@ -274,15 +275,7 @@ export interface ClientReach {
  * 456", "37369123456") in E.164, or null when it isn't one. Pure.
  */
 export function moldovanE164(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const digits = raw.replace(/[\s().-]/g, "");
-  let e164: string;
-  if (/^\+[0-9]+$/.test(digits)) e164 = digits;
-  else if (/^00[0-9]+$/.test(digits)) e164 = `+${digits.slice(2)}`;
-  else if (/^373[0-9]{8}$/.test(digits)) e164 = `+${digits}`;
-  else if (/^0[0-9]{8}$/.test(digits)) e164 = `+373${digits.slice(1)}`;
-  else return null;
-  return /^\+[1-9][0-9]{6,14}$/.test(e164) ? e164 : null;
+  return toE164(raw);
 }
 
 /**

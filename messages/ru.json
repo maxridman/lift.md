@@ -471,7 +471,7 @@
     "idno": "IDNO состоит из 13 цифр",
     "iban": "Некорректный IBAN (MD + 22 символа)",
     "passwordMismatch": "Пароли не совпадают",
-    "phone": "Укажите номер в международном формате, например +373 69 123 456",
+    "phone": "Укажите молдавский номер, например 069 123 456, или иностранный с кодом страны, например +40 721 234 567",
     "bic": "Неверный BIC (8 или 11 букв и цифр)",
     "until_before_from": "Окончание раньше начала",
     "in_future": "Дата не может быть в будущем",
@@ -1070,7 +1070,7 @@
     "phone": "Телефон",
     "emailHint": "Это логин. На этот адрес приходят коды для входа и ссылки для пароля.",
     "emailSelfHint": "Вашу почту для входа меняет другой администратор.",
-    "phoneHint": "Необязательно, для входа по телефону. Например +373 69 123 456",
+    "phoneHint": "Необязательно, для входа по телефону. Например 069 123 456; +373 добавится сам",
     "role": "Роль",
     "status": "Статус",
     "language": "Язык",
@@ -5462,8 +5462,8 @@
     }
   },
   "sms": {
-    "twoFactorCode": "Код входа lift.md: {code}. {minutes} мин. Никому не сообщайте.",
-    "phoneCheckCode": "Код lift.md для телефона: {code}. {minutes} мин."
+    "twoFactorCode": "Kod vhoda lift.md: {code}. Deistvuet {minutes} min. Nikomu ne soobshchaite.",
+    "phoneCheckCode": "Kod lift.md dlya podtverzhdeniya telefona: {code}. Deistvuet {minutes} min."
   },
   "codeSettings": {
     "title": "Коды входа",

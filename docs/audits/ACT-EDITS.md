@@ -44,7 +44,7 @@ Next permitted step: Max's go-ahead for the merge, not on January 1 to 3
 | Authorize first | PASS | `permission-coverage.test.ts` |
 | Engine pure, money in bani | PASS | engine unchanged; 214 stored demo versions reproduce with 0 differences |
 | Audit row per change | PASS | save, send, recall, withdraw, check, approve, return; the changes made on approval keep their own rows |
-| UI, docs, help, status | PASS | `@/ui` only, three languages, two help articles with pictures, CRM update 2026.12.29.1, owning docs |
+| UI, docs, help, status | PASS | `@/ui` only, three languages, two help articles with pictures, CRM update 2026.12.29.2, owning docs |
 
 ## 3. Open items
 
