@@ -6311,7 +6311,32 @@
     },
     "dueTime": "Ora termenului",
     "dueTimeHint": "Opțional: ora termenului, ca sarcina să apară la acea oră în calendar.",
-    "remindBeforeHint": "Mementouri pentru executant înainte de ora termenului."
+    "remindBeforeHint": "Mementouri pentru executant înainte de ora termenului.",
+    "calendarLink": {
+      "title": "Link de calendar",
+      "description": "Vedeți întâlnirile și sarcinile din CRM în Google Calendar, Outlook sau în calendarul telefonului. Într-un singur sens: modificările se fac în CRM.",
+      "none": "Nu aveți un link de calendar.",
+      "create": "Creați link",
+      "created": "Link de calendar creat",
+      "shownOnce": "Copiați adresa acum",
+      "shownOnceHelp": "Este afișată o singură dată. Oricine o are vede titlurile și orele întâlnirilor și sarcinilor dvs., deci nu o transmiteți. Dacă a ajuns la altcineva, înlocuiți-o.",
+      "address": "Adresa calendarului",
+      "copy": "Copiați adresa",
+      "copied": "Adresa a fost copiată",
+      "copyFailed": "Nu s-a putut copia. Selectați adresa și copiați-o manual.",
+      "done": "Gata",
+      "howTo": "În Google Calendar: Alte calendare, +, Din URL. În Outlook: Adăugați calendar, Abonare de pe web. Pe iPhone: Setări, Calendar, Conturi, Adăugați calendar abonat. Aplicațiile îl actualizează la câteva ore.",
+      "active": "Linkul de calendar este activ.",
+      "made": "creat",
+      "lastRead": "citit ultima dată",
+      "replace": "Înlocuiți linkul",
+      "replaceTitle": "Înlocuiți linkul de calendar?",
+      "replaceHelp": "Adresa veche nu mai funcționează imediat. Calendarele abonate la ea trebuie să primească adresa nouă.",
+      "stop": "Opriți linkul",
+      "stopTitle": "Opriți linkul de calendar?",
+      "stopHelp": "Adresa nu mai funcționează imediat, iar calendarele abonate nu se mai actualizează.",
+      "stopped": "Linkul de calendar a fost oprit"
+    }
   },
   "roster": {
     "weekRange": "{from} – {to}",

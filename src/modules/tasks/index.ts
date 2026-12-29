@@ -58,6 +58,13 @@ export {
   sendCalendarReminders,
 } from "./service/calendar";
 export {
+  type CalendarLinkState,
+  createCalendarLink,
+  getMyCalendarLink,
+  readCalendarFeed,
+  stopCalendarLink,
+} from "./service/feed";
+export {
   addTaskNoteSchema,
   createTaskSchema,
   setTaskReminderSchema,

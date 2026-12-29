@@ -241,6 +241,8 @@ const NOT_SERVICES: Record<string, string> = {
     "worker handler for a kept report; writes suggestions that change nothing until reviewed",
   "files.linkCookieName": "pure helper (a cookie's name)",
   "files.visitorAddress": "pure helper (which addresses count as one visitor)",
+  "tasks.readCalendarFeed":
+    "no session: the link's secret is the credential; reads as its owner with their rights now (ADR-099)",
   "files.openLink":
     "a visitor without an account; the link's address and password decide (ADR-111)",
   "files.viewLink": "a visitor without an account; reads with the link author's current rights",

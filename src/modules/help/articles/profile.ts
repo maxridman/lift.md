@@ -1,13 +1,13 @@
 import type { HelpArticle } from "../engine/article";
 
-/** Overview > Profile: sign-in codes, notification settings and the Telegram link (ADR-069, ADR-097, ADR-063). */
+/** Overview > Profile: sign-in codes, notification settings, the Telegram link and the calendar link (ADR-069, ADR-097, ADR-063, ADR-099). */
 export const profile: HelpArticle = {
   id: "profile",
   section: "overview",
   routes: ["/profile"],
   permissions: ["identity.self.manage"],
   related: ["notifications", "home", "phone", "servicing-queries"],
-  screenshots: ["page", "notices", "limits"],
+  screenshots: ["page", "notices", "limits", "calendar-link"],
   guides: [
     {
       id: "link-telegram",
@@ -24,6 +24,12 @@ export const profile: HelpArticle = {
         { textStep: 1, page: "/profile", target: "notices.kinds" },
         { textStep: 3, page: "/profile", target: "notices.save" },
       ],
+    },
+    {
+      id: "calendar-link",
+      howTo: 3,
+      permissions: ["tasks.work"],
+      steps: [{ textStep: 0, page: "/profile", target: "tasks.calendarLink" }],
     },
   ],
   text: {
@@ -70,6 +76,10 @@ export const profile: HelpArticle = {
           label: "Меню пользователя",
           text: "Кнопка с вашим именем вверху справа: «Профиль», «Тема», «Язык», «Плотность таблиц» и «Выйти». Язык и тема запоминаются в вашем аккаунте.",
         },
+        {
+          label: "Ссылка на календарь",
+          text: "Даёт личный адрес, на который подписывается Google Календарь, Outlook или календарь телефона: там появятся ваши встречи и задачи со сроком из CRM. В одну сторону: менять их нужно в CRM. Адрес показывается один раз; «Заменить ссылку» и «Отключить ссылку» сразу останавливают старый.",
+        },
       ],
       howTo: [
         {
@@ -99,6 +109,15 @@ export const profile: HelpArticle = {
           ],
           note: "Если пишет, что номера нет, попросите администратора добавить ваш мобильный номер.",
         },
+        {
+          title: "Как видеть встречи CRM в Google Календаре или на телефоне",
+          steps: [
+            "В карточке «Ссылка на календарь» нажмите «Создать ссылку».",
+            "Нажмите «Скопировать адрес» и вставьте его в календарь: в Google Календаре «Другие календари», «+», «Добавить по URL»; на iPhone «Настройки», «Календарь», «Учетные записи», «Добавить подписной календарь».",
+            "Нажмите «Готово». Календарь обновляется сам раз в несколько часов.",
+          ],
+          note: "Адрес — как пароль: кто его знает, видит названия и время ваших встреч и задач. Описаний встреч в нём нет. Если адрес попал к другим, нажмите «Заменить ссылку».",
+        },
       ],
       mistakes: [
         {
@@ -118,6 +137,7 @@ export const profile: HelpArticle = {
         "Профиль: коды входа, уведомления, Telegram и меню пользователя.",
         "Раскрытые уведомления: виды с переключателями и тихие часы.",
         "Лимит сообщений за 10 минут и кнопка «Сохранить».",
+        "Карточка «Ссылка на календарь»: встречи и задачи CRM в вашем календаре.",
       ],
     },
     ro: {
@@ -163,6 +183,10 @@ export const profile: HelpArticle = {
           label: "Meniul utilizatorului",
           text: "Butonul cu numele dvs. din dreapta sus: „Profil”, „Temă”, „Limbă”, „Densitate tabele” și „Ieșire”. Limba și tema se păstrează în contul dvs.",
         },
+        {
+          label: "Link de calendar",
+          text: "Vă dă o adresă personală la care se abonează Google Calendar, Outlook sau calendarul telefonului: acolo apar întâlnirile și sarcinile dvs. cu termen din CRM. Într-un singur sens: le schimbați în CRM. Adresa se arată o singură dată; „Înlocuiți linkul” și „Opriți linkul” opresc imediat adresa veche.",
+        },
       ],
       howTo: [
         {
@@ -192,6 +216,15 @@ export const profile: HelpArticle = {
           ],
           note: "Dacă scrie că nu există număr, rugați un administrator să adauge numărul dvs. de mobil.",
         },
+        {
+          title: "Cum vedeți întâlnirile din CRM în Google Calendar sau pe telefon",
+          steps: [
+            "Pe cardul „Link de calendar”, apăsați „Creați link”.",
+            "Apăsați „Copiați adresa” și lipiți-o în calendar: în Google Calendar „Alte calendare”, „+”, „Din URL”; pe iPhone „Setări”, „Calendar”, „Conturi”, „Adăugați calendar abonat”.",
+            "Apăsați „Gata”. Calendarul se actualizează singur la câteva ore.",
+          ],
+          note: "Adresa e ca o parolă: cine o știe vede titlurile și orele întâlnirilor și sarcinilor dvs. Descrierile întâlnirilor nu sunt în ea. Dacă a ajuns la altcineva, apăsați „Înlocuiți linkul”.",
+        },
       ],
       mistakes: [
         {
@@ -211,6 +244,7 @@ export const profile: HelpArticle = {
         "Profilul: coduri de conectare, notificări, Telegram și meniul utilizatorului.",
         "Notificările deschise: tipurile cu comutatoare și orele de liniște.",
         "Limita de mesaje pe 10 minute și butonul „Salvează”.",
+        "Cardul „Link de calendar”: întâlnirile și sarcinile din CRM în calendarul dvs.",
       ],
     },
     en: {
@@ -256,6 +290,10 @@ export const profile: HelpArticle = {
           label: "User menu",
           text: "The button with your name at the top right: Profile, Theme, Language, Table density and Sign out. Language and theme are kept in your account.",
         },
+        {
+          label: "Calendar link",
+          text: "Gives you a personal address that Google Calendar, Outlook or your phone's calendar subscribes to: your meetings and tasks with a due date from the CRM show there. One way: change them in the CRM. The address is shown once; “Replace link” and “Stop link” stop the old one at once.",
+        },
       ],
       howTo: [
         {
@@ -285,6 +323,15 @@ export const profile: HelpArticle = {
           ],
           note: "If it says there is no number, ask an administrator to add your mobile number.",
         },
+        {
+          title: "How to see CRM meetings in Google Calendar or on your phone",
+          steps: [
+            "On the Calendar link card, press “Create link”.",
+            "Press “Copy address” and paste it into your calendar: in Google Calendar “Other calendars”, “+”, “From URL”; on an iPhone “Settings”, “Calendar”, “Accounts”, “Add Subscribed Calendar”.",
+            "Press “Done”. The calendar refreshes by itself every few hours.",
+          ],
+          note: "The address works like a password: whoever has it sees the titles and times of your meetings and tasks. Meeting descriptions are not in it. If it got out, press “Replace link”.",
+        },
       ],
       mistakes: [
         {
@@ -305,6 +352,7 @@ export const profile: HelpArticle = {
         "Profile: sign-in codes, notifications, Telegram and the user menu.",
         "Notifications opened: the kinds with their switches and the quiet hours.",
         "The 10-minute message limit and the Save button.",
+        "The Calendar link card: CRM meetings and tasks in your own calendar.",
       ],
     },
   },

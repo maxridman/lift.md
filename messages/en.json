@@ -6311,7 +6311,32 @@
     },
     "dueTime": "Due time",
     "dueTimeHint": "Optional: the time it is due, so it shows at that hour on the calendar.",
-    "remindBeforeHint": "Reminders to the assignee before the due time."
+    "remindBeforeHint": "Reminders to the assignee before the due time.",
+    "calendarLink": {
+      "title": "Calendar link",
+      "description": "See your CRM meetings and tasks in Google Calendar, Outlook or your phone's calendar. One way: changes are made in the CRM.",
+      "none": "You have no calendar link.",
+      "create": "Create link",
+      "created": "Calendar link created",
+      "shownOnce": "Copy the address now",
+      "shownOnceHelp": "It is shown only once. Anyone who has it sees the titles and times of your meetings and tasks, so don't share it. If it gets out, replace it.",
+      "address": "Calendar address",
+      "copy": "Copy address",
+      "copied": "Address copied",
+      "copyFailed": "Couldn't copy. Select the address and copy it by hand.",
+      "done": "Done",
+      "howTo": "In Google Calendar: Other calendars, +, From URL. In Outlook: Add calendar, Subscribe from web. On iPhone: Settings, Calendar, Accounts, Add Subscribed Calendar. Apps refresh it every few hours.",
+      "active": "Your calendar link is on.",
+      "made": "made",
+      "lastRead": "last read",
+      "replace": "Replace link",
+      "replaceTitle": "Replace the calendar link?",
+      "replaceHelp": "The old address stops working at once. Calendars subscribed to it must be given the new one.",
+      "stop": "Stop link",
+      "stopTitle": "Stop the calendar link?",
+      "stopHelp": "The address stops working at once and calendars subscribed to it stop updating.",
+      "stopped": "Calendar link stopped"
+    }
   },
   "roster": {
     "weekRange": "{from} to {to}",

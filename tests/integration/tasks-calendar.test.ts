@@ -6,16 +6,20 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   answerMeeting,
   cancelMeeting,
+  createCalendarLink,
   createMeeting,
   createTask,
   findBusy,
   getMeeting,
+  getMyCalendarLink,
   getTask,
   listCalendar,
   moveMeeting,
+  readCalendarFeed,
   rescheduleTask,
   sendCalendarReminders,
   setMeetingReminders,
+  stopCalendarLink,
   updateMeeting,
   updateTask,
 } from "../../src/modules/tasks";
@@ -496,6 +500,122 @@ describeWithDb("tasks calendar", () => {
              WHERE grantee = 'lift_app' AND table_schema = 'tasks' AND table_name = 'reminder_sent'`,
       );
       expect(grants.rows.map((r) => r.privilege_type).sort()).toEqual(["INSERT", "SELECT"]);
+    });
+  });
+
+  describe("private calendar link (Max 2026-12-29: one way)", () => {
+    const feedAudits = async (userId: string) =>
+      (
+        await db.execute<{ action: string; before: unknown; after: unknown }>(
+          sql`SELECT action, before, after FROM audit.audit_log
+               WHERE action LIKE 'tasks.calendar_link.%' AND actor_id = ${userId}
+               ORDER BY occurred_at, id`,
+        )
+      ).rows;
+
+    it("keeps only the secret's hash and gives the owner's own items, without descriptions", async () => {
+      const me = await staff("technician");
+      const boss = await staff("accounting");
+      const other = await staff("technician");
+      const mine = await createMeeting(
+        db,
+        boss,
+        planning({
+          title: "Feed planning",
+          participantIds: [me.userId],
+          description: "Salary notes",
+        }),
+        at(monday),
+      );
+      const declined = await createMeeting(
+        db,
+        boss,
+        planning({ title: "Declined one", participantIds: [me.userId] }),
+        at(monday),
+      );
+      await answerMeeting(db, me, { id: declined.id, answer: "not_going" }, at(monday));
+      await createMeeting(
+        db,
+        boss,
+        planning({ title: "Not mine", participantIds: [other.userId] }),
+        at(monday),
+      );
+      await createTask(
+        db,
+        boss,
+        { title: "Feed task", assigneeId: me.userId, dueOn: "2027-01-06" },
+        at(monday),
+      );
+      await createTask(
+        db,
+        boss,
+        { title: "Feed timed", assigneeId: me.userId, dueOn: "2027-01-07", dueTime: "14:30" },
+        at(monday),
+      );
+
+      expect(await getMyCalendarLink(db, me)).toEqual({
+        active: false,
+        createdAt: null,
+        lastReadAt: null,
+      });
+      const { token } = await createCalendarLink(db, me, at(monday));
+      expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      const stored = await db.execute(
+        sql`SELECT * FROM tasks.calendar_feed WHERE user_id = ${me.userId}`,
+      );
+      expect(stored.rows).toHaveLength(1);
+      expect(JSON.stringify(stored.rows)).not.toContain(token);
+      expect(JSON.stringify(await feedAudits(me.userId))).not.toContain(token);
+
+      const ics = (await readCalendarFeed(db, { token, name: "CRM" }, at(monday)))!;
+      expect(ics).toContain(`UID:m-${mine.id}-2027-01-05@lift.md`);
+      expect(ics).toContain("SUMMARY:Feed planning");
+      expect(ics).toContain("DTSTART:20270105T070000Z");
+      expect(ics).toContain("STATUS:TENTATIVE");
+      expect(ics).toContain("SUMMARY:Feed task");
+      expect(ics).toContain("DTSTART;VALUE=DATE:20270106");
+      expect(ics).toContain("DTSTART:20270107T123000Z");
+      for (const hidden of ["Declined one", "Not mine", "Salary notes"]) {
+        expect(ics).not.toContain(hidden);
+      }
+      expect((await getMyCalendarLink(db, me)).lastReadAt).toEqual(monday);
+    });
+
+    it("answers nothing for a wrong, replaced or stopped link, or a deactivated owner", async () => {
+      const me = await staff("technician");
+      const first = (await createCalendarLink(db, me, at(monday))).token;
+      const wrong = `${first.slice(0, -1)}${first.endsWith("A") ? "B" : "A"}`;
+      expect(await readCalendarFeed(db, { token: wrong, name: "x" }, at(monday))).toBeNull();
+      expect(await readCalendarFeed(db, { token: "abc", name: "x" }, at(monday))).toBeNull();
+
+      const second = (await createCalendarLink(db, me, at(monday))).token;
+      expect(await readCalendarFeed(db, { token: first, name: "x" }, at(monday))).toBeNull();
+      expect(await readCalendarFeed(db, { token: second, name: "x" }, at(monday))).toContain(
+        "BEGIN:VCALENDAR",
+      );
+
+      await stopCalendarLink(db, me, at(monday));
+      await stopCalendarLink(db, me, at(monday));
+      expect(await readCalendarFeed(db, { token: second, name: "x" }, at(monday))).toBeNull();
+      expect((await getMyCalendarLink(db, me)).active).toBe(false);
+      expect((await feedAudits(me.userId)).map((a) => a.action)).toEqual([
+        "tasks.calendar_link.create",
+        "tasks.calendar_link.create",
+        "tasks.calendar_link.stop",
+      ]);
+
+      const third = (await createCalendarLink(db, me, at(monday))).token;
+      await db.execute(
+        sql`UPDATE identity."user" SET deactivated_at = now() WHERE id = ${me.userId}`,
+      );
+      expect(await readCalendarFeed(db, { token: third, name: "x" }, at(monday))).toBeNull();
+    });
+
+    it("needs tasks.work to make, see or stop a link", async () => {
+      const none = actor(await createUser(db, { role: "technician" }), "technician", []);
+      await expect(createCalendarLink(db, none)).rejects.toBeInstanceOf(Forbidden);
+      await expect(getMyCalendarLink(db, none)).rejects.toBeInstanceOf(Forbidden);
+      await expect(stopCalendarLink(db, none)).rejects.toBeInstanceOf(Forbidden);
     });
   });
 });

@@ -11,6 +11,7 @@ import {
   switchToEmailCodes,
 } from "@/modules/identity";
 import { saveMyNoticeSettings, saveNoticeSettingsSchema } from "@/modules/notifications";
+import { createCalendarLink, stopCalendarLink } from "@/modules/tasks";
 import { getDb } from "@/platform/db";
 
 /** The signed-in user's own sign-in code channel (Phase 5, ADR-069). */
@@ -49,4 +50,19 @@ export async function saveNoticeSettingsAction(raw: unknown) {
       name: "notifications.saveMyNoticeSettings",
     },
   );
+}
+
+/** The signed-in user's private calendar link (ADR-099): a new one stops the old one. */
+export async function createCalendarLinkAction(raw: unknown) {
+  return runAction(raw, noInput, (ctx) => createCalendarLink(getDb(), ctx), {
+    ...PROFILE,
+    name: "tasks.createCalendarLink",
+  });
+}
+
+export async function stopCalendarLinkAction(raw: unknown) {
+  return runAction(raw, noInput, (ctx) => stopCalendarLink(getDb(), ctx), {
+    ...PROFILE,
+    name: "tasks.stopCalendarLink",
+  });
 }

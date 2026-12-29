@@ -6,17 +6,23 @@ import { currentActor, getMyCodeSettings } from "@/modules/identity";
 import { CodeSettingsCard } from "@/modules/identity/ui/code-settings-card";
 import { getMyNoticeSettings } from "@/modules/notifications";
 import { NoticeSettingsCard } from "@/modules/notifications/ui/settings-card";
+import { getMyCalendarLink } from "@/modules/tasks";
+import { CalendarLinkCard } from "@/modules/tasks/ui/calendar-link-card";
 import { getMyTelegramLink } from "@/modules/telegram";
 import { TelegramLinkCard } from "@/modules/telegram/ui/link-card";
+import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
+import { serverEnv } from "@/platform/env";
 import { newId } from "@/platform/ids";
 import { PageHeader } from "@/ui";
 
 import { createLinkCodeAction, unlinkMyTelegramAction } from "../admin/telegram/actions";
 import {
   confirmPhoneCheckAction,
+  createCalendarLinkAction,
   saveNoticeSettingsAction,
   sendPhoneCheckAction,
+  stopCalendarLinkAction,
   switchToEmailCodesAction,
 } from "./actions";
 
@@ -24,17 +30,20 @@ export const dynamic = "force-dynamic";
 
 /**
  * My profile (identity.self.manage): sign-in codes (ADR-069), notification
- * settings (ADR-097) and the Telegram link (M5, ADR-063).
+ * settings (ADR-097), the Telegram link (M5, ADR-063) and the private
+ * calendar link (ADR-099).
  */
 export default async function ProfilePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const actor = await currentActor(await headers(), newId());
   if (!actor || actor.kind !== "user") notFound();
-  const [codes, link, notices, t] = await Promise.all([
+  const calendar = can(actor, "tasks.work");
+  const [codes, link, notices, feed, t] = await Promise.all([
     getMyCodeSettings(getDb(), actor),
     getMyTelegramLink(getDb(), actor),
     getMyNoticeSettings(getDb(), actor),
+    calendar ? getMyCalendarLink(getDb(), actor) : null,
     getTranslations({ locale, namespace: "shell.user" }),
   ]);
   return (
@@ -59,6 +68,18 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
           createCode={createLinkCodeAction}
           unlink={unlinkMyTelegramAction}
         />
+        {feed ? (
+          <CalendarLinkCard
+            link={{
+              active: feed.active,
+              createdAt: feed.createdAt?.toISOString() ?? null,
+              lastReadAt: feed.lastReadAt?.toISOString() ?? null,
+            }}
+            appUrl={serverEnv().APP_URL ?? ""}
+            create={createCalendarLinkAction}
+            stop={stopCalendarLinkAction}
+          />
+        ) : null}
       </div>
     </>
   );

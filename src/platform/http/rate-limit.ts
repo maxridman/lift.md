@@ -74,3 +74,8 @@ export const anonymousLimiter = createRateLimiter({ perMinute: 20 });
 
 /** The `link` class: 60 requests a minute per client address to external links (ADR-111). */
 export const linkLimiter = createRateLimiter({ perMinute: 60 });
+/**
+ * The `calendar-feed` class: 30 reads a minute per client address of the
+ * private calendar link (ADR-099); calendar apps poll it every few hours.
+ */
+export const feedLimiter = createRateLimiter({ perMinute: 30 });
