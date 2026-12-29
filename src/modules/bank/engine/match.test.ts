@@ -13,6 +13,7 @@ const st = (
   clientId,
   number: null,
   efacturaKey: null,
+  invoiceId: null,
   periodMonth: "2026-11-01",
   outstandingBani: outstanding,
   ...over,
@@ -113,6 +114,35 @@ describe("matchCredit", () => {
     });
     expect(matchCredit(input({ amountBani: 220_000n, payers }))).toMatchObject({
       suggestions: [{ plan: [{ statementId: "s-a1" }, { statementId: "s-a2" }] }],
+    });
+  });
+
+  describe("an invoice over several acts, one per address", () => {
+    const old = st("s-1", "C", 10_000n, { periodMonth: "2026-10-01", invoiceId: "i-1" });
+    const one = st("s-2", "C", 60_000n, { invoiceId: "i-2" });
+    const two = st("s-3", "C", 30_000n, { invoiceId: "i-2" });
+    const openByClient = { C: [two, old, one] };
+
+    it("R3: its exact total pays its acts, not the older debt", () => {
+      const payers = { byIban: ["C"], byIdno: [], byContract: [] };
+      expect(matchCredit(input({ amountBani: 90_000n, payers, openByClient }))).toMatchObject({
+        suggestions: [{ rule: "R3", plan: [{ statementId: "s-2" }, { statementId: "s-3" }] }],
+      });
+    });
+
+    it("R2: one act quoted with the invoice's total pays the invoice's other acts next", () => {
+      const r = matchCredit(input({ amountBani: 90_000n, referenced: [two], openByClient }));
+      expect(r).toMatchObject({
+        suggestions: [
+          {
+            rule: "R2",
+            plan: [
+              { statementId: "s-3", amountBani: 30_000n },
+              { statementId: "s-2", amountBani: 60_000n },
+            ],
+          },
+        ],
+      });
     });
   });
 

@@ -114,6 +114,19 @@ test("accounting edits an act and the Head of Servicing approves it", async ({ b
   await acc.getByRole("button", { name: "Leave statement as it is" }).click();
   await expect(acc.getByRole("checkbox", { name: /is checked/ })).toBeChecked();
 
+  // An elevator whose building the register lacks: its address is typed right there.
+  await acc.getByRole("button", { name: "Add elevator" }).click();
+  const adding = acc.getByRole("dialog");
+  await adding.getByRole("tab", { name: "New elevator" }).click();
+  await adding.getByRole("combobox", { name: /^Building/ }).click();
+  await acc.getByRole("option", { name: "New building" }).click();
+  await adding.getByRole("textbox", { name: /^Address/ }).fill(`str. Nouă 7 ${tag}`);
+  await adding.getByRole("textbox", { name: /^Price a month/ }).fill("500");
+  await axe(acc);
+  await adding.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(acc.getByText(`str. Nouă 7 ${tag}, Chișinău`)).toBeVisible();
+  await acc.getByRole("button", { name: "Undo all" }).click();
+
   // Its bin stands right above those of its elevators.
   const bin = acc.getByRole("button", { name: /^Delete statement/ });
   const unitBin = acc.getByRole("button", { name: /^Take elevator/ });

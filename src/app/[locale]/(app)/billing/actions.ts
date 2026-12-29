@@ -138,8 +138,17 @@ export async function createCorrectionAction(raw: unknown) {
   );
 }
 
+/** Only the acts the line is on: no other draft changes and no deleted act comes back (ADR-115). */
+function generateActsAgain(
+  ctx: ActorContext,
+  { month, contractId, acts }: Awaited<ReturnType<typeof addManualCharge>>,
+) {
+  const scope = { acts: new Set(acts), siblings: false };
+  return generatePeriod(getDb(), ctx, { month, contractIds: [contractId] }, { scope });
+}
+
 /**
- * A manual line, then the month's generation so a draft shows it at once
+ * A manual line, then its act is generated again so a draft shows it at once
  * (generation is harmless to repeat; an approved statement only turns stale).
  */
 export async function addManualChargeAction(raw: unknown) {
@@ -148,7 +157,7 @@ export async function addManualChargeAction(raw: unknown) {
     addManualChargeSchema,
     async (ctx, i) => {
       const added = await addManualCharge(getDb(), ctx, i);
-      await generatePeriod(getDb(), ctx, { month: added.month });
+      await generateActsAgain(ctx, added);
       return { chargeId: added.chargeId };
     },
     { ...BILLING, name: "billing.addManualCharge" },
@@ -161,7 +170,7 @@ export async function removeManualChargeAction(raw: unknown) {
     removeManualChargeSchema,
     async (ctx, i) => {
       const removed = await removeManualCharge(getDb(), ctx, i);
-      await generatePeriod(getDb(), ctx, { month: removed.month });
+      await generateActsAgain(ctx, removed);
       return { chargeId: removed.chargeId };
     },
     { ...BILLING, name: "billing.removeManualCharge" },

@@ -10,7 +10,9 @@ import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, PeriodLocked } from "@/platform/problem";
 
+import { actKey } from "../act-key";
 import {
+  type ApprovalCandidate,
   approveVersion,
   type CompanyProfileRow,
   clearDraftInvoice,
@@ -132,10 +134,10 @@ export async function approveStatements(
     const result: ApprovalResult = { month, approved: [], refused: [], invoices: 0 };
     if (candidates.length === 0) return result;
 
-    const contractIds = candidates.map((c) => c.contractId);
+    const contractIds = [...new Set(candidates.map((c) => c.contractId))];
     const { computed, failed } = await computeMonth(tx, ctx, month, contractIds);
-    const hashes = new Map(computed.map((c) => [c.contract.id, c.result.inputsHash]));
-    const refusedByEngine = new Set(failed.map((f) => f.contractId));
+    const hashes = new Map(computed.map((c) => [c.key, c.result.inputsHash]));
+    const refusedByEngine = new Set(failed.map((f) => f.key));
     const parties = new Map(
       (await getDocumentParties(tx, ctx, { contractIds })).map((p) => [p.contractId, p]),
     );
@@ -151,19 +153,21 @@ export async function approveStatements(
     const toFlag: string[] = [];
     for (const c of candidates) {
       const p = parties.get(c.contractId);
+      const key = actKey(c.contractId, c.buildingId);
       const reason: RefusalReason | null = !p
         ? "contract_missing"
-        : refusedByEngine.has(c.contractId)
+        : refusedByEngine.has(key)
           ? "engine_refused"
           : c.liveVersionId && c.draft.correctsVersionId !== c.liveVersionId
             ? "correction_required"
             : openEdits.has(c.statementId)
               ? "open_edits"
-              : c.needsRegeneration
+              : // A draft for several addresses is split first (ADR-115).
+                c.needsRegeneration || (c.buildingId === null && !c.liveVersionId)
                 ? "needs_regeneration"
-                : hashes.get(c.contractId) !== c.draft.inputsHash
+                : hashes.get(key) !== c.draft.inputsHash
                   ? "inputs_changed"
-                  : openEarlier.has(c.contractId)
+                  : openEarlier.has(key)
                     ? "open_items"
                     : c.draft.warnings.some((w) => BLOCKING_WARNINGS.has(w.code))
                       ? "blocking_warning"
@@ -186,9 +190,12 @@ export async function approveStatements(
       });
     }
 
-    // Contract-number order makes the numbering predictable for the accountant.
-    ready.sort((a, b) =>
-      a.p.contract.number.localeCompare(b.p.contract.number, "ro", { numeric: true }),
+    // Contract-number order, then the address, makes the numbering predictable for the accountant.
+    const natural = (a: string, b: string) => a.localeCompare(b, "ro", { numeric: true });
+    ready.sort(
+      (a, b) =>
+        natural(a.p.contract.number, b.p.contract.number) ||
+        natural(a.c.draft.address ?? "", b.c.draft.address ?? ""),
     );
     const year = Number(issueDate.slice(0, 4));
     const needNumbers = ready.filter((r) => r.c.number === null).length;
@@ -203,7 +210,7 @@ export async function approveStatements(
         supplier,
         client: p.client,
         contract: p.contract,
-        elevators: p.elevators,
+        elevators: ownElevators(p.elevators, c),
       };
       if (c.liveVersionId) await supersedeVersion(tx, c.liveVersionId, by, now);
       await approveVersion(tx, {
@@ -257,7 +264,7 @@ export async function approveStatements(
 }
 
 /**
- * The contracts billed by quarter whose own elevators still have a stop or a
+ * The acts billed by quarter whose own elevators still have a stop or a
  * part to decide in the quarter's first two months (ADR-113). The closing
  * month is checked for everybody; these hold up only their own statement.
  */
@@ -278,10 +285,16 @@ async function quarterlyWithOpenItems(
     }),
   );
   return new Set(
-    quarterly
-      .filter((c) => c.input.units.some((u) => open.has(u.elevatorId)))
-      .map((c) => c.contract.id),
+    quarterly.filter((c) => c.input.units.some((u) => open.has(u.elevatorId))).map((c) => c.key),
   );
+}
+
+/** The elevators the act bills, for its printed list; all of them on a whole contract's act. */
+function ownElevators(all: DocumentSnapshot["elevators"], act: ApprovalCandidate) {
+  if (act.buildingId === null) return all;
+  const { units } = act.draft.snapshot as { units: { elevatorId: string }[] };
+  const own = new Set(units.map((u) => u.elevatorId));
+  return all.filter((e) => own.has(e.id));
 }
 
 const INVOICE_TEXT = {

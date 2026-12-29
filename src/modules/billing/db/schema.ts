@@ -157,7 +157,7 @@ const LIVE = `('approved','uploaded','exported','signed','delivered')`;
 const statusList = VERSION_STATUSES.map((s) => `'${s}'`).join(",");
 
 /**
- * The receivable: one statement per contract and month (ADR-049). Its
+ * The receivable: one statement per contract, address and month (ADR-115). Its
  * versions hold the money; the statement keeps the live version's totals
  * and dates for the receivables screens. FKs to the register and the
  * deferred live-version FK are in the hand-written part of 0023.
@@ -168,6 +168,11 @@ export const statement = billingSchema.table(
     id: uuid().primaryKey(),
     contractId: uuid("contract_id").notNull(),
     clientId: uuid("client_id").notNull(),
+    /**
+     * The address a period statement bills (ADR-115; FK in the hand-written part
+     * of 0126). Null: a milestone, or the whole contract, as acts were before.
+     */
+    buildingId: uuid("building_id"),
     periodMonth: date("period_month", { mode: "string" })
       .notNull()
       .references(() => billingPeriod.month),
@@ -201,8 +206,13 @@ export const statement = billingSchema.table(
     ...audited,
   },
   (t) => [
+    // Two rows without an address must collide too, so the null is spelled out.
     uniqueIndex("statement_contract_month_uq")
-      .on(t.contractId, t.periodMonth)
+      .on(
+        t.contractId,
+        t.periodMonth,
+        sql`coalesce(${t.buildingId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      )
       .where(sql`${t.source} = 'period'`),
     check("statement_source_ck", sql`${t.source} IN ('period','milestone')`),
     check(
@@ -217,6 +227,10 @@ export const statement = billingSchema.table(
     ),
     check("statement_due_ck", sql`${t.dueDate} IS NULL OR ${t.dueDate} >= ${t.issueDate}`),
     check("statement_money_ck", sql`${t.totalBani} >= 0 AND ${t.paidBani} >= 0`),
+    check("statement_building_source_ck", sql`${t.source} = 'period' OR ${t.buildingId} IS NULL`),
+    index("statement_building_idx")
+      .on(t.buildingId)
+      .where(sql`${t.buildingId} IS NOT NULL`),
     index("statement_period_idx").on(t.periodMonth),
     index("statement_client_idx").on(t.clientId, t.periodMonth.desc()),
     index("statement_live_version_idx")

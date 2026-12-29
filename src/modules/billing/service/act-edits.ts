@@ -58,8 +58,8 @@ export async function openAct(tx: Tx, statementId: string): Promise<Act & { hasD
   if ((await selectPeriodStatus(tx, target.periodMonth)) === "closed") throw new PeriodLocked();
   const [row] = await selectActRows(tx, { statementIds: [statementId] });
   if (!row) throw new NotFound();
-  const { contractId, clientId, month } = row;
-  return { statementId, contractId, clientId, month, hasDraft: target.hasDraft };
+  const { contractId, buildingId, clientId, month } = row;
+  return { statementId, contractId, buildingId, clientId, month, hasDraft: target.hasDraft };
 }
 
 /** One set of edits as the screens show it; money as text. */
@@ -367,6 +367,8 @@ export interface ActView {
   statementId: string;
   contractId: string;
   clientId: string;
+  /** The address it bills, when the contract has several acts this month (ADR-115). */
+  address: string | null;
   /** Null when its draft was deleted while edits were still open. */
   act: (ActState & { netBani: string; totalBani: string }) | null;
   /** Each elevator's amount on the draft, by contract unit. */
@@ -383,15 +385,14 @@ export function actView(row: ActRow, set: ActEditSetRow | undefined): ActView {
   const checked = draft !== null && row.checkedHash === draft.inputsHash;
   // Checked after its edits came back: accounting leaves the act as it is.
   const settled = checked && set?.status === "returned" && row.checkedAt! > set.decidedAt!;
+  const act =
+    draft && actState(draft.snapshot, new Map(draft.lines.map((l) => [l.sourceId, l.netBani])));
   return {
     statementId: row.statementId,
     contractId: row.contractId,
     clientId: row.clientId,
-    act: draft && {
-      ...actState(draft.snapshot, new Map(draft.lines.map((l) => [l.sourceId, l.netBani]))),
-      netBani: String(draft.netBani),
-      totalBani: String(draft.totalBani),
-    },
+    address: row.buildingId && row.oneOfSeveral ? (act?.units[0]?.address ?? null) : null,
+    act: act && { ...act, netBani: String(draft.netBani), totalBani: String(draft.totalBani) },
     lines: (draft?.lines ?? []).map((l) => ({
       contractUnitId: l.sourceId,
       netBani: l.netBani,

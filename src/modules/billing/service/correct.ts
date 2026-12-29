@@ -6,6 +6,7 @@ import type { Db } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
 
+import { actKey } from "../act-key";
 import { selectCorrectionTarget } from "../db/period";
 import {
   insertLines,
@@ -51,8 +52,9 @@ export async function createCorrection(
 
     const month = target.periodMonth.slice(0, 7);
     const { computed } = await computeMonth(tx, ctx, month, [target.contractId]);
-    const c = computed[0];
-    // A contract that no longer bills this month (or the engine refuses) can't
+    const key = actKey(target.contractId, target.buildingId);
+    const c = computed.find((x) => x.key === key);
+    // A contract or address that no longer bills this month (or the engine refuses) can't
     // be corrected by recomputing; the accountant sees why on the statement.
     if (!c) throw new Conflict("contract_not_billed");
 

@@ -465,7 +465,7 @@ CREATE TABLE billing.billing_period (
 
 ```sql
 
-CREATE TABLE billing.statement (                           -- the receivable: one per contract per month
+CREATE TABLE billing.statement (                           -- the receivable: one per contract, address and month (ADR-115)
   id                 uuid PRIMARY KEY,
   contract_id        uuid NOT NULL REFERENCES register.contract(id),
   client_id          uuid NOT NULL REFERENCES register.client(id),
@@ -486,7 +486,8 @@ CREATE TABLE billing.statement (                           -- the receivable: on
   milestone_id       uuid UNIQUE REFERENCES sales.contract_milestone(id),  -- M8: set iff source = 'milestone' (0048 FK)
   created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now(), updated_by uuid NOT NULL,
-  -- UNIQUE (contract_id, period_month) WHERE source = 'period' (partial unique index since M8):
+  building_id        uuid REFERENCES register.building(id),  -- ADR-115, 0126: the address; NULL = whole contract (older acts), milestone; frozen
+  -- UNIQUE (contract_id, period_month, coalesce(building_id, zero uuid)) WHERE source = 'period' (0126):
   -- a milestone statement (ADR-061) sits beside the contract's monthly statement.
   UNIQUE (id, client_id),
   FOREIGN KEY (contract_id, client_id) REFERENCES register.contract (id, client_id),

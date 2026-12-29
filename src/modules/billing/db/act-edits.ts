@@ -53,6 +53,10 @@ export async function selectActEditSet(tx: Tx, id: string): Promise<ActEditSetRo
 export interface ActRow {
   statementId: string;
   contractId: string;
+  /** The act's address; null when it covers the whole contract (ADR-115). */
+  buildingId: string | null;
+  /** The contract has other acts this month, one per address. */
+  oneOfSeveral: boolean;
   clientId: string;
   /** "YYYY-MM". */
   month: string;
@@ -86,6 +90,8 @@ export async function selectActRows(
   const { rows } = await db.execute<{
     id: string;
     contract_id: string;
+    building_id: string | null;
+    one_of_several: boolean;
     client_id: string;
     month: string;
     number: string | null;
@@ -100,7 +106,14 @@ export async function selectActRows(
     checked_hash: string | null;
     checked_at: string | null;
   }>(sql`
-    SELECT s.id, s.contract_id, s.client_id, to_char(s.period_month, 'YYYY-MM') AS month, s.number,
+    SELECT s.id, s.contract_id, s.building_id, s.client_id,
+           EXISTS (SELECT 1 FROM billing.statement o
+                    WHERE o.contract_id = s.contract_id AND o.period_month = s.period_month
+                      AND o.source = 'period' AND o.id <> s.id
+                      AND (o.live_version_id IS NOT NULL OR EXISTS (
+                            SELECT 1 FROM billing.statement_version v
+                             WHERE v.statement_id = o.id AND v.status = 'draft'))) AS one_of_several,
+           to_char(s.period_month, 'YYYY-MM') AS month, s.number,
            d.inputs_hash, d.net_bani::text, d.total_bani::text, d.snapshot,
            (SELECT jsonb_agg(jsonb_build_object('sourceId', l.source_id, 'netBani', l.net_bani::text,
                      'idleDays', coalesce((l.calculation->>'idleDays')::int, 0)))
@@ -115,10 +128,12 @@ export async function selectActRows(
             AND l.status IN ('approved','uploaded','exported','signed','delivered')
       LEFT JOIN billing.act_check c ON c.statement_id = s.id
      WHERE s.source = 'period' AND ${where}
-     ORDER BY s.client_id, s.contract_id`);
+     ORDER BY s.client_id, s.contract_id, d.snapshot #>> '{units,0,building,address}', s.id`);
   return rows.map((r) => ({
     statementId: r.id,
     contractId: r.contract_id,
+    buildingId: r.building_id,
+    oneOfSeveral: r.one_of_several,
     clientId: r.client_id,
     month: r.month,
     number: r.number,

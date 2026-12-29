@@ -28,6 +28,7 @@ vi.mock("@/i18n/navigation", async () =>
 const row = (over: Partial<StatementReviewRow>): StatementReviewRow => ({
   id: "0193f1c2-0000-7000-8000-000000000001",
   contractId: "c1",
+  address: "str. Test 5, Chișinău",
   clientId: "k1",
   number: null,
   versionId: "v1",
@@ -207,7 +208,10 @@ describe("MonthScreen", () => {
     // Rows in order Alpha (c1), Beta (c2); tick Beta only.
     await user.click(screen.getAllByRole("checkbox", { name: "Select row" })[1]!);
     await user.click(screen.getByRole("button", { name: "Generate for selected" }));
-    expect(generate).toHaveBeenCalledWith({ month: "2026-11", contractIds: ["c2"] });
+    expect(generate).toHaveBeenCalledWith({
+      month: "2026-11",
+      statementIds: ["0193f1c2-0000-7000-8000-000000000002"],
+    });
     // Max, 2026-12-14 ("nothing happens when generating"): the screen says what the run did,
     // links the ticked client's statement and names the next step.
     expect((await screen.findAllByText("1 draft already up to date")).length).toBeGreaterThan(0);
@@ -313,7 +317,7 @@ describe("MonthScreen", () => {
             notSent: 0,
             draftInvoices: 0,
             invoicesNotSent: 0,
-            notBilled: [{ contractId: "c9", number: "SRV-009" }],
+            notBilled: [{ contractId: "c9", number: "SRV-009", address: "str. Test 9" }],
             openEdits: 0,
             undecided: [{ contractId: "c8", number: "SRV-008" }],
           }}

@@ -8,11 +8,12 @@ import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
 
+import { actKey } from "../act-key";
 import { type CloseBlockers, closeBlocked } from "../close-blockers";
 import {
   closePeriodRow,
   reopenPeriodRow,
-  selectBilledContracts,
+  selectBilledActs,
   selectCloseBlockers,
   selectContractActs,
 } from "../db/period";
@@ -140,12 +141,13 @@ export async function lateBillingMonth(
 ): Promise<string | null> {
   const closing = `${quarterMonths(part.installedOn.slice(0, 7))[2]}-01`;
   if (await isLockedFrom(tx, closing)) return null;
-  const contractId = await quarterlyContractOn(tx, {
+  const found = await quarterlyContractOn(tx, {
     elevatorId: part.elevatorId,
     day: part.installedOn,
   });
-  if (!contractId) return null;
-  const { approved } = await selectContractActs(tx, contractId, closing);
+  if (!found) return null;
+  // Another address of the contract may be approved already: only its own act counts.
+  const { approved } = await selectContractActs(tx, found.contractId, closing, found.buildingId);
   return approved.includes(closing.slice(0, 7)) ? null : closing;
 }
 
@@ -177,13 +179,21 @@ async function closeBlockers(
 ): Promise<CloseBlockers> {
   const start = `${month}-01`;
   const counts = await selectCloseBlockers(db, start);
-  const billed = await selectBilledContracts(db, start);
+  const billed = await selectBilledActs(db, start);
   const { due, later } = await listDueContracts(db, ctx, month);
   return {
     ...counts,
     notBilled: due
-      .filter((c) => !billed.has(c.id))
-      .map((c) => ({ contractId: c.id, number: c.number })),
+      .filter((c) => !billed.has(actKey(c.id, null)))
+      .flatMap((c) =>
+        c.buildings
+          .filter((b) => !billed.has(actKey(c.id, b.id)))
+          .map((b) => ({
+            contractId: c.id,
+            number: c.number,
+            address: c.buildings.length > 1 ? b.address : null,
+          })),
+      ),
     undecided: await undecidedQuarterly(db, ctx, month, later),
   };
 }
