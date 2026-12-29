@@ -680,3 +680,19 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 10. The forecast expects the money after the quarter. *(`forecast` unit)*
 - [x] 11. Standard gate green; reviews, verification loop and ECC audit recorded. *([QUARTERLY-STATEMENTS.md](audits/QUARTERLY-STATEMENTS.md))*
 - [ ] 12. The accountant checks the first quarterly PDF. (One tax invoice per quarter: confirmed by Max 2026-12-28.) *(sign-off)*
+
+## Start page for each person (ADR-117)
+
+**Outcome:** everyone in the office opens the CRM on the figures, open items, tasks and meetings of their own work, and arranges the page to suit themselves (Max, 2026-12-29).
+
+**Plan:** [start-page.plan.md](../.claude/plans/start-page.plan.md); mockups approved by Max 2026-12-29 ("Ок").
+
+**Acceptance criteria:**
+- [x] 1. Accounting, servicing, projects, installation, sales and management each open on their own set of blocks; field roles still open `/m`. *(`home-layout.test.ts`, `home-audience.test.ts`, screenshots of 8 roles)*
+- [x] 2. Nobody gets a figure, count or block whose list they can't open. *(`reporting-overview.test.ts`, `permission-coverage.test.ts`, security review)*
+- [x] 3. My Tasks and Today are on everyone's page; a task is added and closed there. *(`start-cards.test.tsx`, `overview.spec.ts`)*
+- [x] 4. Customize moves, hides and brings back blocks for this person only and lasts after a reload; As It Was restores the usual page. *(`start-screen.test.tsx`, `preferences.test.ts`, `overview.spec.ts`)*
+- [x] 5. Every block of the former Overview is still available. *(`home-layout.test.ts`)*
+- [x] 6. No axe violation on the page, in Customize and on a phone. *(`overview.spec.ts`)*
+- [x] 7. Standard gate green; reviews, verification loop and ECC audit recorded. *([START-PAGE.md](audits/START-PAGE.md))*
+- [ ] 8. Max opens the page on crm.lift.md, customizes it (dragging too) and is satisfied. *(sign-off)*

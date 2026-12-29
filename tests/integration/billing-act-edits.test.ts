@@ -10,6 +10,7 @@ import {
   approveStatements,
   assertDirectEdit,
   checkActs,
+  countActEdits,
   createCorrection,
   discardDrafts,
   generatePeriod,
@@ -717,6 +718,38 @@ describeWithDb("edits of acts with approval", () => {
       { kind: "fee", contractUnitId: a.units[0]!, scope: "onward", amountBani: "90000" },
     ]);
     expect((await actOf(a.statementId)).checked).toBe(false);
+  });
+
+  it("counts for the start page what waits for each side", async () => {
+    const none = { ...accountant, permissions: new Set([]) };
+    await expect(countActEdits(db, none)).rejects.toMatchObject({ code: "forbidden" });
+    const before = {
+      head: await countActEdits(db, head),
+      acc: await countActEdits(db, accountant),
+    };
+    expect(before.head.returned).toBeNull();
+    expect(before.acc.waiting).toBeNull();
+    const a = await actWith([100_000]);
+    await save(a.statementId, [
+      { kind: "fee", contractUnitId: a.units[0]!, scope: "onward", amountBani: "90000" },
+    ]);
+    expect(await countActEdits(db, head)).toEqual(before.head);
+    await send(a.statementId);
+    expect((await countActEdits(db, head)).waiting).toBe(before.head.waiting! + 1);
+    const sent = await sentOf(a.statementId);
+    await returnActEdits(
+      db,
+      head,
+      { setId: sent.id, version: sent.version, note: "not now" },
+      clock,
+    );
+    expect(await countActEdits(db, head)).toEqual(before.head);
+    const came = (await countActEdits(db, accountant)).returned!;
+    expect(came).toEqual({ n: before.acc.returned!.n + 1, month: MONTH });
+    // Kept as it is and checked: dealt with, as on the acts page.
+    const later = { now: () => new Date(now().getTime() + 60_000) };
+    await checkActs(db, accountant, { statementIds: [a.statementId], checked: true }, later);
+    expect((await countActEdits(db, accountant)).returned!.n).toBe(before.acc.returned!.n);
   });
 
   it("holds each side to its own rights", async () => {

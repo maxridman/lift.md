@@ -69,6 +69,19 @@ export function formatDateTime(value: Date | string): string {
   return `${day}.${month}.${year} ${hour}:${minute}`;
 }
 
+/** A day in words with its weekday, e.g. "Marți, 29 decembrie 2026" (a page's opening line). */
+export function formatLongDay(day: IsoDate, locale: UiLocale): string {
+  // "en-MD" would put the month before the day.
+  const text = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlLocale[locale], {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${day}T00:00:00Z`));
+  return text.charAt(0).toLocaleUpperCase(intlLocale[locale]) + text.slice(1);
+}
+
 /** The Chișinău calendar date of an instant, as "YYYY-MM-DD". */
 /** The hour (0 to 23) in Chisinau at `now`, for nightly jobs. */
 export function chisinauHour(now: Date): number {

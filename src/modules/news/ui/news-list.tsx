@@ -1,6 +1,6 @@
 "use client";
 
-import { Pin } from "lucide-react";
+import { Newspaper, Pin } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
@@ -87,5 +87,41 @@ export function NewsCard({ items, unread }: { items: NewsItemView[]; unread: num
     >
       <NewsList items={items} compact />
     </Card>
+  );
+}
+
+/** The latest item in one line, with the way to the rest (the start page, ADR-117). */
+export function NewsStrip({ items, unread }: { items: NewsItemView[]; unread: number }) {
+  const t = useTranslations("news");
+  const version = useVersionTitle();
+  const latest = items[0];
+  return (
+    <section
+      aria-label={t("cardTitle")}
+      data-slot="card"
+      data-testid="news-card"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-border bg-surface px-card py-3"
+    >
+      <h2 className="flex items-center gap-2 text-label font-medium">
+        <Newspaper aria-hidden className="size-4 text-text-subtle" />
+        {t("cardTitle")}
+      </h2>
+      {latest ? (
+        <div className="flex min-w-0 flex-1 basis-64 items-center gap-2">
+          <Badge tone={KIND_TONE[latest.type]}>{t(`kinds.${latest.type}`)}</Badge>
+          <Link href={latest.href} className="min-w-0 truncate text-body hover:text-primary">
+            {latest.release ? `${version(latest.release)} · ${latest.summary}` : latest.title}
+          </Link>
+        </div>
+      ) : (
+        <p className="flex-1 text-body text-text-muted">{t("none")}</p>
+      )}
+      <div className="flex items-center gap-3 text-label">
+        {unread ? <span className="text-text-muted">{t("unreadCount", { n: unread })}</span> : null}
+        <Link href="/news" className="font-medium text-primary hover:underline">
+          {t("allNews")}
+        </Link>
+      </div>
+    </section>
   );
 }

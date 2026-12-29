@@ -6,9 +6,9 @@ import { Link } from "@/i18n/navigation";
 import { DateText, MoneyText, SortTh, useRowSort } from "@/ui";
 
 import { RECEIVABLE_DEPARTMENTS } from "../engine/aging";
-import type { Overview } from "../service/overview";
+import type { StartFigures } from "../service/overview";
 
-type Debtors = NonNullable<Overview["debtors"]>;
+type Debtors = NonNullable<StartFigures["debtors"]>;
 
 /** Overview > Debtors: what each department is owed. */
 export function DebtorDepartments({ byDepartment }: { byDepartment: Debtors["byDepartment"] }) {

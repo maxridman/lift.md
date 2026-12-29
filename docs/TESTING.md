@@ -76,6 +76,8 @@ Built so far for journeys 5 and 8 (M2 phases 7 to 11): `tests/e2e/billing.spec.t
 
 Edits with approval (ADR-114): `act-edits-model.test.ts` (what typing becomes, sums shared to the ban), `tests/integration/billing-act-edits.test.ts` (each kind of edit, deleting an act or a correction, refusals, rights, no way around approval), `tests/e2e/act-edits.spec.ts` (accounting edits and deletes, the Head of Servicing approves; axe in both themes).
 
+Start page (ADR-117): `home-layout.test.ts` (arrangement, stored layouts, new blocks, figures), `home-audience.test.ts`, `start-screen.test.tsx` (Customize, focus, stale figures), `start-cards.test.tsx` in reporting and tasks, `_home/blocks.test.tsx` (today's items, rosters, month closing), `tests/integration/reporting-overview.test.ts` (each figure needs its source permission), `tests/e2e/overview.spec.ts` (refresh, a task added and closed, Customize kept after a reload, axe).
+
 One act per address (ADR-115): `tests/integration/billing-act-per-address.test.ts` (two acts and one invoice, unchanged hash for one address, correcting, deleting and editing one act alone, acts from before the change), `match.test.ts` (an invoice's total pays its acts).
 
 Public tenders ([ADR-095](DECISIONS.md#adr-095)): `tests/e2e/tenders.spec.ts` (auth set, in Russian) loads the demo tenders, opens the Closed tab, chooses Participate on a suggested tender, fills in the participation (platform, notes) and sends it back to suggestions, with axe checks on the list and the tender page.

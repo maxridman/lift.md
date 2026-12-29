@@ -7,7 +7,7 @@ import { seedDemoReporting } from "../../scripts/seed/demo-reporting";
 import { statementParsers } from "../../src/composition";
 import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { syncCatalog } from "../../src/modules/identity";
-import { getOverview } from "../../src/modules/reporting";
+import { getStartFigures } from "../../src/modules/reporting";
 import { PERMISSION_CODES, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { createUser } from "../factories/identity";
@@ -50,7 +50,9 @@ describeWithDb("demo reporting seed", () => {
     expect(first).toMatchObject({ skipped: false, categorized: 4, month: "2026-11" });
     expect(first.lines).toBeGreaterThan(20);
 
-    const overview = await getOverview(db, admin, { now: () => new Date("2026-12-13T10:00:00Z") });
+    const overview = await getStartFigures(db, admin, {
+      now: () => new Date("2026-12-13T10:00:00Z"),
+    });
     const spending = overview.creditors.lastMonthSpending;
     expect(spending?.month.slice(0, 7)).toBe("2026-11");
     expect(spending?.byCategory.map((c) => c.categoryKey).sort()).toEqual([

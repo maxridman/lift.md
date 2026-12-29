@@ -1,5 +1,6 @@
 /** The tasks module's public API (ADR-076, docs/ARCHITECTURE.md section 4.2). */
 export {
+  comparePressing,
   compareTasks,
   isOverdue,
   MAX_NOTE,

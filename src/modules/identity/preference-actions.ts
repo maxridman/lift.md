@@ -7,9 +7,11 @@ import { runAction } from "./auth/run-action";
 import {
   deleteSavedView,
   deleteViewSchema,
+  homeLayoutInputSchema,
   localeInputSchema,
   saveView,
   saveViewSchema,
+  setHomeLayout,
   setOwnLocale,
   setShellPreferences,
   setTablePreferences,
@@ -37,6 +39,12 @@ export async function setShellPreferencesAction(raw: unknown) {
 export async function setThemePreferenceAction(raw: unknown) {
   return runAction(raw, themeInputSchema, (ctx, input) => setThemePreference(getDb(), ctx, input), {
     name: "identity.setThemePreference",
+  });
+}
+
+export async function setHomeLayoutAction(raw: unknown) {
+  return runAction(raw, homeLayoutInputSchema, (ctx, input) => setHomeLayout(getDb(), ctx, input), {
+    name: "identity.setHomeLayout",
   });
 }
 

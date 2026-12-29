@@ -98,6 +98,7 @@ const NOT_SERVICES: Record<string, string> = {
   "register.liftCodesIn": "pure engine (every elevator ID in free text, ADR-102)",
   "register.withoutLiftCodes": "pure engine (report text without elevator codes, ADR-102)",
   "register.startParamOfCode": "pure engine (Telegram link to one elevator, ADR-102)",
+  "tasks.comparePressing": "pure engine",
   "tasks.compareTasks": "pure engine",
   "tasks.isOverdue": "pure engine",
   "tasks.formatMinute": "pure engine (a due time's HH:MM, ADR-099)",
@@ -195,6 +196,10 @@ const NOT_SERVICES: Record<string, string> = {
   "audit.recordAudit": "the write half: called inside a service after its own authorize",
   "audit.lastActionAt":
     "the read half of a caller's cool-down: called after its own authorize, returns a time only",
+  "reporting.homeAudience": "pure helper (which start page a person begins with, ADR-117)",
+  "reporting.mainFigures": "pure: picks among figures getStartFigures already gated",
+  "reporting.problemsOf": "pure engine",
+  "reporting.rankProblems": "pure engine",
   "reporting.refreshErrorCode": "pure: maps a caught error to a stored code, no data access",
   "documents.safeOriginalName": "pure",
   "documents.contentDisposition": "pure",

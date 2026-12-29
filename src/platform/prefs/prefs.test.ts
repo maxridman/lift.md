@@ -6,6 +6,7 @@ import {
   DEFAULT_SHELL_PREFS,
   DEFAULT_TABLE_PREFS,
   encodeShellPrefs,
+  homeLayoutSchema,
   savedViewSchema,
   SHELL_PREFS_COOKIE,
   shellPrefsCookie,
@@ -181,5 +182,16 @@ describe("server-side preference schemas", () => {
 
   it("knows the three themes", () => {
     expect(themeSchema.options).toEqual(["light", "dark", "system"]);
+  });
+});
+
+describe("homeLayoutSchema", () => {
+  it("takes block ids and refuses anything else or an endless list", () => {
+    const layout = { v: 1, order: ["tasks", "topDebtors"], hidden: ["news"] };
+    expect(homeLayoutSchema.parse(layout)).toEqual(layout);
+    expect(homeLayoutSchema.safeParse({ ...layout, v: 2 }).success).toBe(false);
+    expect(homeLayoutSchema.safeParse({ ...layout, order: ["<b>"] }).success).toBe(false);
+    const endless = Array.from({ length: 500 }, () => "tasks");
+    expect(homeLayoutSchema.safeParse({ ...layout, order: endless }).success).toBe(false);
   });
 });

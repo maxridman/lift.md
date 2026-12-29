@@ -85,6 +85,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [105](#adr-105) | AI assistant in the CRM: answers from the help by text or voice and plays tested guides on the real screen; never presses for the person | Accepted (2026-12-25); steps 1 to 5 built |
 | [111](#adr-111) | Files: folder tree, a delete right apart from edit, a bin, external links with a password and an expiry date; the Global Admin opens everyone's My Files (changes ADR-070) | Accepted (Max, 2026-12-27) |
 | [112](#adr-112) | Company mail on Zoho Mail Lite (EU) instead of Google Workspace; CRM Mail reaches it over IMAP and SMTP; Google stays alongside | Accepted (Max, 2026-12-27) |
+| [117](#adr-117) | Start page: Home and Overview are one page of blocks, shown by permission, first arranged by the reader's work, customized per person | Accepted (Max, 2026-12-29) |
 
 ---
 
@@ -1178,6 +1179,22 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Audit log.** Newest first keeps its keyset cursor. Other orders page by offset: the page passes people, actions and objects in the order of their names, because names live in `identity` and labels in the messages, and no join crosses schemas.
 - **Edit Statements** works out the order at the click and keeps it, so a row does not jump away while its price is typed.
 - **Rejected:** sorting only the page on the screen (wrong as soon as there is a second page); a lint rule (the type already refuses it).
+
+### ADR-117
+
+**A start page for each person.** Accepted 2026-12-29 by Max on mockups ("Ок"), after "А чё в crm стартовая страница такая тухлая?" and "И мои задачи".
+
+- **Context.** `/overview` was one fixed page for management; every other office role saw only its name, role and the news on `/`.
+- **Decision.** `/` and `/overview` render the same page of blocks (`app/[locale]/(app)/_home/`). Field roles still go to `/m`, holders of `reporting.overview.read` to `/overview`.
+- **What a person may see** follows the source permission of each block and figure, never the role: `getStartFigures` needs only `identity.self.manage` and returns `null` for every part whose list the reader can't open. The cash forecast and What We Owe stay behind `reporting.overview.read`.
+- **What shows first** depends on the reader's work (`homeAudience`), worked out from permissions, so custom roles get a fitting page too. It only orders and hides; it never grants.
+- **Customize** stores the order and the hidden blocks per person (`identity.user_preference`, scope `ui`, key `home`). The usual arrangement is stored as nothing, so it follows later changes.
+- **Main figures:** at most four, chosen from those with data. "Paid for {month}" uses the latest billed month, because the current one has no bills until it ends.
+- **Month Closing** shows the oldest month not closed yet, so an unfinished month is not hidden by the next one.
+- **One failing block** shows a notice in its place and is logged; the rest of the page works.
+- **Dragging** uses the dnd-kit approved in ADR-032 (`ArrangeGrid` in `@/ui`), with buttons for keyboard and touch. No new dependency, permission or migration.
+- **Rejected:** layouts per role edited by an administrator (more settings, nobody asked); free widget sizes (gaps and broken phone layouts); a separate page per role (copies of the same thing).
+- **Replaces** the fixed page of [ADR-060](#adr-060); its views, refresh job and drill-down links stay.
 
 ## Open decisions
 

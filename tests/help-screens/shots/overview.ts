@@ -1,22 +1,44 @@
 import type { ShotContext, ShotDefinition } from "../shots";
 
 /*
- * The management overview. The Global Admin holds every source permission,
- * so every card is there. On a 1440px desktop the cards stand two by two:
- * Debtors and Cash Forecast, then Accounting and Idle Days, then Projects by
- * Stage and Sales Pipeline, then What We Owe.
+ * Management's start page (ADR-117). The Global Admin holds every source
+ * permission, so every block can be shown. The page opens with the role's
+ * usual blocks; the others are brought back in customize mode, which is
+ * never saved here, so each shot starts from the usual page.
  */
 const PATH = "/overview";
+/** Clears the sticky top bar. */
+const BAR = 80;
 
-/** A Card by its title. */
-const card = ({ page }: ShotContext, title: string) =>
-  page.locator('section[data-slot="card"]').filter({
-    has: page.getByRole("heading", { name: title, exact: true }),
-  });
+const block = ({ page }: ShotContext, id: string) => page.locator(`[data-block="${id}"]`);
 
-const toTop = async (c: ShotContext, title: string) => {
-  await card(c, c.label(title)).evaluate((el) => el.scrollIntoView({ block: "start" }));
+const customize = async (c: ShotContext) => {
+  await c.page.getByRole("button", { name: c.label("start.customize"), exact: true }).click();
+  await hidden(c).waitFor();
 };
+const hidden = (c: ShotContext) =>
+  c.page.getByRole("group", { name: c.label("start.hiddenTitle"), exact: true });
+
+/** Brings hidden blocks back, one after the other at the end, and scrolls to the first. */
+const show = async (c: ShotContext, ids: readonly [string, ...string[]]) => {
+  await customize(c);
+  for (const id of ids) {
+    const name = c.label("start.show").replace("{block}", c.label(`start.blocks.${id}`));
+    await hidden(c).getByRole("button", { name, exact: true }).click();
+  }
+  await scrollTo(c, ids[0]);
+};
+const scrollTo = (c: ShotContext, id: string) =>
+  block(c, id).evaluate((el, bar) => {
+    el.scrollIntoView({ block: "start", behavior: "instant" });
+    window.scrollBy({ top: -bar, behavior: "instant" });
+  }, BAR);
+const markers = (from: number, ids: readonly string[]) =>
+  ids.map((id, i) => ({ n: from + i, find: (c: ShotContext) => block(c, id) }));
+
+const DETAILS = ["debtors", "forecast", "accounting", "idleDays"] as const;
+const WORK = ["projects", "sales", "creditors", "closing"] as const;
+const TEAMS = ["stopped", "technicians", "crew"] as const;
 
 export const overviewShots: readonly ShotDefinition[] = [
   {
@@ -36,45 +58,53 @@ export const overviewShots: readonly ShotDefinition[] = [
             .or(c.page.getByText(c.label("overview.neverRefreshed")))
             .first(),
       },
-      { n: 3, find: ({ page }) => page.getByTestId("news-card") },
-      { n: 4, find: (c) => card(c, c.label("overview.problems.title")) },
+      {
+        n: 3,
+        find: (c) => c.page.getByRole("button", { name: c.label("start.customize"), exact: true }),
+      },
+      ...markers(4, ["news", "figures", "attention", "tasks", "today"]),
     ],
   },
   {
     article: "overview",
     id: "money",
     path: () => PATH,
-    // The key figures sit under the tall News card, so this shot starts at them.
-    prepare: async ({ page }) => {
-      await page
-        .locator('[data-slot="kpi-card"]')
-        .first()
-        .evaluate((el) => {
-          el.parentElement?.scrollIntoView({ block: "start" });
-          // Clear the sticky top bar.
-          window.scrollBy(0, -80);
-        });
-    },
+    prepare: (c) => scrollTo(c, "money"),
+    markers: markers(9, ["money", "topDebtors"]),
+  },
+  {
+    article: "overview",
+    id: "customize",
+    path: () => PATH,
+    prepare: customize,
     markers: [
+      { n: 11, find: hidden },
+      { n: 12, find: (c) => block(c, "figures") },
       {
-        n: 5,
-        find: ({ page }) => page.locator('[data-slot="kpi-card"]').first().locator(".."),
+        n: 13,
+        find: (c) => c.page.getByRole("button", { name: c.label("start.done"), exact: true }),
       },
-      { n: 6, find: (c) => card(c, c.label("overview.debtors.title")) },
-      { n: 7, find: (c) => card(c, c.label("overview.forecast.title")) },
-      { n: 8, find: (c) => card(c, c.label("overview.accounting.title")) },
-      { n: 9, find: (c) => card(c, c.label("overview.idle.title")) },
     ],
   },
   {
     article: "overview",
-    id: "more",
+    id: "details",
     path: () => PATH,
-    prepare: (c) => toTop(c, "overview.projects.title"),
-    markers: [
-      { n: 10, find: (c) => card(c, c.label("overview.projects.title")) },
-      { n: 11, find: (c) => card(c, c.label("overview.sales.title")) },
-      { n: 12, find: (c) => card(c, c.label("overview.creditors.title")) },
-    ],
+    prepare: (c) => show(c, DETAILS),
+    markers: markers(14, DETAILS),
+  },
+  {
+    article: "overview",
+    id: "work",
+    path: () => PATH,
+    prepare: (c) => show(c, WORK),
+    markers: markers(18, WORK),
+  },
+  {
+    article: "overview",
+    id: "teams",
+    path: () => PATH,
+    prepare: (c) => show(c, TEAMS),
+    markers: markers(22, TEAMS),
   },
 ];

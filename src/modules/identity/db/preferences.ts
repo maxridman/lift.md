@@ -23,6 +23,26 @@ export async function selectPreferences(db: DbExecutor, userId: string): Promise
   return rows as PreferenceRow[];
 }
 
+/** One stored value, or undefined. */
+export async function selectPreference(
+  db: DbExecutor,
+  userId: string,
+  scope: PreferenceScope,
+  key: string,
+): Promise<unknown> {
+  const [row] = await db
+    .select({ value: userPreference.value })
+    .from(userPreference)
+    .where(
+      and(
+        eq(userPreference.userId, userId),
+        eq(userPreference.scope, scope),
+        eq(userPreference.key, key),
+      ),
+    );
+  return row?.value;
+}
+
 export async function upsertPreference(
   db: DbExecutor,
   userId: string,

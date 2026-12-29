@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { recordPayment } from "../../src/modules/billing";
 import { syncCatalog } from "../../src/modules/identity";
-import { getOverview, refreshReports, requestRefresh } from "../../src/modules/reporting";
+import { getStartFigures, refreshReports, requestRefresh } from "../../src/modules/reporting";
 import { createLead } from "../../src/modules/sales";
 import {
   PERMISSION_CODES,
@@ -57,10 +57,21 @@ describeWithDb("management overview", () => {
     await database.drop();
   });
 
-  it("needs the overview permission", async () => {
-    await expect(getOverview(db, reader(["billing.read", "sales.read"]))).rejects.toBeInstanceOf(
-      Forbidden,
-    );
+  it("serves any signed-in person, but refreshing needs its permission", async () => {
+    await expect(getStartFigures(db, reader([]))).rejects.toBeInstanceOf(Forbidden);
+    const nobody = await getStartFigures(db, reader(["identity.self.manage"]), deps);
+    expect(nobody).toMatchObject({
+      counts: {},
+      problems: [],
+      bankToReviewBani: null,
+      debtors: null,
+      creditors: { credits: null, supplierOrders: null, lastMonthSpending: null },
+      idle: null,
+      projects: null,
+      accounting: null,
+      sales: null,
+      forecast: null,
+    });
     await expect(requestRefresh(db, reader(["reporting.overview.read"]))).rejects.toBeInstanceOf(
       Forbidden,
     );
@@ -99,12 +110,12 @@ describeWithDb("management overview", () => {
     });
 
     it("shows money as of the last refresh, and nothing before it", async () => {
-      const before = await getOverview(db, admin, deps);
+      const before = await getStartFigures(db, admin, deps);
       expect(before.today).toBe("2026-12-13");
       expect(before.creditors.credits).toEqual({ totalBani: 0n, clients: [] });
 
       await refreshReports(db, worker, { trigger: "manual" });
-      const after = await getOverview(db, admin, deps);
+      const after = await getStartFigures(db, admin, deps);
       expect(after.creditors.credits).toEqual({
         totalBani: 50_000n,
         clients: [{ clientId, creditBani: 50_000n, clientName: "Sales Client 1 SRL" }],
@@ -130,9 +141,9 @@ describeWithDb("management overview", () => {
     });
 
     it("shows a card only with its source permission", async () => {
-      const salesOnly = await getOverview(
+      const salesOnly = await getStartFigures(
         db,
-        reader(["reporting.overview.read", "sales.read"]),
+        reader(["identity.self.manage", "reporting.overview.read", "sales.read"]),
         deps,
       );
       expect(salesOnly.sales).not.toBeNull();
@@ -146,25 +157,56 @@ describeWithDb("management overview", () => {
         forecast: null,
       });
       // The forecast mixes billing, bank and contract money: it needs all three.
-      const noBank = await getOverview(
+      const noBank = await getStartFigures(
         db,
-        reader(["reporting.overview.read", "billing.read", "sales.contract.read"]),
+        reader([
+          "identity.self.manage",
+          "reporting.overview.read",
+          "billing.read",
+          "sales.contract.read",
+        ]),
         deps,
       );
       expect(noBank.forecast).toBeNull();
       expect(noBank.debtors).not.toBeNull();
     });
 
+    it("keeps the forecast and what the company owes with management", async () => {
+      const sources: PermissionCode[] = [
+        "identity.self.manage",
+        "billing.read",
+        "bank.read",
+        "procurement.read",
+        "sales.contract.read",
+      ];
+      const accountant = await getStartFigures(db, reader(sources), deps);
+      expect(accountant.debtors).not.toBeNull();
+      expect(accountant.accounting).not.toBeNull();
+      expect(accountant.forecast).toBeNull();
+      expect(accountant.creditors).toEqual({
+        credits: null,
+        supplierOrders: null,
+        lastMonthSpending: null,
+      });
+      const manager = await getStartFigures(
+        db,
+        reader([...sources, "reporting.overview.read"]),
+        deps,
+      );
+      expect(manager.forecast).not.toBeNull();
+      expect(manager.creditors.credits).not.toBeNull();
+    });
+
     it("counts problems live, only those the reader can open", async () => {
-      const before = await getOverview(db, admin, deps);
+      const before = await getStartFigures(db, admin, deps);
       expect(before.problems.map((p) => p.key)).not.toContain("offersAwaitingApproval");
       await submittedOffer(db, { admin, seller: admin }, { n: 2, now });
 
-      const after = await getOverview(db, admin, deps);
+      const after = await getStartFigures(db, admin, deps);
       expect(after.problems).toContainEqual({ key: "offersAwaitingApproval", n: 1 });
-      const seller = await getOverview(
+      const seller = await getStartFigures(
         db,
-        reader(["reporting.overview.read", "sales.read", "sales.write"]),
+        reader(["identity.self.manage", "reporting.overview.read", "sales.read", "sales.write"]),
         deps,
       );
       expect(seller.problems).toEqual([]);
@@ -184,7 +226,11 @@ describeWithDb("management overview", () => {
           SELECT count(*)::int AS n FROM audit.audit_log WHERE action = 'reporting.refresh.request'`)
       ).rows[0]!.n;
     await refreshReports(db, worker, { trigger: "manual" });
-    const manager = reader(["reporting.overview.read", "reporting.refresh"]);
+    const manager = reader([
+      "identity.self.manage",
+      "reporting.overview.read",
+      "reporting.refresh",
+    ]);
 
     // Just refreshed: nothing queued.
     expect(await requestRefresh(db, manager)).toMatchObject({ status: "recent" });
