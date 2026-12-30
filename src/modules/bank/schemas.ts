@@ -58,6 +58,8 @@ export const listTransactionsSchema = z.object({
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .optional(),
 });
+
+export const listIncomingSchema = listTransactionsSchema.pick({ month: true });
 export const transactionIdSchema = z.object({ id: z.uuid() });
 
 export const archiveExpenseRuleSchema = z.object({ id: z.uuid() });

@@ -62,6 +62,35 @@ describe("findByEar", () => {
     expect(findByEar(said, [{ item: 1, names: [only] }]).verdict).toBe("none");
   });
 
+  it.each([
+    ["bulevardul Dacia 20", "bd. Dacia 20/1"],
+    ["бульвар Дачия, дом 12", "bd-ul. Dacia, 12"],
+    ["лифт на бульваре Дачия 12", "bd-ul. Dacia, 12"],
+    ["Dacia 14 scara 2", "bd.Dacia 14 2"],
+    ["strada Independenței numărul 3", "str. Independentei 3"],
+    ["проспект Дачия 12", "bd-ul. Dacia, 12"],
+    ["улица Индепенденцей 3", "str. Independentei 3"],
+  ])("finds the address %s", (said, address) => {
+    const homes = ["bd. Dacia 20/1", "bd-ul. Dacia, 12", "bd.Dacia 14 2", "str. Independentei 3"];
+    const places = homes.map((a) => ({ item: a, names: [a] }));
+    expect(findByEar(said, places, { address: true })).toMatchObject({
+      verdict: "one",
+      found: [{ item: address }],
+    });
+    expect(findByEar("bulevardul Dacia", places, { address: true, limit: 2 })).toMatchObject({
+      verdict: "several",
+      count: 3,
+    });
+  });
+
+  it.each(["Orașului 5", "улица Городская 5", "strada Scarlat 5"])(
+    "doesn't take the street name in %s for a common word",
+    (said) => {
+      const homes = [{ item: 1, names: ["bd. Traian 5"] }];
+      expect(findByEar(said, homes, { address: true }).verdict).toBe("none");
+    },
+  );
+
   it("stays quick on the whole register", () => {
     const many = Array.from({ length: 1200 }, (_, i) => ({
       item: i,

@@ -254,6 +254,59 @@ export async function selectTransactionList(
   }));
 }
 
+export interface IncomingLine {
+  bookingDate: string;
+  amountBani: bigint;
+  counterpartyName: string;
+  purpose: string | null;
+  status: string;
+  /** The client of the decision in force; a mere suggestion doesn't count. */
+  clientId: string | null;
+}
+
+/**
+ * Money that came in from a named payer, newest first (at most `limit` lines).
+ * Lines put in a category (refunds, loans, own transfers) are left out: they
+ * are not a client's payment, and may be a colleague's returned pay.
+ */
+export async function selectIncomingLines(
+  db: DbExecutor,
+  limit: number,
+  month: string | null,
+): Promise<IncomingLine[]> {
+  const first = month && `${month}-01`;
+  const res = await db.execute<{
+    booking_date: string;
+    amount_bani: string;
+    counterparty_name: string;
+    purpose: string | null;
+    status: string;
+    client_id: string | null;
+  }>(sql`
+    SELECT t.booking_date::text AS booking_date, t.amount_bani::text AS amount_bani,
+           t.counterparty_name, t.purpose, t.status, m.client_id
+      FROM bank.bank_transaction t
+      LEFT JOIN bank.transaction_match m ON m.bank_transaction_id = t.id AND m.reversed_at IS NULL
+     WHERE t.direction = 'credit' AND t.counterparty_name <> ''
+       AND m.expense_category_id IS NULL
+       ${
+         first
+           ? sql`AND t.booking_date >= ${first}::date
+                 AND t.booking_date < (${first}::date + interval '1 month')::date`
+           : sql``
+       }
+     ORDER BY t.booking_date DESC, t.id DESC
+     LIMIT ${limit}`);
+  return res.rows.map((r) => ({
+    bookingDate: r.booking_date,
+    amountBani: BigInt(r.amount_bani),
+    counterpartyName: r.counterparty_name,
+    purpose: r.purpose,
+    status: r.status,
+    clientId: r.client_id,
+  }));
+}
+
 /** Lines per tab (the tab labels show them). */
 export async function selectTabCounts(db: DbExecutor): Promise<Record<TransactionTab, number>> {
   const res = await db.execute<Record<TransactionTab, string>>(sql`

@@ -1,4 +1,4 @@
-import { normalizeCompanyName } from "@/modules/companydir";
+import { foldText, normalizeCompanyName } from "@/modules/companydir";
 
 /**
  * Finding a client or an address by what speech recognition heard (ADR-123).
@@ -39,6 +39,30 @@ const SOUNDS: readonly (readonly [RegExp, string])[] = [
 export function soundOf(word: string): string {
   if (/^\d/.test(word)) return word.replace(/^0+(?=\d)/, "");
   return SOUNDS.reduce((w, [from, to]) => w.replace(from, to), word);
+}
+
+/**
+ * "Bulevardul Dacia", "бульвар Дачия" and "bd. Dacia" are one street: these
+ * words tell nothing. Whole words only: Scarlat and Orașului are street names.
+ */
+const ADDRESS_NOISE: ReadonlySet<string> = new Set(
+  [
+    "str strada strazii strazi street ul ulitsa ulitse ulitsu ulitsi",
+    "bd bdul blvd bul bulevard bulevardul bulevardului boulevard bulvar bulvare bulvara bulvaru",
+    "sos soseaua sosea soselei shosse prospekt prospekte prospekta avenue",
+    "aleea aleii alleia allee piata pietei ploschad ploschadi stradela stradelei pereulok pereulke",
+    "nr numar numarul number nomer dom dome doma mun or oras orasul gorod gorode",
+    "sc scara scarii scari entrance intrarea podezd podezde podezda bl bloc blocul korpus korpuse",
+    "lift liftul lifta lifte na po pe la din",
+  ].flatMap((line) => line.split(" ")),
+);
+
+/** An address without the words around its name and numbers; as it was if nothing else is left. */
+function plainAddress(text: string): string {
+  // "str.Dacia" is two words.
+  const words = foldText(text.replaceAll(/\.(?=\p{L}{3})/gu, ". ")).split(" ");
+  const kept = words.filter((w) => !ADDRESS_NOISE.has(w));
+  return (kept.length > 0 ? kept : words).join(" ");
 }
 
 const wordsOf = (text: string): string[] =>
@@ -107,25 +131,31 @@ function scoreOf(
 const FOUND = 0.62;
 const CLEAR_LEAD = 0.08;
 
-/** The records that sound like what was said, best first, and whether one of them stands out. */
+/**
+ * The records that sound like what was said, best first, how many there are,
+ * and whether one of them stands out. With `address`, words such as "street"
+ * and "boulevard" don't count.
+ */
 export function findByEar<T>(
   said: string,
   candidates: readonly Candidate<T>[],
-  limit = 5,
-): { verdict: Verdict; found: Heard<T>[] } {
-  const words = wordsOf(said);
-  const heard = candidates.map((c) => ({ item: c.item, names: c.names.map(wordsOf) }));
+  { limit = 5, address = false }: { limit?: number; address?: boolean } = {},
+): { verdict: Verdict; count: number; found: Heard<T>[] } {
+  const read = (text: string) => wordsOf(address ? plainAddress(text) : text);
+  const words = read(said);
+  const heard = candidates.map((c) => ({ item: c.item, names: c.names.map(read) }));
   const weigh = weights(heard.map((h) => h.names.flat()));
-  const found = heard
+  const all = heard
     .map((h) => ({
       item: h.item,
       score: h.names.reduce((most, name) => Math.max(most, scoreOf(words, name, weigh)), 0),
     }))
     .filter((h) => h.score >= FOUND)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
+    .sort((a, b) => b.score - a.score);
+  const found = all.slice(0, limit);
+  const count = all.length;
   const [first, second] = found;
-  if (!first) return { verdict: "none", found };
+  if (!first) return { verdict: "none", count, found };
   const clear = !second || first.score - second.score >= CLEAR_LEAD;
-  return { verdict: clear ? "one" : "several", found };
+  return { verdict: clear ? "one" : "several", count, found };
 }

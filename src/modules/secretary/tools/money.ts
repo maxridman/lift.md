@@ -9,11 +9,13 @@ import {
   listPeriods,
   listReceivables,
 } from "@/modules/billing";
-import { listBankTransactions } from "@/modules/bank";
+import { type IncomingLine, listBankTransactions, listIncomingLines } from "@/modules/bank";
+import { normalizeCompanyName } from "@/modules/companydir";
 import { getStartFigures } from "@/modules/reporting";
 import { can } from "@/platform/actor";
 import { lastDayOfMonth, todayInChisinau } from "@/platform/dates";
 
+import { findByEar } from "../engine/by-ear";
 import { ROWS } from "../engine/limits";
 import {
   clientLink,
@@ -227,16 +229,89 @@ export const billingMonth = tool({
   },
 });
 
+/** Payments shown for one payer. */
+const PAYER_LINES = 5;
+
+/** One payer, however the bank wrote it: "(R)" and "(N)" only tell where it is resident. */
+const payerKey = (l: IncomingLine) =>
+  normalizeCompanyName(l.counterpartyName.replaceAll(/\([RN]\)/gi, " "));
+
+/** The payers whose name sounds like this, with what they paid; else those whose payment names it. */
+async function incomingFrom(ctx: ToolContext, payer: string, inMonth: string | undefined) {
+  const { rows, truncated } = await listIncomingLines(ctx.db, ctx.actor, { month: inMonth });
+  const byPayer = new Map<string, IncomingLine[]>();
+  for (const row of rows) {
+    const key = payerKey(row);
+    const lines = byPayer.get(key);
+    if (lines) lines.push(row);
+    else byPayer.set(key, [row]);
+  }
+  const payers = [...byPayer];
+  const byName = findByEar(
+    payer,
+    payers.map(([name, lines]) => ({ item: lines, names: [name] })),
+  );
+  const byPurpose = byName.verdict === "none";
+  const { verdict, count, found } = byPurpose
+    ? findByEar(
+        payer,
+        payers.map(([, lines]) => ({
+          item: lines,
+          names: [...new Set(lines.flatMap((l) => l.purpose ?? []))],
+        })),
+      )
+    : byName;
+  const client = await clientNames(
+    ctx,
+    found.flatMap((f) => f.item.map((l) => l.clientId)),
+  );
+  return {
+    verdict,
+    count,
+    complete: !truncated,
+    month: inMonth ?? "all",
+    ...(byPurpose && count > 0 && { found_in: "the purpose of the payment, not the payer's name" }),
+    payers: found.map(({ item: lines }) => {
+      const linked = [...new Set(lines.flatMap((l) => l.clientId ?? []))];
+      return {
+        name: text(lines[0]!.counterpartyName),
+        linked_to_clients: can(ctx.actor, "register.read")
+          ? linked.slice(0, PAYER_LINES).map(client)
+          : "no_access",
+        payments_not_linked_to_a_client: lines.filter((l) => !l.clientId).length,
+        sum_lei: lei(sumBani(lines, (l) => l.amountBani)),
+        payments: listed(
+          lines,
+          (l) => ({
+            on: l.bookingDate,
+            amount_lei: lei(l.amountBani),
+            purpose: text(l.purpose, 120),
+          }),
+          { shown: PAYER_LINES },
+        ),
+      };
+    }),
+  };
+}
+
 /** Only money that came in: outgoing lines name people and their pay, which she never tells. */
 export const bankIncoming = tool({
   name: "bank_incoming",
   description:
-    "Money that came to the company's bank account in a month, as in the bank statement: matched to a client, waiting for review, or unmatched.",
+    "Money that came to the company's bank account in a month, as in the bank statement: matched to a client, waiting for review, or unmatched. With a payer: everything that payer sent, also one who is not among our clients.",
   input: z.object({
     month: month.optional(),
     kind: z.enum(["matched", "review", "unmatched"]).default("matched"),
+    payer: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .optional()
+      .describe("Payer's name as heard; searches all months unless one is given, and any kind"),
   }),
   async run(ctx, input) {
+    if (input.payer) return { data: await incomingFrom(ctx, input.payer, input.month) };
     const which = input.month ?? todayInChisinau(ctx.now).slice(0, 7);
     const { rows, counts } = await listBankTransactions(ctx.db, ctx.actor, {
       tab: input.kind,
