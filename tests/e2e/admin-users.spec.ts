@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { freshFirstAdmin, linkFor, setPasswordFromLink, signIn, signOut } from "./support/auth-db";
+import { openPermissions } from "./support/permissions";
 
 /**
  * Plan row 6 exit check: an admin creates an accountant, who completes
@@ -68,6 +69,10 @@ test("an admin creates an accountant, who sets a password and signs in", async (
   await expect(edit).toBeHidden();
   await expect(page.getByText(accountantEmail)).toBeVisible();
 
+  // The permissions and the history start folded (Max 2026-12-30).
+  await expect(page.locator("tr[data-permission]")).toHaveCount(0);
+  await expect(page.getByText("Not linked")).toBeVisible();
+  await openPermissions(page, "billing", "admin");
   const approve = page.locator('tr[data-permission="billing.statement.approve"]');
   await expect(approve).toHaveAttribute("data-effective", "true");
 
@@ -81,7 +86,9 @@ test("an admin creates an accountant, who sets a password and signs in", async (
   await expect(page.getByText("Permission updated")).toBeVisible();
   const jobs = page.locator('tr[data-permission="admin.jobs.read"]');
   await expect(jobs).toHaveAttribute("data-effective", "true");
-  await expect(jobs.getByText("Watches the month-end import")).toBeVisible();
+  await expect(
+    jobs.getByText("Watches the month-end import").filter({ visible: true }),
+  ).toBeVisible();
 
   await signOut(page, /user menu/, "Sign out");
   await expect(page).toHaveURL(/\/en\/login/);
@@ -138,13 +145,14 @@ test("a revoke beats the role default, and deactivating signs the user out at on
   ).toBeVisible();
 
   // Revoke a permission the Accounting role gives by default: the revoke wins.
+  await openPermissions(page, "billing");
   const approve = page.locator('tr[data-permission="billing.statement.approve"]');
   await expect(approve).toHaveAttribute("data-effective", "true");
   await page.getByRole("button", { name: "Revoke: Approve statements" }).click();
   const revoke = page.getByRole("dialog", { name: /Revoke “Approve statements”/ });
   await revoke.getByLabel("Reason").fill("Approvals stay with the chief accountant");
   await revoke.getByRole("button", { name: "Revoke" }).click();
-  await expect(approve.getByText("Revoked")).toBeVisible();
+  await expect(approve.getByText("Revoked").filter({ visible: true })).toBeVisible();
   await expect(approve).not.toHaveAttribute("data-effective");
 
   // Deactivate with a reason: their open session ends on the next request.

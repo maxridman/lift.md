@@ -306,6 +306,8 @@ export const GUIDE_TARGETS = {
   "create-user.role": "fill",
   "create-user.submit": "commit",
   "table.admin-users": "choose",
+  "users.permissions": "open",
+  "users.permission-group": "choose",
   "users.grant": "choose",
   "users.grant-save": "commit",
   "users.deactivate": "open",

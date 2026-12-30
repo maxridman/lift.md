@@ -10,11 +10,11 @@ import {
   announceSaved,
   Alert,
   Button,
-  Card,
   ConfirmDialog,
   DateInput,
   Dialog,
   Field,
+  FoldCard,
   PermissionMatrix as Matrix,
   type PermissionMatrixAction,
   type PermissionMatrixGroup,
@@ -94,8 +94,22 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
     router.refresh();
   }
 
+  const rows = groups.flatMap((g) => g.rows);
+  const individual = (count: number) => t("individualCount", { count });
+  const changed = rows.filter((r) => r.override).length;
+  const has = t("permissionCount", {
+    has: rows.filter((r) => r.effective).length,
+    all: rows.length,
+  });
+
   return (
-    <Card title={t("permissionsTitle")} description={t("permissionsIntro")} padding="none">
+    <FoldCard
+      title={t("permissionsTitle")}
+      description={changed > 0 ? `${has} · ${individual(changed)}` : has}
+      padding="none"
+      guideId="users.permissions"
+    >
+      <p className="px-card pb-4 text-secondary text-text-muted">{t("permissionsIntro")}</p>
       <Matrix
         groups={groups}
         disabled={user.status === "deactivated"}
@@ -114,6 +128,8 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
           until: (date) => t.rich("until", { date: () => date }),
           expired: t("expired"),
           by: (name) => t("by", { name }),
+          count: (n, all) => t("permissionCount", { has: n, all }),
+          individual,
           action: { grant: t("grant"), revoke: t("revoke"), reset: t("removeOverride") },
         }}
       />
@@ -158,7 +174,7 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
             : undefined
         }
       />
-    </Card>
+    </FoldCard>
   );
 }
 

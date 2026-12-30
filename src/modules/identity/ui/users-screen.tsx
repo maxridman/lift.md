@@ -32,6 +32,8 @@ export interface UserRowView {
   phoneNumber: string | null;
   role: string;
   status: "active" | "invited" | "deactivated";
+  /** null when the reader may not see Telegram links. */
+  telegramLinked: boolean | null;
 }
 
 const tableDef = defineTableState({
@@ -89,6 +91,21 @@ export function UsersScreen({ users, roles }: { users: UserRowView[]; roles: Rol
       sortValue: (u) => roleName.get(u.role) ?? u.role,
       cell: (u) => <Badge>{roleName.get(u.role) ?? u.role}</Badge>,
     },
+    ...(users.some((u) => u.telegramLinked !== null)
+      ? [
+          {
+            id: "telegram",
+            header: t("telegram"),
+            nowrap: true,
+            sortValue: (u: UserRowView) => (u.telegramLinked ? 0 : 1),
+            cell: (u: UserRowView) => (
+              <Badge tone={u.telegramLinked ? "success" : "neutral"}>
+                {t(u.telegramLinked ? "telegramLinked" : "telegramNotLinked")}
+              </Badge>
+            ),
+          },
+        ]
+      : []),
     {
       id: "status",
       header: t("status"),

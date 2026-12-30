@@ -19,6 +19,12 @@ const card = ({ page }: ShotContext, title: string) =>
     .filter({ has: page.getByRole("heading", { level: 2, name: title, exact: true }) })
     .first();
 
+const foldCard = ({ page }: ShotContext, title: string) =>
+  page
+    .locator('main details[data-slot="fold-card"]')
+    .filter({ has: page.getByRole("heading", { level: 2, name: title, exact: true }) })
+    .first();
+
 const newButton = (c: ShotContext) =>
   c.page.getByRole("button", { name: c.label("users.new"), exact: true }).first();
 
@@ -73,7 +79,7 @@ export const usersShots: readonly ShotDefinition[] = [
         n: 9,
         find: (c) => c.page.locator(`main [aria-label="${c.label("users.changeRole")}"]`).first(),
       },
-      { n: 10, find: (c) => card(c, c.label("users.permissionsTitle")) },
+      { n: 10, find: (c) => foldCard(c, c.label("users.permissionsTitle")) },
       { n: 11, find: (c) => card(c, c.label("users.sessions.title")) },
     ],
   },
