@@ -1,6 +1,6 @@
 # Plan: push notifications on computers and phones (web push)
 
-Status: proposed 2026-12-30, awaiting Max. ADR-118 proposed.
+Status: proposed 2026-12-30, awaiting Max. ADR-119 proposed.
 
 **Ask (Max, 2026-12-30):** push notifications in the CRM, "сделай для десктопной и мобильной версии", with pictures of roughly how it will look. Mock-ups were sent the same day (project files, `push-notifications/`).
 
@@ -46,7 +46,7 @@ Cost: $0. The browser makers' push services are free and need no account; they c
 - **Service worker** `public/sw.js`, plain JavaScript, handling only `push`, `notificationclick` and `pushsubscriptionchange`. No `fetch` handler, so it can't serve an old page after a deploy (see the new-version notice, PR #163). Served with `Cache-Control: no-cache` from `next.config.ts` `headers()` (the proxy skips paths with a dot). The CSP already has `worker-src 'self'`.
 - **Message:** the declarative web push JSON (`web_push: 8030`, `notification: { title, body, navigate, silent, app_badge }`, [WebKit](https://webkit.org/blog/16535/meet-declarative-web-push/)), at most 3 kB. Safari 18.4+ shows it even if the worker script fails; other browsers get it through `sw.js`. Every push shows a notification: Safari withdraws permission from sites that send silent ones.
 - **Opening:** `navigate` is `/{locale}/notifications/open/{notificationId}`, a route outside the `(app)` layout that checks the owner, marks the row read and redirects to the path from `describeNotice`; it is never linked with prefetch, because opening it changes data. No link comes from the message or the URL, so there is no open redirect. A notice with no bell row (the bell is off for that kind) links straight to its page. Signed out or with a session that ran out, it redirects to sign-in with `next` itself (the `(app)` layout drops `next` in the second case, `layout.tsx:34`), so the notice still opens afterwards.
-- **Tables** (schema `notifications`, migration `0129` or the next free number):
+- **Tables** (schema `notifications`, next free migration number):
   - `push_subscription (id, user_id, session_id, endpoint UNIQUE, p256dh, auth, locale, user_agent, created_at, last_seen_at, last_ok_at, failed_count)`; at most 10 per person, the oldest goes first. An endpoint that signs in as someone else moves to that person. Every visit rebinds the endpoint to the current session; no cascade from the session.
   - `push_notice (id = event id, user_id, category, permission, template, data, state, send_after, created_at)`, states `held`, `folded`, `sent`, `dropped`, like `telegram.notice`; deleted after 30 days. The text is rendered per device when it is sent, because devices can differ in language.
   - `preference.push boolean NOT NULL DEFAULT true`. `saveNoticeSettingsSchema` takes `push` as optional, so a tab opened before the deploy can still save.
