@@ -2472,7 +2472,7 @@
       "idleEmpty": "No stops waiting",
       "idleEmptyHint": "New reports from the field appear here.",
       "partsTitle": "Parts to approve",
-      "partsDescription": "Parts requested by technicians. Approved billable parts go on the client's next statement.",
+      "partsDescription": "Parts requested by technicians. Approved billable parts go on the statement for the month they were installed, or the current month's if that one is closed.",
       "partsEmpty": "No parts waiting",
       "partsEmptyHint": "New requests from the field appear here.",
       "elevator": "Elevator",

@@ -2472,7 +2472,7 @@
       "idleEmpty": "Nicio oprire în așteptare",
       "idleEmptyHint": "Rapoartele noi din teren apar aici.",
       "partsTitle": "Piese de aprobat",
-      "partsDescription": "Piese cerute de tehnicieni. Piesele aprobate facturabile intră în următorul act al clientului.",
+      "partsDescription": "Piese cerute de tehnicieni. Piesele aprobate facturabile intră în actul lunii în care au fost instalate sau, dacă luna e deja închisă, în actul lunii curente.",
       "partsEmpty": "Nicio piesă în așteptare",
       "partsEmptyHint": "Cererile noi din teren apar aici.",
       "elevator": "Lift",

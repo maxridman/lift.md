@@ -51,6 +51,7 @@ const doc = (over: Partial<Forma2Document> = {}): Forma2Document => ({
   vatBani: 28_354n,
   totalBani: 170_123n,
   vatRateBp: 2000,
+  taxedNetBani: 141_769n,
   exemptionText: null,
   ...over,
 });
@@ -95,6 +96,7 @@ describe("forma2Html", () => {
         vatBani: 0n,
         totalBani: 141_769n,
         vatRateBp: null,
+        taxedNetBani: 0n,
         exemptionText: "Fără TVA (conform p.16 art.103 din CF RM)",
       }),
     );
@@ -102,6 +104,22 @@ describe("forma2Html", () => {
     expect(html).toContain("За октябрь 2026");
     expect(html).toContain("Fără TVA (conform p.16 art.103 din CF RM)");
     expect(html).not.toContain("НДС 20");
+  });
+
+  it("spells out both when exempt service and taxed parts share an act (ADR-122)", () => {
+    const mixed = {
+      netBani: 193_000n,
+      taxedNetBani: 100_000n,
+      vatBani: 20_000n,
+      totalBani: 213_000n,
+      exemptionText: "Fără TVA (conform p.16 art.103 din CF RM)",
+    };
+    const ro = forma2Html(doc(mixed));
+    expect(ro).toMatch(/TVA 20\s%\sdin 1\s000,00 lei/u);
+    expect(ro).toMatch(/Restul de 930,00 lei: Fără TVA \(conform p\.16 art\.103 din CF RM\)/u);
+    const ru = forma2Html(doc({ ...mixed, locale: "ru" }));
+    expect(ru).toMatch(/НДС 20\s%\sс 1\s000,00 лей/u);
+    expect(ru).toMatch(/Остальные 930,00 лей: Fără TVA/u);
   });
 
   it("prints the brand: logo, both parties' details and the signature lines", () => {

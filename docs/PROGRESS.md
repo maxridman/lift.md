@@ -50,6 +50,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### VAT on spare parts (2026-12-30, ADR-122)
+
+Max, 2026-12-30: all parts carry VAT, only residential servicing is exempt. Built: migration `0132_billing_spare_part_vat` (20 % for both building types), parts rules only in statements with parts, the taxed amount and the exemption wording in the PDF of a mixed act, the Parts To Approve subtitle now names the right month; CRM update 2026.12.30.7. After the release: check Finance > VAT Rules for an older parts rule. Open: whether installation work in residential buildings stays exempt.
+
+Review (`code-reviewer`): no critical or high findings. Known limits: the help pictures of Parts To Approve and VAT Rules still show the old text and list until `HELP_ARTICLES=parts,billing-settings pnpm help:screens` is run against demo data; an act with two different VAT rates prints only the first rate beside the total VAT (older than this change, matters only if parts get another rate). If accounting already entered a parts rule, drafts without parts must be generated again and approved acts in open months get the outdated mark, with unchanged amounts.
+
 ### What people see while a page loads (2026-12-30, ADR-121)
 
 Asked by Max 2026-12-30, option chosen by him the same day. Built: a line under the top bar after 0.3 s, a spinner on the menu item, a window with a moving elevator after 2 s, Try Again and Stay Here after 10 s, on the office and field pages; CRM update 2026.12.30.6. No migration, permission or dependency. `typescript-reviewer`: no critical; the high finding (a filter written as `?month=` counted as another page) and the medium one (Try Again stuck after a cancelled leave question) fixed. Known limits: while the window is open the keyboard can still reach the covered page; sign-in and the Telegram start page keep their own waiting states.
@@ -705,7 +711,7 @@ Max (2026-12-21, thread "Import existing company documents into CRM"): take the 
 
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
-4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
+4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and that stored fees are net (OQ-03; the exemption wording is settled by ADR-037, VAT on parts by ADR-122).
 5. M3: Max's demo check on crm.lift.md with the synthetic statement (LOCAL-DEMO step 10). M4: Max's demo check on crm.lift.md (projects, touch drag on a phone, procurement); M5 (Telegram) is postponed (Max, 2026-12-13: "Skip m5 and move up to m8 incl"; it still needs OQ-15 and OQ-10). M6: Max's demo check on crm.lift.md (sales board, offer approval, contract registration, payment milestones; offer PDFs need the billing company details, demo sales need `db:seed` again as a one-off). M7: Max's demo check on crm.lift.md (/overview, Refresh Now, drill-down links; demo bank lines need `db:seed` again as a one-off). M8: Max's demo check 4 on crm.lift.md, Mailpit only (issue the demo milestone statement, send documents to the demo contacts, payroll with a grant; demo accounting needs `db:seed` again as a one-off).
 6. Collect the existing register data for the import template (OQ-07).
 8. Max: check company search timing on the real `company.xlsx` (`COMPANYDIR_SAMPLE_FILE=<path> pnpm test:integration tests/integration/companydir-search.test.ts`; target p95 under 50 ms); then try the New Client search, Company Search with "Add as Client", the client page's "State register" panel, Register Changes and Administration > State Register after a real import.
