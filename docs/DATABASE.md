@@ -59,6 +59,14 @@ CREATE TABLE identity.user_permission_override (
   PRIMARY KEY (user_id, permission_code)
 );
 
+-- Profile photos (ADR-118, migration 0129; DELETE granted): engine/photo.ts checks the picture, user.image holds its address.
+CREATE TABLE identity.user_photo (
+  user_id     uuid PRIMARY KEY REFERENCES identity."user"(id),
+  jpeg        bytea NOT NULL CHECK (octet_length(jpeg) BETWEEN 1 AND 150000),
+  updated_by  uuid NOT NULL REFERENCES identity."user"(id),
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+
 -- M1: per-user interface preferences and saved table views (docs/FRONTEND-ARCHITECTURE.md section 7).
 -- M0 keeps the same values in the browser behind the same PrefsStore interface.
 CREATE TABLE identity.user_preference (   -- built M1 phase 7 (migration 0009; 0012 grants DELETE and drops 0009's ON DELETE CASCADE)

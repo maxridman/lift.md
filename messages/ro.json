@@ -1107,7 +1107,8 @@
     "needs_act_edit": "Acest lucru este deja într-un act. Schimbă-l în Corectarea Actelor, ca Șeful Deservirii să aprobe",
     "mailbox_other_provider": "Această adresă este deja conectată la alt serviciu de e-mail. Deconectați-o mai întâi.",
     "act_edit_building_exists": "Clientul are deja o clădire la această adresă, dar de alt tip. Alegeți-o din listă",
-    "act_edit_other_act": "Această adresă are deja actul ei pentru luna aceasta. Adăugați ascensorul acolo"
+    "act_edit_other_act": "Această adresă are deja actul ei pentru luna aceasta. Adăugați ascensorul acolo",
+    "photo_not_allowed": "Această fotografie nu poate fi salvată. Alegeți altă imagine."
   },
   "users": {
     "title": "Utilizatori",
@@ -1207,6 +1208,16 @@
       "endBody": "{device} va fi deconectat la următorul clic. Calculatoarele de încredere rămân de încredere.",
       "ended": "Sesiune încheiată"
     }
+  },
+  "userPhoto": {
+    "title": "Fotografie",
+    "upload": "Încarcă fotografia",
+    "change": "Schimbă fotografia",
+    "remove": "Șterge",
+    "hint": "JPG, PNG sau WebP. Din imagine se decupează un pătrat din mijloc. Colegii văd fotografia în CRM.",
+    "saved": "Fotografia a fost salvată",
+    "removed": "Fotografia a fost ștearsă",
+    "unreadable": "Imaginea nu poate fi deschisă. Alegeți JPG, PNG sau WebP."
   },
   "roles": {
     "global_admin": "Administrator Global",
@@ -2143,6 +2154,8 @@
       "identity_user_create": "Utilizator creat",
       "identity_user_deactivate": "Utilizator dezactivat",
       "identity_user_locale": "Limbă schimbată",
+      "identity_user_photo_remove": "Fotografie ștearsă",
+      "identity_user_photo_set": "Fotografie setată",
       "identity_user_reactivate": "Utilizator reactivat",
       "identity_user_set_role": "Rol schimbat",
       "identity_user_update": "Date modificate",

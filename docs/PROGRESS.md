@@ -49,6 +49,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Profile photos (2026-12-30, ADR-118)
+
+Asked by Max 2026-12-30. Built: a Photo card in Profile and on the user page, photos in the top menu, the phone menu and the users list, migration `0129_identity_user_photo`, help and CRM update 2026.12.30.2. No new dependency or permission. Not built: choosing the crop by hand (the CRM takes the middle, a bit higher on tall pictures).
+
 ### Serial number on the Elevators list (2026-12-29, improvement request #2)
 
 Eugen Zavtur asked for a "Serial number" column and search by it. The list has the column (after the address, sortable, a dash when empty), and `GET /api/v1/elevators` returns `serialNo`. The search above the list and the global search already looked in the serial number; an integration test now covers it (part of the number, any case). No migration. The imported acts held no serial numbers, so the column fills as staff enter them.

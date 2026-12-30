@@ -51,6 +51,15 @@ export const users: HelpArticle = {
         { textStep: 1, page: "/admin/users/[id]", target: "users.sign-out-yes" },
       ],
     },
+    {
+      id: "set-user-photo",
+      howTo: 4,
+      permissions: ["identity.role.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/users", target: "table.admin-users" },
+        { textStep: 1, page: "/admin/users/[id]", target: "user-photo.upload" },
+      ],
+    },
   ],
   text: {
     ru: {
@@ -113,6 +122,10 @@ export const users: HelpArticle = {
           label: "Активные сеансы",
           text: "Устройства, на которых пользователь вошёл: браузер и система, IP-адрес, время входа, последняя активность и когда сеанс истекает. «Завершить» выводит устройство из системы при следующем клике; ваше текущее устройство помечено «Это устройство» и кнопки не имеет.",
         },
+        {
+          label: "Фото",
+          text: "Фото пользователя вверху карточки «Профиль»; без него инициалы. Главный Администратор может загрузить, заменить или удалить фото любого пользователя, остальные только своё.",
+        },
       ],
       howTo: [
         {
@@ -148,6 +161,14 @@ export const users: HelpArticle = {
             "Откройте пользователя и нажмите «Выйти на всех устройствах».",
             "Укажите причину и подтвердите. При следующем входе снова потребуется код из письма, блокировка за неверные коды снимается.",
           ],
+        },
+        {
+          title: "Как поставить фото сотруднику",
+          steps: [
+            "Откройте пользователя.",
+            "В карточке «Профиль» нажмите «Загрузить фото» и выберите JPG, PNG или WebP.",
+          ],
+          note: "Это может только Главный Администратор. Сотрудник может и сам поставить фото в своём «Профиле».",
         },
       ],
       statuses: [
@@ -236,6 +257,10 @@ export const users: HelpArticle = {
           label: "Sesiuni active",
           text: "Dispozitivele pe care utilizatorul este autentificat: browserul și sistemul, adresa IP, ora autentificării, ultima activitate și când expiră sesiunea. „Încheie” deconectează dispozitivul la următorul clic; dispozitivul dvs. curent poartă eticheta „Acest dispozitiv” și nu are buton.",
         },
+        {
+          label: "Fotografie",
+          text: "Fotografia utilizatorului, sus în cardul „Profil”; fără ea, inițialele. Administratorul Global poate încărca, schimba sau șterge fotografia oricui, ceilalți doar pe a lor.",
+        },
       ],
       howTo: [
         {
@@ -271,6 +296,14 @@ export const users: HelpArticle = {
             "Deschideți utilizatorul și apăsați „Deconectează peste tot”.",
             "Scrieți motivul și confirmați. La următoarea autentificare se cere din nou codul din e-mail, iar blocarea este ridicată.",
           ],
+        },
+        {
+          title: "Cum puneți fotografia unui angajat",
+          steps: [
+            "Deschideți utilizatorul.",
+            "În cardul „Profil”, apăsați „Încarcă fotografia” și alegeți un JPG, PNG sau WebP.",
+          ],
+          note: "Doar Administratorul Global poate. Angajatul își poate pune și singur fotografia, în „Profil”.",
         },
       ],
       statuses: [
@@ -359,6 +392,10 @@ export const users: HelpArticle = {
           label: "Active sessions",
           text: "The devices where the user is signed in: browser and system, IP address, sign-in time, last activity and when the session ends. “End” signs that device out on its next click; your own current device is marked “This device” and has no button.",
         },
+        {
+          label: "Photo",
+          text: "The user's photo at the top of the “Profile” card; initials without one. The Global Admin can upload, change or remove anyone's photo, everyone else only their own.",
+        },
       ],
       howTo: [
         {
@@ -391,6 +428,14 @@ export const users: HelpArticle = {
             "Open the user and press “Sign out everywhere”.",
             "Write the reason and confirm. Their next sign-in asks for an emailed code again, and the lockout is lifted.",
           ],
+        },
+        {
+          title: "How to set a staff member's photo",
+          steps: [
+            "Open the user.",
+            "In the “Profile” card, press “Upload photo” and choose a JPG, PNG or WebP.",
+          ],
+          note: "Only the Global Admin can. Staff can also set their own photo in their Profile.",
         },
       ],
       statuses: [

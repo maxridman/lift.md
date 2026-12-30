@@ -13,11 +13,13 @@ import {
   overrideSchema,
   removeOverrideSchema,
   roleRefSchema,
+  setPhotoSchema,
   setRoleSchema,
   updateRoleSchema,
   updateUserSchema,
   userIdSchema,
 } from "./schemas";
+import { removeUserPhoto, setUserPhoto } from "./service/photos";
 import { createRole, deleteRole, updateRole } from "./service/roles";
 import { endUserSession } from "./service/sessions";
 import { forgetTrustedDevices } from "./service/two-factor";
@@ -148,5 +150,22 @@ export async function deleteRoleAction(raw: unknown) {
   return runAction(raw, roleRefSchema, (ctx, input) => deleteRole(getDb(), ctx, input), {
     ...ROLES,
     name: "identity.deleteRole",
+  });
+}
+
+/** Profile photos (ADR-118): one's own, or anyone's for a Global Admin. */
+const PHOTOS = { revalidate: ["/[locale]/profile", "/[locale]/admin/users"] } as const;
+
+export async function setUserPhotoAction(raw: unknown) {
+  return runAction(raw, setPhotoSchema, (ctx, input) => setUserPhoto(getDb(), ctx, input), {
+    ...PHOTOS,
+    name: "identity.setUserPhoto",
+  });
+}
+
+export async function removeUserPhotoAction(raw: unknown) {
+  return runAction(raw, userIdSchema, (ctx, input) => removeUserPhoto(getDb(), ctx, input), {
+    ...PHOTOS,
+    name: "identity.removeUserPhoto",
   });
 }

@@ -1196,6 +1196,17 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Rejected:** layouts per role edited by an administrator (more settings, nobody asked); free widget sizes (gaps and broken phone layouts); a separate page per role (copies of the same thing).
 - **Replaces** the fixed page of [ADR-060](#adr-060); its views, refresh job and drill-down links stay.
 
+### ADR-118
+
+**Profile photos.** Asked by Max 2026-12-30 ("Главный администратор может всем задавать фото, или каждый пользователь сам себе"). Migration `0129`.
+
+- **Decision.** Every user sets their own photo in their Profile; a Global Admin sets anyone's on the user's page. The right for others' photos is `identity.role.manage`, so an Administrator with only `identity.user.manage` can't. No new permission.
+- **Stored in Postgres**, one row per user in `identity.user_photo`, at most 150 kB; `user.image` holds the address with a version. About 20 small pictures need no object storage, and they are in every database backup.
+- **The browser makes the picture.** It cuts a square, redraws it at 320 px as JPEG and sends only that, so no image library is needed on the server and the place and time in a phone's photo never leave it.
+- **The server checks the result** by reading the JPEG: square, at most 320 px, no Exif, XMP, IPTC or comment. It is served only as `image/jpeg` with `nosniff`, to signed-in staff.
+- **No malware scan**, unlike other uploads (ADR-063): the bytes are only ever shown as an image of a checked, small format, never offered as a download.
+- **Rejected:** the documents module and S3 (a scan and a signed URL for every face on every page); choosing the crop by hand (can be added if people ask); photos taken from Telegram (needs consent and the bot).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

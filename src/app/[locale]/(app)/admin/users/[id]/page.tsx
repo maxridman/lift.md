@@ -2,7 +2,13 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
-import { canEndSessions, currentActor, getUser, listUserSessions } from "@/modules/identity";
+import {
+  canEndSessions,
+  canSetPhoto,
+  currentActor,
+  getUser,
+  listUserSessions,
+} from "@/modules/identity";
 import { UserDetailScreen } from "@/modules/identity/ui/user-detail-screen";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
@@ -35,6 +41,7 @@ export default async function UserPage({
   return (
     <>
       <UserDetailScreen
+        canSetPhoto={can(actor, "identity.self.manage") && canSetPhoto(actor, user.id)}
         canEndSessions={canEndSessions(actor, user.role)}
         sessions={sessions.map((s) => ({
           ...s,
@@ -49,6 +56,7 @@ export default async function UserPage({
           name: user.name,
           email: user.email,
           phoneNumber: user.phoneNumber,
+          image: user.image,
           role: user.role,
           locale: user.locale,
           status: user.status,

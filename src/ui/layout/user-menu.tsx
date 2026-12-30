@@ -27,6 +27,8 @@ export interface ShellUser {
   /** Translated role label. */
   roleLabel: string;
   email?: string;
+  /** The profile photo's address; initials without one. */
+  image?: string;
 }
 
 const THEME_LABEL = { light: "themeLight", dark: "themeDark", system: "themeSystem" } as const;
@@ -50,7 +52,7 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
     <DropdownMenu>
       <DropdownMenuTrigger className="flex h-control-md items-center gap-2 rounded-md px-1.5 hover:bg-surface-hover data-popup-open:bg-surface-hover max-md:h-touch">
         <span aria-hidden="true">
-          <Avatar name={user.name} size="md" />
+          <Avatar name={user.name} src={user.image} size="md" />
         </span>
         {/* The accessible name comes from this text, so it matches what sighted users see. */}
         <span className="sr-only min-w-0 flex-col items-start text-start lg:not-sr-only lg:flex">

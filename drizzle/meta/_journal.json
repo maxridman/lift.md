@@ -904,6 +904,13 @@
       "when": 1798558259772,
       "tag": "0128_tasks_calendar",
       "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1798605183161,
+      "tag": "0129_identity_user_photo",
+      "breakpoints": true
     }
   ]
 }
