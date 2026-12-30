@@ -122,7 +122,7 @@ ALTER TABLE "assistant"."settings" ADD CONSTRAINT "settings_line_ck" CHECK (id I
 --> statement-breakpoint
 GRANT DELETE ON "secretary"."call", "secretary"."unanswered", "secretary"."person" TO lift_app;
 --> statement-breakpoint
-INSERT INTO "secretary"."settings" ("id", "name_ro", "name_ru", "name_en") VALUES (1, 'Vira', 'Вира', 'Vira');
+INSERT INTO "secretary"."settings" ("id", "name_ro", "name_ru", "name_en") VALUES (1, 'Vira', 'Вира Майновна', 'Vira');
 --> statement-breakpoint
 -- The pilot's budget, $50 a month (Max, 2026-12-30).
 INSERT INTO "assistant"."settings" ("id", "monthly_budget_cents") VALUES (3, 5000);
