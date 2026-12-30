@@ -3670,6 +3670,11 @@
       "sent": "{n, plural, one {Trimis la # contact} few {Trimis la # contacte} other {Trimis la # de contacte}}",
       "postponed": "Amânat",
       "empty": "Niciun mesaj trimis încă"
+    },
+    "push": {
+      "testTitle": "Notificările funcționează",
+      "testBody": "Așa vor arăta notificările CRM pe acest dispozitiv.",
+      "more": "{count, plural, one {Încă o notificare în CRM} few {Încă # notificări în CRM} other {Încă # de notificări în CRM}}"
     }
   },
   "bank": {
@@ -6799,12 +6804,14 @@
   },
   "noticeSettings": {
     "title": "Notificări",
-    "description": "Alegeți ce notificări primiți în clopoțelul CRM și în Telegram și când vă poate deranja Telegram.",
+    "description": "Alegeți ce notificări primiți în clopoțelul CRM, în Telegram și pe dispozitive și când vă pot deranja Telegram și push.",
     "kind": "Tip",
     "bell": "Clopoțel CRM",
     "telegram": "Telegram",
+    "push": "Push",
     "bellFor": "Clopoțel CRM: {kind}",
     "telegramFor": "Telegram: {kind}",
+    "pushFor": "Push: {kind}",
     "empty": "Rolul dvs. nu primește notificări.",
     "notLinked": "Mesajele Telegram încep după ce legați Telegram mai jos.",
     "save": "Salvează",
@@ -6857,7 +6864,7 @@
     },
     "quiet": {
       "label": "Ore de liniște",
-      "hint": "În aceste ore mesajele Telegram vin fără sunet sau așteaptă sfârșitul lor. Clopoțelul le arată imediat.",
+      "hint": "În aceste ore mesajele Telegram și push vin fără sunet sau așteaptă sfârșitul lor. Clopoțelul le arată imediat.",
       "from": "De la",
       "to": "Până la",
       "same": "Alegeți ore diferite.",
@@ -6867,9 +6874,42 @@
     },
     "burst": {
       "label": "Maximum, în 10 minute",
-      "limit": "{count} mesaje Telegram",
+      "limit": "{count} notificări",
       "none": "Fără limită",
-      "hint": "Ce depășește limita vine într-un singur mesaj: „încă N notificări în CRM”."
+      "hint": "Separat pentru Telegram și pentru push. Ce depășește limita vine într-un singur mesaj: „încă N notificări în CRM”."
+    }
+  },
+  "push": {
+    "askComputer": "Activați notificările pe acest calculator?",
+    "askPhone": "Activați notificările pe acest telefon?",
+    "why": "Sarcinile noi și mesajele CRM vin chiar și când CRM-ul este închis.",
+    "turnOn": "Activează",
+    "notNow": "Nu acum",
+    "turnedOn": "Notificările sunt active pe acest dispozitiv",
+    "failed": "Notificările nu au putut fi activate",
+    "failedHint": "Verificați internetul și setările de notificări ale browserului, apoi încercați din nou.",
+    "devices": "Dispozitivele Mele",
+    "thisDevice": "Acest dispozitiv",
+    "since": "Activ din",
+    "turnOff": "Dezactivează",
+    "turnOffNamed": "Dezactivează {name}",
+    "turnedOff": "Notificările sunt oprite pe dispozitiv",
+    "turnOnHere": "Activează pe Acest Dispozitiv",
+    "sendTest": "Trimite un Test",
+    "testSent": "Testul a fost trimis, ajunge în câteva secunde",
+    "noDevices": "Niciun dispozitiv nu primește încă notificări.",
+    "iphoneApp": "iPhone, aplicația LIFT.md",
+    "unknownDevice": "Dispozitiv necunoscut",
+    "blockedTitle": "Notificările sunt blocate în acest browser",
+    "blockedHow": "Apăsați pe pictograma din stânga adresei paginii, permiteți notificările pentru acest site și reîncărcați pagina. Pe telefon, permiteți-le în setările browserului sau ale aplicației.",
+    "unsupported": "Acest browser nu poate afișa notificări. Deschideți CRM-ul în Chrome, Edge, Firefox sau Safari.",
+    "iphone": {
+      "title": "Notificări pe iPhone",
+      "why": "Apple le permite doar aplicației de pe ecranul principal. Se face o singură dată.",
+      "share": "Apăsați „Partajare” în Safari",
+      "add": "Alegeți „Adăugați la ecranul principal”",
+      "open": "Deschideți LIFT.md de pe pictograma nouă",
+      "turnOn": "Apăsați „Activează”"
     }
   },
   "help": {

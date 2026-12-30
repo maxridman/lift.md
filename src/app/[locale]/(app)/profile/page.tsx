@@ -2,10 +2,12 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { pushPublicKey } from "@/composition";
 import { currentActor, getMyCodeSettings, getOwnImage } from "@/modules/identity";
 import { CodeSettingsCard } from "@/modules/identity/ui/code-settings-card";
 import { UserPhotoEditor } from "@/modules/identity/ui/user-photo-editor";
-import { getMyNoticeSettings } from "@/modules/notifications";
+import { getMyNoticeSettings, listMyPushDevices } from "@/modules/notifications";
+import { PushDevices } from "@/modules/notifications/ui/push-devices";
 import { NoticeSettingsCard } from "@/modules/notifications/ui/settings-card";
 import { getMyCalendarLink } from "@/modules/tasks";
 import { CalendarLinkCard } from "@/modules/tasks/ui/calendar-link-card";
@@ -31,7 +33,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * My profile (identity.self.manage): photo (ADR-120), sign-in codes (ADR-069), notification
- * settings (ADR-097), the Telegram link (M5, ADR-063) and the private
+ * settings (ADR-097) with push devices (ADR-119), the Telegram link (M5, ADR-063) and the private
  * calendar link (ADR-099).
  */
 export default async function ProfilePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -40,12 +42,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const actor = await currentActor(await headers(), newId());
   if (!actor || actor.kind !== "user") notFound();
   const calendar = can(actor, "tasks.work");
-  const [image, codes, link, notices, feed, t, tp] = await Promise.all([
+  const pushKey = pushPublicKey();
+  const [image, codes, link, notices, feed, devices, t, tp] = await Promise.all([
     getOwnImage(getDb(), actor),
     getMyCodeSettings(getDb(), actor),
     getMyTelegramLink(getDb(), actor),
     getMyNoticeSettings(getDb(), actor),
     calendar ? getMyCalendarLink(getDb(), actor) : null,
+    pushKey ? listMyPushDevices(getDb(), actor) : [],
     getTranslations({ locale, namespace: "shell.user" }),
     getTranslations({ locale, namespace: "userPhoto" }),
   ]);
@@ -72,6 +76,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
         <NoticeSettingsCard
           settings={notices}
           telegramLinked={link !== null}
+          devices={pushKey ? <PushDevices devices={devices} publicKey={pushKey} /> : undefined}
           save={saveNoticeSettingsAction}
         />
         <TelegramLinkCard

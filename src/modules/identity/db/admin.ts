@@ -130,6 +130,16 @@ export async function selectUserSessions(
 }
 
 /** Ends one session of the user; false when it is not theirs or already gone. */
+/** Locks a session against being ended until this transaction is over; false when it is gone. */
+export async function holdSessionRow(db: DbExecutor, sessionId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: session.id })
+    .from(session)
+    .where(eq(session.id, sessionId))
+    .for("share");
+  return rows.length > 0;
+}
+
 export async function deleteUserSession(
   db: DbExecutor,
   userId: string,

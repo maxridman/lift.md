@@ -1,12 +1,18 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { forgetPushDevices } from "@/modules/notifications";
 import { type ActorContext, authorize, can } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { Conflict, NotFound } from "@/platform/problem";
 
 import { GLOBAL_ADMIN } from "../catalog";
-import { deleteUserSession, selectStaffUser, selectUserSessions } from "../db/admin";
+import {
+  deleteUserSession,
+  holdSessionRow,
+  selectStaffUser,
+  selectUserSessions,
+} from "../db/admin";
 import {
   checkSession,
   SESSION_CLASSES,
@@ -101,6 +107,7 @@ export async function endUserSession(
     if (!target) throw new NotFound();
     if (target.role === GLOBAL_ADMIN && !can(ctx, MANAGE_ROLES)) throw new Conflict("role_locked");
     if (!(await deleteUserSession(tx, data.userId, data.sessionId))) throw new NotFound();
+    await forgetPushDevices(tx, { userId: data.userId, sessionId: data.sessionId });
     await recordAudit(tx, ctx, {
       action: "identity.session.ended",
       entityType: "user",
@@ -108,4 +115,12 @@ export async function endUserSession(
       after: { sessionId: data.sessionId },
     });
   });
+}
+
+/**
+ * For another module, in its own authorized change: false when the session
+ * has been ended; else it can't end before the caller's transaction does.
+ */
+export function holdSession(tx: DbExecutor, sessionId: string): Promise<boolean> {
+  return holdSessionRow(tx, sessionId);
 }

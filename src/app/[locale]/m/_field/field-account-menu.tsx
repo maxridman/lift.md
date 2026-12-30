@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { type Locale, localeNames, locales } from "@/i18n/routing";
 import { suggestHref } from "@/modules/help/ui/help-tabs";
 import { setOwnLocaleAction } from "@/modules/identity/preference-actions";
+import { forgetPush } from "@/modules/notifications/ui/push-browser";
 import {
   Avatar,
   DropdownMenu,
@@ -60,6 +61,7 @@ export function FieldAccountMenu({
     );
   };
   const signOut = async () => {
+    await forgetPush();
     await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" }).catch(
       () => undefined,
     );

@@ -1,13 +1,13 @@
 import type { HelpArticle } from "../engine/article";
 
-/** Overview > Profile: sign-in codes, notification settings, the Telegram link and the calendar link (ADR-069, ADR-097, ADR-063, ADR-099). */
+/** Overview > Profile: sign-in codes, notification settings, push devices, the Telegram link and the calendar link (ADR-069, ADR-097, ADR-119, ADR-063, ADR-099). */
 export const profile: HelpArticle = {
   id: "profile",
   section: "overview",
   routes: ["/profile"],
   permissions: ["identity.self.manage"],
   related: ["notifications", "home", "phone", "servicing-queries"],
-  screenshots: ["page", "notices", "limits", "calendar-link"],
+  screenshots: ["page", "notices", "limits", "calendar-link", "devices"],
   guides: [
     {
       id: "link-telegram",
@@ -42,7 +42,7 @@ export const profile: HelpArticle = {
     ru: {
       title: "Профиль",
       purpose:
-        "Профиль — ваши личные настройки: фото, как приходит код входа, какие уведомления приходят в колокольчик CRM и в Telegram, и привязка Telegram. Открывается из меню пользователя вверху справа, пункт «Профиль».",
+        "Профиль — ваши личные настройки: фото, как приходит код входа, какие уведомления приходят в колокольчик CRM, в Telegram и на ваши устройства, и привязка Telegram. Открывается из меню пользователя вверху справа, пункт «Профиль».",
       access: [
         "Профиль есть у каждого сотрудника, и каждый меняет только свои настройки.",
         "Карточка «Коды входа» есть только у ролей, которым после пароля нужен код: Главный Администратор, Администратор, Бухгалтерия и Руководство.",
@@ -59,16 +59,16 @@ export const profile: HelpArticle = {
           text: "Свёрнутая карточка настроек уведомлений. Нажмите на заголовок, чтобы раскрыть её.",
         },
         {
-          label: "Вид / Колокольчик CRM / Telegram",
-          text: "Для каждого вида уведомлений (Задачи, Закупки, Продажи, Биллинг и другие) два переключателя: показывать ли его в колокольчике CRM и присылать ли в Telegram. По умолчанию включено всё.",
+          label: "Вид / Колокольчик CRM / Telegram / Push",
+          text: "Для каждого вида уведомлений (Задачи, Закупки, Продажи, Биллинг и другие) три переключателя: показывать ли его в колокольчике CRM, присылать ли в Telegram и присылать ли на ваши устройства (push). По умолчанию включено всё.",
         },
         {
           label: "Тихие часы",
-          text: "Время «С» и «До», когда Telegram не должен беспокоить, и что делать в это время: «Присылать без звука» или «Ждать окончания тихих часов». Колокольчик показывает уведомления сразу. По умолчанию с 20:00 до 08:00, без звука.",
+          text: "Время «С» и «До», когда Telegram и push не должны беспокоить, и что делать в это время: «Присылать без звука» или «Ждать окончания тихих часов». Колокольчик показывает уведомления сразу. По умолчанию с 20:00 до 08:00, без звука.",
         },
         {
           label: "Не больше, за 10 минут",
-          text: "Сколько сообщений Telegram может прийти за 10 минут: 3, 5, 10 или без ограничения. Всё сверх лимита придёт одним сообщением «ещё N уведомлений в CRM».",
+          text: "Сколько уведомлений может прийти за 10 минут: 3, 5, 10 или без ограничения. Telegram и push считаются отдельно. Всё сверх лимита придёт одним сообщением «ещё N уведомлений в CRM».",
         },
         {
           label: "Сохранить",
@@ -89,6 +89,10 @@ export const profile: HelpArticle = {
         {
           label: "Фото",
           text: "Ваше фото для коллег: оно видно в меню вверху справа и в списке пользователей. Без фото там ваши инициалы. «Удалить» возвращает инициалы. Поставить фото за вас может Главный Администратор.",
+        },
+        {
+          label: "Мои Устройства",
+          text: "Компьютеры и телефоны, на которые приходят уведомления, даже когда CRM закрыта. Здесь можно включить их на этом устройстве, прислать пробное и отключить любое своё устройство. Выход из CRM тоже отключает устройство.",
         },
       ],
       howTo: [
@@ -136,6 +140,16 @@ export const profile: HelpArticle = {
           ],
           note: "CRM сама вырезает квадрат и сохраняет фото сразу. Если лицо обрезано, выберите снимок, где оно ближе к центру.",
         },
+        {
+          title: "Как получать уведомления на компьютер или телефон",
+          steps: [
+            "Раскройте карточку «Уведомления».",
+            "В разделе «Мои Устройства» нажмите «Включить на Этом Устройстве».",
+            "В вопросе браузера нажмите «Разрешить».",
+            "Нажмите «Прислать Пробное»: уведомление придёт через несколько секунд.",
+          ],
+          note: "На iPhone сначала добавьте CRM на экран «Домой»: в Safari «Поделиться», «На экран Домой», затем откройте LIFT.md с нового значка. Нужна iOS 16.4 или новее.",
+        },
       ],
       mistakes: [
         {
@@ -150,18 +164,23 @@ export const profile: HelpArticle = {
           problem: "«Сохранить» не нажимается.",
           fix: "Либо ничего не изменено, либо в тихих часах время «С» и «До» одинаковое. Выберите разное время.",
         },
+        {
+          problem: "Пробное уведомление не появляется.",
+          fix: "Проверьте, что уведомления браузера разрешены в настройках компьютера или телефона и что не включён режим «Не беспокоить». На компьютере браузер должен быть запущен, хотя бы в фоне.",
+        },
       ],
       captions: [
         "Профиль: коды входа, уведомления, Telegram и меню пользователя.",
         "Раскрытые уведомления: виды с переключателями и тихие часы.",
         "Лимит сообщений за 10 минут и кнопка «Сохранить».",
         "Карточка «Ссылка на календарь»: встречи и задачи CRM в вашем календаре.",
+        "«Мои Устройства»: включить уведомления на этом устройстве.",
       ],
     },
     ro: {
       title: "Profil",
       purpose:
-        "Profilul cuprinde setările dvs. personale: fotografia, cum vine codul de conectare, ce notificări vin în clopoțelul CRM și în Telegram și legarea contului Telegram. Se deschide din meniul utilizatorului din dreapta sus, punctul „Profil”.",
+        "Profilul cuprinde setările dvs. personale: fotografia, cum vine codul de conectare, ce notificări vin în clopoțelul CRM, în Telegram și pe dispozitivele dvs. și legarea contului Telegram. Se deschide din meniul utilizatorului din dreapta sus, punctul „Profil”.",
       access: [
         "Profilul îl are orice angajat și fiecare își schimbă doar propriile setări.",
         "Cardul „Coduri de conectare” apare doar la rolurile care cer un cod după parolă: Administrator Global, Administrator, Contabilitate și Conducere.",
@@ -178,16 +197,16 @@ export const profile: HelpArticle = {
           text: "Cardul pliat cu setările notificărilor. Apăsați pe titlu pentru a-l deschide.",
         },
         {
-          label: "Tip / Clopoțel CRM / Telegram",
-          text: "Pentru fiecare tip de notificare (Sarcini, Achiziții, Vânzări, Facturare și altele) două comutatoare: dacă apare în clopoțelul CRM și dacă vine în Telegram. Implicit totul este pornit.",
+          label: "Tip / Clopoțel CRM / Telegram / Push",
+          text: "Pentru fiecare tip de notificare (Sarcini, Achiziții, Vânzări, Facturare și altele) trei comutatoare: dacă apare în clopoțelul CRM, dacă vine în Telegram și dacă vine pe dispozitivele dvs. (push). Implicit totul este pornit.",
         },
         {
           label: "Ore de liniște",
-          text: "Ora „De la” și „Până la” când Telegram nu trebuie să vă deranjeze și ce se întâmplă atunci: „Trimite fără sunet” sau „Așteaptă sfârșitul orelor de liniște”. Clopoțelul le arată imediat. Implicit de la 20:00 la 08:00, fără sunet.",
+          text: "Ora „De la” și „Până la” când Telegram și push nu trebuie să vă deranjeze și ce se întâmplă atunci: „Trimite fără sunet” sau „Așteaptă sfârșitul orelor de liniște”. Clopoțelul le arată imediat. Implicit de la 20:00 la 08:00, fără sunet.",
         },
         {
           label: "Maximum, în 10 minute",
-          text: "Câte mesaje Telegram pot veni în 10 minute: 3, 5, 10 sau fără limită. Ce depășește limita vine într-un singur mesaj „încă N notificări în CRM”.",
+          text: "Câte notificări pot veni în 10 minute: 3, 5, 10 sau fără limită. Telegram și push se numără separat. Ce depășește limita vine într-un singur mesaj „încă N notificări în CRM”.",
         },
         {
           label: "Salvează",
@@ -208,6 +227,10 @@ export const profile: HelpArticle = {
         {
           label: "Fotografie",
           text: "Fotografia dvs. pentru colegi: apare în meniul din dreapta sus și în lista utilizatorilor. Fără fotografie, acolo sunt inițialele dvs. „Șterge” readuce inițialele. Administratorul Global o poate pune în locul dvs.",
+        },
+        {
+          label: "Dispozitivele Mele",
+          text: "Calculatoarele și telefoanele pe care vin notificările, chiar și când CRM-ul este închis. Aici le activați pe acest dispozitiv, trimiteți un test și dezactivați oricare dispozitiv al dvs. Și ieșirea din CRM dezactivează dispozitivul.",
         },
       ],
       howTo: [
@@ -255,6 +278,16 @@ export const profile: HelpArticle = {
           ],
           note: "CRM decupează singur pătratul și salvează imediat. Dacă fața e tăiată, alegeți o poză în care e mai aproape de mijloc.",
         },
+        {
+          title: "Cum primiți notificări pe calculator sau pe telefon",
+          steps: [
+            "Deschideți cardul „Notificări”.",
+            "La „Dispozitivele Mele”, apăsați „Activează pe Acest Dispozitiv”.",
+            "La întrebarea browserului, apăsați „Permite”.",
+            "Apăsați „Trimite un Test”: notificarea vine în câteva secunde.",
+          ],
+          note: "Pe iPhone adăugați mai întâi CRM-ul pe ecranul principal: în Safari „Partajare”, „Adăugați la ecranul principal”, apoi deschideți LIFT.md de pe pictograma nouă. Este nevoie de iOS 16.4 sau mai nou.",
+        },
       ],
       mistakes: [
         {
@@ -269,18 +302,23 @@ export const profile: HelpArticle = {
           problem: "„Salvează” nu se poate apăsa.",
           fix: "Fie nu ați schimbat nimic, fie la orele de liniște „De la” și „Până la” sunt la fel. Alegeți ore diferite.",
         },
+        {
+          problem: "Notificarea de test nu apare.",
+          fix: "Verificați că notificările browserului sunt permise în setările calculatorului sau ale telefonului și că modul „Nu deranja” este oprit. Pe calculator browserul trebuie să fie pornit, măcar în fundal.",
+        },
       ],
       captions: [
         "Profilul: coduri de conectare, notificări, Telegram și meniul utilizatorului.",
         "Notificările deschise: tipurile cu comutatoare și orele de liniște.",
         "Limita de mesaje pe 10 minute și butonul „Salvează”.",
         "Cardul „Link de calendar”: întâlnirile și sarcinile din CRM în calendarul dvs.",
+        "„Dispozitivele Mele”: activarea notificărilor pe acest dispozitiv.",
       ],
     },
     en: {
       title: "Profile",
       purpose:
-        "Your Profile holds your personal settings: your photo, how your sign-in code arrives, which notifications come to the CRM bell and to Telegram, and your Telegram link. Open it from the user menu at the top right, under Profile.",
+        "Your Profile holds your personal settings: your photo, how your sign-in code arrives, which notifications come to the CRM bell, to Telegram and to your devices, and your Telegram link. Open it from the user menu at the top right, under Profile.",
       access: [
         "Every staff member has a Profile, and each changes only their own settings.",
         "The Sign-in codes card is there only for roles that need a code after the password: Global Admin, Administrator, Accounting and Management.",
@@ -297,16 +335,16 @@ export const profile: HelpArticle = {
           text: "The folded card with your notification settings. Press its title to open it.",
         },
         {
-          label: "Kind / CRM bell / Telegram",
-          text: "For each kind of notification (Tasks, Procurement, Sales, Billing and others) two switches: whether it shows in the CRM bell and whether it comes in Telegram. Everything is on by default.",
+          label: "Kind / CRM bell / Telegram / Push",
+          text: "For each kind of notification (Tasks, Procurement, Sales, Billing and others) three switches: whether it shows in the CRM bell, whether it comes in Telegram and whether it comes to your devices (push). Everything is on by default.",
         },
         {
           label: "Quiet hours",
-          text: "The “From” and “To” time when Telegram must not disturb you, and what happens then: “Send without sound” or “Wait until quiet hours end”. The bell shows notifications at once. By default 20:00 to 08:00, without sound.",
+          text: "The “From” and “To” time when Telegram and push must not disturb you, and what happens then: “Send without sound” or “Wait until quiet hours end”. The bell shows notifications at once. By default 20:00 to 08:00, without sound.",
         },
         {
           label: "At most, in 10 minutes",
-          text: "How many Telegram messages may arrive in 10 minutes: 3, 5, 10 or no limit. Anything over the limit arrives as one message: “N more notifications in the CRM”.",
+          text: "How many notifications may arrive in 10 minutes: 3, 5, 10 or no limit. Telegram and push are counted separately. Anything over the limit arrives as one message: “N more notifications in the CRM”.",
         },
         {
           label: "Save",
@@ -327,6 +365,10 @@ export const profile: HelpArticle = {
         {
           label: "Photo",
           text: "Your photo for colleagues: it shows in the menu at the top right and in the users list. Without one, your initials are there. “Remove” brings the initials back. The Global Admin can set it for you.",
+        },
+        {
+          label: "My Devices",
+          text: "The computers and phones that get notifications, even when the CRM is closed. Turn them on for this device, send a test, or turn off any of your devices here. Signing out of the CRM turns the device off too.",
         },
       ],
       howTo: [
@@ -374,6 +416,16 @@ export const profile: HelpArticle = {
           ],
           note: "The CRM cuts the square and saves it at once. If your face is cut off, choose a picture where it is closer to the middle.",
         },
+        {
+          title: "How to get notifications on your computer or phone",
+          steps: [
+            "Open the Notifications card.",
+            "Under My Devices, press “Turn On on This Device”.",
+            "When the browser asks, press “Allow”.",
+            "Press “Send a Test”: a notification arrives in a few seconds.",
+          ],
+          note: "On an iPhone, add the CRM to the Home Screen first: in Safari “Share”, “Add to Home Screen”, then open LIFT.md from the new icon. It needs iOS 16.4 or later.",
+        },
       ],
       mistakes: [
         {
@@ -389,12 +441,17 @@ export const profile: HelpArticle = {
           problem: "“Save” can't be pressed.",
           fix: "Either nothing changed, or the quiet hours' “From” and “To” are the same. Choose different times.",
         },
+        {
+          problem: "The test notification does not show.",
+          fix: "Check that notifications from the browser are allowed in the computer's or phone's settings and that Do Not Disturb is off. On a computer the browser must be running, at least in the background.",
+        },
       ],
       captions: [
         "Profile: sign-in codes, notifications, Telegram and the user menu.",
         "Notifications opened: the kinds with their switches and the quiet hours.",
         "The 10-minute message limit and the Save button.",
         "The Calendar link card: CRM meetings and tasks in your own calendar.",
+        "My Devices: turning notifications on for this device.",
       ],
     },
   },

@@ -99,4 +99,16 @@ export const profileShots: readonly ShotDefinition[] = [
     },
     markers: [{ n: 9, find: (c) => card(c, c.label("tasks.calendarLink.title")) }],
   },
+  {
+    article: "profile",
+    id: "devices",
+    path: () => PATH,
+    prepare: async (c) => {
+      await openNotices(c);
+      await c.page
+        .getByTestId("push-devices")
+        .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    },
+    markers: [{ n: 11, find: (c) => c.page.getByTestId("push-devices") }],
+  },
 ];

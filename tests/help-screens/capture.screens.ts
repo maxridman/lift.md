@@ -73,6 +73,8 @@ async function context(browser: Browser, device: HelpDevice, storageState?: stri
     colorScheme: "light",
     timezoneId: "Europe/Chisinau",
     storageState,
+    // Headless Chromium says "blocked"; a person's browser asks (push notifications, ADR-119).
+    permissions: ["notifications"],
   });
   await ctx.addInitScript(() => window.localStorage.setItem("ui-theme", "light"));
   // A click or wait in `prepare` that finds nothing fails that shot instead of hanging the run.

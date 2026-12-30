@@ -1,12 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { pushPublicKey } from "@/composition";
 import { listExpenseCategories } from "@/modules/bank";
 import { countActEdits } from "@/modules/billing";
 import { ClosingCard, type ClosingMonth } from "@/modules/billing/ui/closing-card";
 import { getHomeLayout } from "@/modules/identity";
 import { setHomeLayoutAction } from "@/modules/identity/preference-actions";
 import { NewsStrip } from "@/modules/news/ui/news-list";
+import { PushOffer } from "@/modules/notifications/ui/push-offer";
 import {
   getStartFigures,
   homeAudience,
@@ -142,6 +144,7 @@ export async function StartPage({ actor, locale }: { actor: UserActor; locale: s
       greeting={greetingAt(chisinauHour(now))}
       date={formatLongDay(figures.today, locale as UiLocale)}
       role={{ code: actor.role, label: role }}
+      notice={<PushOffer publicKey={pushPublicKey()} />}
       blocks={blocks}
       audience={audience}
       stored={stored}

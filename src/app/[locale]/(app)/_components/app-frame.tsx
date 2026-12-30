@@ -72,6 +72,8 @@ import {
   useBellItems,
   useLiveNotifications,
 } from "@/modules/notifications/ui/bell";
+import { forgetPush } from "@/modules/notifications/ui/push-browser";
+import { PushSync } from "@/modules/notifications/ui/push-sync";
 import { searchRegisterAction } from "@/modules/register/ui/search";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
 import { usePathname } from "@/i18n/navigation";
@@ -125,6 +127,7 @@ export function AppFrame({
   stored,
   notifications,
   rates,
+  pushKey,
   children,
 }: {
   user: { name: string; email?: string; image?: string; role: string; roleLabel: string };
@@ -134,6 +137,8 @@ export function AppFrame({
   notifications: { items: NotificationItem[]; unread: number };
   /** Today's exchange rates in the top bar (ADR-107). */
   rates: CurrentRates | null;
+  /** The public key for push notifications (ADR-119), null when they are off. */
+  pushKey: string | null;
   children: ReactNode;
 }) {
   const t = useTranslations("nav");
@@ -651,12 +656,15 @@ export function AppFrame({
       onSignOut={async () => {
         // The next person on this computer may not see the same guides.
         forgetGuide();
+        // The server forgets this session's device by itself; this is the browser's half.
+        await forgetPush();
         await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" }).catch(
           () => undefined,
         );
         window.location.assign(`/${locale}/login`);
       }}
     >
+      <PushSync publicKey={pushKey} unread={inbox.unread} />
       <GuideProvider>
         <HelpTabs
           windowLabel={windowLabel}

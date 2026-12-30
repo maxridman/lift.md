@@ -696,3 +696,22 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 6. No axe violation on the page, in Customize and on a phone. *(`overview.spec.ts`)*
 - [x] 7. Standard gate green; reviews, verification loop and ECC audit recorded. *([START-PAGE.md](audits/START-PAGE.md))*
 - [ ] 8. Max opens the page on crm.lift.md, customizes it (dragging too) and is satisfied. *(sign-off)*
+
+## Push notifications on computers and phones (ADR-119)
+
+**Outcome:** a person learns of a new task or CRM notice on their computer or phone even when the CRM is closed (Max, 2026-12-30).
+
+**Plan:** [web-push.plan.md](../.claude/plans/web-push.plan.md), confirmed by Max 2026-12-30.
+
+**Acceptance criteria:**
+- [x] 1. A notice queues exactly one push per device that is on; a repeated event queues nothing. *(integration `push-notices.test.ts`)*
+- [x] 2. Nothing is sent to a deactivated person, one without the template's permission at send time, or for a kind switched off in Push. *(integration)*
+- [x] 3. Quiet hours (silent and hold) and the limits 3, 5, 10 and none hold for push, and Telegram's results do not change. *(`quiet.test.ts`, integration, `telegram-bell-notices.test.ts`)*
+- [x] 4. A 404 or 410 removes the device; a 5xx retries only that device. *(integration on the fake gateway)*
+- [x] 5. Sign-out, an ended session, a password reset and deactivation leave no subscription; idle expiry keeps it. *(integration, `auth.test.ts`, e2e for sign-out)*
+- [x] 6. An address outside the allowed services, on another port or on a private host is refused. *(`push-endpoint.test.ts`, security review)*
+- [x] 7. Opening a notice marks it read and lands on its page; someone else's id opens only the list; with a session that ran out it opens after sign-in. *(integration, `push.spec.ts`)*
+- [x] 8. The card shows the right state for: can turn on, on, blocked, iPhone in Safari, not supported, Telegram Mini App. *(`push.test.tsx`)*
+- [x] 9. No axe violation on Profile and on the card; ro, ru and en complete. *(`push.spec.ts`, `i18n:check`)*
+- [x] 10. Standard gate green; reviews, verification loop and ECC audit recorded. *([WEB-PUSH.md](audits/WEB-PUSH.md))*
+- [ ] 11. Live: Max gets a test push and a real task on their computer and on a phone, with the CRM closed. *(Max)*

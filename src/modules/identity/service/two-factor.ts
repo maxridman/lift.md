@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { forgetPushDevices } from "@/modules/notifications";
 import { type ActorContext, authorize, can } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
 import { Conflict, NotFound } from "@/platform/problem";
@@ -35,6 +36,10 @@ export async function forgetTrustedDevices(
     const self = ctx.kind === "user" && ctx.userId === data.userId;
     const keep = self ? ctx.sessionId : undefined;
     const sessions = await deleteUserSessions(tx, data.userId, keep);
+    const pushDevices = await forgetPushDevices(tx, {
+      userId: data.userId,
+      ...(keep ? { keepSession: keep } : {}),
+    });
     const verifications = await deleteUserVerifications(tx, data.userId);
     await clearTwoFactorLock(tx, data.userId);
     await recordAudit(tx, ctx, {
@@ -45,6 +50,7 @@ export async function forgetTrustedDevices(
       after: {
         sessionsEnded: sessions,
         verificationsRemoved: verifications,
+        ...(pushDevices ? { pushDevicesRemoved: pushDevices } : {}),
         ...(keep ? { keptCurrent: true } : {}),
       },
     });

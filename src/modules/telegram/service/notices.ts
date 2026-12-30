@@ -4,15 +4,18 @@ import { z } from "zod";
 
 import { actorOnBehalfOf } from "@/modules/identity";
 import {
+  BURST_WINDOW_MS,
   categoryOf,
   DEFAULT_DELIVERY,
   type DeliverySettings,
   describeNotice,
+  fitsBurst,
   getMyTelegramDelivery,
   NOTICE_CATEGORIES,
   type NoticeCategory,
   NOTIFICATION_PERMISSIONS,
   type NoticeTranslate,
+  quietUntil,
 } from "@/modules/notifications";
 import { type ActorContext, can, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
@@ -34,7 +37,6 @@ import {
   settleFolded,
 } from "../db/notices";
 import { causeId } from "../engine/ids";
-import { BURST_WINDOW_MS, fitsBurst, quietUntil } from "../engine/quiet";
 import { type BotLocale, botText, linkLocale } from "../engine/texts";
 import type { InlineKeyboard } from "../ports";
 import { meetingAnswerRow } from "./meeting-press";

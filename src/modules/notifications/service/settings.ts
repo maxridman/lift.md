@@ -15,8 +15,8 @@ import { categoryPermissions } from "./categories";
 
 /**
  * A person's own notice settings (ADR-097, Max 2026-12-19): per kind of
- * notice, the CRM bell and Telegram; quiet hours and a burst limit for
- * Telegram. Their own preference (CLAUDE.md exception): no audit row.
+ * notice, the CRM bell, Telegram and push (ADR-119); quiet hours and a burst
+ * limit for Telegram and push, each counting its own messages. Their own preference (CLAUDE.md exception): no audit row.
  */
 const SELF = "identity.self.manage" as const;
 
@@ -28,7 +28,7 @@ export interface DeliverySettings {
   /** Minutes after Chisinau midnight, 30-minute steps. */
   quietFrom: number;
   quietTo: number;
-  /** Telegram notices in 10 minutes; null means no limit. */
+  /** Notices in 10 minutes, in Telegram and as pushes alike; null means no limit. */
   burstLimit: BurstLimit;
   /** In quiet hours: send at once without sound, or hold until they end (Max 2026-12-19). */
   quietMode: QuietMode;
@@ -49,6 +49,7 @@ export interface CategorySetting {
   category: NoticeCategory;
   bell: boolean;
   telegram: boolean;
+  push: boolean;
 }
 
 export interface NoticeSettings extends DeliverySettings {
@@ -68,6 +69,15 @@ function toBurst(value: number | null | undefined): BurstLimit {
   return value === 3 || value === 5 || value === 10 ? value : null;
 }
 
+function toDelivery(row: Awaited<ReturnType<typeof selectDeliverySetting>>): DeliverySettings {
+  if (!row) return DEFAULT_DELIVERY;
+  return {
+    ...row,
+    burstLimit: toBurst(row.burstLimit),
+    quietMode: toQuietMode(row.quietMode),
+  };
+}
+
 export async function getMyNoticeSettings(
   db: DbExecutor,
   ctx: ActorContext,
@@ -84,16 +94,9 @@ export async function getMyNoticeSettings(
       category,
       bell: byCategory.get(category)?.bell ?? true,
       telegram: byCategory.get(category)?.telegram ?? true,
+      push: byCategory.get(category)?.push ?? true,
     })),
-    ...(delivery
-      ? {
-          quietEnabled: delivery.quietEnabled,
-          quietFrom: delivery.quietFrom,
-          quietTo: delivery.quietTo,
-          burstLimit: toBurst(delivery.burstLimit),
-          quietMode: toQuietMode(delivery.quietMode),
-        }
-      : DEFAULT_DELIVERY),
+    ...toDelivery(delivery),
   };
 }
 
@@ -112,6 +115,8 @@ export const saveNoticeSettingsSchema = z
           category: z.enum(NOTICE_CATEGORIES),
           bell: z.boolean(),
           telegram: z.boolean(),
+          // Absent from a tab opened before push existed: the saved choice stays.
+          push: z.boolean().optional(),
         }),
       )
       .max(NOTICE_CATEGORIES.length),
@@ -140,7 +145,13 @@ export async function saveMyNoticeSettings(
   if (value.categories.some((c) => !visible.has(c.category))) throw new Forbidden(SELF);
   const at = (deps.now ?? (() => new Date()))();
   return db.transaction(async (tx) => {
-    await upsertPreferences(tx, userId, value.categories, at);
+    const before = new Map((await selectPreferences(tx, userId)).map((r) => [r.category, r.push]));
+    await upsertPreferences(
+      tx,
+      userId,
+      value.categories.map((c) => ({ ...c, push: c.push ?? before.get(c.category) ?? true })),
+      at,
+    );
     await upsertDeliverySetting(
       tx,
       userId,
@@ -158,8 +169,8 @@ export async function saveMyNoticeSettings(
 }
 
 /**
- * For the worker acting for the person (Telegram, ADR-097): whether a kind of
- * notice goes to their Telegram, and when it may arrive.
+ * For the worker acting for the person: whether a kind of notice goes to
+ * their Telegram (ADR-097), and when it may arrive.
  */
 export async function getMyTelegramDelivery(
   db: DbExecutor,
@@ -167,22 +178,33 @@ export async function getMyTelegramDelivery(
   category: NoticeCategory,
 ): Promise<DeliverySettings & { telegram: boolean }> {
   authorize(ctx, SELF);
-  const userId = actingUser(ctx, SELF);
+  const { on, delivery } = await channelDelivery(db, actingUser(ctx, SELF), category, "telegram");
+  return { telegram: on, ...delivery };
+}
+
+/** The same for pushes to the person's devices (ADR-119). */
+export async function getMyPushDelivery(
+  db: DbExecutor,
+  ctx: ActorContext,
+  category: NoticeCategory,
+): Promise<DeliverySettings & { push: boolean }> {
+  authorize(ctx, SELF);
+  const { on, delivery } = await channelDelivery(db, actingUser(ctx, SELF), category, "push");
+  return { push: on, ...delivery };
+}
+
+async function channelDelivery(
+  db: DbExecutor,
+  userId: string,
+  category: NoticeCategory,
+  channel: "telegram" | "push",
+): Promise<{ on: boolean; delivery: DeliverySettings }> {
   const [rows, delivery] = await Promise.all([
     selectPreferences(db, userId),
     selectDeliverySetting(db, userId),
   ]);
-  const telegram = rows.find((r) => r.category === category)?.telegram ?? true;
   return {
-    telegram,
-    ...(delivery
-      ? {
-          quietEnabled: delivery.quietEnabled,
-          quietFrom: delivery.quietFrom,
-          quietTo: delivery.quietTo,
-          burstLimit: toBurst(delivery.burstLimit),
-          quietMode: toQuietMode(delivery.quietMode),
-        }
-      : DEFAULT_DELIVERY),
+    on: rows.find((r) => r.category === category)?.[channel] ?? true,
+    delivery: toDelivery(delivery),
   };
 }

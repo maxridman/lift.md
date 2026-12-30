@@ -26,6 +26,8 @@ import { createS3BackupArchive } from "@/integrations/s3/backup-archive";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmsMdSender } from "@/integrations/smsmd/sms-md";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
+import { vapidPublicKeyOf } from "@/integrations/webpush/keys";
+import { createWebPushGateway } from "@/integrations/webpush/web-push";
 import { createFakeZoho } from "@/integrations/zoho/fake";
 import { createZohoGateway } from "@/integrations/zoho/zoho";
 import type { StatementFileParser } from "@/modules/bank";
@@ -58,7 +60,7 @@ import {
   type MailProvider,
   type StaffContacts,
 } from "@/modules/mail";
-import type { Mailer, SmsGatewayFactory } from "@/modules/notifications";
+import type { Mailer, PushGateway, SmsGatewayFactory } from "@/modules/notifications";
 import {
   type CompanyLookup,
   type ContractActs,
@@ -491,6 +493,33 @@ export function partSearchModelsFromEnv(env: ServerEnv): PartSearchModels | unde
     sorter: createClaudeAssistant({ ...options, timeoutMs: 90_000 }),
   };
 }
+
+/**
+ * The worker's push gateway (ADR-119), or undefined without all three
+ * VAPID_* and APP_URL: then no push is offered or sent.
+ */
+export function pushGatewayFromEnv(env: ServerEnv): PushGateway | undefined {
+  const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env;
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT || !env.APP_URL) return undefined;
+  return createWebPushGateway({
+    publicKey: VAPID_PUBLIC_KEY,
+    privateKey: VAPID_PRIVATE_KEY,
+    subject: VAPID_SUBJECT,
+  });
+}
+
+/**
+ * The public key the environment should have, when its private key comes with
+ * another one or none (ADR-119): the worker says so at start. Null: all is well.
+ */
+export function expectedPushPublicKey(env: ServerEnv): string | null {
+  if (!env.VAPID_PRIVATE_KEY) return null;
+  const expected = vapidPublicKeyOf(env.VAPID_PRIVATE_KEY);
+  return expected === env.VAPID_PUBLIC_KEY ? null : expected;
+}
+
+/** The public key a browser needs to turn pushes on, or null when pushes are off. */
+export const pushPublicKey = (): string | null => serverEnv().VAPID_PUBLIC_KEY ?? null;
 
 /** SMS codes (Phase 5, ADR-069): sms.md, built per send from the account saved under Admin, SMS. */
 export const smsGateway: SmsGatewayFactory = (credentials) => createSmsMdSender(credentials);

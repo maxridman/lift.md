@@ -43,3 +43,26 @@ export interface SmsCredentials {
 
 /** Builds a sender from the stored credentials at send time; src/composition wires sms.md. */
 export type SmsGatewayFactory = (credentials: SmsCredentials) => SmsSender;
+
+/** Where one device's pushes go, as its browser gave it (ADR-119). All secrets. */
+export interface PushTarget {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+/**
+ * `gone`: the device no longer takes pushes (404, 410) and is removed;
+ * `refused`: this push will never be accepted, a retry does not help.
+ */
+export type PushAnswer =
+  { outcome: "sent" } | { outcome: "gone" } | { outcome: "refused"; status: number };
+
+export interface PushGateway {
+  /** Throws when a retry can help (network, 429, 5xx); the error names no address. */
+  send(
+    target: PushTarget,
+    payload: string,
+    options: { ttlSeconds: number; urgency: "normal" | "high" },
+  ): Promise<PushAnswer>;
+}

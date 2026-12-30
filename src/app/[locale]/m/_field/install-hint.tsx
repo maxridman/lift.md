@@ -31,9 +31,10 @@ const noSubscribe = () => () => {};
 /**
  * A one-time "Add to home screen" hint on the field home (ADR-066). Android
  * Chrome offers its install prompt; an iPhone gets the Share steps. Not shown
- * inside Telegram, in an installed app, or after "Not now".
+ * inside Telegram, in an installed app, or after "Not now". `iosSteps` is off
+ * where the push card shows the same steps (ADR-119).
  */
-export function InstallHint() {
+export function InstallHint({ iosSteps = true }: { iosSteps?: boolean }) {
   const t = useTranslations("field");
   const place = useSyncExternalStore(noSubscribe, where, () => "hidden" as Where);
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
@@ -49,7 +50,15 @@ export function InstallHint() {
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, [place]);
 
-  const mode = dismissed ? null : place === "ios" ? "ios" : prompt ? "prompt" : null;
+  const mode = dismissed
+    ? null
+    : place === "ios"
+      ? iosSteps
+        ? "ios"
+        : null
+      : prompt
+        ? "prompt"
+        : null;
   if (!mode) return null;
 
   const dismiss = () => {

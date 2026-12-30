@@ -121,6 +121,18 @@ const NOT_SERVICES: Record<string, string> = {
   "files.effectiveLevel": "pure engine",
   "notifications.fillTemplate": "pure helper (fills a client template's fields, ADR-086)",
   "notifications.describeNotice": "pure mapping of a bell notice to words and a link (ADR-097)",
+  "notifications.quietUntil": "pure engine (quiet hours, ADR-097)",
+  "notifications.fitsBurst": "pure engine (burst limit, ADR-097)",
+  "identity.holdSession":
+    "called by notifications in its own authorized change: locks a session row (ADR-119)",
+  "notifications.pushEndpointAllowed": "pure engine (allowed push services, ADR-119)",
+  "notifications.forgetPushDevices":
+    "called by identity in its own authorized change (sign-out, ended session, ADR-119)",
+  "notifications.requestPush":
+    "worker handler (ADR-119): acts for the recipient with their current rights and settings",
+  "notifications.sendPush": "worker handler (ADR-119): rechecks the recipient's rights",
+  "notifications.sweepPush": "worker sweep (ADR-119): rechecks each held notice's right",
+  "identity.deviceName": "pure engine (a device's name from its User-Agent)",
   "notifications.categoryOf": "pure lookup of a template's kind (ADR-097)",
   "notifications.categoryPermissions": "pure lookup of the permissions behind a kind (ADR-097)",
   "telegram.renderBellNotice": "pure: a bell notice's words and Open in CRM button (ADR-097)",

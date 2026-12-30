@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { forgetPushDevices } from "@/modules/notifications";
 import {
   type ActorContext,
   authorize,
@@ -552,12 +553,16 @@ export async function deactivateUser(
     await assertManagersRemain(tx, now);
     if (before.role === GLOBAL_ADMIN) await assertGlobalAdminRemains(tx);
     const sessions = await deleteUserSessions(tx, data.userId);
+    const pushDevices = await forgetPushDevices(tx, { userId: data.userId });
     await recordAudit(tx, ctx, {
       action: "identity.user.deactivate",
       entityType: "user",
       entityId: data.userId,
       reason: data.reason,
-      after: { sessionsEnded: sessions },
+      after: {
+        sessionsEnded: sessions,
+        ...(pushDevices ? { pushDevicesRemoved: pushDevices } : {}),
+      },
     });
   });
 }

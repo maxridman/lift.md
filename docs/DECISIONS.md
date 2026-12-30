@@ -86,6 +86,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [111](#adr-111) | Files: folder tree, a delete right apart from edit, a bin, external links with a password and an expiry date; the Global Admin opens everyone's My Files (changes ADR-070) | Accepted (Max, 2026-12-27) |
 | [112](#adr-112) | Company mail on Zoho Mail Lite (EU) instead of Google Workspace; CRM Mail reaches it over IMAP and SMTP; Google stays alongside | Accepted (Max, 2026-12-27) |
 | [117](#adr-117) | Start page: Home and Overview are one page of blocks, shown by permission, first arranged by the reader's work, customized per person | Accepted (Max, 2026-12-29) |
+| [119](#adr-119) | Push notifications on computers and phones (web push) as a third channel beside the bell and Telegram; new dependency `web-push` | Accepted (Max, 2026-12-30) |
 
 ---
 
@@ -570,7 +571,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - Field pages open inside Telegram from the lift.md bot (menu button in private chat, `t.me/<bot>/<app>?startapp=` links in groups). Login comes from Telegram's signed launch data (`initData`, HMAC-SHA256 with the bot token), checked on the server for freshness (5 minutes) and replay, and mapped through the M5 `identity.telegram_link` to an active user. The session is marked `source = telegram` and lasts 24 hours. Users with a 2FA role are refused there and use the browser. QR scanning uses Telegram's scanner and accepts only our sticker links or lift codes.
 - The same pages are installable from the browser (web app manifest, icons, standalone layout), with no service worker for now.
 - No new npm dependency. Telegram's own `telegram-web-app.js` is loaded on `/tg` only, and only that route's CSP allows `telegram.org`. `frame-ancestors 'none'` stays everywhere, so Telegram Web in a desktop browser is not supported.
-- Defaults for the plan's smaller questions, until Max says otherwise: no QR decoding library (`jsqr`), no web push (the bot notifies field staff), online only, and every linked user without a 2FA role may sign in through Telegram.
+- Defaults for the plan's smaller questions, until Max says otherwise: no QR decoding library (`jsqr`), no web push (the bot notifies field staff; replaced by [ADR-119](#adr-119)), online only, and every linked user without a 2FA role may sign in through Telegram.
 - **As built (2026-12-13), amending the text above:** BotFather opens `https://crm.lift.md/tg` with no locale (Max registered it that way); next-intl sends it to the locale from the cookie or browser, and the sign-in answers with the user's own `/{locale}/m`. The link is M5's `telegram.user_link` (there is no `identity.telegram_link`). The session column is `identity.session.origin` (`password` or `telegram`). The CSP is unchanged: it is nonce-based with `'strict-dynamic'`, so `telegram-web-app.js`, appended by our own nonce-trusted code only inside Telegram, needs no route-specific allowance; `frame-ancestors 'none'` stays. Refusals with a known user (2FA role, deactivated) are audited `identity.telegram_sign_in.refused`; unlinked, forged, stale and reused launches have no user and are logged as warnings. "2FA role" is the user's `two_factor_enabled`, which a trigger keeps equal to the role's `requires_2fa` (ADR-068). The bot's private-chat menu button is set to "lift.md" on each worker start; groups use `t.me/liftmd_service_bot/app?startapp=lift_<code>` links, which open `/m?lift=<code>` and then the lift.
 - **Alternatives considered:** installable web app only (iPhone keeps separate Safari and home-screen logins, and has no in-app scanner without a library); native store apps with Capacitor 9 (Apple $99 a year, Google $25, a Mac for iPhone builds, Apple guideline 4.2 risk for website wrappers, Firebase for push against portable infrastructure); a Play Store wrapper (Android only, Play testing rules).
 
@@ -1208,6 +1209,21 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **A notice about several lifts opens** the Elevators list with "Discharge due", which shows everyone's due lifts, not only the reader's.
 - **Rejected:** a general task per lift (hundreds of tasks to close by hand, no history on the lift); an interval per lift or in Settings (nobody asked).
 - **Not built:** these fields in the Excel import, recording a discharge from the Telegram bot.
+
+### ADR-119
+
+**Push notifications on computers and phones.** Accepted 2026-12-30 by Max (card "Делаем push по плану, вместе с Telegram?", answer "Да, оба канала"), on mock-ups sent the same day. Plan [web-push.plan.md](../.claude/plans/web-push.plan.md). Replaces the line "no web push" among the defaults of [ADR-066](#adr-066). Number 118 belongs to the elevator link-ups.
+
+- **What.** Every bell notice that also goes to Telegram can also reach the person's own browsers and phones, with the CRM closed: Chrome, Edge and Firefox on a computer, Safari on a Mac, Chrome on Android, and the Home Screen app on an iPhone or iPad (iOS 16.4 or later; Apple allows nothing else).
+- **Both channels deliver.** Push does not replace Telegram; each person switches either off per kind in Profile. Push is on for every kind, but does nothing until a device is turned on.
+- **Standard web push**, no Firebase or other account: our VAPID keys sign, the browser makers' services carry an encrypted message. Dependency `web-push` 4.0.0 (approved by Max); writing RFC 8291 encryption ourselves was rejected. Without the keys in the environment the whole feature is hidden.
+- **Same rules as Telegram:** quiet hours (without sound, or wait) and the burst limit are the same saved settings, counted per channel. The pure rules moved to `notifications/engine/quiet.ts`; Telegram imports them.
+- **The service worker only shows and opens notifications.** `public/sw.js` has no `fetch` handler and caches nothing, so it can't serve an old page after a deploy. Offline mode stays out.
+- **Declarative message format** (`web_push: 8030`), so Safari shows it even without the worker.
+- **A device belongs to a session's person.** Signing out, an ended session, Sign Out Everywhere, a password reset and deactivation remove it. A session that merely runs out keeps it, or pushes would stop every night; a device not seen for 60 days is removed. On a shared computer the device moves to whoever signs in next.
+- **Visits keep it right:** each full page load compares the browser's subscription with ours. There is no `pushsubscriptionchange` handler: it would run without a page and often without a session, for a case the next visit repairs.
+- **Only known push services** are accepted as addresses, because the browser supplies them ([SECURITY.md](SECURITY.md#7-security-controls)).
+- **Rejected:** Firebase Cloud Messaging (provider account, SDK in every page), OneSignal and similar (paid, notice texts leave to a third party), store apps (ADR-066).
 
 ### ADR-120
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
 import { Button, FoldCard, Select, type SelectOption, Switch, useActionRunner } from "@/ui";
@@ -17,16 +17,19 @@ const hhmm = (m: number) =>
 
 /**
  * "Notifications" on the profile (ADR-097, Max 2026-12-19): for each kind
- * of notice the person can receive, the CRM bell and Telegram; quiet hours
- * and a burst limit for Telegram. Their own preference (no audit row).
+ * of notice the person can receive, the CRM bell, Telegram and push (ADR-119);
+ * their devices; quiet hours and a burst limit for Telegram and push. Their own preference (no audit row).
  */
 export function NoticeSettingsCard({
   settings,
   telegramLinked,
+  devices,
   save,
 }: {
   settings: NoticeSettings;
   telegramLinked: boolean;
+  /** "My Devices"; absent when the server has no push keys, then there is no Push column either. */
+  devices?: ReactNode;
   save: Action;
 }) {
   const t = useTranslations("noticeSettings");
@@ -51,7 +54,7 @@ export function NoticeSettingsCard({
     { value: "hold", label: t("quiet.hold") },
   ];
 
-  function setCategory(category: NoticeCategory, field: "bell" | "telegram", on: boolean) {
+  function setCategory(category: NoticeCategory, field: "bell" | "telegram" | "push", on: boolean) {
     setValue((v) => ({
       ...v,
       categories: v.categories.map((c) => (c.category === category ? { ...c, [field]: on } : c)),
@@ -86,12 +89,17 @@ export function NoticeSettingsCard({
                 <th scope="col" className="pb-2 font-normal">
                   {t("kind")}
                 </th>
-                <th scope="col" className="w-24 pb-2 text-center font-normal">
+                <th scope="col" className="w-16 pb-2 text-center font-normal sm:w-24">
                   {t("bell")}
                 </th>
-                <th scope="col" className="w-24 pb-2 text-center font-normal">
+                <th scope="col" className="w-16 pb-2 text-center font-normal sm:w-24">
                   {t("telegram")}
                 </th>
+                {devices ? (
+                  <th scope="col" className="w-16 pb-2 text-center font-normal sm:w-24">
+                    {t("push")}
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -119,12 +127,23 @@ export function NoticeSettingsCard({
                       disabled={busy}
                     />
                   </td>
+                  {devices ? (
+                    <td className="py-2 text-center">
+                      <Switch
+                        checked={c.push}
+                        onCheckedChange={(on) => setCategory(c.category, "push", on)}
+                        aria-label={t("pushFor", { kind: t(`kinds.${c.category}.label`) })}
+                        disabled={busy}
+                      />
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
           </table>
         )}
         {telegramLinked ? null : <p className="text-secondary text-text-muted">{t("notLinked")}</p>}
+        {devices}
 
         <div className="flex flex-col gap-field">
           <Switch

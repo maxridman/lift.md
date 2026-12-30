@@ -2,6 +2,7 @@ import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { redirect } from "@/i18n/navigation";
+import { pushPublicKey } from "@/composition";
 import { currentRates } from "@/modules/currency";
 import { currentActor, getOwnImage, getOwnSince, getPreferences } from "@/modules/identity";
 import { whatsNew } from "@/modules/news";
@@ -72,6 +73,7 @@ export default async function AppLayout({
       stored={stored}
       notifications={notifications}
       rates={rates}
+      pushKey={pushPublicKey()}
     >
       {children}
       {fresh ? <WhatsNewDialog release={fresh} markRead={markNewsReadAction} /> : null}
