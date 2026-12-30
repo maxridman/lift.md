@@ -19,17 +19,20 @@ export const KEEP_DAYS = 90;
 export const WARN_SHARE = 0.8;
 /**
  * Each budget line has its own monthly limit and its own calls: the assistant
- * itself, and purchasing: the parts search (ADR-108) and suppliers' answers (ADR-109).
+ * itself; purchasing: the parts search (ADR-108) and suppliers' answers (ADR-109);
+ * and the voice secretary (ADR-123).
  */
-export const LINES = ["assistant", "search"] as const;
+export const LINES = ["assistant", "search", "secretary"] as const;
 export type BudgetLine = (typeof LINES)[number];
 export const LINE_PURPOSES = {
   assistant: ["pick", "answer", "hear", "speak"],
   search: ["find", "sort", "read"],
+  secretary: ["voice", "talk"],
 } as const satisfies Record<BudgetLine, readonly string[]>;
 export type Purpose = (typeof LINE_PURPOSES)[BudgetLine][number];
 export const lineOf = (purpose: Purpose): BudgetLine =>
-  (LINE_PURPOSES.search as readonly string[]).includes(purpose) ? "search" : "assistant";
+  LINES.find((line) => (LINE_PURPOSES[line] as readonly string[]).includes(purpose)) ??
+  "assistant";
 /** The highest monthly budget the settings accept, in US cents. */
 export const MAX_BUDGET_CENTS = 100_000;
 

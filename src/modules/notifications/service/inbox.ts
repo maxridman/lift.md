@@ -148,6 +148,8 @@ const TEMPLATES = {
   "assistant.budget.reached": { permission: "assistant.manage", data: BUDGET_DATA },
   "assistant.search_budget.warning": { permission: "assistant.manage", data: BUDGET_DATA },
   "assistant.search_budget.reached": { permission: "assistant.manage", data: BUDGET_DATA },
+  "secretary.budget.warning": { permission: "secretary.manage", data: BUDGET_DATA },
+  "secretary.budget.reached": { permission: "secretary.manage", data: BUDGET_DATA },
   "suggestions.request.new": { permission: "suggestions.manage", data: SUGGESTION_DATA },
   "suggestions.request.reply": { permission: "suggestions.manage", data: SUGGESTION_DATA },
   "suggestions.request.comment": { permission: "suggestions.submit", data: SUGGESTION_DATA },

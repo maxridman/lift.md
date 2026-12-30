@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { notifyPermissionHolders } from "@/modules/notifications";
-import { actingUser, type ActorContext, authorize } from "@/platform/actor";
+import { actingUser, type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import { type Db, type DbExecutor, inTransaction } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { Conflict } from "@/platform/problem";
@@ -35,6 +35,13 @@ import { clock, type ClockDeps, monthOf } from "./clock";
  */
 const MANAGE = "assistant.manage" as const;
 
+/** Who sets a line's budget and sees its cost. */
+const LINE_MANAGE = {
+  assistant: MANAGE,
+  search: MANAGE,
+  secretary: "secretary.manage",
+} as const satisfies Record<BudgetLine, PermissionCode>;
+
 export interface PaidCall {
   /** The assistant's question it was made for; null for any other call. */
   questionId: string | null;
@@ -52,6 +59,7 @@ const NOTICES = {
     warning: "assistant.search_budget.warning",
     reached: "assistant.search_budget.reached",
   },
+  secretary: { warning: "secretary.budget.warning", reached: "secretary.budget.reached" },
 } as const satisfies Record<BudgetLine, unknown>;
 
 /** The reserved call's id, or null when this month's budget can't cover it. */
@@ -170,15 +178,26 @@ export async function getAssistantUse(
   };
 }
 
+/** The voice secretary's cost this month (ADR-123), for whoever manages it. */
+export async function getSecretaryUse(
+  db: DbExecutor,
+  ctx: ActorContext,
+  deps: ClockDeps = {},
+): Promise<LineUse & { month: string }> {
+  authorize(ctx, "secretary.manage");
+  const { month, start } = monthOf(clock(deps));
+  return { month, ...(await lineUse(db, "secretary", start)) };
+}
+
 export async function saveAssistantBudget(
   db: Db,
   ctx: ActorContext,
   input: z.input<typeof saveBudgetSchema>,
   deps: ClockDeps = {},
 ): Promise<void> {
-  authorize(ctx, MANAGE);
   const data = saveBudgetSchema.parse(input);
-  const by = actingUser(ctx, MANAGE);
+  authorize(ctx, LINE_MANAGE[data.line]);
+  const by = actingUser(ctx, LINE_MANAGE[data.line]);
   const now = clock(deps);
   await inTransaction(db, async (tx) => {
     const before = await selectSettings(tx, data.line, { lock: true });
