@@ -19,7 +19,7 @@ const line = (max: number) =>
     .string()
     .trim()
     .max(max)
-    .regex(/^[^\p{Cc}]*$/u, { message: "plain_text" });
+    .regex(/^[^\p{Cc}]*$/u, { error: "errors.plainText" });
 const orNull = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === "" || v === undefined ? null : v), schema.nullable());
 
@@ -38,7 +38,7 @@ export const saveSettingsSchema = z.object({
     z
       .string()
       .trim()
-      .regex(/^[A-Za-z0-9]{8,64}$/, { message: "voice_id" }),
+      .regex(/^[A-Za-z0-9]{8,64}$/, { error: "errors.voiceId" }),
   ),
   speed: z.coerce.number().int().min(SPEED.min).max(SPEED.max),
   stability: z.coerce.number().int().min(STABILITY.min).max(STABILITY.max),

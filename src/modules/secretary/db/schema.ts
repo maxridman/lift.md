@@ -28,6 +28,7 @@ import {
   STABILITY,
   TONES,
 } from "../engine/limits";
+import type { RefKind } from "../tools/refs";
 
 /**
  * Postgres schema owned by the secretary module (ADR-123, docs/DATABASE.md):
@@ -188,7 +189,7 @@ export const lookup = secretarySchema.table(
     seq: integer().notNull(),
     tool: text().notNull(),
     outcome: text().notNull(),
-    links: jsonb().$type<{ kind: string; id: string; label: string }[]>().notNull(),
+    links: jsonb().$type<{ kind: RefKind; id: string; label: string }[]>().notNull(),
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [
