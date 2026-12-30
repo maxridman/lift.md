@@ -13,6 +13,8 @@ How to get the database and the files back from the off-site backups ([DEPLOYMEN
 
 A Global Admin can also download one sealed dump from **Administration > Backups** in the CRM (a 5-minute link; the download is audited and every Global Admin is notified). It is still encrypted: decrypt it from a local folder with `--from`, as below. The CRM never restores.
 
+If the Railway account itself is stolen, blocked or gone, start with [disaster-recovery.md](disaster-recovery.md).
+
 ## What you need
 
 - A machine with the repository checked out, Node 24, `pnpm install`, and the PostgreSQL 17 client (`pg_restore --version` shows 17). The `backup` service's image has all of these, so a one-off shell in that service works too.
@@ -38,11 +40,26 @@ The dump is decrypted into `./restore.dump.part` and moved to `./restore.dump` o
 
 ## 3. Restore the database
 
-Into an **empty** database (a new Railway Postgres service, or staging after dropping and recreating its database):
+Into an **empty** database (a new Railway Postgres service, or staging after dropping and recreating its database).
+
+**On a new Postgres server, create the two group roles first.** The dump grants rights to them, but roles belong to the server and are not in a dump, so without this `pg_restore` stops at `role "lift_app" does not exist` (found 2026-12-30; the drill of 2026-12-19 did not show it because it used the same server):
+
+```sh
+psql "postgres://<owner>:<password>@<host>:<port>/<db>" -v ON_ERROR_STOP=1 \
+  -c 'CREATE ROLE lift_app NOLOGIN' -c 'CREATE ROLE lift_readonly NOLOGIN'
+```
 
 ```sh
 pg_restore --no-owner --exit-on-error --jobs=4 \
   --dbname "postgres://<owner>:<password>@<host>:<port>/<db>" ./restore.dump
+```
+
+On a new server, also repeat the database-level rights of migration `0002` (they are not in the dump either):
+
+```sh
+psql "postgres://<owner>:<password>@<host>:<port>/<db>" -v ON_ERROR_STOP=1 \
+  -c 'REVOKE ALL ON DATABASE "<db>" FROM PUBLIC' \
+  -c 'GRANT CONNECT ON DATABASE "<db>" TO lift_app, lift_readonly'
 ```
 
 Then, with the environment's variables (`DATABASE_MIGRATE_URL` pointing at the restored database, `DATABASE_APP_PASSWORD` set):
@@ -65,6 +82,8 @@ pnpm backup:fetch files
 To bring back an older version of a file that still exists, delete it in the bucket first, then run `files`.
 
 ## 5. Start and check
+
+**Before starting the worker:** it sends at once whatever was waiting in the dump (email, SMS, Telegram, e-Factura drafts), and points the Telegram bot at its own `APP_URL`. In a drill or beside a running CRM, start it only without the live keys (no `TELEGRAM_BOT_TOKEN`, `MAIL_GATEWAY=off`, `EFACTURA_GATEWAY=fake` with `EFACTURA_ALLOW_FAKE=1`, `SMTP_URL` of a test inbox). Saved SMS credentials come back with the database, so a drill also uses a **different** `CREDENTIALS_MASTER_KEY`, which makes them unreadable.
 
 1. Start `worker`, then `app`. `GET /api/v1/health` returns 200.
 2. Sign in as a Global Admin (email code). Open a client, a statement of works from the restored period and its PDF, and an uploaded photo.
