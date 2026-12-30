@@ -64,8 +64,9 @@ export const elevatorsShots: readonly ShotDefinition[] = [
     path: () => LIST,
     prepare: async (c) => {
       await openFirstElevator(c);
+      // Below the sticky top bar, so the card's title shows.
       await card(c, c.label("register.elevator.linkUps.title")).evaluate((el) =>
-        el.scrollIntoView({ block: "start" }),
+        window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80),
       );
     },
     markers: [
