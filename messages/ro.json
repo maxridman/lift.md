@@ -7353,6 +7353,8 @@
       "back": "Apel: {name}. Înapoi",
       "mute": "Oprește Microfonul",
       "unmute": "Pornește Microfonul",
+      "toSpeaker": "Difuzor",
+      "toEarpiece": "La Ureche",
       "hangUp": "Încheie",
       "again": "Sună Din Nou",
       "notice": "Convorbirea trece prin ElevenLabs și Anthropic. CRM nu păstrează înregistrarea sau textul, doar întrebările la care secretara nu a găsit răspuns. Ea nu schimbă nimic în CRM.",

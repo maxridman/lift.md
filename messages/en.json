@@ -7353,6 +7353,8 @@
       "back": "On the call with {name}. Go back",
       "mute": "Mute",
       "unmute": "Unmute",
+      "toSpeaker": "Speaker",
+      "toEarpiece": "To My Ear",
       "hangUp": "Hang Up",
       "again": "Call Again",
       "notice": "The conversation goes through ElevenLabs and Anthropic. The CRM keeps no recording or text of it, only the wording of questions the secretary could not answer. She changes nothing in the CRM.",

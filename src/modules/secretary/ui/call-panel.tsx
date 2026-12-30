@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, MicOff, Phone, PhoneOff, X } from "lucide-react";
+import { Ear, Mic, MicOff, Phone, PhoneOff, Volume2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -10,6 +10,7 @@ import { Alert, Avatar, Button, cn, IconButton, useProblem } from "@/ui";
 
 import type { CallView } from "../service/calls";
 import { type CallActions, CallLine, type CallState, NEW_CALL, type Spoken } from "./call-line";
+import type { Side } from "./call-sound";
 
 /** On a wide screen the window makes room instead of hiding under the panel. */
 const ROOM = "xl:pe-96";
@@ -37,7 +38,7 @@ export interface CallPanelProps {
  */
 export function CallPanel({ actions, onClose }: CallPanelProps) {
   const t = useTranslations("secretary.call");
-  const { state, again, hangUp, mute } = useCall(actions);
+  const { state, again, hangUp, mute, switchTo } = useCall(actions);
   const seconds = useSeconds(state.phase === "talking");
   const { call, phase, trouble } = state;
   const name = call?.secretary ?? t("title");
@@ -160,12 +161,23 @@ export function CallPanel({ actions, onClose }: CallPanelProps) {
             {t("again")}
           </Button>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {state.side ? (
+              <Button
+                variant="secondary"
+                className="w-full"
+                disabled={phase !== "talking" || state.switching}
+                iconLeft={state.side === "speaker" ? <Ear /> : <Volume2 />}
+                onClick={() => switchTo(state.side === "speaker" ? "earpiece" : "speaker")}
+              >
+                {t(state.side === "speaker" ? "toEarpiece" : "toSpeaker")}
+              </Button>
+            ) : null}
             <Button
               variant="secondary"
               className="flex-1"
               aria-pressed={state.muted}
-              disabled={phase !== "talking"}
+              disabled={phase !== "talking" || state.switching}
               iconLeft={state.muted ? <MicOff /> : <Mic />}
               onClick={() => mute(!state.muted)}
             >
@@ -243,6 +255,7 @@ function useCall(actions: CallActions) {
     }, []),
     hangUp: useCallback(() => line.current?.hangUp(), []),
     mute: useCallback((muted: boolean) => line.current?.mute(muted), []),
+    switchTo: useCallback((side: Side) => void line.current?.switchTo(side), []),
   };
 }
 

@@ -41,8 +41,13 @@ interface Given {
   onMessage: (m: { message: string; role: "user" | "agent"; event_id: number }) => void;
   onDisconnect: (d: { reason: "error" | "agent" | "user"; message?: string }) => void;
   onError: (message: string) => void;
+  onDebug: (event: { type: string }) => void;
 }
-const line = { endSession: vi.fn(() => Promise.resolve()), setMicMuted: vi.fn() };
+const line = {
+  endSession: vi.fn(() => Promise.resolve()),
+  setMicMuted: vi.fn(),
+  changeInputDevice: vi.fn(() => Promise.resolve()),
+};
 const track = { stop: vi.fn() };
 const given = () => startSession.mock.calls.at(-1)![0] as Given;
 
@@ -68,8 +73,11 @@ function setup(
   );
   return { actions, onClose, unmount };
 }
-const microphone = (getUserMedia: () => Promise<unknown>) =>
-  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+const microphone = (getUserMedia: () => Promise<unknown>, devices: unknown[] = []) =>
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia, enumerateDevices: () => Promise.resolve(devices) },
+  });
 const status = () => screen.getByTestId("call-status").textContent;
 async function answered(options?: Parameters<typeof setup>[0]) {
   const made = setup(options);
@@ -78,6 +86,16 @@ async function answered(options?: Parameters<typeof setup>[0]) {
   await waitFor(() => expect(status()).toBe("Listening"));
   return made;
 }
+
+const ANDROID = [
+  { kind: "audioinput", deviceId: "s", label: "Speakerphone" },
+  { kind: "audioinput", deviceId: "e", label: "Headset earpiece" },
+];
+const IPHONE = [
+  { kind: "audiooutput", deviceId: "r", label: "Receiver" },
+  { kind: "audiooutput", deviceId: "s", label: "Speaker" },
+];
+const allowed = () => Promise.resolve({ getTracks: () => [track] });
 
 describe("CallPanel", () => {
   beforeEach(() => {
@@ -160,6 +178,57 @@ describe("CallPanel", () => {
     expect(line.endSession).toHaveBeenCalledTimes(1);
     expect(actions.hangUp).toHaveBeenCalledWith({ callId: ID });
     expect(status()).toBe("Call ended");
+  });
+
+  it("starts at the ear on a phone and switches to the loudspeaker and back", async () => {
+    microphone(allowed, ANDROID);
+    await answered();
+    expect(given()).toMatchObject({ inputDeviceId: "e" });
+    line.changeInputDevice.mockRejectedValueOnce(new Error("busy"));
+    await userEvent.click(screen.getByRole("button", { name: "Speaker" }));
+    // Refused: the sound and the button stay.
+    await userEvent.click(screen.getByRole("button", { name: "Speaker" }));
+    expect(line.changeInputDevice).toHaveBeenLastCalledWith({ inputDeviceId: "s" });
+    await userEvent.click(await screen.findByRole("button", { name: "To My Ear" }));
+    expect(line.changeInputDevice).toHaveBeenLastCalledWith({ inputDeviceId: "e" });
+  });
+
+  it("moves the sound once at a time, and holds Mute meanwhile", async () => {
+    let moved: () => void = () => undefined;
+    line.changeInputDevice.mockImplementationOnce(() => new Promise<void>((d) => (moved = d)));
+    microphone(allowed, ANDROID);
+    await answered();
+    await userEvent.dblClick(screen.getByRole("button", { name: "Speaker" }));
+    expect(line.changeInputDevice).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Mute" })).toBeDisabled();
+    moved();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Mute" })).toBeEnabled());
+  });
+
+  it("takes her voice to the ear on an iPhone as soon as it starts", async () => {
+    const setSinkId = vi.fn(() => Promise.resolve());
+    const play = vi.fn(() => Promise.resolve());
+    class Stream {
+      getAudioTracks = () => [];
+    }
+    vi.stubGlobal("MediaStream", Stream);
+    vi.stubGlobal("Audio", function Player() {
+      return Object.assign(document.createElement("audio"), { setSinkId, play, srcObject: null });
+    });
+    microphone(allowed, IPHONE);
+    await answered();
+    const theirs = Object.assign(document.createElement("audio"), { srcObject: new Stream() });
+    document.body.append(theirs);
+    given().onDebug({ type: "audio_element_ready" });
+    await waitFor(() => expect(theirs.muted).toBe(true));
+    expect(setSinkId).toHaveBeenCalledWith("r");
+    theirs.remove();
+  });
+
+  it("shows no switch on a computer", async () => {
+    await answered();
+    expect(screen.queryByRole("button", { name: "Speaker" })).toBeNull();
+    expect(given()).not.toHaveProperty("inputDeviceId");
   });
 
   it("hangs up when the window closes, also while the line is still connecting", async () => {

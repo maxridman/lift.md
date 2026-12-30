@@ -61,7 +61,7 @@ export const secretary: HelpArticle = {
         },
         {
           label: "Откл. Микрофон и Завершить",
-          text: "Первая кнопка выключает только ваш голос. Вторая кладёт трубку; закрытие окна делает то же самое.",
+          text: "Первая кнопка выключает только ваш голос. Вторая кладёт трубку; закрытие окна делает то же самое. На телефоне звук идёт в ушной динамик, а кнопка «Громкая Связь» над ними переключает на громкий и обратно.",
         },
         {
           label: "Изменить Характер",
@@ -159,7 +159,7 @@ export const secretary: HelpArticle = {
         },
         {
           label: "Oprește Microfonul și Încheie",
-          text: "Primul buton oprește doar vocea dvs. Al doilea închide apelul; închiderea ferestrei face același lucru.",
+          text: "Primul buton oprește doar vocea dvs. Al doilea închide apelul; închiderea ferestrei face același lucru. Pe telefon sunetul vine în casca de la ureche, iar butonul „Difuzor” de deasupra îl trece pe difuzor și înapoi.",
         },
         {
           label: "Schimbă Caracterul",
@@ -257,7 +257,7 @@ export const secretary: HelpArticle = {
         },
         {
           label: "Mute and Hang Up",
-          text: "The first button switches off only your voice. The second ends the call; closing the window does the same.",
+          text: "The first button switches off only your voice. The second ends the call; closing the window does the same. On a phone the sound comes from the earpiece, and the Speaker button above them switches it to the loudspeaker and back.",
         },
         {
           label: "Change Character",

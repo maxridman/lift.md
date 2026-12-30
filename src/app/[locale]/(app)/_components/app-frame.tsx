@@ -76,7 +76,7 @@ import {
 import { forgetPush } from "@/modules/notifications/ui/push-browser";
 import { PushSync } from "@/modules/notifications/ui/push-sync";
 import { searchRegisterAction } from "@/modules/register/ui/search";
-import { CallDock } from "@/modules/secretary/ui/call-dock";
+import { CallDock, preloadCall } from "@/modules/secretary/ui/call-dock";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
 import { usePathname } from "@/i18n/navigation";
 import {
@@ -660,6 +660,7 @@ export function AppFrame({
               label={tc("open")}
               aria-expanded={calling}
               disabled={calling}
+              onPointerDown={preloadCall}
               onClick={() => {
                 // They stand in the same place.
                 setAsking(false);
