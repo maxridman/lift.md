@@ -102,6 +102,44 @@ test("an admin creates an accountant, who sets a password and signs in", async (
   expect(response?.status()).toBe(404);
 });
 
+test("a Global Admin sets a colleague's photo; the colleague replaces and removes it", async ({
+  page,
+  browser,
+}) => {
+  // Any real JPEG: the browser cuts it to a square and redraws it (ADR-120).
+  const picture = "public/help/profile/page.en.desktop.jpg";
+  const drawn = (img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight];
+
+  await signIn(page, adminEmail);
+  await page.goto("/en/admin/users");
+  await page
+    .getByRole("link", { name: `Ana ${stamp}` })
+    .first()
+    .click();
+  await page.locator('main input[type="file"]').setInputFiles(picture);
+  await expect(page.getByText("Photo saved")).toBeVisible();
+  const shown = page.locator("main").getByRole("img", { name: `Ana ${stamp}` });
+  await expect(shown).toBeVisible();
+  expect(await shown.evaluate(drawn)).toEqual([320, 320]);
+  const first = await shown.getAttribute("src");
+
+  const other = await browser.newContext();
+  const theirs = await other.newPage();
+  await signIn(theirs, accountantEmail);
+  await theirs.goto("/en/profile");
+  const menu = theirs.locator("header img[src*='/photo?v=']").first();
+  await expect(menu).toHaveAttribute("src", first ?? "");
+  await theirs
+    .locator('main input[type="file"]')
+    .setInputFiles("public/help/users/list.en.desktop.jpg");
+  await expect(theirs.getByText("Photo saved")).toBeVisible();
+  await expect(menu).not.toHaveAttribute("src", first ?? "");
+  await theirs.locator("main").getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(theirs.getByText("Photo removed")).toBeVisible();
+  await expect(menu).toHaveCount(0);
+  await other.close();
+});
+
 test("an admin can't change their own role", async ({ page }) => {
   await signIn(page, adminEmail);
   await page.goto("/en/admin/users");

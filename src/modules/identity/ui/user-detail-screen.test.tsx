@@ -18,6 +18,7 @@ const user: UserDetailView = {
   name: "Ana Popescu",
   email: "ana@lift.local",
   phoneNumber: null,
+  image: null,
   role: "accounting",
   locale: "en",
   status: "active",
@@ -43,6 +44,7 @@ const show = (telegram: UserDetailView["telegram"]) =>
       <UserDetailScreen
         user={{ ...user, telegram }}
         isSelf={false}
+        canSetPhoto={false}
         roles={[{ value: "accounting", label: "Accounting" }]}
         sessions={[]}
         canEndSessions={false}

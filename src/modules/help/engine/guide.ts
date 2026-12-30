@@ -311,6 +311,7 @@ export const GUIDE_TARGETS = {
   "users.grant": "choose",
   "users.grant-save": "commit",
   "users.deactivate": "open",
+  "user-photo.upload": "commit",
   "users.deactivate-yes": "commit",
   "users.sign-out": "open",
   "users.sign-out-yes": "commit",

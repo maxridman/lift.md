@@ -14,6 +14,7 @@ const sizes = {
   sm: "size-6 text-secondary",
   md: "size-8 text-label",
   lg: "size-10 text-body",
+  xl: "size-20 text-section-title",
 } as const;
 
 export function Avatar({

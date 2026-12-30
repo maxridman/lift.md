@@ -1,7 +1,7 @@
 import type { ShotContext, ShotDefinition } from "../shots";
 
 /*
- * The profile of the run's Global Admin: Sign-in codes (a 2FA role), the
+ * The profile of the run's Global Admin: Photo, Sign-in codes (a 2FA role), the
  * folded Notifications card and Telegram (not linked). The second and third
  * shots open the Notifications card; it is long, so the third scrolls to Save.
  */
@@ -33,6 +33,7 @@ export const profileShots: readonly ShotDefinition[] = [
     id: "page",
     path: () => PATH,
     markers: [
+      { n: 10, find: (c) => card(c, c.label("userPhoto.title")) },
       { n: 1, find: (c) => card(c, c.label("codeSettings.title")) },
       { n: 2, find: (c) => notices(c) },
       { n: 7, find: (c) => card(c, c.label("telegram.link.title")) },
@@ -108,6 +109,6 @@ export const profileShots: readonly ShotDefinition[] = [
         .getByTestId("push-devices")
         .evaluate((el) => el.scrollIntoView({ block: "center" }));
     },
-    markers: [{ n: 10, find: (c) => c.page.getByTestId("push-devices") }],
+    markers: [{ n: 11, find: (c) => c.page.getByTestId("push-devices") }],
   },
 ];

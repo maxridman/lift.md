@@ -31,11 +31,13 @@ import {
  */
 export function FieldAccountMenu({
   name,
+  image,
   fullCrm,
   help = false,
   suggest = false,
 }: {
   name: string;
+  image?: string;
   fullCrm: boolean;
   help?: boolean;
   suggest?: boolean;
@@ -72,7 +74,7 @@ export function FieldAccountMenu({
         aria-label={t("open")}
         className="flex size-touch items-center justify-center rounded-md hover:bg-surface-hover data-popup-open:bg-surface-hover"
       >
-        <Avatar name={name} size="md" />
+        <Avatar name={name} src={image} size="md" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <div className="px-2 py-2 text-body font-medium text-text">{name}</div>

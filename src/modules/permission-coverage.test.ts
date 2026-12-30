@@ -67,6 +67,7 @@ const SERVICES: Record<string, number> = {
   "audit.searchAudit": 0,
   "audit.auditActors": 0,
   "identity.canEndSessions": 0,
+  "identity.canSetPhoto": 0,
   "identity.createUser": 2,
   "identity.updateUser": 2,
   "identity.resendSetPasswordLink": 2,

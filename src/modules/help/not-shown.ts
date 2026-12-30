@@ -46,7 +46,7 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   "notifications.2": SHOWN_THERE,
   "profile.2": ELSEWHERE,
   // The browser's own question can't be shown or pressed by the player.
-  "profile.4": ELSEWHERE,
+  "profile.5": ELSEWHERE,
   "purchase-requests.4": LATER,
   "savings.0": READING,
   "files.2": SMALL_CONTROL,

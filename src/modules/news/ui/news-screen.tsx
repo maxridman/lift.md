@@ -50,7 +50,7 @@ export function NewsScreen({
 
   const markAll = () => {
     setMarking(true);
-    void run(() => actions.markRead({ keys: unread.slice(0, 200) }), t("allRead"))
+    void run(() => actions.markRead({ keys: unread }), t("allRead"))
       .catch(() => undefined)
       .finally(() => setMarking(false));
   };

@@ -15,6 +15,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { bytea } from "@/platform/db/schema";
+
 /**
  * Postgres schema owned by the identity module (docs/DATABASE.md section 2).
  * `user`, `session`, `account` and `verification` follow Better Auth's core
@@ -91,6 +93,7 @@ export const user = identitySchema.table(
     name: text("name").notNull(),
     email: citext("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
+    /** The profile photo's address with its version (ADR-120); null without one. */
     image: text("image"),
     phoneNumber: text("phone_number").unique(),
     phoneNumberVerified: boolean("phone_number_verified").notNull().default(false),
@@ -252,4 +255,24 @@ export const userPreference = identitySchema.table(
     check("user_preference_key_ck", sql`length(${t.key}) BETWEEN 1 AND 120`),
     check("user_preference_size_ck", sql`pg_column_size(${t.value}) <= 16384`),
   ],
+);
+
+/**
+ * A user's profile photo (ADR-120): a small square JPEG, checked by
+ * engine/photo.ts. Set by the user or by a Global Admin; `user.image` holds
+ * its address. Removing the photo deletes the row.
+ */
+export const userPhoto = identitySchema.table(
+  "user_photo",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => user.id),
+    jpeg: bytea().notNull(),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => user.id),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("user_photo_size_ck", sql`octet_length(${t.jpeg}) BETWEEN 1 AND 150000`)],
 );

@@ -130,7 +130,7 @@ export function AppFrame({
   pushKey,
   children,
 }: {
-  user: { name: string; email?: string; role: string; roleLabel: string };
+  user: { name: string; email?: string; image?: string; role: string; roleLabel: string };
   permissions: string[];
   prefs: ShellPrefs;
   stored: UserPreferences;
@@ -618,7 +618,12 @@ export function AppFrame({
   return (
     <AppShell
       nav={nav}
-      user={{ name: user.name, email: user.email, roleLabel: user.roleLabel }}
+      user={{
+        name: user.name,
+        email: user.email,
+        image: user.image,
+        roleLabel: user.roleLabel,
+      }}
       permissions={permissions}
       initialPrefs={prefs}
       preferences={preferences}

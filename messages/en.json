@@ -1108,7 +1108,8 @@
     "needs_act_edit": "This is already on a statement. Change it under Billing, Edit Statements, so the Head of Servicing can approve it",
     "mailbox_other_provider": "This address is already connected at another mail provider. Disconnect it first.",
     "act_edit_building_exists": "The client already has a building at this address, of another type. Pick it from the list",
-    "act_edit_other_act": "This address already has its own statement this month. Add the elevator there"
+    "act_edit_other_act": "This address already has its own statement this month. Add the elevator there",
+    "photo_not_allowed": "This photo can't be saved. Choose another picture."
   },
   "users": {
     "title": "Users",
@@ -1213,6 +1214,16 @@
       "endBody": "{device} will be signed out on its next click. Trusted computers stay trusted.",
       "ended": "Session ended"
     }
+  },
+  "userPhoto": {
+    "title": "Photo",
+    "upload": "Upload photo",
+    "change": "Change photo",
+    "remove": "Remove",
+    "hint": "JPG, PNG or WebP. The middle of the picture is cut to a square. Colleagues see the photo in the CRM.",
+    "saved": "Photo saved",
+    "removed": "Photo removed",
+    "unreadable": "This picture can't be opened. Choose a JPG, PNG or WebP."
   },
   "roles": {
     "global_admin": "Global Admin",
@@ -2175,6 +2186,8 @@
       "identity_user_create": "User created",
       "identity_user_deactivate": "User deactivated",
       "identity_user_locale": "Language changed",
+      "identity_user_photo_remove": "Photo removed",
+      "identity_user_photo_set": "Photo set",
       "identity_user_reactivate": "User reactivated",
       "identity_user_set_role": "Role changed",
       "identity_user_update": "Details changed",
