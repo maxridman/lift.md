@@ -4,6 +4,7 @@ export function createFakeVoice() {
   const errors: Error[] = [];
   const asked: string[] = [];
   const reports: { status: string; error: string | null }[] = [];
+  let greets = true;
   let lines = 0;
   let reads = 0;
   const maybeFail = () => {
@@ -14,6 +15,7 @@ export function createFakeVoice() {
     engineId,
     issuer: "https://api.elevenlabs.io/v1/oidc/workspaces/ws_test",
     keys: [{ kid: "k1", pub: "AAAA" }],
+    greets,
   });
   return {
     defaultVoiceId: "JBFqnCBsd6RMkjVDRZzb",
@@ -22,6 +24,10 @@ export function createFakeVoice() {
     asked,
     reports,
     reads: () => reads,
+    /** The provider refuses, or again allows, a greeting of our own. */
+    setGreets(value: boolean) {
+      greets = value;
+    },
     fail(error: Error) {
       errors.push(error);
     },

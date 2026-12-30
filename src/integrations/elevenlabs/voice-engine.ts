@@ -36,6 +36,7 @@ interface Config {
 
 const engineSchema = z.object({
   speech_engine_id: z.string().min(1).max(200),
+  overrides: z.object({ first_message: z.boolean().nullish() }).nullish(),
   upstream_auth: z.object({
     issuer: z.string().min(1).max(500),
     keys: z
@@ -123,7 +124,11 @@ export function createElevenLabsVoice(options: VoiceEngineOptions) {
   };
   const identity = (raw: unknown) => {
     const engine = engineSchema.parse(raw);
-    return { engineId: engine.speech_engine_id, ...engine.upstream_auth };
+    return {
+      engineId: engine.speech_engine_id,
+      ...engine.upstream_auth,
+      greets: engine.overrides?.first_message === true,
+    };
   };
   const engine = (id: string) => `/v1/speech-engine/${encodeURIComponent(id)}`;
 
@@ -131,11 +136,11 @@ export function createElevenLabsVoice(options: VoiceEngineOptions) {
     defaultVoiceId: options.voiceId,
     async saveEngine(config: Config, engineId: string | null) {
       const body = bodyOf(config, model);
-      return identity(
-        engineId
-          ? await call("PATCH", engine(engineId), body)
-          : await call("POST", "/v1/speech-engine", body),
-      );
+      const update = async (id: string) => identity(await call("PATCH", engine(id), body));
+      if (engineId) return update(engineId);
+      const made = identity(await call("POST", "/v1/speech-engine", body));
+      // A new engine can come back without the right to a greeting of our own; a change sets it.
+      return made.greets ? made : update(made.engineId).catch(() => made);
     },
     async readEngine(engineId: string) {
       return identity(await call("GET", engine(engineId)));

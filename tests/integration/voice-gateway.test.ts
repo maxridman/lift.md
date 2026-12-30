@@ -32,8 +32,8 @@ describeWithDb("Voice gateway", () => {
   const model = createFakeTalker();
   const provider = {
     ...createFakeVoice(),
-    saveEngine: () => Promise.resolve(signer.engine),
-    readEngine: () => Promise.resolve(signer.engine),
+    saveEngine: () => Promise.resolve({ ...signer.engine, greets: true }),
+    readEngine: () => Promise.resolve({ ...signer.engine, greets: true }),
   };
 
   beforeAll(async () => {

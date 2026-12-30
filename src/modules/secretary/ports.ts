@@ -66,6 +66,11 @@ export interface EngineIdentity {
   issuer: string;
   keys: { kid: string; pub: string }[];
 }
+/** An engine as the provider now has it. */
+export interface EngineState extends EngineIdentity {
+  /** False: a call with our own first words is refused; she waits for the caller to speak. */
+  greets: boolean;
+}
 
 /** What the provider says about a conversation; its words are for our log only. */
 export interface LineReport {
@@ -82,9 +87,9 @@ export interface VoiceProvider {
   /** Used when the settings name no voice. */
   readonly defaultVoiceId: string;
   /** Creates the engine, or sets the existing one to this config. */
-  saveEngine(config: EngineConfig, engineId: string | null): Promise<EngineIdentity>;
+  saveEngine(config: EngineConfig, engineId: string | null): Promise<EngineState>;
   /** The engine's current signing keys. */
-  readEngine(engineId: string): Promise<EngineIdentity>;
+  readEngine(engineId: string): Promise<EngineState>;
   /** A one-time pass for one browser, and the conversation it opens. */
   openLine(engineId: string): Promise<{ token: string; conversationId: string }>;
   /** How a conversation went, without what was said. */

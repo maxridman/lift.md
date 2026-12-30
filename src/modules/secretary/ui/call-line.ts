@@ -147,7 +147,7 @@ export class CallLine {
     const line = await Conversation.startSession({
       conversationToken: token,
       connectionType: "webrtc",
-      overrides: { agent: { firstMessage: greeting } },
+      ...(greeting ? { overrides: { agent: { firstMessage: greeting } } } : {}),
       onConnect: () => !this.over && this.set({ phase: "talking" }),
       onModeChange: ({ mode }) => this.set({ speaking: mode === "speaking" }),
       onMessage: ({ message, role, event_id }) => this.hear(role, message, event_id),

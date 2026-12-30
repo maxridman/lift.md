@@ -44,7 +44,9 @@ import { formatOf } from "./format";
 const CALL = "secretary.call" as const;
 const DAY_MS = 86_400_000;
 /** Raise it when the adapter's fixed engine settings change, so every engine is set again. */
-const CONFIG_REVISION = 1;
+const CONFIG_REVISION = 2;
+/** Stored for an engine that may not greet: never equal to a hash, so the next call sets it again. */
+const NO_GREETING = "no-greeting";
 
 export interface ConnectDeps extends ClockDeps {
   /** Undefined without ELEVENLABS_API_KEY. */
@@ -103,7 +105,13 @@ async function readyEngine(
     if (known && isGone(error)) return provider.saveEngine(config, null);
     throw error;
   });
-  const row: EngineRow = { locale, ...identity, configHash, syncedAt: now };
+  const { greets, ...rest } = identity;
+  const row: EngineRow = {
+    locale,
+    ...rest,
+    configHash: greets ? configHash : NO_GREETING,
+    syncedAt: now,
+  };
   await inTransaction(db, (tx) => saveEngineRow(tx, row));
   return row;
 }
@@ -139,12 +147,15 @@ async function failureOf(
       engine = await readyEngine(db, call.locale, provider, voiceUrl, now, false);
       return provider.openLine(engine.engineId);
     });
+    // Our own first words on such an engine would end the call at once.
+    const greets = engine.configHash !== NO_GREETING;
+    if (!greets) deps.onError?.(new Error("the voice engine does not allow a greeting"));
     const format = formatOf(await selectPerson(db, call.userId));
     const address = addressOf({ name: caller.name ?? "", role: "" }, format, call.locale);
     await markReady(db, call.id, {
       ...line,
       engineId: engine.engineId,
-      greeting: greetingFor(address, call.locale),
+      greeting: greets ? greetingFor(address, call.locale) : "",
     });
     return null;
   } catch (error) {

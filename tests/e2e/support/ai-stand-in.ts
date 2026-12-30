@@ -110,7 +110,8 @@ createServer((request, response) => {
     // The voice secretary's line (ADR-123): an engine nobody connects from, and a pass to nowhere.
     if (request.url?.startsWith("/v1/speech-engine")) {
       const upstream_auth = { issuer: "stand-in", keys: [{ kid: "stand-in", pub: "stand-in" }] };
-      return json({ speech_engine_id: "stand-in-engine", upstream_auth });
+      const overrides = { first_message: true };
+      return json({ speech_engine_id: "stand-in-engine", upstream_auth, overrides });
     }
     if (request.url?.startsWith("/v1/convai/conversation/token")) {
       return json({ token: "stand-in-pass", conversation_id: `stand-in-${Date.now()}` });
