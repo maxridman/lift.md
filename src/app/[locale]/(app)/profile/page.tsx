@@ -30,7 +30,7 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * My profile (identity.self.manage): photo (ADR-118), sign-in codes (ADR-069), notification
+ * My profile (identity.self.manage): photo (ADR-120), sign-in codes (ADR-069), notification
  * settings (ADR-097), the Telegram link (M5, ADR-063) and the private
  * calendar link (ADR-099).
  */

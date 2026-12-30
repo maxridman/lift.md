@@ -49,9 +49,13 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
-### Profile photos (2026-12-30, ADR-118)
+### Profile photos (2026-12-30, ADR-120)
 
-Asked by Max 2026-12-30. Built: a Photo card in Profile and on the user page, photos in the top menu, the phone menu and the users list, migration `0129_identity_user_photo`, help and CRM update 2026.12.30.2. No new dependency or permission. Reviews: `typescript-reviewer`, `security-reviewer`, `database-reviewer`; no critical. Fixed: photos chosen in Safari would have been refused (high), a crafted JPEG could pass the size check (medium). Not tried on a real iPhone yet. Not built: choosing the crop by hand (the CRM takes the middle, a bit higher on tall pictures).
+Asked by Max 2026-12-30. Built: a Photo card in Profile and on the user page, photos in the top menu, the phone menu and the users list, migration `0129_identity_user_photo`, help and CRM update 2026.12.30.3. No new dependency or permission. Reviews: `typescript-reviewer`, `security-reviewer`, `database-reviewer`; no critical. Fixed: photos chosen in Safari would have been refused (high), a crafted JPEG could pass the size check (medium). Not tried on a real iPhone yet. Not built: choosing the crop by hand (the CRM takes the middle, a bit higher on tall pictures).
+
+### User page on phones: Telegram link, folded permissions and history (2026-12-30)
+
+Max: on the phone the Users pages did not say whether Telegram is linked, and the permissions and the history were one huge list. The link was shown only under Administration > Telegram, on any screen size. Now the user list has a Telegram column (Linked / Not linked) and the Profile card names the account and the date, both only with `telegram.users.read`. The Permissions card and the History card on the user page start folded, on desktop too; permissions open section by section with counts. No migration, permission or dependency. CRM update 2026.12.30.2.
 
 ### Serial number on the Elevators list (2026-12-29, improvement request #2)
 

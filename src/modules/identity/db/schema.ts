@@ -93,7 +93,7 @@ export const user = identitySchema.table(
     name: text("name").notNull(),
     email: citext("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
-    /** The profile photo's address with its version (ADR-118); null without one. */
+    /** The profile photo's address with its version (ADR-120); null without one. */
     image: text("image"),
     phoneNumber: text("phone_number").unique(),
     phoneNumberVerified: boolean("phone_number_verified").notNull().default(false),
@@ -258,7 +258,7 @@ export const userPreference = identitySchema.table(
 );
 
 /**
- * A user's profile photo (ADR-118): a small square JPEG, checked by
+ * A user's profile photo (ADR-120): a small square JPEG, checked by
  * engine/photo.ts. Set by the user or by a Global Admin; `user.image` holds
  * its address. Removing the photo deletes the row.
  */

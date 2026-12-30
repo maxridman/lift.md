@@ -1196,7 +1196,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Rejected:** layouts per role edited by an administrator (more settings, nobody asked); free widget sizes (gaps and broken phone layouts); a separate page per role (copies of the same thing).
 - **Replaces** the fixed page of [ADR-060](#adr-060); its views, refresh job and drill-down links stay.
 
-### ADR-118
+### ADR-120
 
 **Profile photos.** Asked by Max 2026-12-30 ("Главный администратор может всем задавать фото, или каждый пользователь сам себе"). Migration `0129`.
 

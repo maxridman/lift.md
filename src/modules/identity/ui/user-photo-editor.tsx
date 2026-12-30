@@ -10,7 +10,7 @@ import { removeUserPhotoAction, setUserPhotoAction } from "../actions";
 import { squarePhoto } from "./square-photo";
 
 /**
- * A user's photo with Upload and Remove (Max 2026-12-30, ADR-118): on one's own
+ * A user's photo with Upload and Remove (Max 2026-12-30, ADR-120): on one's own
  * profile, and on any user's page for a Global Admin. Others see it only.
  */
 export function UserPhotoEditor({

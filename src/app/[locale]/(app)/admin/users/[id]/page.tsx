@@ -10,6 +10,7 @@ import {
   listUserSessions,
 } from "@/modules/identity";
 import { UserDetailScreen } from "@/modules/identity/ui/user-detail-screen";
+import { listLinkedTelegram } from "@/modules/telegram";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
@@ -37,7 +38,10 @@ export default async function UserPage({
     }
     throw error;
   });
-  const sessions = await listUserSessions(getDb(), actor, { userId: user.id });
+  const [sessions, links] = await Promise.all([
+    listUserSessions(getDb(), actor, { userId: user.id }),
+    can(actor, "telegram.users.read") ? listLinkedTelegram(getDb(), actor) : null,
+  ]);
   return (
     <>
       <UserDetailScreen
@@ -61,6 +65,7 @@ export default async function UserPage({
           locale: user.locale,
           status: user.status,
           createdAt: user.createdAt.toISOString(),
+          telegram: links ? (links.find((l) => l.userId === user.id) ?? "none") : null,
           roleDefaults: user.roleDefaults,
           effective: user.effective,
           overrides: user.overrides.map((o) => ({
@@ -73,7 +78,7 @@ export default async function UserPage({
           })),
         }}
       />
-      <EntityHistoryCard actor={actor} query={{ entityType: "user", entityId: user.id }} />
+      <EntityHistoryCard actor={actor} query={{ entityType: "user", entityId: user.id }} folded />
     </>
   );
 }

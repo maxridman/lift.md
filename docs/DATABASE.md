@@ -59,7 +59,7 @@ CREATE TABLE identity.user_permission_override (
   PRIMARY KEY (user_id, permission_code)
 );
 
--- Profile photos (ADR-118, migration 0129; DELETE granted): engine/photo.ts checks the picture, user.image holds its address.
+-- Profile photos (ADR-120, migration 0129; DELETE granted): engine/photo.ts checks the picture, user.image holds its address.
 CREATE TABLE identity.user_photo (
   user_id     uuid PRIMARY KEY REFERENCES identity."user"(id),
   jpeg        bytea NOT NULL CHECK (octet_length(jpeg) BETWEEN 1 AND 150000),

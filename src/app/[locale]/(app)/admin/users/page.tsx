@@ -5,6 +5,7 @@ import { setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { currentActor, listUsers } from "@/modules/identity";
 import { UsersScreen } from "@/modules/identity/ui/users-screen";
+import { listLinkedTelegram } from "@/modules/telegram";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
@@ -26,7 +27,11 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
     if (!sibling) notFound();
     return redirect({ href: sibling, locale });
   }
-  const users = await listUsers(getDb(), actor);
+  const [users, links] = await Promise.all([
+    listUsers(getDb(), actor),
+    can(actor, "telegram.users.read") ? listLinkedTelegram(getDb(), actor) : null,
+  ]);
+  const linked = links && new Set(links.map((l) => l.userId));
   return (
     <>
       <AdminTabs actor={actor} locale={locale} set="people" />
@@ -40,6 +45,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
           image: u.image,
           role: u.role,
           status: u.status,
+          telegramLinked: linked ? linked.has(u.id) : null,
         }))}
       />
     </>

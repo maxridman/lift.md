@@ -153,7 +153,7 @@ export async function deleteRoleAction(raw: unknown) {
   });
 }
 
-/** Profile photos (ADR-118): one's own, or anyone's for a Global Admin. */
+/** Profile photos (ADR-120): one's own, or anyone's for a Global Admin. */
 const PHOTOS = { revalidate: ["/[locale]/profile", "/[locale]/admin/users"] } as const;
 
 export async function setUserPhotoAction(raw: unknown) {

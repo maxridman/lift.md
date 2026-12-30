@@ -19,7 +19,7 @@ import { createSession, createUser } from "../factories/identity";
 import { jpegBytes, jpegSegment } from "../factories/jpeg";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
-/** ADR-118: everyone sets their own photo, the Global Admin anyone's; all signed-in staff see them. */
+/** ADR-120: everyone sets their own photo, the Global Admin anyone's; all signed-in staff see them. */
 describeWithDb("profile photos", () => {
   let database: TempDatabase;
   let pool: Pool;

@@ -4,7 +4,7 @@ import type { DbExecutor } from "@/platform/db/transaction";
 
 import { user, userPhoto } from "./schema";
 
-/** Profile photos (ADR-118): the picture here, its address in user.image. */
+/** Profile photos (ADR-120): the picture here, its address in user.image. */
 export async function upsertUserPhoto(
   tx: DbExecutor,
   row: { userId: string; jpeg: Buffer; updatedBy: string; updatedAt: Date },

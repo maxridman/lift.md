@@ -7,7 +7,7 @@ export const users: HelpArticle = {
   routes: ["/admin/users", "/admin/users/[id]"],
   permissions: ["identity.user.manage"],
   related: ["roles", "admin-audit", "profile"],
-  screenshots: ["list", "new", "user", "permissions"],
+  screenshots: ["list", "new", "user"],
   guides: [
     {
       id: "add-user",
@@ -27,6 +27,8 @@ export const users: HelpArticle = {
       permissions: ["identity.user.manage"],
       steps: [
         { textStep: 0, page: "/admin/users", target: "table.admin-users" },
+        { textStep: 0, page: "/admin/users/[id]", target: "users.permissions" },
+        { textStep: 0, page: "/admin/users/[id]", target: "users.permission-group" },
         { textStep: 1, page: "/admin/users/[id]", target: "users.grant" },
         { textStep: 3, page: "/admin/users/[id]", target: "users.grant-save" },
       ],
@@ -67,8 +69,7 @@ export const users: HelpArticle = {
       captions: [
         "Пользователи: вкладки, поиск, фильтры и список сотрудников.",
         "Новый пользователь: форма приглашения.",
-        "Страница пользователя: кнопки, фото, роль и активные сеансы.",
-        "Права пользователя.",
+        "Страница пользователя: кнопки, фото, роль и права.",
       ],
       purpose:
         "Здесь заводят учётные записи сотрудников CRM, назначают им роль и при необходимости выдают или отзывают отдельные права. Отсюда же приглашённому отправляют ссылку для пароля, а уволенного сотрудника деактивируют.",
@@ -101,7 +102,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Строка пользователя",
-          text: "Имя, рабочая почта, телефон, роль и статус. Нажмите, чтобы открыть страницу пользователя.",
+          text: "Имя, рабочая почта, телефон, роль, привязан ли Telegram, и статус. Нажмите, чтобы открыть страницу пользователя. Там в карточке «Профиль» видно, какой аккаунт Telegram привязан и когда.",
         },
         {
           label: "Форма «Новый пользователь»",
@@ -117,7 +118,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Права",
-          text: "Все права CRM по разделам: «Из роли», «Индивидуально» (Выдано или Отозвано, до какой даты, причина и кто) и «Есть право». Кнопки «Выдать», «Отозвать» и «Вернуть как в роли». Отзыв всегда сильнее роли. Метка «Важное» стоит у прав на деньги и доступ, «Только Выдачей» у прав на зарплату.",
+          text: "Карточка свёрнута: под заголовком написано, сколько прав есть у пользователя и сколько настроено индивидуально. Нажмите на неё, потом на раздел, чтобы увидеть его права: «Из роли», «Индивидуально» (Выдано или Отозвано, до какой даты, причина и кто) и «Есть право». Кнопки «Выдать», «Отозвать» и «Вернуть как в роли». Отзыв всегда сильнее роли. Метка «Важное» стоит у прав на деньги и доступ, «Только Выдачей» у прав на зарплату.",
         },
         {
           label: "Активные сеансы",
@@ -142,8 +143,8 @@ export const users: HelpArticle = {
         {
           title: "Как дать право на время, например на отпуск коллеги",
           steps: [
-            "Откройте пользователя и найдите право в карточке «Права».",
-            "Нажмите «Выдать».",
+            "Откройте пользователя, раскройте карточку «Права» и нужный раздел.",
+            "Нажмите «Выдать» рядом с правом.",
             "По желанию напишите причину и в поле «Действует до» укажите последний день.",
             "Нажмите «Выдать». После этой даты право само перестанет действовать, в строке будет «истекло».",
           ],
@@ -154,7 +155,7 @@ export const users: HelpArticle = {
             "Откройте пользователя и нажмите «Деактивировать».",
             "Укажите причину и подтвердите.",
           ],
-          note: "Сотрудник сразу выходит со всех устройств и больше не может войти. Его история в CRM сохраняется. Все изменения пользователя видны в карточке «История» внизу страницы и в окне «Аудит».",
+          note: "Сотрудник сразу выходит со всех устройств и больше не может войти. Его история в CRM сохраняется. Все изменения пользователя видны в карточке «История» внизу страницы (нажмите, чтобы раскрыть) и в окне «Аудит».",
         },
         {
           title: "Если ноутбук потерян или сотрудник заблокирован кодами",
@@ -203,8 +204,7 @@ export const users: HelpArticle = {
       captions: [
         "Utilizatori: file, căutare, filtre și lista angajaților.",
         "Utilizator nou: formularul de invitație.",
-        "Pagina utilizatorului: butoane, fotografie, rol și sesiuni active.",
-        "Drepturile utilizatorului.",
+        "Pagina utilizatorului: butoane, fotografie, rol și drepturi.",
       ],
       purpose:
         "Aici se creează conturile angajaților în CRM, li se dă un rol și, la nevoie, li se acordă sau retrag drepturi individuale. Tot de aici se trimite linkul de parolă celui invitat și se dezactivează contul unui angajat plecat.",
@@ -237,7 +237,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Rândul utilizatorului",
-          text: "Nume, e-mail de serviciu, telefon, rol și stare. Apăsați pe rând pentru a deschide pagina utilizatorului.",
+          text: "Nume, e-mail de serviciu, telefon, rol, dacă are Telegram legat, și stare. Apăsați pe rând pentru a deschide pagina utilizatorului. Acolo, în cardul „Profil”, se vede ce cont Telegram este legat și de când.",
         },
         {
           label: "Formularul „Utilizator nou”",
@@ -253,7 +253,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Drepturi",
-          text: "Toate drepturile din CRM, pe secțiuni: „Din rol”, „Individual” (Acordat sau Retras, până când, motivul și de cine) și „Are dreptul”. Butoanele „Acordă”, „Retrage” și „Revino la rol”. Retragerea are mereu prioritate față de rol. Eticheta „Sensibil” e la drepturile pe bani și acces, „Doar Prin Acordare” la cele pentru salarii.",
+          text: "Cardul este pliat: sub titlu scrie câte drepturi are utilizatorul și câte sunt setate individual. Apăsați pe el, apoi pe o secțiune, ca să vedeți drepturile ei: „Din rol”, „Individual” (Acordat sau Retras, până când, motivul și de cine) și „Are dreptul”. Butoanele „Acordă”, „Retrage” și „Revino la rol”. Retragerea are mereu prioritate față de rol. Eticheta „Sensibil” e la drepturile pe bani și acces, „Doar Prin Acordare” la cele pentru salarii.",
         },
         {
           label: "Sesiuni active",
@@ -278,8 +278,8 @@ export const users: HelpArticle = {
         {
           title: "Cum dați un drept pe o perioadă, de exemplu pe concediul unui coleg",
           steps: [
-            "Deschideți utilizatorul și găsiți dreptul în cardul „Drepturi”.",
-            "Apăsați „Acordă”.",
+            "Deschideți utilizatorul, apoi cardul „Drepturi” și secțiunea dorită.",
+            "Apăsați „Acordă” lângă drept.",
             "Dacă vreți, scrieți motivul și la „Valabil până la” alegeți ultima zi.",
             "Apăsați „Acordă”. După acea zi dreptul nu mai funcționează, iar în rând apare „expirat”.",
           ],
@@ -290,7 +290,7 @@ export const users: HelpArticle = {
             "Deschideți utilizatorul și apăsați „Dezactivează”.",
             "Scrieți motivul și confirmați.",
           ],
-          note: "Angajatul este deconectat imediat de pe toate dispozitivele și nu mai poate intra. Istoricul lui în CRM rămâne. Toate modificările utilizatorului se văd în cardul „Istoric” de jos și în fereastra Audit.",
+          note: "Angajatul este deconectat imediat de pe toate dispozitivele și nu mai poate intra. Istoricul lui în CRM rămâne. Toate modificările utilizatorului se văd în cardul „Istoric” de jos (apăsați ca să-l deschideți) și în fereastra Audit.",
         },
         {
           title: "Dacă s-a pierdut laptopul sau angajatul e blocat pentru coduri greșite",
@@ -339,8 +339,7 @@ export const users: HelpArticle = {
       captions: [
         "Users: tabs, search, filters and the staff list.",
         "New user: the invitation form.",
-        "A user's page: buttons, photo, role and active sessions.",
-        "The user's permissions.",
+        "A user's page: buttons, photo, role and permissions.",
       ],
       purpose:
         "Here you create the staff accounts of the CRM, give each a role and, when needed, grant or revoke single permissions. From here you also send an invited user their password link and deactivate the account of someone who has left.",
@@ -373,7 +372,7 @@ export const users: HelpArticle = {
         },
         {
           label: "User row",
-          text: "Name, work email, phone, role and status. Press the row to open the user's page.",
+          text: "Name, work email, phone, role, whether Telegram is linked, and status. Press the row to open the user's page. There the “Profile” card shows which Telegram account is linked and since when.",
         },
         {
           label: "The “New user” form",
@@ -389,7 +388,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Permissions",
-          text: "Every CRM permission by section: “From role”, “Individual” (Granted or Revoked, until when, the reason and by whom) and “Has it”. The buttons are “Grant”, “Revoke” and “Back to role default”. A revoke always wins over the role. “Sensitive” marks permissions over money and access, “Grant Only” the payroll ones.",
+          text: "The card is folded: under its title it says how many permissions the user has and how many are set individually. Press it, then a section, to see that section's permissions: “From role”, “Individual” (Granted or Revoked, until when, the reason and by whom) and “Has it”. The buttons are “Grant”, “Revoke” and “Back to role default”. A revoke always wins over the role. “Sensitive” marks permissions over money and access, “Grant Only” the payroll ones.",
         },
         {
           label: "Active sessions",
@@ -414,8 +413,8 @@ export const users: HelpArticle = {
         {
           title: "How to give a permission for a while, e.g. holiday cover",
           steps: [
-            "Open the user and find the permission in the “Permissions” card.",
-            "Press “Grant”.",
+            "Open the user, then the “Permissions” card and the section you need.",
+            "Press “Grant” next to the permission.",
             "If you like, write a reason and pick the last day under “Valid through”.",
             "Press “Grant”. After that day the permission stops by itself and the row shows “expired”.",
           ],
@@ -423,7 +422,7 @@ export const users: HelpArticle = {
         {
           title: "How to close the access of someone who has left",
           steps: ["Open the user and press “Deactivate”.", "Write the reason and confirm."],
-          note: "They are signed out on every device at once and can't sign in again. Their history in the CRM stays. Every change to the user is listed in the “History” card at the bottom of the page and in the Audit window.",
+          note: "They are signed out on every device at once and can't sign in again. Their history in the CRM stays. Every change to the user is listed in the “History” card at the bottom of the page (press it to open) and in the Audit window.",
         },
         {
           title: "When a laptop is lost or a user is locked out by wrong codes",

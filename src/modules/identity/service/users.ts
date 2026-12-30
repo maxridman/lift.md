@@ -87,7 +87,7 @@ export interface UserListItem {
   name: string;
   email: string;
   phoneNumber: string | null;
-  /** The profile photo's address, or null (ADR-118). */
+  /** The profile photo's address, or null (ADR-120). */
   image: string | null;
   role: RoleCode;
   locale: "ro" | "ru" | "en";

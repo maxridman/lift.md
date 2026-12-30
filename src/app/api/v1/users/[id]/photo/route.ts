@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 /** Each new picture has a new `?v=`, so this browser may keep one for a week. */
 const KEEP = "private, max-age=604800, immutable";
 
-/** GET /api/v1/users/{id}/photo: a colleague's profile photo, for signed-in staff (ADR-118). */
+/** GET /api/v1/users/{id}/photo: a colleague's profile photo, for signed-in staff (ADR-120). */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },

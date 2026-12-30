@@ -13,7 +13,7 @@ import { cleanPhoto, photoPath } from "../engine/photo";
 import { setPhotoSchema, userIdSchema } from "../schemas";
 
 /**
- * Profile photos (Max 2026-12-30, ADR-118): everyone sets their own, and the
+ * Profile photos (Max 2026-12-30, ADR-120): everyone sets their own, and the
  * Global Admin (`identity.role.manage`) sets anyone's. Every signed-in person
  * may see them, like names.
  */

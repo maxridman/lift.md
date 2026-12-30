@@ -1,5 +1,5 @@
 /**
- * What a stored profile photo may be (ADR-118). The browser crops the chosen
+ * What a stored profile photo may be (ADR-120). The browser crops the chosen
  * picture to a square and redraws it as a small JPEG, which drops the phone's
  * metadata (place, time, device). The server doesn't trust that: it rebuilds the
  * JPEG from the segments it knows and refuses anything else. Pure.
