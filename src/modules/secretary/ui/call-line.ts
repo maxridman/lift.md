@@ -4,6 +4,7 @@ import { callAction } from "@/ui";
 
 import { CONNECT_MS } from "../engine/limits";
 import type { CallView } from "../service/calls";
+import { CallSound, type Side, type SoundLine } from "./call-sound";
 
 /** The call window's server actions, passed in by the app. */
 export interface CallActions {
@@ -27,6 +28,10 @@ export interface CallState {
   /** She is talking now; otherwise she listens. */
   speaking: boolean;
   muted: boolean;
+  /** Where she sounds on a phone; null when there is nothing to switch. */
+  side: Side | null;
+  /** The sound is moving; the microphone may be changing with it. */
+  switching: boolean;
   said: readonly Spoken[];
 }
 export const NEW_CALL: CallState = {
@@ -35,6 +40,8 @@ export const NEW_CALL: CallState = {
   trouble: null,
   speaking: false,
   muted: false,
+  side: null,
+  switching: false,
   said: [],
 };
 
@@ -46,11 +53,16 @@ const PROBLEM_CHARS = 300;
 /** A little longer than the server waits, so its own reason is shown. */
 const GIVE_UP_MS = CONNECT_MS + 5_000;
 
-interface Line {
+interface Line extends SoundLine {
   endSession: () => Promise<void>;
   setMicMuted: (muted: boolean) => void;
 }
 
+const isAudioReady = (event: unknown) =>
+  typeof event === "object" &&
+  event !== null &&
+  "type" in event &&
+  event.type === "audio_element_ready";
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const releaseStream = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop());
 
@@ -74,6 +86,7 @@ export class CallLine {
   private state = NEW_CALL;
   private line: Line | null = null;
   private over = false;
+  private readonly sound = new CallSound();
   /** What the provider said went wrong, for our log. */
   private problems: string[] = [];
 
@@ -95,6 +108,9 @@ export class CallLine {
     } catch {
       return this.end("microphone");
     }
+    const aloud = await this.sound.prepare();
+    if (aloud) this.note(aloud);
+    this.set({ side: this.sound.side });
     // Held until the line has its own, so a phone doesn't ask twice.
     try {
       if (!this.over) await this.dial();
@@ -144,18 +160,28 @@ export class CallLine {
 
   private async connect({ token, greeting }: { token: string; greeting: string }): Promise<void> {
     const { Conversation } = await import("@elevenlabs/client");
+    const { inputDeviceId } = this.sound;
     const line = await Conversation.startSession({
       conversationToken: token,
       connectionType: "webrtc",
+      ...(inputDeviceId ? { inputDeviceId } : {}),
       ...(greeting ? { overrides: { agent: { firstMessage: greeting } } } : {}),
       onConnect: () => !this.over && this.set({ phase: "talking" }),
       onModeChange: ({ mode }) => this.set({ speaking: mode === "speaking" }),
       onMessage: ({ message, role, event_id }) => this.hear(role, message, event_id),
       onError: (message) => this.note(message),
+      // Tells, among others, that the element with her voice is on the page.
+      onDebug: (event) => void (isAudioReady(event) && this.takeSound()),
       onDisconnect: (details) => this.dropped(details),
     });
     if (this.over) await line.endSession();
     else this.line = line;
+  }
+
+  private async takeSound(): Promise<void> {
+    const aloud = await this.sound.take();
+    if (aloud) this.note(aloud);
+    if (!this.over) this.set({ side: this.sound.side });
   }
 
   private note(problem: string) {
@@ -206,6 +232,20 @@ export class CallLine {
     this.set({ muted });
   }
 
+  /** To the ear or aloud; straight from the tap, as Safari asks. */
+  async switchTo(side: Side): Promise<void> {
+    // One at a time: two at once would leave a second microphone that Mute doesn't reach.
+    if (!this.line || this.state.switching) return;
+    this.set({ switching: true });
+    try {
+      await this.sound.switchTo(side, this.line);
+    } catch (error) {
+      // The sound stays where it was, and so does the button.
+      this.note(`sound: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    this.set({ side: this.sound.side, switching: false });
+  }
+
   hangUp() {
     this.end(null);
   }
@@ -214,6 +254,7 @@ export class CallLine {
     if (this.over) return;
     this.over = true;
     this.set({ phase: "ended", trouble, speaking: false });
+    this.sound.close();
     const line = this.line;
     this.line = null;
     // The line may be gone already; the server is told either way.

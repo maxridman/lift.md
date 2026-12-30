@@ -39,7 +39,8 @@ export async function hangUpAction(raw: unknown) {
     async (ctx, { callId, problem }) => {
       await hangUp(getDb(), ctx, { callId });
       // The voice runs between the browser and the provider: only the browser knows why it broke.
-      if (problem) logger().warn({ module: "secretary", callId, problem }, "secretary call lost");
+      if (problem)
+        logger().warn({ module: "secretary", callId, problem }, "secretary call trouble");
       return null;
     },
     { name: "secretary.hangUp" },
