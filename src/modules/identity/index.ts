@@ -23,6 +23,13 @@ export {
   sessionPolicy,
 } from "./engine/session-policy";
 export { createFirstAdmin } from "./service/first-admin";
+export {
+  canSetPhoto,
+  getOwnImage,
+  readUserPhoto,
+  removeUserPhoto,
+  setUserPhoto,
+} from "./service/photos";
 export { forgetTrustedDevices } from "./service/two-factor";
 export {
   type ActiveSession,

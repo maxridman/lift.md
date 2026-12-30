@@ -59,6 +59,14 @@ CREATE TABLE identity.user_permission_override (
   PRIMARY KEY (user_id, permission_code)
 );
 
+-- Profile photos (ADR-120, migration 0130; DELETE granted): engine/photo.ts checks the picture, user.image holds its address.
+CREATE TABLE identity.user_photo (
+  user_id     uuid PRIMARY KEY REFERENCES identity."user"(id),
+  jpeg        bytea NOT NULL CHECK (octet_length(jpeg) BETWEEN 1 AND 150000),
+  updated_by  uuid NOT NULL REFERENCES identity."user"(id),
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+
 -- M1: per-user interface preferences and saved table views (docs/FRONTEND-ARCHITECTURE.md section 7).
 -- M0 keeps the same values in the browser behind the same PrefsStore interface.
 CREATE TABLE identity.user_preference (   -- built M1 phase 7 (migration 0009; 0012 grants DELETE and drops 0009's ON DELETE CASCADE)
@@ -1345,7 +1353,7 @@ Delete moves a folder, its subfolders and their entries to the bin with one time
 | Role | Used by | Rights |
 |---|---|---|
 | `lift_owner` | `migrate` container only (the plan's "migrator") | owns all schemas, DDL |
-| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows, company-directory activity rows and lookup sheets, Files rights, folders and entries for the bin purge, ADR-070, and old external links with their tries and events, ADR-111; used Mini App launches, `telegram.launch_use`; settled Telegram notices after 30 days, `telegram.notice`, ADR-097; the assistant's questions after 90 days, its recordings and a changed budget's notices, ADR-105); no `DELETE` or `TRUNCATE` on `statement`, `statement_version`, `invoice`, `payment`, and `DELETE` on `statement_line`, `invoice_line`, `invoice_statement` only for drafts (triggers, migration 0023), `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
+| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows, company-directory activity rows and lookup sheets, Files rights, folders and entries for the bin purge, ADR-070, and old external links with their tries and events, ADR-111; used Mini App launches, `telegram.launch_use`; settled Telegram notices after 30 days, `telegram.notice`, ADR-097; the assistant's questions after 90 days, its recordings and a changed budget's notices, ADR-105; removed profile photos, `identity.user_photo`, ADR-120); no `DELETE` or `TRUNCATE` on `statement`, `statement_version`, `invoice`, `payment`, and `DELETE` on `statement_line`, `invoice_line`, `invoice_statement` only for drafts (triggers, migration 0023), `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
 | `lift_readonly` | reporting, ad-hoc analysis | `SELECT` on `v_public_*` views and `reporting` |
 | `lift_backup` | pgBackRest | replication and backup |
 

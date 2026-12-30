@@ -81,6 +81,10 @@ export const usersShots: readonly ShotDefinition[] = [
       },
       { n: 10, find: (c) => foldCard(c, c.label("users.permissionsTitle")) },
       { n: 11, find: (c) => card(c, c.label("users.sessions.title")) },
+      {
+        n: 12,
+        find: (c) => c.page.getByText(c.label("userPhoto.hint"), { exact: true }).locator("../.."),
+      },
     ],
   },
 ];

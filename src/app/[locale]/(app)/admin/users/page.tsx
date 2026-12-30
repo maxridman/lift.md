@@ -42,6 +42,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
           name: u.name,
           email: u.email,
           phoneNumber: u.phoneNumber,
+          image: u.image,
           role: u.role,
           status: u.status,
           telegramLinked: linked ? linked.has(u.id) : null,

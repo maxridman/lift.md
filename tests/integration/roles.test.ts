@@ -119,6 +119,8 @@ describeWithDb("database roles", () => {
         "identity.role_permission",
         "identity.session",
         "identity.user_permission_override",
+        // A removed profile photo is really gone (0130, ADR-120).
+        "identity.user_photo",
         "identity.user_preference",
         "identity.verification",
         // Mail (0062, ADR-065): retention and erase delete whole threads; Gmail

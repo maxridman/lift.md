@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
-import { currentActor } from "@/modules/identity";
+import { currentActor, getOwnImage } from "@/modules/identity";
 import { listMyTasks } from "@/modules/projects";
 import { describeElevators, findElevatorByCode, matchElevators } from "@/modules/register";
 import {
@@ -98,7 +98,10 @@ export default async function FieldHomePage({
     }));
   }
 
-  const news = await newsCard(db, actor, locale);
+  const [news, image] = await Promise.all([
+    newsCard(db, actor, locale),
+    can(actor, "identity.self.manage") ? getOwnImage(db, actor) : null,
+  ]);
   const env = serverEnv();
   const origins = [env.QR_BASE_URL, env.APP_URL]
     .filter((u): u is string => Boolean(u))
@@ -115,6 +118,7 @@ export default async function FieldHomePage({
       nearby={can(actor, "register.map.read")}
       account={{
         name: actor.name ?? actor.email ?? "",
+        image: image ?? undefined,
         fullCrm: !actor.field,
         help: can(actor, "help.read"),
         suggest: can(actor, "suggestions.submit"),

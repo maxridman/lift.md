@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { redirect } from "@/i18n/navigation";
 import { currentRates } from "@/modules/currency";
-import { currentActor, getOwnSince, getPreferences } from "@/modules/identity";
+import { currentActor, getOwnImage, getOwnSince, getPreferences } from "@/modules/identity";
 import { whatsNew } from "@/modules/news";
 import { logger } from "@/platform/logger";
 import { WhatsNewDialog } from "@/modules/news/ui/whats-new-dialog";
@@ -34,7 +34,7 @@ export default async function AppLayout({
   if (!actor || actor.kind !== "user") return redirect({ href: "/login", locale });
   // The user's stored preferences win; the cookie is the first-paint cache
   // for a user who has not changed the shell yet (docs/FRONTEND-ARCHITECTURE.md section 7).
-  const [stored, notifications, release, rates] = await Promise.all([
+  const [stored, notifications, release, rates, image] = await Promise.all([
     getPreferences(getDb(), actor),
     listMyNotifications(getDb(), actor, { limit: 20, unreadOnly: true }),
     // "What's new" once after an update (ADR-100), not for people who joined since.
@@ -54,6 +54,7 @@ export default async function AppLayout({
           return null;
         })
       : null,
+    can(actor, "identity.self.manage") ? getOwnImage(getDb(), actor) : null,
   ]);
   const fresh = release ? await releaseView(actor, release, false, [], () => "", locale) : null;
   const prefs = stored.shell ?? decodeShellPrefs((await cookies()).get(SHELL_PREFS_COOKIE)?.value);
@@ -62,6 +63,7 @@ export default async function AppLayout({
       user={{
         name: actor.name ?? "",
         email: actor.email,
+        image: image ?? undefined,
         role: actor.role,
         roleLabel: await ownRoleLabel(actor, locale),
       }}

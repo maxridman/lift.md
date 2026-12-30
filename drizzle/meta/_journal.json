@@ -911,6 +911,13 @@
       "when": 1798603794985,
       "tag": "0129_register_link_ups",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1798606737936,
+      "tag": "0130_identity_user_photo",
+      "breakpoints": true
     }
   ]
 }

@@ -87,6 +87,8 @@ export interface UserListItem {
   name: string;
   email: string;
   phoneNumber: string | null;
+  /** The profile photo's address, or null (ADR-120). */
+  image: string | null;
   role: RoleCode;
   locale: "ro" | "ru" | "en";
   status: "active" | "invited" | "deactivated";
@@ -125,6 +127,7 @@ function toItem(row: UserRow): UserListItem {
     name: row.name,
     email: row.email,
     phoneNumber: row.phoneNumber,
+    image: row.image,
     role: row.role as RoleCode,
     locale: row.locale as UserListItem["locale"],
     status: row.deactivatedAt ? "deactivated" : row.hasPassword ? "active" : "invited",

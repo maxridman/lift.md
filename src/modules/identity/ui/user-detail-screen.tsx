@@ -33,6 +33,7 @@ import { EditUserDrawer } from "./edit-user-drawer";
 import { PermissionMatrix } from "./permission-matrix";
 import { SessionsCard, type SessionView } from "./sessions-card";
 import type { RoleOption } from "./role-option";
+import { UserPhotoEditor } from "./user-photo-editor";
 
 /** Serializable user detail (dates as ISO strings) handed from the server page. */
 export interface UserDetailView {
@@ -40,6 +41,7 @@ export interface UserDetailView {
   name: string;
   email: string;
   phoneNumber: string | null;
+  image: string | null;
   role: RoleCode;
   locale: "ro" | "ru" | "en";
   status: "active" | "invited" | "deactivated";
@@ -79,12 +81,15 @@ export function UserDetailScreen({
   roles,
   sessions,
   canEndSessions,
+  canSetPhoto,
 }: {
   user: UserDetailView;
   isSelf: boolean;
   roles: RoleOption[];
   sessions: SessionView[];
   canEndSessions: boolean;
+  /** One's own page, or any for a Global Admin. */
+  canSetPhoto: boolean;
 }) {
   const t = useTranslations("users");
   const roleName = (code: string) => roles.find((r) => r.value === code)?.label ?? code;
@@ -199,6 +204,14 @@ export function UserDetailScreen({
         }
       />
       <Card title={t("profile")}>
+        <div className="mb-4 border-b border-border pb-4">
+          <UserPhotoEditor
+            userId={user.id}
+            name={user.name}
+            image={user.image}
+            canChange={canSetPhoto}
+          />
+        </div>
         <DescriptionList
           items={[
             { label: t("email"), value: user.email },

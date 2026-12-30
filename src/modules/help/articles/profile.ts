@@ -31,12 +31,18 @@ export const profile: HelpArticle = {
       permissions: ["tasks.work"],
       steps: [{ textStep: 0, page: "/profile", target: "tasks.calendarLink" }],
     },
+    {
+      id: "set-photo",
+      howTo: 4,
+      permissions: ["identity.self.manage"],
+      steps: [{ textStep: 0, page: "/profile", target: "user-photo.upload" }],
+    },
   ],
   text: {
     ru: {
       title: "Профиль",
       purpose:
-        "Профиль — ваши личные настройки: как приходит код входа, какие уведомления приходят в колокольчик CRM и в Telegram, и привязка Telegram. Открывается из меню пользователя вверху справа, пункт «Профиль».",
+        "Профиль — ваши личные настройки: фото, как приходит код входа, какие уведомления приходят в колокольчик CRM и в Telegram, и привязка Telegram. Открывается из меню пользователя вверху справа, пункт «Профиль».",
       access: [
         "Профиль есть у каждого сотрудника, и каждый меняет только свои настройки.",
         "Карточка «Коды входа» есть только у ролей, которым после пароля нужен код: Главный Администратор, Администратор, Бухгалтерия и Руководство.",
@@ -80,6 +86,10 @@ export const profile: HelpArticle = {
           label: "Ссылка на календарь",
           text: "Даёт личный адрес, на который подписывается Google Календарь, Outlook или календарь телефона: там появятся ваши встречи и задачи со сроком из CRM. В одну сторону: менять их нужно в CRM. Адрес показывается один раз; «Заменить ссылку» и «Отключить ссылку» сразу останавливают старый.",
         },
+        {
+          label: "Фото",
+          text: "Ваше фото для коллег: оно видно в меню вверху справа и в списке пользователей. Без фото там ваши инициалы. «Удалить» возвращает инициалы. Поставить фото за вас может Главный Администратор.",
+        },
       ],
       howTo: [
         {
@@ -118,6 +128,14 @@ export const profile: HelpArticle = {
           ],
           note: "Адрес — как пароль: кто его знает, видит названия и время ваших встреч и задач. Описаний встреч в нём нет. Если адрес попал к другим, нажмите «Заменить ссылку».",
         },
+        {
+          title: "Как поставить своё фото",
+          steps: [
+            "В карточке «Фото» нажмите «Загрузить фото».",
+            "Выберите JPG, PNG или WebP на компьютере, а на телефоне можно сделать снимок.",
+          ],
+          note: "CRM сама вырезает квадрат и сохраняет фото сразу. Если лицо обрезано, выберите снимок, где оно ближе к центру.",
+        },
       ],
       mistakes: [
         {
@@ -143,7 +161,7 @@ export const profile: HelpArticle = {
     ro: {
       title: "Profil",
       purpose:
-        "Profilul cuprinde setările dvs. personale: cum vine codul de conectare, ce notificări vin în clopoțelul CRM și în Telegram și legarea contului Telegram. Se deschide din meniul utilizatorului din dreapta sus, punctul „Profil”.",
+        "Profilul cuprinde setările dvs. personale: fotografia, cum vine codul de conectare, ce notificări vin în clopoțelul CRM și în Telegram și legarea contului Telegram. Se deschide din meniul utilizatorului din dreapta sus, punctul „Profil”.",
       access: [
         "Profilul îl are orice angajat și fiecare își schimbă doar propriile setări.",
         "Cardul „Coduri de conectare” apare doar la rolurile care cer un cod după parolă: Administrator Global, Administrator, Contabilitate și Conducere.",
@@ -187,6 +205,10 @@ export const profile: HelpArticle = {
           label: "Link de calendar",
           text: "Vă dă o adresă personală la care se abonează Google Calendar, Outlook sau calendarul telefonului: acolo apar întâlnirile și sarcinile dvs. cu termen din CRM. Într-un singur sens: le schimbați în CRM. Adresa se arată o singură dată; „Înlocuiți linkul” și „Opriți linkul” opresc imediat adresa veche.",
         },
+        {
+          label: "Fotografie",
+          text: "Fotografia dvs. pentru colegi: apare în meniul din dreapta sus și în lista utilizatorilor. Fără fotografie, acolo sunt inițialele dvs. „Șterge” readuce inițialele. Administratorul Global o poate pune în locul dvs.",
+        },
       ],
       howTo: [
         {
@@ -225,6 +247,14 @@ export const profile: HelpArticle = {
           ],
           note: "Adresa e ca o parolă: cine o știe vede titlurile și orele întâlnirilor și sarcinilor dvs. Descrierile întâlnirilor nu sunt în ea. Dacă a ajuns la altcineva, apăsați „Înlocuiți linkul”.",
         },
+        {
+          title: "Cum vă puneți fotografia",
+          steps: [
+            "Pe cardul „Fotografie”, apăsați „Încarcă fotografia”.",
+            "Alegeți un JPG, PNG sau WebP din calculator; pe telefon puteți face o poză.",
+          ],
+          note: "CRM decupează singur pătratul și salvează imediat. Dacă fața e tăiată, alegeți o poză în care e mai aproape de mijloc.",
+        },
       ],
       mistakes: [
         {
@@ -250,7 +280,7 @@ export const profile: HelpArticle = {
     en: {
       title: "Profile",
       purpose:
-        "Your Profile holds your personal settings: how your sign-in code arrives, which notifications come to the CRM bell and to Telegram, and your Telegram link. Open it from the user menu at the top right, under Profile.",
+        "Your Profile holds your personal settings: your photo, how your sign-in code arrives, which notifications come to the CRM bell and to Telegram, and your Telegram link. Open it from the user menu at the top right, under Profile.",
       access: [
         "Every staff member has a Profile, and each changes only their own settings.",
         "The Sign-in codes card is there only for roles that need a code after the password: Global Admin, Administrator, Accounting and Management.",
@@ -294,6 +324,10 @@ export const profile: HelpArticle = {
           label: "Calendar link",
           text: "Gives you a personal address that Google Calendar, Outlook or your phone's calendar subscribes to: your meetings and tasks with a due date from the CRM show there. One way: change them in the CRM. The address is shown once; “Replace link” and “Stop link” stop the old one at once.",
         },
+        {
+          label: "Photo",
+          text: "Your photo for colleagues: it shows in the menu at the top right and in the users list. Without one, your initials are there. “Remove” brings the initials back. The Global Admin can set it for you.",
+        },
       ],
       howTo: [
         {
@@ -331,6 +365,14 @@ export const profile: HelpArticle = {
             "Press “Done”. The calendar refreshes by itself every few hours.",
           ],
           note: "The address works like a password: whoever has it sees the titles and times of your meetings and tasks. Meeting descriptions are not in it. If it got out, press “Replace link”.",
+        },
+        {
+          title: "How to set your photo",
+          steps: [
+            "On the Photo card, press “Upload photo”.",
+            "Choose a JPG, PNG or WebP on your computer; on a phone you can take a picture.",
+          ],
+          note: "The CRM cuts the square and saves it at once. If your face is cut off, choose a picture where it is closer to the middle.",
         },
       ],
       mistakes: [

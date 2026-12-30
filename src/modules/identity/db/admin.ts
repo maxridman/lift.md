@@ -16,6 +16,7 @@ const userColumns = {
   name: user.name,
   email: user.email,
   phoneNumber: user.phoneNumber,
+  image: user.image,
   role: user.roleCode,
   locale: user.locale,
   deactivatedAt: user.deactivatedAt,
@@ -28,6 +29,7 @@ export type UserRow = {
   name: string;
   email: string;
   phoneNumber: string | null;
+  image: string | null;
   role: string;
   locale: string;
   deactivatedAt: Date | null;
@@ -65,6 +67,7 @@ export async function updateUserFields(
     name: string;
     email: string;
     phoneNumber: string | null;
+    image: string | null;
     roleCode: string;
     locale: string;
     deactivatedAt: Date | null;

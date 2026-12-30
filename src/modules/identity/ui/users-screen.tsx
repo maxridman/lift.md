@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import {
+  Avatar,
   Badge,
   Button,
   DataTable,
@@ -30,6 +31,7 @@ export interface UserRowView {
   name: string;
   email: string;
   phoneNumber: string | null;
+  image: string | null;
   role: string;
   status: "active" | "invited" | "deactivated";
   /** null when the reader may not see Telegram links. */
@@ -69,7 +71,14 @@ export function UsersScreen({ users, roles }: { users: UserRowView[]; roles: Rol
       card: "title",
       hideable: false,
       sortValue: (u) => u.name,
-      cell: (u) => u.name,
+      cell: (u) => (
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="flex">
+            <Avatar name={u.name} src={u.image ?? undefined} size="sm" />
+          </span>
+          {u.name}
+        </span>
+      ),
     },
     {
       id: "email",

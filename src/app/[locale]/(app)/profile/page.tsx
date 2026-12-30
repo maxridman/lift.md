@@ -2,8 +2,9 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { currentActor, getMyCodeSettings } from "@/modules/identity";
+import { currentActor, getMyCodeSettings, getOwnImage } from "@/modules/identity";
 import { CodeSettingsCard } from "@/modules/identity/ui/code-settings-card";
+import { UserPhotoEditor } from "@/modules/identity/ui/user-photo-editor";
 import { getMyNoticeSettings } from "@/modules/notifications";
 import { NoticeSettingsCard } from "@/modules/notifications/ui/settings-card";
 import { getMyCalendarLink } from "@/modules/tasks";
@@ -14,7 +15,7 @@ import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { serverEnv } from "@/platform/env";
 import { newId } from "@/platform/ids";
-import { PageHeader } from "@/ui";
+import { Card, PageHeader } from "@/ui";
 
 import { createLinkCodeAction, unlinkMyTelegramAction } from "../admin/telegram/actions";
 import {
@@ -29,7 +30,7 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * My profile (identity.self.manage): sign-in codes (ADR-069), notification
+ * My profile (identity.self.manage): photo (ADR-120), sign-in codes (ADR-069), notification
  * settings (ADR-097), the Telegram link (M5, ADR-063) and the private
  * calendar link (ADR-099).
  */
@@ -39,17 +40,27 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const actor = await currentActor(await headers(), newId());
   if (!actor || actor.kind !== "user") notFound();
   const calendar = can(actor, "tasks.work");
-  const [codes, link, notices, feed, t] = await Promise.all([
+  const [image, codes, link, notices, feed, t, tp] = await Promise.all([
+    getOwnImage(getDb(), actor),
     getMyCodeSettings(getDb(), actor),
     getMyTelegramLink(getDb(), actor),
     getMyNoticeSettings(getDb(), actor),
     calendar ? getMyCalendarLink(getDb(), actor) : null,
     getTranslations({ locale, namespace: "shell.user" }),
+    getTranslations({ locale, namespace: "userPhoto" }),
   ]);
   return (
     <>
       <PageHeader title={t("profile")} />
       <div className="flex flex-col gap-section">
+        <Card title={tp("title")}>
+          <UserPhotoEditor
+            userId={actor.userId}
+            name={actor.name ?? actor.email ?? ""}
+            image={image}
+            canChange
+          />
+        </Card>
         {codes.required ? (
           <CodeSettingsCard
             settings={codes}

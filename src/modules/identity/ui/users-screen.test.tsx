@@ -21,6 +21,7 @@ const person = (name: string, telegramLinked: boolean | null): UserRowView => ({
   name,
   email: `${name}@lift.local`,
   phoneNumber: null,
+  image: null,
   role: "technician",
   status: "active",
   telegramLinked,

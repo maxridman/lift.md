@@ -3,6 +3,7 @@ import { z } from "zod";
 import { PERMISSION_CODES } from "@/platform/actor";
 import { E164, toE164 } from "@/platform/phone";
 
+import { PHOTO_MAX_BYTES } from "./engine/photo";
 import { SESSION_CLASSES } from "./engine/session-policy";
 
 /**
@@ -98,3 +99,9 @@ export const updateRoleSchema = z.object({
 });
 
 export const roleRefSchema = z.object({ code: roleCodeSchema });
+
+/** A profile photo: the browser's small square JPEG as base64 (4 characters per 3 bytes). */
+export const setPhotoSchema = z.object({
+  userId: z.uuid(),
+  jpeg: z.base64().max(Math.ceil(PHOTO_MAX_BYTES / 3) * 4),
+});

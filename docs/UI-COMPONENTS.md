@@ -33,7 +33,7 @@
 | `ToastProvider` | lift.md over Base UI | `children`; mounted once in the app shell, shows at most 4 toasts bottom-left on desktop and at the top on phones, layered over dialogs and drawers (`z-60`) so a refused drawer action is never hidden behind the drawer, and placed away from the drawer footer (right side, bottom) so a toast never covers the next Save button (CRM revision 1) | Phase 2 | built (M0) |
 | `ProgressBar` | lift.md | `value` (0 to 1, clamped), `label` (accessible name; show the numbers as text too); `role="progressbar"` with `aria-valuenow` in percent. Used by the state-register import page (Max 2026-12-13) | Phase 2 | built (company directory) |
 | `Skeleton` | lift.md | `shape` (`line`, `block`, `circle`), `rows` | Phase 2 | built (M0) |
-| `Avatar` | TailAdmin | `name`, `src`, `size`; white initials on solid blue | Phase 2 | built (M0) |
+| `Avatar` | TailAdmin | `name`, `src`, `size` (`sm`, `md`, `lg`, `xl`); the photo, or white initials on solid blue | Phase 2 | built (M0) |
 | `Breadcrumbs` | TailAdmin | `items: {label, href}[]` | Phase 2 | built (M0) |
 | `Pagination` | TailAdmin | `nextCursor`, `onNext`, `onFirst` (keyset: forward and back to first; browser back for previous) | Phase 2 | built (M0) |
 | `Icon` | lift.md over Lucide | `icon` (a Lucide component), `size` (`sm` 16, `md` 20), `label` (omit when decorative) | Phase 2 | built (M0) |
