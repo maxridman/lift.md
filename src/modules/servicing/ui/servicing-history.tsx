@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BatteryCharging,
   ClipboardCheck,
   FileText,
   Hammer,
@@ -45,6 +46,7 @@ const LOG_ICONS: Record<string, LucideIcon> = {
   note: StickyNote,
   repair: Hammer,
   rescue: LifeBuoy,
+  ups_discharge: BatteryCharging,
 };
 
 /**

@@ -41,6 +41,8 @@ export function ElevatorDetailScreen({
   location,
   stop,
   signedCopy = null,
+  linkUps,
+  notice,
 }: {
   elevator: ElevatorDetail;
   feesVisible: boolean;
@@ -53,6 +55,10 @@ export function ElevatorDetailScreen({
   stop?: "reported" | "confirmed" | null;
   /** Its contract's signed copy (ADR-101), for readers of contract files. */
   signedCopy?: { fileId: string } | null;
+  /** The dispatcher link and UPS card (ADR-118); the page adds servicing's dates. */
+  linkUps?: ReactNode;
+  /** A warning from servicing above the cards. */
+  notice?: ReactNode;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -97,6 +103,7 @@ export function ElevatorDetailScreen({
         }
       />
       <MissingSerialAlert elevator={e} canAdd={permissions.has("register.elevator.serial")} />
+      {notice}
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title={t("elevator.equipment")} className="xl:col-span-2">
           <DescriptionList
@@ -180,6 +187,7 @@ export function ElevatorDetailScreen({
             ]}
           />
         </Card>
+        {linkUps}
         {e.photoFileId || canPhoto ? (
           <Card title={t("elevator.photo.title")}>
             <ElevatorPhoto

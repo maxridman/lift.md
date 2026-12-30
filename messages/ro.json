@@ -520,6 +520,7 @@
     "smsSender": "Până la 11 litere latine sau cifre",
     "outside_moldova": "Acest punct este în afara Moldovei. Verificați coordonatele.",
     "serial_already_set": "Ascensorul are deja număr de serie. Reîncărcați pagina.",
+    "no_ups": "Acest ascensor nu are UPS marcat. Reîncărcați pagina.",
     "no_location": "Această clădire nu are încă un pin.",
     "nothing_to_look_up": "Toate clădirile au deja un pin.",
     "location_target": "Alegeți o clădire sau un lift.",
@@ -1228,6 +1229,7 @@
     "register_map_read": "Vizualizarea hărții ascensoarelor",
     "register_elevator_photo": "Setarea fotografiei ascensorului",
     "register_elevator_serial": "Adăugarea numărului de serie lipsă",
+    "register_elevator_link_ups": "Indică legătura cu dispecerul și UPS-ul",
     "register_contract_files_read": "Vizualizarea și descărcarea fișierelor contractelor",
     "register_contract_files": "Adăugarea, marcarea și ștergerea fișierelor contractelor",
     "register_location_write": "Setarea și mutarea pinilor ascensoarelor",
@@ -1506,6 +1508,30 @@
         "body": "De obicei 6 cifre de la producător. Dacă încă nu se știe, adăugați-l la prima vizită.",
         "add": "Adaugă numărul de serie",
         "saved": "Numărul de serie a fost adăugat"
+      },
+      "linkUps": {
+        "title": "Legătura cu Dispecerul și UPS",
+        "edit": "Modifică legătura cu dispecerul și UPS-ul",
+        "dispatcherLink": "Legătura cu dispecerul",
+        "linkType": "Tipul legăturii",
+        "ups": "UPS",
+        "upsHint": "Dacă există UPS, la fiecare 6 luni vine un memento pentru descărcarea lui completă.",
+        "linkWithType": "Da, {type}",
+        "states": {
+          "yes": "Da",
+          "no": "Nu",
+          "unknown": "Nespecificat"
+        },
+        "types": {
+          "gsm": "GSM",
+          "phone_cable": "Cablu telefonic"
+        },
+        "lastDischarge": "Ultima descărcare completă",
+        "noDischarge": "Neînregistrată",
+        "nextDischarge": "Următoarea descărcare completă",
+        "due": "Scadentă",
+        "dueFilter": "Descărcare scadentă",
+        "saved": "Salvat"
       },
       "capacityKg": "Capacitate, kg",
       "stops": "Stații",
@@ -2068,6 +2094,7 @@
     "liftNotFound": "Nimic găsit pentru „{code}”.",
     "moreLifts": "Încă {count}",
     "stopped": "Oprit",
+    "upsDue": "UPS",
     "myTasks": "Sarcinile mele",
     "myTasksEmpty": "Nicio sarcină deschisă.",
     "due": "termen {date}",
@@ -2325,7 +2352,18 @@
       "maintenance_visit": "Vizită De Deservire",
       "note": "Notă",
       "repair": "Reparație",
-      "rescue": "Deblocare Oameni"
+      "rescue": "Deblocare Oameni",
+      "ups_discharge": "Descărcare Completă UPS"
+    },
+    "ups": {
+      "record": "Înregistrează descărcarea completă",
+      "intro": "Descărcați complet UPS-ul, apoi încărcați-l din nou. Următorul memento vine peste 6 luni.",
+      "doneOn": "Data descărcării",
+      "note": "Comentariu",
+      "saved": "Descărcarea completă a fost înregistrată",
+      "dueTitle": "UPS-ul trebuie descărcat complet",
+      "dueSince": "Scadent din",
+      "dueBody": "Astfel bateria ține mai mult. Înregistrați descărcarea după ce ați făcut-o."
     },
     "idleReasons": {
       "awaiting_parts": "Așteptare Piese",
@@ -3392,6 +3430,11 @@
       "telegramVisitAutoClosed": {
         "title": "Vizită închisă automat",
         "body": "Vizita la {lift} a fost închisă la 20:00: tehnicianul nu a indicat motivul."
+      },
+      "servicingUpsDue": {
+        "title": "UPS de descărcat complet",
+        "one": "{lift}: descărcați complet UPS-ul și înregistrați.",
+        "body": "{count, plural, one {# ascensor are} few {# ascensoare au} other {# de ascensoare au}} nevoie de descărcarea completă a UPS-ului. Înregistrați fiecare descărcare."
       },
       "generalTaskAssigned": {
         "title": "O sarcină pentru tine",
@@ -6622,7 +6665,7 @@
       },
       "field": {
         "label": "Service pe teren",
-        "hint": "Vizite închise la 20:00, grupuri Telegram noi, etichete neimprimate"
+        "hint": "Vizite închise la 20:00, grupuri Telegram noi, etichete neimprimate, descărcarea UPS-urilor"
       },
       "technical": {
         "label": "Alerte tehnice",

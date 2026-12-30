@@ -315,6 +315,9 @@ export interface ElevatorListRow {
   id: string;
   internalCode: string;
   serialNo: string | null;
+  dispatcherLink: boolean | null;
+  dispatcherLinkType: "gsm" | "phone_cable" | null;
+  ups: boolean | null;
   kind: string;
   status: string;
   entrance: string | null;
@@ -341,6 +344,26 @@ export interface ElevatorListRow {
 }
 
 /** Elevators with their building, client and the contract and fee in force on `day` (the maintenance contract first). */
+/** Elevators by their link to the dispatcher (ADR-118): any link, one type, none, or not known. */
+export type DispatcherFilter = "gsm" | "phone_cable" | "yes" | "no" | "unknown";
+
+function dispatcherIs(filter: DispatcherFilter | undefined): SQL {
+  if (!filter) return sql`true`;
+  if (filter === "unknown") return sql`e.dispatcher_link IS NULL`;
+  if (filter === "yes" || filter === "no") return sql`e.dispatcher_link = ${filter === "yes"}`;
+  return sql`e.dispatcher_link_type = ${filter}`;
+}
+
+/** Lifts in use with a UPS, and the day it was marked. */
+export async function selectUpsElevators(db: DbExecutor, elevatorId?: string) {
+  const { rows } = await db.execute<{ id: string; ups_since: string }>(sql`
+    SELECT id, ups_since::text AS ups_since FROM register.elevator
+     WHERE ups AND status = 'active' AND archived_at IS NULL
+       AND ${elevatorId ? sql`id = ${elevatorId}::uuid` : sql`true`}
+     ORDER BY code_sort`);
+  return rows.map((r) => ({ id: r.id, upsSince: r.ups_since }));
+}
+
 export async function selectElevatorPage(
   db: DbExecutor,
   options: {
@@ -352,6 +375,9 @@ export async function selectElevatorPage(
     agreement?: AgreementType;
     equipment?: EquipmentType;
     paperwork?: PaperworkFilter;
+    dispatcher?: DispatcherFilter;
+    ups?: "yes" | "no" | "unknown";
+    ids?: readonly string[];
     day: string;
     after: { code: string; id: string } | null;
     limit: number;
@@ -362,6 +388,9 @@ export async function selectElevatorPage(
     id: string;
     internal_code: string;
     serial_no: string | null;
+    dispatcher_link: boolean | null;
+    dispatcher_link_type: string | null;
+    ups: boolean | null;
     kind: string;
     status: string;
     entrance: string | null;
@@ -379,7 +408,7 @@ export async function selectElevatorPage(
     no_file: boolean;
     draft: boolean;
   }>(sql`
-    SELECT e.id, e.internal_code, e.serial_no, e.kind, e.status, e.entrance, b.id AS building_id,
+    SELECT e.id, e.internal_code, e.serial_no, e.dispatcher_link, e.dispatcher_link_type, e.ups, e.kind, e.status, e.entrance, b.id AS building_id,
            b.address_line, b.locality, b.type AS building_type, c.id AS client_id, c.legal_name AS client_name,
            u.id AS contract_unit_id, k.id AS contract_id, k.number AS contract_number,
            f.monthly_fee_bani::text AS monthly_fee_bani, ak.kinds AS agreement_kinds,
@@ -419,6 +448,9 @@ export async function selectElevatorPage(
              ? sql`k.status = 'draft'`
              : sql`true`
        }
+       AND ${dispatcherIs(options.dispatcher)}
+       AND ${options.ups ? (options.ups === "unknown" ? sql`e.ups IS NULL` : sql`e.ups = ${options.ups === "yes"}`) : sql`true`}
+       AND ${options.ids ? sql`e.id = ANY(${sql.param([...options.ids])}::uuid[])` : sql`true`}
        AND ${options.agreement ? sql`${AGREEMENT_KIND[options.agreement]} = ANY(ak.kinds)` : sql`true`}
        AND ${
          options.equipment
@@ -446,6 +478,9 @@ export async function selectElevatorPage(
     id: r.id,
     internalCode: r.internal_code,
     serialNo: r.serial_no,
+    dispatcherLink: r.dispatcher_link,
+    dispatcherLinkType: r.dispatcher_link_type as ElevatorListRow["dispatcherLinkType"],
+    ups: r.ups,
     kind: r.kind,
     status: r.status,
     entrance: r.entrance,

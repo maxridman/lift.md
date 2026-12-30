@@ -51,6 +51,7 @@ export const TEMPLATE_CATEGORY: Record<NotificationTemplate, NoticeCategory> = {
   "files.link.locked": "files",
   "telegram.chat.pending": "field",
   "telegram.visit.auto_closed": "field",
+  "servicing.ups.due": "field",
   "printing.job.failed": "field",
   "billing.payments.mismatch": "technical",
   "reporting.refresh.failed": "technical",

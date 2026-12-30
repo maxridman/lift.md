@@ -177,6 +177,16 @@ export const addElevatorSerialSchema = z.object({
   elevatorId: z.uuid(),
   serialNo: z.string().trim().min(1).max(120),
 });
+/** The emergency link to the dispatcher and the UPS (ADR-118); "unknown" until someone has looked. */
+export const LINK_UPS_STATES = ["yes", "no", "unknown"] as const;
+export const DISPATCHER_LINK_TYPES = ["gsm", "phone_cable"] as const;
+export const setElevatorLinkUpsSchema = z.object({
+  elevatorId: z.uuid(),
+  dispatcherLink: z.enum(LINK_UPS_STATES),
+  /** Read only with a link; "unknown" when nobody knows the type yet. */
+  dispatcherLinkType: z.enum([...DISPATCHER_LINK_TYPES, "unknown"]).default("unknown"),
+  ups: z.enum(LINK_UPS_STATES),
+});
 export const updateElevatorSchema = z.object({
   elevatorId: z.uuid(),
   status: z.enum(["active", "decommissioned"]),

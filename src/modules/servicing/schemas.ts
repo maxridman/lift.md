@@ -23,6 +23,7 @@ export const LOG_KINDS = [
   "note",
   "repair",
   "rescue",
+  "ups_discharge",
 ] as const;
 
 /** The most rows an office queue returns; the page says so when it is full. */
@@ -151,6 +152,13 @@ export const addServiceLogEntrySchema = z.object({
     .max(20)
     .refine((ids) => new Set(ids).size === ids.length, { message: "duplicate" })
     .default([]),
+});
+
+/** A full UPS discharge (ADR-118), done today or on a past day. */
+export const recordUpsDischargeSchema = z.object({
+  elevatorId: z.uuid(),
+  doneOn: isoDate,
+  note,
 });
 
 export const billingInputsSchema = z.object({

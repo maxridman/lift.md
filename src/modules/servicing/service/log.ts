@@ -241,6 +241,7 @@ const VISIT_KINDS: ReadonlySet<string> = new Set([
   "emergency_call",
   "false_call",
   "rescue",
+  "ups_discharge",
 ]);
 
 /** A history row; a log entry carries its verified files (pending ones show once checked). */

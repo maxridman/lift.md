@@ -175,6 +175,10 @@ export const elevatorTableQuerySchema = z.object({
   agreement: agreementSchema.optional(),
   equipment: equipmentSchema.optional(),
   paperwork: paperworkSchema.optional(),
+  dispatcher: z.enum(["gsm", "phone_cable", "yes", "no", "unknown"]).optional(),
+  ups: z.enum(["yes", "no", "unknown"]).optional(),
+  /** Only these lifts (a list another module worked out, such as UPS discharges due). */
+  ids: z.array(z.uuid()).max(REGISTER_TABLE_CAP).optional(),
 });
 
 /** Every matching elevator for the sortable Elevators table (register.read; fees as in listElevators). */
@@ -261,6 +265,10 @@ export async function getElevator(db: Db, ctx: ActorContext, elevatorId: string,
     manufacturer: row.manufacturer,
     model: row.model,
     serialNo: row.serialNo,
+    dispatcherLink: row.dispatcherLink,
+    dispatcherLinkType: row.dispatcherLinkType as "gsm" | "phone_cable" | null,
+    ups: row.ups,
+    upsSince: row.upsSince,
     capacityKg: row.capacityKg,
     stops: row.stops,
     commissionedOn: row.commissionedOn,

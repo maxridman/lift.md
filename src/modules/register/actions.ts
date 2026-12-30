@@ -22,6 +22,7 @@ import {
   createClientFormSchema,
   createContractSchema,
   createElevatorSchema,
+  setElevatorLinkUpsSchema,
   updateBuildingSchema,
   updateClientSchema,
   updateContactSchema,
@@ -55,6 +56,7 @@ import {
   updateElevator,
 } from "./service/buildings";
 import { createContract } from "./service/contracts";
+import { setElevatorLinkUps } from "./service/link-ups";
 import { addElevatorSerial } from "./service/serial";
 import { setElevatorPhoto, setElevatorPhotoSchema } from "./service/photos";
 import {
@@ -271,6 +273,14 @@ export async function addElevatorSerialAction(raw: unknown) {
   return runAction(raw, addElevatorSerialSchema, (ctx, i) => addElevatorSerial(db(), ctx, i), {
     ...MAP,
     name: "register.addElevatorSerial",
+  });
+}
+
+/** The dispatcher link and UPS of a lift (ADR-118), from a phone or the register page. */
+export async function setElevatorLinkUpsAction(raw: unknown) {
+  return runAction(raw, setElevatorLinkUpsSchema, (ctx, i) => setElevatorLinkUps(db(), ctx, i), {
+    ...MAP,
+    name: "register.setElevatorLinkUps",
   });
 }
 
