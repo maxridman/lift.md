@@ -54,6 +54,7 @@
 | `MobileNav` | lift.md | `items` (at most 5), active route; bottom bar for field layouts | Phase 2 | built (M0) |
 | `PageHeader` | lift.md | `title`, `description`, `breadcrumbs`, `status` (a `StatusBadge`), `actions` (permission-filtered) | Phase 2 | built (M0) |
 | `RouteTabs` | lift.md | `tabs` (`href`, `label`; only those the user may open), `label`; a tab strip of sibling pages as links, the current one `aria-current="page"`, nothing with fewer than two (ADR-067, 2026-12-19); used by Users & Roles and Telegram (Files used it from 2026-12-20 until its folder tree, ADR-111) | — | built (2026-12-19) |
+| `PendingNavigationProvider`, `NavigationBar`, `NavigationWindow` | lift.md ([ADR-121](DECISIONS.md#adr-121)) | what shows while a page loads. `AppShell` has them built in; the field pages' layout adds them with `fullScreen`. `NavigationBar`: `className` places it. `NavigationWindow`: `labelOf(path)` names the page, `fullScreen` for layouts without a menu | 2026-12-30 | built |
 | `FieldLayout` | lift.md | `title`, `backHref`, `stickyActions`, `headerActions` | Phase 3 | built (M0); since M2 phase 4 it includes the toast and tooltip providers; `headerActions` (2026-12-19) sits on the right of the top bar (the field home's account menu) |
 
 Navigation is declared per module in `modules/<m>/ui/nav.ts` with the permission that shows each item; the shell merges the groups. Hiding an item is convenience only: the server checks permissions on every action ([SECURITY.md](SECURITY.md)).

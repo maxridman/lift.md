@@ -20,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../primitives/dropdown-menu";
+import { Spinner } from "../primitives/spinner";
 import { Tooltip } from "../primitives/tooltip";
 import {
   activeItemHref,
@@ -30,6 +31,7 @@ import {
   type NavItem,
   type NavToggle,
 } from "./nav/nav";
+import { reached, usePendingNavigation } from "./navigation-progress";
 
 interface SidebarNavProps {
   groups: readonly NavGroup[];
@@ -50,12 +52,15 @@ const navActiveCls =
 function NavLink({
   item,
   active,
+  opening,
   collapsed,
   nested = false,
   onNavigate,
 }: {
   item: NavItem;
   active: boolean;
+  /** Its page is loading: a spinner says the click was heard. */
+  opening: boolean;
   collapsed: boolean;
   /** A page inside a section: a compact row on the section's line. */
   nested?: boolean;
@@ -75,13 +80,18 @@ function NavLink({
         nested && "h-control-sm px-2.5",
       )}
     >
-      <Glyph aria-hidden className={cn("shrink-0", nested ? "size-4" : "size-4.5")} />
+      {collapsed && opening ? (
+        <Spinner className="size-4.5 shrink-0" />
+      ) : (
+        <Glyph aria-hidden className={cn("shrink-0", nested ? "size-4" : "size-4.5")} />
+      )}
       {collapsed ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
       {!collapsed && item.badge ? (
         <span className="rounded-full bg-surface-muted px-1.5 text-secondary text-text-muted numeric">
           {item.badge}
         </span>
       ) : null}
+      {!collapsed && opening ? <Spinner className="shrink-0" /> : null}
     </Link>
   );
   return (
@@ -104,10 +114,13 @@ function NavLink({
 function SectionFlyout({
   group,
   current,
+  opening,
   holdsActive,
 }: {
   group: NavGroup;
   current: string | undefined;
+  /** One of its pages is loading. */
+  opening: boolean;
   holdsActive: boolean;
 }) {
   const Glyph = (group.lead ? group.items[0]?.icon : group.icon) ?? LayoutGrid;
@@ -128,7 +141,11 @@ function SectionFlyout({
             holdsActive && navActiveCls,
           )}
         >
-          <Glyph aria-hidden className="size-4.5 shrink-0" />
+          {opening ? (
+            <Spinner className="size-4.5 shrink-0" />
+          ) : (
+            <Glyph aria-hidden className="size-4.5 shrink-0" />
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start" sideOffset={10} className="min-w-56">
           <DropdownMenuGroup>
@@ -192,6 +209,14 @@ function NavList({
     pathname,
   );
   const activeSection = activeSectionId(groups, current);
+  const { pending, step } = usePendingNavigation();
+  const opening =
+    pending && !pending.samePage && reached(step, "bar")
+      ? activeItemHref(
+          groups.flatMap((g) => g.items),
+          pending.path,
+        )
+      : undefined;
 
   // Docked to icons: sections that can't fold keep their item icons; every
   // other section is one icon with a flyout, so the grouping stays visible.
@@ -207,6 +232,7 @@ function NavList({
                     key={item.id}
                     item={item}
                     active={item.href === current}
+                    opening={item.href === opening}
                     collapsed
                     onNavigate={onNavigate}
                   />
@@ -219,6 +245,7 @@ function NavList({
               <SectionFlyout
                 group={group}
                 current={current}
+                opening={opening !== undefined && group.items.some((i) => i.href === opening)}
                 holdsActive={group.id === activeSection}
               />
               {group.lead ? (
@@ -269,6 +296,7 @@ function NavList({
                   <NavLink
                     item={lead}
                     active={lead.href === current}
+                    opening={lead.href === opening}
                     collapsed={false}
                     onNavigate={onNavigate}
                   />
@@ -343,6 +371,7 @@ function NavList({
                             key={item.id}
                             item={item}
                             active={item.href === current}
+                            opening={item.href === opening}
                             collapsed={false}
                             nested={foldable}
                             onNavigate={onNavigate}

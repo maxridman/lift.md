@@ -226,6 +226,80 @@
   }
 }
 
+/* A page that is loading (ADR-121): the line under the top bar runs ahead and slows
+   down, never full until the page is there; the elevator goes between the floors.
+   Under reduced motion the line stands at its end and the elevator waits. */
+.navigation-bar-fill {
+  transform-origin: left;
+  animation: navigation-bar 15s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+@keyframes navigation-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+.elevator-cab {
+  animation: elevator-cab 6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.elevator-door-left {
+  --door-open: -7px;
+  animation: elevator-door 6s ease infinite;
+}
+.elevator-door-right {
+  --door-open: 7px;
+  animation: elevator-door 6s ease infinite;
+}
+@keyframes elevator-cab {
+  0%,
+  8% {
+    transform: translateY(0);
+  }
+  25%,
+  33% {
+    transform: translateY(-30px);
+  }
+  50%,
+  58% {
+    transform: translateY(-90px);
+  }
+  80%,
+  88% {
+    transform: translateY(-30px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes elevator-door {
+  0%,
+  7%,
+  26%,
+  32%,
+  51%,
+  57%,
+  81%,
+  87%,
+  100% {
+    transform: none;
+  }
+  3%,
+  29%,
+  54%,
+  84% {
+    transform: translateX(var(--door-open));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .elevator-cab,
+  .elevator-door-left,
+  .elevator-door-right {
+    animation: none;
+  }
+}
+
 /* Fold panel (sidebar sections, Max 2026-12-13): the grid row animates between
    0fr and 1fr so the height follows the content. Its child sets min-height: 0
    and overflow: hidden. Focus rings sit inside, so the clip can't cut them. */
@@ -266,6 +340,10 @@
 
 @utility pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+/* The screen under the top bar, for the loading window (ADR-121). */
+@utility h-below-topbar {
+  height: calc(100dvh - var(--spacing-topbar));
 }
 /* Table scroll area: the sticky header sticks inside it, below the top bar. */
 @utility max-h-table {

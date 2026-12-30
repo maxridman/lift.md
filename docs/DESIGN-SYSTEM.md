@@ -123,7 +123,7 @@ Defined once as `--text-*` tokens with their line height, weight and tracking (M
 | `duration-slow` | 240 ms | dialogs, drawers and folding sidebar sections (`.fold-panel`: grid rows 0fr to 1fr with a fade, focus ring drawn inside) |
 | `ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | all of the above |
 
-Skeletons pulse gently. The AI assistant's button in the top bar has a `primary` halo that swells and fades once in 5 s (`.assistant-pulse`, asked by Max 2026-12-29). No other looping animation. All durations become 0 under `prefers-reduced-motion`.
+Skeletons pulse gently. The AI assistant's button in the top bar has a `primary` halo that swells and fades once in 5 s (`.assistant-pulse`, asked by Max 2026-12-29). While a page loads, the elevator in the loading window goes between its floors (`.elevator-cab`, 6 s, [ADR-121](DECISIONS.md#adr-121)). No other looping animation. All durations become 0 under `prefers-reduced-motion`.
 
 ### 2.7 Names of roles, types and statuses
 Role names, types, kinds, statuses and permission groups are written with a capital letter at the start of every word, in all three languages ("Global Admin", "Head Of Servicing", "Șef Deservire", "Частично Оплачено"). Choice lists of them (selects, filters) are in alphabetical order of the translated label (`sortByLabel` from `@/ui`). Sentences, hints, permission names and options that read as phrases (e.g. idle-fee policies) keep sentence case and their given order. Decided by Max 2026-12-12 ([ADR-044](DECISIONS.md#adr-044)).

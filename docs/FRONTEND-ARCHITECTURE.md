@@ -110,6 +110,7 @@ Locale is the first path segment; the proxy redirects `/` to the user's saved lo
 - **URL is state** for filters, sort, page cursor, selected tab and open drawer (`?edit=<id>`), so back, refresh and shared links work.
 - **No client data store.** No Redux or global query cache; client state is local to the leaf component. Optimistic UI only where a workflow needs it.
 - **New version after a deploy** (2026-12-20): the `[locale]` layout passes the server's build id (`platform/build`, `.next/BUILD_ID`) to `NewVersionNotice`, which keeps the id it first got (a `router.refresh()` brings the new one, but the page still runs the old bundle), polls `/api/v1/version` and offers Refresh; once stale, the next route change reloads the page in full. Needed for the Telegram Mini App, whose webview has no reload.
+- **While a page loads** ([ADR-121](DECISIONS.md#adr-121)): `src/instrumentation-client.ts` passes the start of every page change to `platform/navigation-signal`; `PendingNavigationProvider` (in `AppShell` and the `/m` layout) keeps it as optimistic state until the new page shows. No page needs its own `loading.tsx` for this.
 - **Charts** are client components loaded with `next/dynamic` and `ssr: false`, so the chart library never lands in the server bundle or on pages without charts.
 
 ## 4. Forms and UX

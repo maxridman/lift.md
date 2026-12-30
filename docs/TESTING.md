@@ -76,6 +76,8 @@ Built so far for journeys 5 and 8 (M2 phases 7 to 11): `tests/e2e/billing.spec.t
 
 Edits with approval (ADR-114): `act-edits-model.test.ts` (what typing becomes, sums shared to the ban), `tests/integration/billing-act-edits.test.ts` (each kind of edit, deleting an act or a correction, refusals, rights, no way around approval), `tests/e2e/act-edits.spec.ts` (accounting edits and deletes, the Head of Servicing approves; axe in both themes).
 
+Loading a page (ADR-121): `navigation-progress/steps.test.ts` (times, page paths), `navigation-progress.test.tsx` (quick, slow, newer click, search, Back), `tests/e2e/navigation-progress.spec.ts` (a held answer in a real browser: the window, Stay Here, Try Again; axe).
+
 Profile photos (ADR-120): `identity/engine/photo.test.ts` (what the server accepts), `user-photo-editor.test.tsx`, `tests/integration/user-photos.test.ts` (own, Global Admin, refusals, audit, as `lift_app`), `tests/e2e/admin-users.spec.ts` (a real picture from file to menu).
 
 Start page (ADR-117): `home-layout.test.ts` (arrangement, stored layouts, new blocks, figures), `home-audience.test.ts`, `start-screen.test.tsx` (Customize, focus, stale figures), `start-cards.test.tsx` in reporting and tasks, `_home/blocks.test.tsx` (today's items, rosters, month closing), `tests/integration/reporting-overview.test.ts` (each figure needs its source permission), `tests/e2e/overview.spec.ts` (refresh, a task added and closed, Customize kept after a reload, axe).

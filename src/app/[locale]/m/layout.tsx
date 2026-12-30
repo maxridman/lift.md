@@ -7,6 +7,7 @@ import { listMyNotifications } from "@/modules/notifications";
 import { PushSync } from "@/modules/notifications/ui/push-sync";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
+import { NavigationBar, NavigationWindow, PendingNavigationProvider } from "@/ui";
 
 import { TelegramBridge } from "./_field/telegram-bridge";
 
@@ -20,10 +21,14 @@ export default async function FieldPagesLayout({ children }: { children: ReactNo
       ? await listMyNotifications(getDb(), actor, { limit: 1, unreadOnly: true })
       : null;
   return (
-    <>
+    <PendingNavigationProvider>
       <TelegramBridge />
       {inbox ? <PushSync publicKey={pushKey} unread={inbox.unread} /> : null}
       {children}
-    </>
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 pt-safe">
+        <NavigationBar />
+      </div>
+      <NavigationWindow fullScreen />
+    </PendingNavigationProvider>
   );
 }
