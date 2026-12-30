@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm";
 import { createTranslator } from "next-intl";
 import { z } from "zod";
 
@@ -20,6 +19,7 @@ import {
   deleteUnseenDevices,
   insertPushNotice,
   lockDuePushes,
+  lockPerson,
   type PushDeviceRow,
   type PushNoticeRow,
   selectDevice,
@@ -267,7 +267,8 @@ async function compose(
       title: t("testTitle"),
       body: t("testBody"),
       navigate: page("/profile"),
-      tag: "test",
+      // Its own tag each time: a push that replaces one with the same tag makes no sound.
+      tag: `test-${eventId}`,
       silent: false,
       badge: await countUnread(tx, userId),
     };
@@ -289,7 +290,7 @@ async function compose(
     return {
       title: t("more", { count }),
       navigate: page("/notifications"),
-      tag: "more",
+      tag: `more-${eventId}`,
       silent: payload.silent,
       badge,
     };
@@ -326,7 +327,11 @@ export async function sweepPush(
   const now = clock(deps);
   const released = await db.transaction(async (tx) => {
     const due = await lockDuePushes(tx, now, SWEEP_BATCH);
-    for (const row of due) await release(tx, row, now);
+    // One order of people for every sweep, so two at once can't wait for each other.
+    const byPerson = due.toSorted((a, b) =>
+      a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0,
+    );
+    for (const row of byPerson) await release(tx, row, now);
     return due.length;
   });
   const quietSince = new Date(now.getTime() - SETTLE_MS);
@@ -391,11 +396,4 @@ async function summarize(
   if (count === 0) return false;
   await queue(tx, devices, { kind: "more", userId, count, silent: quiet !== null });
   return true;
-}
-
-/** One decision at a time per person, so two notices can't both take the last place. */
-async function lockPerson(tx: DbExecutor, userId: string): Promise<void> {
-  await tx.execute(
-    sql`SELECT pg_advisory_xact_lock(hashtext('notifications.push'), hashtext(${userId}))`,
-  );
 }

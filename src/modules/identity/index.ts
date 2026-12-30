@@ -29,6 +29,7 @@ export {
   type ActiveSession,
   canEndSessions,
   endUserSession,
+  holdSession,
   listUserSessions,
 } from "./service/sessions";
 export {

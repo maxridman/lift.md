@@ -69,15 +69,18 @@ async function allowPush(context: BrowserContext, baseURL: string) {
     let current: unknown = null;
     PushManager.prototype.getSubscription = async () => current as PushSubscription | null;
     PushManager.prototype.subscribe = async (options) => {
-      const b64 = (n: number, first?: number) => {
-        const bytes = crypto.getRandomValues(new Uint8Array(n));
-        if (first !== undefined) bytes[0] = first;
-        return btoa(String.fromCharCode(...bytes))
+      const b64 = (bytes: Uint8Array) =>
+        btoa(String.fromCharCode(...bytes))
           .replaceAll("+", "-")
           .replaceAll("/", "_")
           .replaceAll("=", "");
+      const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+        "deriveBits",
+      ]);
+      const keys = {
+        p256dh: b64(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey))),
+        auth: b64(crypto.getRandomValues(new Uint8Array(16))),
       };
-      const keys = { p256dh: b64(65, 4), auth: b64(16) };
       current = {
         endpoint: `https://fcm.googleapis.com/fcm/send/e2e-${crypto.randomUUID()}`,
         options: { applicationServerKey: options?.applicationServerKey },

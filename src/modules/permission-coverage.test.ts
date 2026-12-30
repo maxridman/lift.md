@@ -122,6 +122,8 @@ const NOT_SERVICES: Record<string, string> = {
   "notifications.describeNotice": "pure mapping of a bell notice to words and a link (ADR-097)",
   "notifications.quietUntil": "pure engine (quiet hours, ADR-097)",
   "notifications.fitsBurst": "pure engine (burst limit, ADR-097)",
+  "identity.holdSession":
+    "called by notifications in its own authorized change: locks a session row (ADR-119)",
   "notifications.pushEndpointAllowed": "pure engine (allowed push services, ADR-119)",
   "notifications.forgetPushDevices":
     "called by identity in its own authorized change (sign-out, ended session, ADR-119)",

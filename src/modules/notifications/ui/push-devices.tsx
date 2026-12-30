@@ -50,7 +50,7 @@ export function PushDevices({
     <section className="flex flex-col gap-3" data-testid="push-devices">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-card-title text-text">{t("devices")}</h3>
-        {here ? (
+        {here && state === "on" ? (
           <Button
             size="sm"
             variant="secondary"

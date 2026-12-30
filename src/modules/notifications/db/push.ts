@@ -19,7 +19,20 @@ export interface DeviceState extends PushTarget {
   userAgent: string | null;
 }
 
-/** Saves a device by its endpoint; one already known moves to this person and starts anew. */
+/**
+ * One change at a time to a person's pushes and devices: two notices can't
+ * both take the burst's last place, nor two saves pass the device limit.
+ */
+export async function lockPerson(tx: DbExecutor, userId: string): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext('notifications.push'), hashtext(${userId}))`,
+  );
+}
+
+/**
+ * Saves a new device by its endpoint; one that is someone else's moves to this
+ * person under a new id, so nothing queued for them reaches it.
+ */
 export async function upsertDevice(
   db: DbExecutor,
   id: string,

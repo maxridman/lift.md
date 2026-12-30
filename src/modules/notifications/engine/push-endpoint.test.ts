@@ -1,4 +1,6 @@
-import { pushEndpointAllowed } from "./push-endpoint";
+import { createECDH } from "node:crypto";
+
+import { pushEndpointAllowed, pushKeyValid } from "./push-endpoint";
 
 describe("pushEndpointAllowed", () => {
   it.each([
@@ -28,5 +30,12 @@ describe("pushEndpointAllowed", () => {
     ["too long", `https://fcm.googleapis.com/${"a".repeat(1024)}`],
   ])("refuses %s", (_name, url) => {
     expect(pushEndpointAllowed(url)).toBe(false);
+  });
+});
+
+describe("pushKeyValid", () => {
+  it("accepts a browser's key and refuses one that is not on the curve", () => {
+    expect(pushKeyValid(createECDH("prime256v1").generateKeys().toString("base64url"))).toBe(true);
+    expect(pushKeyValid(`B${"A".repeat(86)}`)).toBe(false);
   });
 });

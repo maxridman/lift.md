@@ -1,3 +1,5 @@
+import { ECDH } from "node:crypto";
+
 /**
  * Which addresses the worker may send a push to (ADR-119). The browser
  * supplies the address, so only the browser makers' own push services are
@@ -9,6 +11,16 @@ const HOST_SUFFIXES: readonly string[] = [
   ".push.apple.com",
   ".notify.windows.com",
 ];
+
+/** Whether a browser's key is a real point on P-256; anything else fails at every send. */
+export function pushKeyValid(p256dh: string): boolean {
+  try {
+    ECDH.convertKey(p256dh, "prime256v1", "base64url");
+    return true;
+  } catch {
+    return false;
+  }
+}
 export const MAX_ENDPOINT = 1024;
 
 export function pushEndpointAllowed(value: string): boolean {

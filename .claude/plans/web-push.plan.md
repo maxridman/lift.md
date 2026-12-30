@@ -1,6 +1,6 @@
 # Plan: push notifications on computers and phones (web push)
 
-Status: proposed 2026-12-30, awaiting Max. ADR-119 proposed.
+Status: confirmed by Max 2026-12-30 ("Да, оба канала": push and Telegram both deliver, `web-push` approved); built in one PR (#218), ADR-119 accepted. As built it differs in: no `pushsubscriptionchange` handler (each visit syncs), a test push once a minute per device, no `failed_count` or stored `permission` (looked up by template), an extra state `summarized`, a stranger's notice id opens the notice list instead of a 404.
 
 **Ask (Max, 2026-12-30):** push notifications in the CRM, "сделай для десктопной и мобильной версии", with pictures of roughly how it will look. Mock-ups were sent the same day (project files, `push-notifications/`).
 

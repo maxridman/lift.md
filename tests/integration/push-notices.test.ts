@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createECDH, randomBytes } from "node:crypto";
 
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -70,7 +70,7 @@ describeWithDb("push notifications (ADR-119)", () => {
 
   const browser = (locale: "ro" | "ru" | "en" = "ru") => ({
     endpoint: `https://fcm.googleapis.com/fcm/send/${newId()}`,
-    p256dh: `B${randomBytes(65).toString("base64url").slice(0, 86)}`,
+    p256dh: createECDH("prime256v1").generateKeys().toString("base64url"),
     auth: randomBytes(16).toString("base64url"),
     locale,
   });
@@ -130,6 +130,13 @@ describeWithDb("push notifications (ADR-119)", () => {
         sql`SELECT state FROM notifications.push_notice WHERE user_id = ${userId} ORDER BY created_at, id`,
       )
     ).rows.map((r) => r.state);
+  async function sessionOf(p: Person): Promise<string> {
+    const token = await createSession(db, p.userId, new Date(Date.now() + 3_600_000));
+    const { rows } = await db.execute<{ id: string }>(
+      sql`SELECT id FROM identity.session WHERE token = ${token}`,
+    );
+    return rows[0]!.id;
+  }
   const deviceIds = async (p: Person) => (await listMyPushDevices(db, p.self)).map((d) => d.id);
 
   beforeAll(async () => {
@@ -488,11 +495,41 @@ describeWithDb("push notifications (ADR-119)", () => {
       expect(await deviceIds(r)).toEqual([third!.deviceId]);
     });
 
+    it("two tabs that sync at once agree on the device", async () => {
+      const p = await person();
+      const q = await person();
+      const { deviceId, ...b } = await turnOn(p);
+      const tabs = await Promise.all(
+        [1, 2, 3].map(() => syncPushDevice(db, q.self, { ...b, deviceId })),
+      );
+      const [id] = await deviceIds(q);
+      expect(tabs).toEqual([{ deviceId: id }, { deviceId: id }, { deviceId: id }]);
+      // Turning it on again keeps the id and the test's minute.
+      await sendTestPush(db, q.self, { deviceId: id! }, { now: () => NOON });
+      expect(await savePushDevice(db, q.self, b)).toEqual({ deviceId: id });
+      await expect(
+        sendTestPush(db, q.self, { deviceId: id! }, { now: () => NOON }),
+      ).rejects.toMatchObject({ code: "rate_limited" });
+    });
+
+    it("never keeps more than ten devices, even saved at once", async () => {
+      const p = await person();
+      await Promise.all(Array.from({ length: 14 }, () => savePushDevice(db, p.self, browser())));
+      expect(await deviceIds(p)).toHaveLength(10);
+    });
+
+    it("refuses a key that is not on the curve", async () => {
+      const p = await person();
+      await expect(
+        savePushDevice(db, p.self, { ...browser(), p256dh: `B${"A".repeat(86)}` }),
+      ).rejects.toThrow();
+    });
+
     it("takes over a changed address, language and session on a visit", async () => {
       const p = await person();
       const d = await turnOn(p, "ru");
       const stale = await turnOn(p, "ru");
-      const session = newId();
+      const session = await sessionOf(p);
       const { deviceId: _stale, ...b } = stale;
       const synced = await syncPushDevice(
         db,
@@ -537,11 +574,7 @@ describeWithDb("push notifications (ADR-119)", () => {
 
   describe("access that ends", () => {
     async function onSession(p: Person) {
-      const token = await createSession(db, p.userId, new Date(Date.now() + 3_600_000));
-      const { rows } = await db.execute<{ id: string }>(
-        sql`SELECT id FROM identity.session WHERE token = ${token}`,
-      );
-      const sessionId = rows[0]!.id;
+      const sessionId = await sessionOf(p);
       const { deviceId } = await savePushDevice(db, { ...p.self, sessionId }, browser());
       return { sessionId, deviceId };
     }
@@ -552,6 +585,16 @@ describeWithDb("push notifications (ADR-119)", () => {
       const kept = await onSession(p);
       await endUserSession(db, admin, { userId: p.userId, sessionId: lost.sessionId });
       expect(await deviceIds(p)).toEqual([kept.deviceId]);
+    });
+
+    it("a save from a session that was just ended is refused", async () => {
+      const p = await person();
+      const { sessionId } = await onSession(p);
+      await endUserSession(db, admin, { userId: p.userId, sessionId });
+      await expect(savePushDevice(db, { ...p.self, sessionId }, browser())).rejects.toMatchObject({
+        code: "forbidden",
+      });
+      expect(await deviceIds(p)).toEqual([]);
     });
 
     it("Sign Out Everywhere removes all but the admin's own current device", async () => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { deviceName } from "@/modules/identity";
+import { deviceName, holdSession } from "@/modules/identity";
 import { type ActorContext, authorize, type UserActor } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -12,13 +12,14 @@ import {
   deleteDevices,
   deletePersonDevices,
   lockDevice,
+  lockPerson,
   type PushDeviceRow,
   selectDeviceByEndpoint,
   selectDevices,
   updateDevice,
   upsertDevice,
 } from "../db/push";
-import { MAX_ENDPOINT, pushEndpointAllowed } from "../engine/push-endpoint";
+import { MAX_ENDPOINT, pushEndpointAllowed, pushKeyValid } from "../engine/push-endpoint";
 import { PUSH_REQUESTED } from "./push";
 
 /**
@@ -33,7 +34,10 @@ const TEST_EVERY_MS = 60_000;
 const deviceShape = {
   endpoint: z.string().max(MAX_ENDPOINT).refine(pushEndpointAllowed, "push_service"),
   // An uncompressed P-256 point and a 16-byte secret, base64url without padding (RFC 8291).
-  p256dh: z.string().regex(/^B[A-Za-z0-9_-]{86}$/),
+  p256dh: z
+    .string()
+    .regex(/^B[A-Za-z0-9_-]{86}$/)
+    .refine(pushKeyValid, "push_key"),
   auth: z.string().regex(/^[A-Za-z0-9_-]{22}$/),
   locale: z.enum(["ro", "ru", "en"]),
 };
@@ -92,7 +96,42 @@ function stateOf(actor: UserActor, data: z.infer<typeof savePushDeviceSchema>) {
   };
 }
 
-/** The person turned pushes on in this browser. At most 10 devices: the longest unused go. */
+/**
+ * Ties this browser to the person. Their own keeps its id, so two tabs at once
+ * agree on it; a shared computer moves from whoever had it on before, who gets
+ * no more pushes here. At most 10 devices: the longest unused go.
+ */
+async function place(
+  tx: DbExecutor,
+  actor: UserActor,
+  data: z.infer<typeof savePushDeviceSchema>,
+  now: Date,
+): Promise<string> {
+  const state = stateOf(actor, data);
+  const before = await selectDeviceByEndpoint(tx, data.endpoint);
+  if (before?.userId === actor.userId) {
+    await updateDevice(tx, before.id, { ...state, lastSeenAt: now });
+    return before.id;
+  }
+  if (before) await auditDevice(tx, actor, "device_off", before.userId, before.userAgent);
+  const id = newId();
+  await upsertDevice(tx, id, state, now);
+  const others = (await selectDevices(tx, actor.userId)).filter((d) => d.id !== id);
+  await deleteDevices(
+    tx,
+    others.slice(MAX_PUSH_DEVICES - 1).map((d) => d.id),
+  );
+  await auditDevice(tx, actor, "device_on", actor.userId, state.userAgent);
+  return id;
+}
+
+/** Holds the session, so ending it waits for this save and then removes the device. */
+async function begin(tx: DbExecutor, actor: UserActor): Promise<void> {
+  if (actor.sessionId && !(await holdSession(tx, actor.sessionId))) throw new Forbidden(SELF);
+  await lockPerson(tx, actor.userId);
+}
+
+/** The person turned pushes on in this browser. */
 export async function savePushDevice(
   db: Db,
   ctx: ActorContext,
@@ -101,23 +140,10 @@ export async function savePushDevice(
 ): Promise<{ deviceId: string }> {
   const actor = self(ctx);
   const data = savePushDeviceSchema.parse(input);
-  const id = newId();
-  await db.transaction(async (tx) => {
-    const before = await selectDeviceByEndpoint(tx, data.endpoint);
-    // A shared computer: whoever had it on before no longer gets pushes here.
-    if (before && before.userId !== actor.userId) {
-      await auditDevice(tx, actor, "device_off", before.userId, before.userAgent);
-    }
-    const state = stateOf(actor, data);
-    await upsertDevice(tx, id, state, clock(deps));
-    const extra = (await selectDevices(tx, actor.userId)).filter((d) => d.id !== id);
-    await deleteDevices(
-      tx,
-      extra.slice(MAX_PUSH_DEVICES - 1).map((d) => d.id),
-    );
-    await auditDevice(tx, actor, "device_on", actor.userId, state.userAgent);
+  return db.transaction(async (tx) => {
+    await begin(tx, actor);
+    return { deviceId: await place(tx, actor, data, clock(deps)) };
   });
-  return { deviceId: id };
 }
 
 /**
@@ -136,22 +162,22 @@ export async function syncPushDevice(
   const { deviceId, ...data } = syncPushDeviceSchema.parse(input);
   const now = clock(deps);
   return db.transaction(async (tx) => {
+    await begin(tx, actor);
     const row = await lockDevice(tx, deviceId);
-    if (!row) return null;
-    if (row.userId !== actor.userId) {
-      if (row.endpoint !== data.endpoint) return null;
-      const id = newId();
-      await auditDevice(tx, actor, "device_off", row.userId, row.userAgent);
-      await upsertDevice(tx, id, stateOf(actor, data), now);
-      await auditDevice(tx, actor, "device_on", actor.userId, actor.userAgent ?? null);
-      return { deviceId: id };
-    }
-    if (row.endpoint !== data.endpoint) {
+    if (row?.userId === actor.userId && row.endpoint !== data.endpoint) {
       const other = await selectDeviceByEndpoint(tx, data.endpoint);
       if (other) await deleteDevices(tx, [other.id]);
+      await updateDevice(tx, row.id, { ...stateOf(actor, data), lastSeenAt: now });
+      return { deviceId: row.id };
     }
-    await updateDevice(tx, row.id, { ...stateOf(actor, data), lastSeenAt: now });
-    return { deviceId: row.id };
+    if (row) {
+      return row.endpoint === data.endpoint
+        ? { deviceId: await place(tx, actor, data, now) }
+        : null;
+    }
+    // Another tab took this browser over a moment ago: its id is the right one.
+    const taken = await selectDeviceByEndpoint(tx, data.endpoint);
+    return taken?.userId === actor.userId ? { deviceId: taken.id } : null;
   });
 }
 

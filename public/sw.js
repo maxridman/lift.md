@@ -49,15 +49,11 @@ async function show(event) {
 async function open(url) {
   const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   const tab = tabs.find((c) => c.focused) ?? tabs[0];
-  if (tab) {
-    try {
-      await tab.focus();
-      if (await tab.navigate(url)) return;
-    } catch {
-      // A tab this worker doesn't control can't be moved: open a new one.
-    }
-  }
-  await self.clients.openWindow(url);
+  // A tab this worker doesn't control can't be moved. Try that before the focus: a tap
+  // allows one window only, to focus or to open.
+  const moved = await tab?.navigate(url).catch(() => null);
+  if (moved) await moved.focus();
+  else await self.clients.openWindow(url);
 }
 
 self.addEventListener("install", () => self.skipWaiting());
