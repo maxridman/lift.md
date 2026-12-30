@@ -730,7 +730,7 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 5. New speech stops the answer in progress. *(`voice-gateway.test.ts`)*
 - [x] 6. The Global Admin sets the voice, character and each person's format; nobody else can. *(integration, `secretary.spec.ts`)*
 - [x] 7. No axe violation in the call window and settings; ro, ru and en complete. *(`secretary.spec.ts`, `i18n:check`)*
-- [ ] 8. Standard gate green; reviews, verification loop and ECC audit recorded.
+- [x] 8. Standard gate green; reviews, verification loop and ECC audit recorded. *([VOICE-SECRETARY.md](audits/VOICE-SECRETARY.md))*
 - [ ] 9. 150 questions on real models and demo data: at least 95 % right, no invented figure; first words within 3 s in 9 of 10; the client found or asked again in 95 %. *(needs Max's yes for the cost)*
 - [ ] 10. Live: Max calls from a computer, an iPhone, an Android phone and Telegram in three languages. *(Max)*
 - [ ] 11. Before real data and other staff: Max's consent for names and amounts, data-processing agreements with both providers, a lawyer's answer on confidentiality clauses. *(Max)*

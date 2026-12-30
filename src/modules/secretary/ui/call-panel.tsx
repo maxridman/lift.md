@@ -42,6 +42,7 @@ export function CallPanel({ actions, onClose }: CallPanelProps) {
   const { call, phase, trouble } = state;
   const name = call?.secretary ?? t("title");
   const over = phase === "ended";
+  const timed = over || phase === "talking";
   const end = useRef<HTMLDivElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
   const count = state.said.length;
@@ -77,8 +78,8 @@ export function CallPanel({ actions, onClose }: CallPanelProps) {
       >
         <Phone aria-hidden="true" className="size-4 text-primary" />
         <span className="flex-1 text-body text-text">{t("back", { name })}</span>
-        <span className="text-body numeric text-text-muted">
-          {over ? status : clock(seconds)}
+        <span className="text-body text-text-muted numeric">
+          {timed && !over ? clock(seconds) : status}
         </span>
       </button>,
       document.body,
@@ -111,8 +112,8 @@ export function CallPanel({ actions, onClose }: CallPanelProps) {
         <p role="status" className="text-body text-text-muted" data-testid="call-status">
           {status}
         </p>
-        <p className="text-body numeric text-text-muted" aria-hidden={seconds === 0}>
-          {seconds > 0 ? clock(seconds) : "\u00a0"}
+        <p className="text-body text-text-muted numeric" aria-hidden={seconds === 0}>
+          {seconds > 0 && timed ? clock(seconds) : "\u00a0"}
         </p>
       </div>
 
@@ -124,9 +125,7 @@ export function CallPanel({ actions, onClose }: CallPanelProps) {
         tabIndex={0}
         className="min-h-0 flex-1 overflow-y-auto px-4 pb-4"
       >
-        {trouble ? (
-          <Alert tone="warning" title={t(`trouble.${trouble}`)} className="mb-4" />
-        ) : null}
+        {trouble ? <Alert tone="warning" title={t(`trouble.${trouble}`)} className="mb-4" /> : null}
         {count === 0 && !trouble ? <p className="text-body text-text-muted">{t("intro")}</p> : null}
         <ol className="flex flex-col gap-3">
           {state.said.map((said) => (
@@ -253,11 +252,12 @@ function useSeconds(running: boolean): number {
   useEffect(() => {
     if (!running) return;
     const since = Date.now();
-    const timer = window.setInterval(
-      () => setSeconds(Math.floor((Date.now() - since) / 1000)),
-      1000,
-    );
+    const tick = () => setSeconds(Math.floor((Date.now() - since) / 1000));
+    // At once too, so a second call doesn't start with the first one's length.
+    const first = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 1000);
     return () => {
+      window.clearTimeout(first);
       window.clearInterval(timer);
     };
   }, [running]);

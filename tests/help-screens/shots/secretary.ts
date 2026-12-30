@@ -40,7 +40,11 @@ export const secretaryShots: readonly ShotDefinition[] = [
     markers: [
       { n: 2, find: (c) => panel(c).getByTestId("call-status") },
       { n: 3, find: (c) => panel(c).getByRole("log") },
-      { n: 4, find: (c) => panel(c).getByRole("button", { name: c.label("secretary.call.hangUp"), exact: true }) },
+      {
+        n: 4,
+        find: (c) =>
+          panel(c).getByRole("button", { name: c.label("secretary.call.hangUp"), exact: true }),
+      },
     ],
   },
 ];

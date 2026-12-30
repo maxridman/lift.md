@@ -33,6 +33,10 @@ const month = z
   .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
   .describe("YYYY-MM");
 const PAYMENTS_LIMIT = 500;
+/** The most payments billing gives for one client's account. */
+const ACCOUNT_PAYMENTS = 200;
+/** The most lines the bank queue gives for a month. */
+const BANK_LINES = 200;
 const READ = "billing.read";
 
 const paymentOf = (p: Awaited<ReturnType<typeof listPayments>>[number]) => ({
@@ -57,14 +61,16 @@ export const clientMoney = tool({
     ]);
     ctx.refs.touch(known.ref);
     const payments = account.payments.filter((p) => !p.voidedAt);
+    const cut = account.payments.length >= ACCOUNT_PAYMENTS;
     const overdue = open.items.filter((i) => i.overdue);
     return {
       data: {
-        name: known.label,
+        name: text(known.label),
         today: account.today,
         owes_lei: lei(sumBani(open.items, (i) => i.outstandingBani)),
         overdue_lei: lei(sumBani(overdue, (i) => i.outstandingBani)),
         paid_in_advance_lei: lei(sumBani(payments, (p) => p.creditBani)),
+        ...(cut && { paid_in_advance_covers: `the last ${ACCOUNT_PAYMENTS} payments only` }),
         unpaid: listed(
           open.items,
           (i) => ({
@@ -79,7 +85,7 @@ export const clientMoney = tool({
           { cut: open.truncated },
         ),
         latest_payments: listed(payments, paymentOf, {
-          cut: account.payments.length >= 200,
+          cut,
           shown: 6,
         }),
         latest_acts: account.statements.slice(0, 4).map((s) => ({
@@ -111,8 +117,8 @@ export const debtors = tool({
     return {
       data: {
         today,
-        total_owed_lei: lei(sumBani(owing, (r) => r.outstandingBani)),
-        total_overdue_lei: lei(sumBani(owing, (r) => r.overdueBani)),
+        total_owed_lei: lei(sumBani(rows, (r) => r.outstandingBani)),
+        total_overdue_lei: lei(sumBani(rows, (r) => r.overdueBani)),
         clients: listed(owing, (r) => ({
           client: ctx.refs.of("client", r.clientId, r.clientName ?? "?"),
           name: text(r.clientName),
@@ -250,7 +256,7 @@ export const bankIncoming = tool({
             from: text(r.counterpartyName),
             purpose: text(r.purpose, 120),
           }),
-          { cut: true },
+          { cut: rows.length >= BANK_LINES },
         ),
       },
     };

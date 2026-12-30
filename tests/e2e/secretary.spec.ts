@@ -51,9 +51,7 @@ test("sets her character and a person's format, and calls her", async ({ page })
   });
 
   await test.step("how to address one person", async () => {
-    await page
-      .getByRole("button", { name: "Change the format for Secretary Admin" })
-      .click();
+    await page.getByRole("button", { name: "Change the format for Secretary Admin" }).click();
     await page.getByLabel("How to address, in English").fill("Boss");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("“Boss”")).toBeVisible();

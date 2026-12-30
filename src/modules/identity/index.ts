@@ -8,7 +8,12 @@ export {
 } from "./catalog";
 export { syncCatalog } from "./db/catalog-seed";
 export { effectivePermissions, type PermissionOverride } from "./engine/effective";
-export { actorForOpenSession, actorForSession, actorOnBehalfOf, type SessionLookup } from "./service/actor";
+export {
+  actorForOpenSession,
+  actorForSession,
+  actorOnBehalfOf,
+  type SessionLookup,
+} from "./service/actor";
 export { type Auth, createAuth, DISABLED_AUTH_PATHS } from "./auth/config";
 export { currentActor, getAuth } from "./auth/server";
 export {

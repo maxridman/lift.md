@@ -32,6 +32,7 @@ export {
   type Conversation,
   finishCall,
   getEngineIdentity,
+  isCallLive,
   type Said,
   type TurnOutcome,
 } from "./service/turn";

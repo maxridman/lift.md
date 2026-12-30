@@ -7,6 +7,7 @@ import { type Db, inTransaction } from "@/platform/db/transaction";
 import { Conflict, NotFound } from "@/platform/problem";
 
 import {
+  deletePersonRow,
   type PersonRow,
   savePersonRow,
   selectCallTotals,
@@ -130,7 +131,13 @@ export async function savePersonFormat(
     if (!staff.some((s) => s.id === data.userId)) throw new NotFound();
     const before = await selectPerson(tx, data.userId);
     const row = { ...data, updatedBy: by, updatedAt: clock(deps) };
-    if (!(await savePersonRow(tx, row, version))) throw new Conflict("stale");
+    const { userId, ...format } = data;
+    const usual = Object.values(format).every((v) => v === null);
+    if (usual && !before && version === 0) return;
+    const saved = usual
+      ? await deletePersonRow(tx, userId, version)
+      : await savePersonRow(tx, row, version);
+    if (!saved) throw new Conflict("stale");
     await recordAudit(tx, ctx, {
       action: "secretary.person.save",
       entityType: "secretary_person",

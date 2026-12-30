@@ -180,7 +180,9 @@ export const projectCard = tool({
           started: day(s.startedAt),
           completed: day(s.completedAt),
         })),
-        orders: orders ? listed(orders, orderOf, { shown: 8 }) : "no_access",
+        orders: orders
+          ? listed(orders, orderOf, { shown: 8, cut: orders.length >= 50 })
+          : "no_access",
       },
       links: [projectLink(p.id, `${p.number}, ${p.title}`)],
     };
@@ -255,13 +257,17 @@ export const sales = tool({
         rows.map((r) => r.clientId),
       );
       return {
-        data: listed(rows, (o) => ({
-          number: o.number,
-          title: text(o.title),
-          client: name(o.clientId),
-          total_lei: lei(o.grossBani),
-          submitted: day(o.submittedAt),
-        })),
+        data: listed(
+          rows,
+          (o) => ({
+            number: o.number,
+            title: text(o.title),
+            client: name(o.clientId),
+            total_lei: lei(o.grossBani),
+            submitted: day(o.submittedAt),
+          }),
+          { cut: rows.length >= LIST_LIMIT },
+        ),
       };
     }
     if (input.what === "contracts") {
@@ -274,13 +280,17 @@ export const sales = tool({
       return {
         data: {
           total_lei: lei(sumBani(live, (c) => c.totalGrossBani)),
-          ...listed(live, (c) => ({
-            title: text(c.title),
-            client: name(c.clientId),
-            status: c.status,
-            total_lei: lei(c.totalGrossBani),
-            created: day(c.createdAt),
-          })),
+          ...listed(
+            live,
+            (c) => ({
+              title: text(c.title),
+              client: name(c.clientId),
+              status: c.status,
+              total_lei: lei(c.totalGrossBani),
+              created: day(c.createdAt),
+            }),
+            { cut: rows.length >= LIST_LIMIT },
+          ),
         },
       };
     }
@@ -364,6 +374,14 @@ export const roster = tool({
   async run(ctx, input) {
     const deps = { now: () => ctx.now };
     if (input.team === "my_day") {
+      const other = input.day && input.day !== todayInChisinau(ctx.now);
+      if (other || input.whole_week) {
+        return {
+          data: {
+            error: "my_day is today only. For another day ask for the team, then find the caller.",
+          },
+        };
+      }
       const mine = await listMyDay(ctx.db, ctx.actor, deps);
       return { data: listed(mine, (v) => visitOf(v)) };
     }

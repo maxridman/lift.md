@@ -5,6 +5,7 @@ import {
   answerTurn,
   type Conversation,
   finishCall,
+  isCallLive,
   MAX_CALL_SECONDS,
   secretaryWorker,
   type TalkModel,
@@ -59,6 +60,8 @@ export function holdConversation(ws: WebSocket, options: SessionOptions): Promis
   let alive = true;
   /** Messages are handled in order; an answer runs beside them, so it can be stopped. */
   let queue = Promise.resolve();
+  /** Answers still running, also stopped ones: each has its cost to write. */
+  const answers = new Set<Promise<void>>();
 
   const send = (message: object) => {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
@@ -106,7 +109,17 @@ export function holdConversation(ws: WebSocket, options: SessionOptions): Promis
     if (message.type === "ping") return send(pong);
     if (message.type === "close") return ws.close(1000, "closed by the provider");
     if (message.type === "error") return log.warn("the voice provider reported an error");
-    if (talk) answer(talk, message).catch(onError);
+    if (!talk) return;
+    const running: Promise<void> = answer(talk, message)
+      .catch(onError)
+      .finally(() => answers.delete(running));
+    answers.add(running);
+  };
+
+  /** Hung up or replaced by a newer call in the CRM, while the provider holds the line. */
+  const closeIfOver = async () => {
+    if (!talk || (await isCallLive(db, secretaryWorker(), { callId: talk.callId }))) return;
+    ws.close(1000, "call over");
   };
 
   const hello = setTimeout(() => ws.close(1008, "no conversation"), times.helloMs);
@@ -115,6 +128,7 @@ export function holdConversation(ws: WebSocket, options: SessionOptions): Promis
     if (!alive) return ws.terminate();
     alive = false;
     ws.ping();
+    closeIfOver().catch(onError);
   }, times.pingMs);
   ws.on("pong", () => {
     alive = true;
@@ -132,6 +146,7 @@ export function holdConversation(ws: WebSocket, options: SessionOptions): Promis
       clearInterval(pinger);
       current?.stop.abort();
       const end = async () => {
+        await Promise.all(answers);
         if (!talk) return;
         const { callId } = talk;
         const isLast = () => options.lines.get(callId) === ws;

@@ -24,6 +24,8 @@ export const KEYS_FRESH_MS = 60 * 60_000;
 
 /** Requests to the model for one answer: a search, a card, another card, the answer. */
 export const MAX_STEPS = 6;
+/** Searches at once; each may read a whole list. */
+export const MAX_TOOLS_AT_ONCE = 8;
 /** The answer is short; the rest is room for the model's thinking and tool calls. */
 export const MAX_OUTPUT = 2048;
 /** Longest text spoken for one question, in characters: about two minutes. */

@@ -124,7 +124,7 @@ describeWithDb("secretary tools", () => {
       tasks: ["mine", "given", "all", "calendar"].map((what) => ({ what })),
       help: [{ question: "создать клиента" }],
       company_register: [{ name: "vila" }],
-      note_unanswered: [{ question: "Когда приедет лифт?" }],
+      note_unanswered: [{}],
     };
     const failures: string[] = [];
     for (const { name } of TOOLS) {
@@ -161,7 +161,7 @@ describeWithDb("secretary tools", () => {
         roster: { team: "maintenance" },
         help: { question: "клиент" },
         company_register: { name: "vila" },
-        note_unanswered: { question: "Когда приедет лифт?" },
+        note_unanswered: {},
       };
       const result = await run(name, inputs[name] ?? {}, guest);
       if (result.outcome === "ok" && !result.data.error) open.push(name);

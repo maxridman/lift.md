@@ -3,7 +3,7 @@ import type { z } from "zod";
 
 import { settleVoice } from "@/modules/assistant";
 import { recordAudit } from "@/modules/audit";
-import { actingUser, type ActorContext, authorize, systemActor } from "@/platform/actor";
+import { actingUser, type ActorContext, authorize, systemActor, can } from "@/platform/actor";
 import { type Db, inTransaction, postgresError, type DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
@@ -160,13 +160,15 @@ export async function getMyCall(
   input: z.output<typeof callIdSchema>,
 ): Promise<CallView> {
   const row = await ownCall(db, ctx, input.callId);
+  const links = await selectLinks(db, row.id);
   return {
     id: row.id,
     status: row.status,
     failure: row.failure,
     locale: row.locale,
     secretary: await nameIn(db, row.locale),
-    links: await selectLinks(db, row.id),
+    // By today's rights: an old call may name a client the person can no longer open.
+    links: links.filter((l) => can(ctx, l.kind === "project" ? "projects.read" : "register.read")),
   };
 }
 
@@ -177,6 +179,8 @@ export async function joinCall(
   input: z.output<typeof callIdSchema>,
 ): Promise<{ token: string; greeting: string }> {
   const row = await ownCall(db, ctx, input.callId);
+  // Only the sign-in that asked for the call gets its pass.
+  if (ctx.kind !== "user" || ctx.sessionId !== row.sessionId) throw new NotFound();
   const token = await inTransaction(db, (tx) => takeToken(tx, row.id, row.userId));
   if (!token) throw new Conflict("secretary_line_taken");
   return { token, greeting: row.greeting ?? "" };

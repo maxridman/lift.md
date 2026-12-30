@@ -31,8 +31,7 @@ export const LINE_PURPOSES = {
 } as const satisfies Record<BudgetLine, readonly string[]>;
 export type Purpose = (typeof LINE_PURPOSES)[BudgetLine][number];
 export const lineOf = (purpose: Purpose): BudgetLine =>
-  LINES.find((line) => (LINE_PURPOSES[line] as readonly string[]).includes(purpose)) ??
-  "assistant";
+  LINES.find((line) => (LINE_PURPOSES[line] as readonly string[]).includes(purpose)) ?? "assistant";
 /** The highest monthly budget the settings accept, in US cents. */
 export const MAX_BUDGET_CENTS = 100_000;
 

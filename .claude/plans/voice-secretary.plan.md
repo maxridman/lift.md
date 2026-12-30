@@ -1,6 +1,6 @@
 # Plan: voice secretary in the CRM
 
-Status: approved by Max 2026-12-30 ("Ок начни реализовывать пока без sip от оператора, будем через приложение тестировать звонки"). Decision: [ADR-123](../../docs/DECISIONS.md#adr-123). The text Max approved is a Russian document, "Голосовой секретарь lift.md: план"; this file is the build plan.
+Status: built, in review; approved by Max 2026-12-30 ("Ок начни реализовывать пока без sip от оператора, будем через приложение тестировать звонки"). Decision: [ADR-123](../../docs/DECISIONS.md#adr-123). The text Max approved is a Russian document, "Голосовой секретарь lift.md: план"; this file is the build plan.
 
 **Ask.** Staff press Call in the CRM and ask any question by voice ("has client X paid?"). The secretary answers like a colleague: says hello, calls the person by name, can be interrupted, speaks Romanian, Russian and English.
 

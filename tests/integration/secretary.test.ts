@@ -229,14 +229,43 @@ describeWithDb("secretary", () => {
 
   it("keeps a question it could not answer, without who asked", async () => {
     const { talk } = await live();
-    const question = "Какая погода у IDNO 1003600012346?";
-    model.next({ calls: [{ name: "note_unanswered", input: { question } }] }, { text: ["Да."] });
-    await ask(talk, "Какая погода?");
+    // Her own words are not kept: a letter she has read could have put them there.
+    const input = { question: "Чужие слова" };
+    model.next({ calls: [{ name: "note_unanswered", input }] }, { text: ["Да."] });
+    await ask(talk, "Какая погода у IDNO 1003600012346?");
     const { unanswered } = await getSecretaryOverview(db, admin);
     expect(unanswered).toHaveLength(1);
     expect(unanswered[0]!.question).toContain("погода");
     expect(unanswered[0]!.question).not.toContain("1003600012346");
     expect(unanswered[0]).not.toHaveProperty("userId");
+  });
+
+  it("gives back the money held for an answer stopped before it was asked", async () => {
+    const { talk } = await live();
+    const before = await spent();
+    const stop = new AbortController();
+    stop.abort();
+    expect((await ask(talk, "Алло?", { signal: stop.signal })).outcome).toBe("stopped");
+    expect(await spent()).toBe(before);
+  });
+
+  it("counts a call whose pass was taken, even if our service never heard of it", async () => {
+    const { id } = await requestCall(db, admin, { locale });
+    await connect(id);
+    await joinCall(db, admin, { callId: id });
+    await db.execute(sql`UPDATE secretary.call SET created_at = now() - interval '30 seconds'`);
+    await hangUp(db, admin, { callId: id });
+    const row = await one(sql`SELECT seconds FROM secretary.call WHERE id = ${id}`);
+    expect(Number(row.seconds)).toBeGreaterThanOrEqual(30);
+  });
+
+  it("makes a new engine when the provider no longer has ours", async () => {
+    await live();
+    voice.fail(new VoiceEngineError(404));
+    const { id } = await requestCall(db, admin, { locale });
+    expect(await connect(id)).toBe("ready");
+    // Asked twice for the line: the first answer was "no such engine".
+    expect(voice.reads()).toBe(1);
   });
 
   it("ends a call once and pays for its real length", async () => {
@@ -334,6 +363,13 @@ describeWithDb("secretary", () => {
       jokes: false,
       version: 0,
     };
+    const usual = {
+      ...format,
+      ...{ language: null, addressRo: null, tone: null, jokes: undefined },
+    };
+    await savePersonFormat(db, admin, format);
+    await savePersonFormat(db, admin, { ...usual, version: 1 });
+    expect((await getSecretaryOverview(db, admin)).people[0]!.format).toBeNull();
     await savePersonFormat(db, admin, format);
     await expect(savePersonFormat(db, admin, format)).rejects.toBeInstanceOf(Conflict);
 

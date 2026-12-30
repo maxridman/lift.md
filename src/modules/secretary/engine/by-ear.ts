@@ -88,6 +88,8 @@ function scoreOf(
   weigh: (word: string) => number,
 ): number {
   if (said.length === 0 || name.length === 0) return 0;
+  // Another number is another house, however alike the rest is.
+  if (said.some((w) => /^\d/.test(w) && !name.includes(w))) return 0;
   let got = 0;
   let of = 0;
   for (const word of said) {

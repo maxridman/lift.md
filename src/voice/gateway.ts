@@ -39,7 +39,9 @@ export interface VoiceGateway {
 
 /** The whole conversation comes in one frame, at most ten minutes of talk. */
 const MAX_FRAME_BYTES = 1024 * 1024;
-const MAX_CONNECTIONS = 50;
+const MAX_CALLS = 50;
+/** More than the calls, so strangers' idle sockets don't take their places. */
+const MAX_CONNECTIONS = 300;
 /** Signature checks at once; each reads one row. */
 const MAX_CHECKS = 10;
 const UPGRADE_TIMEOUT_MS = 10_000;
@@ -47,7 +49,10 @@ const UPGRADE_TIMEOUT_MS = 10_000;
 const CLOSE_MS = 5_000;
 
 function refuse(socket: Duplex, status: 401 | 404 | 503, text: string) {
-  socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  // The other side may never close its half, and the socket would keep its place.
+  const drop = () => socket.destroy();
+  socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`, drop);
+  setTimeout(drop, 2_000).unref();
 }
 
 export async function startVoiceGateway(options: VoiceGatewayOptions): Promise<VoiceGateway> {
@@ -83,7 +88,8 @@ export async function startVoiceGateway(options: VoiceGatewayOptions): Promise<V
     if (new URL(req.url ?? "/", "http://voice").pathname !== path) {
       return refuse(socket, 404, "Not Found");
     }
-    if (checks >= MAX_CHECKS) return refuse(socket, 503, "Service Unavailable");
+    if (checks >= MAX_CHECKS || talks.size >= MAX_CALLS)
+      return refuse(socket, 503, "Service Unavailable");
     checks += 1;
     const engineId = await provenEngine(req).finally(() => {
       checks -= 1;

@@ -30,11 +30,9 @@ export const NOTE_UNANSWERED = "note_unanswered";
 const noteUnanswered = tool({
   name: NOTE_UNANSWERED,
   description:
-    "Keeps a question you could not answer, so the missing part can be added. Not for a section the caller has no access to.",
-  input: z.object({
-    question: z.string().trim().min(3).max(300).describe("The question in one short sentence"),
-  }),
-  // The turn writes it down: only it knows the call.
+    "Keeps the caller's last question, as they said it, because you could not answer it, so the missing part can be added. Not for a section the caller has no access to.",
+  input: z.object({}),
+  // The turn writes down the caller's own words: a letter she reads can't put its text there.
   run: () => Promise.resolve({ data: { noted: true } }),
 });
 
@@ -96,6 +94,13 @@ export interface ToolRun {
 }
 
 const said = (data: unknown) => JSON.stringify(data);
+
+/** For the calls past the most one step may make. */
+export const TOO_MANY: ToolRun = {
+  content: said({ error: "Too many searches at once. Ask for fewer." }),
+  links: [],
+  outcome: "error",
+};
 
 /** Runs one tool with the caller's rights; never throws, so one failure doesn't end the answer. */
 export async function runTool(ctx: ToolContext, name: string, input: unknown): Promise<ToolRun> {

@@ -1189,16 +1189,16 @@ Schema `assistant`, written only by `src/modules/assistant/db/`. `lift_app` gets
 
 ### Secretary (the voice secretary, migration `0133`, ADR-123)
 
-Schema `secretary`, written only by `src/modules/secretary/db/`. `lift_app` gets SELECT, INSERT and UPDATE, and DELETE on `call`, `lookup`, `unanswered` and `person`; `lift_readonly` gets nothing (calls are private). User columns have FKs to `identity.user`. Its money is in `assistant.paid_call` and `assistant.settings` (row 3).
+Schema `secretary`, written only by `src/modules/secretary/db/`. `lift_app` gets SELECT, INSERT and UPDATE, and DELETE on `call` (its lookups go with it), `unanswered` and `person`; `lift_readonly` gets nothing (calls are private). User columns have FKs to `identity.user`. Its money is in `assistant.paid_call` and `assistant.settings` (row 3).
 
 | Table | Columns | Rules |
 |---|---|---|
 | `call` | `id`, `user_id`, `session_id` (the sign-in it was started from), `locale`, `status` (`requested`, `ready`, `live`, `ended`, `failed`), `failure` (`budget`, `not_configured`, `no_access`, `unavailable`), `conversation_id`, `engine_id`, `token` (one-time, erased when the browser takes it), `greeting`, `paid_call_id`, `questions`, `created_at`, `started_at`, `ended_at`, `seconds` | one open call per person (`call_open_uq`); a conversation belongs to one call; deleted after 90 days |
-| `lookup` | (`call_id`, `seq`) PK → call (cascade), `tool`, `outcome` (`ok`, `no_access`, `error`), `links` (jsonb: kinds and ids of the records opened, no names or amounts) | shown to the caller in the call window |
+| `lookup` | (`call_id`, `seq`) PK → call (cascade), `tool`, `outcome` (`ok`, `no_access`, `error`), `links` (jsonb: kind, id and name of each record opened; no amounts) | shown to the caller only, by their rights at that moment |
 | `engine` | `locale` PK, `engine_id`, `issuer`, `keys` (the provider's public keys), `config_hash`, `synced_at` | one engine per language at ElevenLabs; brought up to date when the settings changed |
 | `settings` | one row: the names, `tone`, `answer_length`, `jokes`, `instructions` (1,000), `voice_id`, `speed` (70 to 120 %), `stability`, `model` (`fast`, `thorough`), `version`, `updated_by/at` | only `secretary.manage` |
 | `person` | `user_id` PK, `language`, `address_ro/ru/en` (60 each), `tone`, `answer_length`, `jokes`, `version`, `updated_by/at` | null means as for everyone; the row is removed when nothing differs |
-| `unanswered` | `id`, `locale`, `question` (300, identifiers cut out), `created_at` | without the caller; 90 days |
+| `unanswered` | `id`, `locale`, `question` (300, the caller's own words, identifiers cut out), `created_at` | without the caller; 90 days |
 
 ## 7. ER diagram (MVP)
 

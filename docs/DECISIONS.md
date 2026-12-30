@@ -1269,7 +1269,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **One voice and character for everyone**, and a format per person (language, form of address, tone, length, jokes), both set by the Global Admin only. The working name is "Vira" until Max picks one.
 - **Model.** Claude Haiku 5.5 as "quick" (default), Claude Sonnet 5.6 as "thorough", a switch in the settings.
 - **Money.** A budget line of its own, $50 a month, in the assistant's ledger: ten minutes of voice are held before a call and settled by its length, each model request is held at its highest price.
-- **Kept 90 days:** who called, when, how long, the records opened, and questions it could not answer, without the caller's name. No recording and no transcript here. ElevenLabs is told not to record and to keep the conversation for 0 days.
+- **Kept 90 days:** who called, when, how long, the records opened (with their names), and questions it could not answer, without the caller's name. No recording and no transcript here. ElevenLabs is told not to record and to keep the conversation for 0 days.
 - **Dependency:** `@elevenlabs/client` 1.45.0 (MIT), loaded in the browser when a call starts. The server side needs none: `ws` was here, and the signature (ML-DSA) is checked with Node's own crypto; the provider's server package is 37 MB.
 - **Not included:** phone lines (a SIP trunk comes when the company has one), calls out, changes to data, web search, a Call button on the field home `/m`.
 

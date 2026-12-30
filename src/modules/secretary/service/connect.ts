@@ -11,6 +11,7 @@ import {
   type CallRow,
   deleteOld,
   type EngineRow,
+  markPaid,
   markReady,
   saveEngineRow,
   selectCall,
@@ -76,6 +77,8 @@ const configFor = (
   maxSeconds: MAX_CALL_SECONDS,
 });
 
+const isGone = (error: unknown) => refusedStatus(error) === 404;
+
 /** The engine for the call's language, created or changed when the settings have moved on. */
 async function readyEngine(
   db: Db,
@@ -83,19 +86,23 @@ async function readyEngine(
   provider: VoiceProvider,
   url: string,
   now: Date,
+  /** False: don't trust the stored row, ask the provider. */
+  trust = true,
 ): Promise<EngineRow> {
   const config = configFor(await selectSettings(db), locale, provider, url);
   const configHash = hashOf(config);
   const known = await selectEngine(db, { locale });
   const same = known?.configHash === configHash;
-  if (known && same && now.getTime() - known.syncedAt.getTime() < KEYS_FRESH_MS) return known;
-  const identity = same
-    ? await provider.readEngine(known.engineId)
-    : await provider.saveEngine(config, known?.engineId ?? null).catch((error: unknown) => {
-        // Deleted at the provider: start a new one.
-        if (known && refusedStatus(error) === 404) return provider.saveEngine(config, null);
-        throw error;
-      });
+  if (trust && known && same && now.getTime() - known.syncedAt.getTime() < KEYS_FRESH_MS)
+    return known;
+  const asked = same
+    ? provider.readEngine(known.engineId)
+    : provider.saveEngine(config, known?.engineId ?? null);
+  const identity = await asked.catch((error: unknown) => {
+    // Deleted at the provider: start a new one.
+    if (known && isGone(error)) return provider.saveEngine(config, null);
+    throw error;
+  });
   const row: EngineRow = { locale, ...identity, configHash, syncedAt: now };
   await inTransaction(db, (tx) => saveEngineRow(tx, row));
   return row;
@@ -120,22 +127,27 @@ async function failureOf(
   const held = { userId: call.userId, maxSeconds: MAX_CALL_SECONDS };
   const paidCallId = await reserveVoice(db, ctx, held, now);
   if (!paidCallId) return "budget";
+  // From here whoever ends the call settles the money, also after a crash.
+  if (!(await markPaid(db, call.id, paidCallId))) {
+    await settleVoice(db, ctx, paidCallId, 0, clock(deps));
+    return null;
+  }
   try {
-    const engine = await readyEngine(db, call.locale, provider, voiceUrl, now);
-    const line = await provider.openLine(engine.engineId);
+    let engine = await readyEngine(db, call.locale, provider, voiceUrl, now);
+    const line = await provider.openLine(engine.engineId).catch(async (error: unknown) => {
+      if (!isGone(error)) throw error;
+      engine = await readyEngine(db, call.locale, provider, voiceUrl, now, false);
+      return provider.openLine(engine.engineId);
+    });
     const format = formatOf(await selectPerson(db, call.userId));
     const address = addressOf({ name: caller.name ?? "", role: "" }, format, call.locale);
-    const ready = await markReady(db, call.id, {
+    await markReady(db, call.id, {
       ...line,
       engineId: engine.engineId,
       greeting: greetingFor(address, call.locale),
-      paidCallId,
     });
-    // Given up meanwhile: nobody will join, so nothing is paid.
-    if (!ready) await settleVoice(db, ctx, paidCallId, 0, clock(deps));
     return null;
   } catch (error) {
-    await settleVoice(db, ctx, paidCallId, 0, clock(deps));
     deps.onError?.(error);
     // The key is wrong or lacks a right: calling again won't help.
     const status = refusedStatus(error);

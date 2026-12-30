@@ -11,6 +11,7 @@ import {
   countQuestion,
   insertLookup,
   insertUnanswered,
+  lockCall,
   markLive,
   selectCall,
   selectEngine,
@@ -25,6 +26,7 @@ import {
   MAX_OUTPUT,
   MAX_SAID,
   MAX_STEPS,
+  MAX_TOOLS_AT_ONCE,
   MAX_TURNS,
   MODEL_IDS,
   TURN_MS,
@@ -39,7 +41,8 @@ import {
   type TalkUsage,
   type ToolCall,
 } from "../ports";
-import { NOTE_UNANSWERED, runTool, TOOL_SPECS } from "../tools";
+import { NOTE_UNANSWERED, runTool, TOO_MANY, TOOL_SPECS } from "../tools";
+import { text as plain } from "../tools/kit";
 import { Refs } from "../tools/refs";
 import { finish } from "./calls";
 import { clock, type ClockDeps } from "./clock";
@@ -108,6 +111,16 @@ export async function answerCall(
   return { callId, userId, sessionId, locale, refs: new Refs() };
 }
 
+/** Whether the call still goes on: hung up, or replaced by a newer one, it does not. */
+export async function isCallLive(
+  db: Db,
+  ctx: ActorContext,
+  input: { callId: string },
+): Promise<boolean> {
+  authorize(ctx, CALL);
+  return (await selectCall(db, input.callId))?.status === "live";
+}
+
 /** The connection is gone: the call is over and its cost is written. */
 export async function finishCall(
   db: Db,
@@ -137,7 +150,7 @@ function historyOf(said: readonly Said[], refs: Refs): TalkMessage[] {
   if (last?.role !== "user" || typeof last.content !== "string" || recent.length === 0) {
     return messages;
   }
-  const known = recent.map((r) => `${r.ref} = ${r.label}`).join("; ");
+  const known = recent.map((r) => `${r.ref} = ${plain(r.label, 120)}`).join("; ");
   const blocks = [
     { type: "text", text: last.content },
     { type: "text", text: `[Records already looked up in this call: ${known}]` },
@@ -167,6 +180,8 @@ interface Turn {
   signal: AbortSignal;
   system: string;
   model: string;
+  /** What the caller has just said. */
+  asked: string;
   /** Text on its way to the voice. */
   speak: (chunk: string) => void;
 }
@@ -183,6 +198,10 @@ async function ask(turn: Turn, messages: readonly TalkMessage[], allowTools: boo
   const held = await reserveTalk(db, ctx, call, clock(deps));
   if (held === "budget") throw new OverBudget();
   if (held === "no_price") throw new Error(`no price for ${model}`);
+  if (signal.aborted) {
+    await cancelTalk(db, ctx, held, clock(deps));
+    signal.throwIfAborted();
+  }
   let used: TalkUsage | null = null;
   let step: Step | null = null;
   let stop = "";
@@ -214,10 +233,15 @@ async function ask(turn: Turn, messages: readonly TalkMessage[], allowTools: boo
 async function look(turn: Turn, calls: readonly ToolCall[]): Promise<TalkMessage> {
   const { db, talk, caller, deps } = turn;
   const context = { db, actor: caller, locale: talk.locale, now: clock(deps), refs: talk.refs };
-  const runs = await Promise.all(calls.map((c) => runTool(context, c.name, c.input)));
+  const runs = await Promise.all(
+    calls.map((c, i) => (i < MAX_TOOLS_AT_ONCE ? runTool(context, c.name, c.input) : TOO_MANY)),
+  );
+  const unanswered = calls.some((c, i) => c.name === NOTE_UNANSWERED && runs[i]!.outcome === "ok");
   await inTransaction(db, async (tx) => {
+    // An answer that was just stopped may still be writing its own.
+    await lockCall(tx, talk.callId);
     for (const [i, run] of runs.entries()) {
-      const { name, input } = calls[i]!;
+      const { name } = calls[i]!;
       if (run.error) deps.onError?.(run.error);
       const { callId } = talk;
       // An unknown name comes from the model, so it isn't written as a tool's.
@@ -228,14 +252,10 @@ async function look(turn: Turn, calls: readonly ToolCall[]): Promise<TalkMessage
         outcome: run.outcome,
         links: run.links,
       });
-      if (name === NOTE_UNANSWERED && run.outcome === "ok") {
-        const { question } = input as { question: string };
-        await insertUnanswered(tx, {
-          id: newId(context.now),
-          locale: talk.locale,
-          question: redactIdentifiers(cleanText(question, 300)).slice(0, 300),
-        });
-      }
+    }
+    const question = redactIdentifiers(cleanText(turn.asked, 300)).trim().slice(0, 300);
+    if (unanswered && question) {
+      await insertUnanswered(tx, { id: newId(context.now), locale: talk.locale, question });
     }
   });
   return {
@@ -285,6 +305,24 @@ export async function answerTurn(
   deps: TurnDeps,
 ): Promise<TurnOutcome> {
   authorize(ctx, CALL);
+  try {
+    return await handleTurn(db, ctx, talk, said, deps);
+  } catch (error) {
+    // Even the caller could not be read: the database is away.
+    if (deps.signal.aborted) return "stopped";
+    deps.onError?.(error);
+    deps.say(PHRASES[talk.locale].failed);
+    return "failed";
+  }
+}
+
+async function handleTurn(
+  db: Db,
+  ctx: ActorContext,
+  talk: Conversation,
+  said: readonly Said[],
+  deps: TurnDeps,
+): Promise<TurnOutcome> {
   // Nothing new was said: the provider noticed a silence.
   if (said.at(-1)?.role !== "user" || !said.at(-1)?.content.trim()) return "answered";
   const phrases = PHRASES[talk.locale];
@@ -328,6 +366,7 @@ export async function answerTurn(
       today: `${todayInChisinau(now)}, ${weekday(now)}`,
     }),
     model: MODEL_IDS[settings.model],
+    asked: said.at(-1)!.content,
     speak: (chunk) => speak(cleaner.push(chunk)),
   };
   try {

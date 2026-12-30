@@ -177,14 +177,18 @@ export const companyRegister = tool({
   async run(ctx, { name }) {
     const found = await searchCompanies(ctx.db, ctx.actor, { q: name, limit: 5 });
     return {
-      data: listed(found, (c) => ({
-        name: text(c.name),
-        legal_form: text(c.legalForm),
-        address: text(c.address),
-        status: c.status,
-        registered: c.registeredOn,
-        liquidated: c.liquidatedOn,
-      })),
+      data: listed(
+        found,
+        (c) => ({
+          name: text(c.name),
+          legal_form: text(c.legalForm),
+          address: text(c.address),
+          status: c.status,
+          registered: c.registeredOn,
+          liquidated: c.liquidatedOn,
+        }),
+        { cut: found.length >= 5 },
+      ),
     };
   },
 });

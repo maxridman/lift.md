@@ -52,7 +52,12 @@ const overview: SecretarySettingsProps["overview"] = {
     },
   ],
   unanswered: [
-    { id: ANA, locale: "ro", question: "When is the office party?", at: new Date("2026-12-30T08:00Z") },
+    {
+      id: ANA,
+      locale: "ro",
+      question: "When is the office party?",
+      at: new Date("2026-12-30T08:00Z"),
+    },
   ],
   totals: { calls: 4, seconds: 125, questions: 9 },
 };

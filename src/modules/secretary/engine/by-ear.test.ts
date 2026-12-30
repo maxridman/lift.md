@@ -50,8 +50,16 @@ describe("findByEar", () => {
     }));
     expect(findByEar("Штефан чел Маре 14", homes)).toMatchObject({
       verdict: "one",
-      found: [{ item: homes[1]!.item }, {}],
+      found: [{ item: homes[1]!.item }],
     });
+  });
+
+  it.each([
+    ["Alba Iulia 12", "bd. Alba Iulia 14"],
+    ["Stefan cel Mare 12", "str. Ștefan cel Mare 120"],
+    ["Mircea cel Batran 7", "bd. Mircea cel Bătrân 17"],
+  ])("finds nothing for %s when only %s is there", (said, only) => {
+    expect(findByEar(said, [{ item: 1, names: [only] }]).verdict).toBe("none");
   });
 
   it("stays quick on the whole register", () => {

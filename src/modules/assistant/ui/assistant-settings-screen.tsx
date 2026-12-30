@@ -5,15 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
-import {
-  Alert,
-  Button,
-  Card,
-  KpiCard,
-  PageHeader,
-  ProgressBar,
-  SchemaFormDrawer,
-} from "@/ui";
+import { Alert, Button, Card, KpiCard, PageHeader, ProgressBar, SchemaFormDrawer } from "@/ui";
 
 import { saveBudgetSchema } from "../schemas";
 import type { AssistantUse } from "../service/budget";

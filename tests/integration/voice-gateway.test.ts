@@ -1,3 +1,5 @@
+import { connect } from "node:net";
+
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -8,7 +10,7 @@ import { createFakeTalker } from "../../src/integrations/anthropic/talk-fake";
 import { signedConnection } from "../../src/integrations/elevenlabs/upstream-auth-fake";
 import { createFakeVoice } from "../../src/integrations/elevenlabs/voice-engine-fake";
 import { syncCatalog } from "../../src/modules/identity";
-import { connectCall, requestCall, secretaryWorker } from "../../src/modules/secretary";
+import { connectCall, hangUp, requestCall, secretaryWorker } from "../../src/modules/secretary";
 import { createLogger } from "../../src/platform/logger";
 import { startVoiceGateway, type VoiceGateway } from "../../src/voice/gateway";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
@@ -47,7 +49,7 @@ describeWithDb("Voice gateway", () => {
       log: createLogger({ level: "fatal" }),
       model,
       publicUrl,
-      times: { helloMs: 400, goodbyeMs: 50, graceMs: 100 },
+      times: { helloMs: 400, goodbyeMs: 50, graceMs: 100, pingMs: 200 },
     });
   });
   afterAll(async () => {
@@ -103,6 +105,27 @@ describeWithDb("Voice gateway", () => {
     const health = await fetch(`http://127.0.0.1:${gateway.port}/health`);
     expect([health.status, await health.text()]).toEqual([200, "ok"]);
     expect((await fetch(`http://127.0.0.1:${gateway.port}/call`)).status).toBe(404);
+  });
+
+  it("drops a refused stranger who never hangs up", async () => {
+    const socket = connect({ port: gateway.port, host: "127.0.0.1", allowHalfOpen: true });
+    const dropped = new Promise((resolve) => socket.on("close", resolve));
+    socket.on("error", () => undefined).resume();
+    socket.write("GET /x HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n");
+    await new Promise((resolve) => socket.on("end", resolve));
+    // Its half is still open: only writing to a dropped socket shows that it is gone.
+    const poke = setInterval(() => socket.write("x"), 50);
+    await dropped;
+    clearInterval(poke);
+  });
+
+  it("closes a connection when the call was hung up in the CRM", async () => {
+    const { id, conversation } = await ring();
+    const line = await dial();
+    line.send({ type: "init", conversation_id: conversation });
+    await line.until((m) => m.type === "init_ack");
+    await hangUp(db, caller, { callId: id });
+    expect(await line.closed).toBe(1000);
   });
 
   it("closes a connection for a call nobody asked for, or that says nothing", async () => {

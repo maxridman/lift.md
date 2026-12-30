@@ -71,6 +71,19 @@ export async function savePersonRow(
   return saved.length === 1;
 }
 
+/** Back to "as for everyone"; false when the row has changed since `version`. */
+export async function deletePersonRow(
+  db: DbExecutor,
+  userId: string,
+  version: number,
+): Promise<boolean> {
+  const gone = await db
+    .delete(person)
+    .where(and(eq(person.userId, userId), eq(person.version, version)))
+    .returning({ id: person.userId });
+  return gone.length === 1;
+}
+
 export async function selectEngine(
   db: DbExecutor,
   by: { locale: CallLocale } | { engineId: string },
@@ -117,11 +130,26 @@ export async function selectOpenCallIds(db: DbExecutor, userId: string): Promise
   return rows.map((r) => r.id);
 }
 
+/** Writes down which held money is this call's; false when the call was given up meanwhile. */
+export async function markPaid(db: DbExecutor, id: string, paidCallId: string): Promise<boolean> {
+  const rows = await db
+    .update(call)
+    .set({ paidCallId })
+    .where(and(eq(call.id, id), eq(call.status, "requested")))
+    .returning({ id: call.id });
+  return rows.length === 1;
+}
+
+/** One writer at a time for a call's lookups. */
+export async function lockCall(db: DbExecutor, id: string): Promise<void> {
+  await db.select({ id: call.id }).from(call).where(eq(call.id, id)).for("update");
+}
+
 /** The line is there; false when the call was given up meanwhile. */
 export async function markReady(
   db: DbExecutor,
   id: string,
-  line: Pick<CallRow, "conversationId" | "engineId" | "token" | "greeting" | "paidCallId">,
+  line: Pick<CallRow, "conversationId" | "engineId" | "token" | "greeting">,
 ): Promise<boolean> {
   const rows = await db
     .update(call)
@@ -169,7 +197,11 @@ export async function markLive(
   return row ?? null;
 }
 
-/** Ends an open call; null when it had ended already. */
+/**
+ * Ends an open call; null when it had ended already. A call whose pass was
+ * taken counts from its start even if our service never heard of it: the
+ * provider may have been talking.
+ */
 export async function closeCall(
   db: DbExecutor,
   id: string,
@@ -182,7 +214,7 @@ export async function closeCall(
       failure: end.failure,
       token: null,
       endedAt: end.now,
-      seconds: sql`CASE WHEN ${call.startedAt} IS NULL THEN 0 ELSE least(${MAX_CALL_SECONDS}, ceil(extract(epoch FROM ${end.now}::timestamptz - ${call.startedAt})))::integer END`,
+      seconds: sql`CASE WHEN ${call.startedAt} IS NULL AND NOT (${call.status} = 'ready' AND ${call.token} IS NULL) THEN 0 ELSE greatest(0, least(${MAX_CALL_SECONDS}, ceil(extract(epoch FROM ${end.now}::timestamptz - coalesce(${call.startedAt}, ${call.createdAt})))))::integer END`,
     })
     .where(and(eq(call.id, id), open))
     .returning();

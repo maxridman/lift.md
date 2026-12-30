@@ -82,6 +82,25 @@ describe("speechCleaner", () => {
     expect(cleaner.end()).toBe("Макс");
   });
 
+  it.each([
+    [["Телефон 069 12", "3 456, звоните."], "Телефон , звоните."],
+    [["IBAN MD24 AG00 0225 1000 ", "1310 4168 да"], "IBAN да"],
+    [["IDNO 1003600", "012346 вот"], "IDNO вот"],
+    [["Почта ion@", "example.md вот"], "Почта вот"],
+  ])("never says an identifier: %j", (chunks, heard) => {
+    expect(say(chunks)).toBe(heard);
+  });
+
+  it("says sums and dates as they are", () => {
+    for (const text of [
+      "Должны 22 123 456 лей.",
+      "Total 1 234 567,50 lei",
+      "С 2026-12-30 по 5 января",
+    ]) {
+      expect(say(text.split(/(?<= )/))).toBe(text);
+    }
+  });
+
   it("says no more than the limit", () => {
     expect(say(["а б в г д е"], 5)).toBe("а б в");
   });

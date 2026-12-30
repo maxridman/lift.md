@@ -50,7 +50,9 @@ describe("buildCsp", () => {
     });
     expect(csp).toContain("img-src 'self' data: blob: https://files.example.test:9000;");
     expect(csp).toContain("media-src 'self' blob: https://files.example.test:9000;");
-    expect(csp).toContain(`connect-src 'self' https://files.example.test:9000 ${CALL_ORIGINS.join(" ")};`);
+    expect(csp).toContain(
+      `connect-src 'self' https://files.example.test:9000 ${CALL_ORIGINS.join(" ")};`,
+    );
     for (const bad of ["javascript:alert(1)", "not a url", "https://x.test; script-src *"]) {
       const plain = buildCsp(newNonce(), { dev: false, filesOrigin: bad });
       expect(plain).toContain(`connect-src 'self' ${CALL_ORIGINS.join(" ")};`);
@@ -63,7 +65,9 @@ describe("buildCsp", () => {
     const allowing = csp.split("; ").filter((d) => d.includes("elevenlabs"));
     expect(allowing).toHaveLength(1);
     expect(allowing[0]).toMatch(/^connect-src /);
-    expect(CALL_ORIGINS.every((o) => /^(https|wss):\/\/[a-z.]+\.elevenlabs\.io$/.test(o))).toBe(true);
+    expect(CALL_ORIGINS.every((o) => /^(https|wss):\/\/[a-z.]+\.elevenlabs\.io$/.test(o))).toBe(
+      true,
+    );
   });
 
   it("runs workers only from our own origin", () => {
