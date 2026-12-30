@@ -81,7 +81,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Строка лифта",
-          text: "Код, адрес, клиент, оборудование, тип здания, договор, ежемесячная оплата (если вам её видно) и состояние. Любой столбец сортируется. Список показывает и сортирует только первые 5 000 совпадений; если их больше, вверху есть предупреждение, уточните поиск или фильтры. Нажмите на строку, чтобы открыть лифт.",
+          text: "Код, адрес, серийный номер (прочерк, если он не заполнен), клиент, оборудование, тип здания, договор, ежемесячная оплата (если вам её видно) и состояние. Любой столбец сортируется. Список показывает и сортирует только первые 5 000 совпадений; если их больше, вверху есть предупреждение, уточните поиск или фильтры. Нажмите на строку, чтобы открыть лифт.",
         },
         {
           label: "Шапка лифта",
@@ -89,7 +89,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Оборудование",
-          text: "Тип оборудования, подъезд, регистрационный и серийный номер, производитель, модель, грузоподъёмность, число остановок и дата ввода в эксплуатацию.",
+          text: "Тип оборудования, подъезд, регистрационный и серийный номер, производитель, модель, грузоподъёмность, число остановок и дата ввода в эксплуатацию. Серийный номер назначает производитель при заказе лифта, обычно это 6 цифр. Пока его нет, вверху страницы лифта и на телефоне видно «Нет серийного номера» с кнопкой «Добавить серийный номер» для Техника, Руководителя Обслуживания, Монтажа и Администратора.",
         },
         {
           label: "Обслуживание",
@@ -227,7 +227,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Rândul ascensorului",
-          text: "Codul, adresa, clientul, echipamentul, tipul clădirii, contractul, plata lunară (dacă o vedeți) și starea. Orice coloană se poate sorta. Lista afișează și sortează doar primele 5.000 de rezultate; dacă sunt mai multe, sus apare un avertisment, restrângeți căutarea sau filtrele. Apăsați rândul pentru a deschide ascensorul.",
+          text: "Codul, adresa, numărul de serie (liniuță dacă nu e completat), clientul, echipamentul, tipul clădirii, contractul, plata lunară (dacă o vedeți) și starea. Orice coloană se poate sorta. Lista afișează și sortează doar primele 5.000 de rezultate; dacă sunt mai multe, sus apare un avertisment, restrângeți căutarea sau filtrele. Apăsați rândul pentru a deschide ascensorul.",
         },
         {
           label: "Antetul ascensorului",
@@ -235,7 +235,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Echipament",
-          text: "Tipul echipamentului, scara, numărul de înregistrare și de serie, producătorul, modelul, capacitatea, numărul de stații și data punerii în funcțiune.",
+          text: "Tipul echipamentului, scara, numărul de înregistrare și de serie, producătorul, modelul, capacitatea, numărul de stații și data punerii în funcțiune. Numărul de serie îl atribuie producătorul la comanda ascensorului, de obicei 6 cifre. Cât timp lipsește, sus pe pagina ascensorului și pe telefon apare „Lipsește numărul de serie” cu butonul „Adaugă numărul de serie” pentru Tehnician, Șef Deservire, Montaj și Administrator.",
         },
         {
           label: "Deservire",
@@ -373,7 +373,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Elevator row",
-          text: "Code, address, client, equipment, building type, contract, monthly fee (if you may see it) and status. Every column sorts. The list shows and sorts only the first 5,000 matches; when there are more, a warning shows at the top, so narrow the search or filters. Click the row to open the elevator.",
+          text: "Code, address, serial number (a dash when it is not filled in), client, equipment, building type, contract, monthly fee (if you may see it) and status. Every column sorts. The list shows and sorts only the first 5,000 matches; when there are more, a warning shows at the top, so narrow the search or filters. Click the row to open the elevator.",
         },
         {
           label: "Elevator header",
@@ -381,7 +381,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Equipment",
-          text: "Equipment kind, entrance, registration and serial number, manufacturer, model, capacity, stops and commissioning date.",
+          text: "Equipment kind, entrance, registration and serial number, manufacturer, model, capacity, stops and commissioning date. The manufacturer gives the serial number when the elevator is ordered, usually 6 digits. While it is missing, the elevator's page and its phone page show “No serial number” with an “Add serial number” button for Technician, Head of Servicing, Installation and Admin.",
         },
         {
           label: "Service",

@@ -17,6 +17,7 @@ import {
 
 import type { ElevatorDetail } from "../service/queries";
 import { ElevatorPhoto } from "./elevator-photo";
+import { MissingSerialAlert } from "./missing-serial-alert";
 
 /**
  * The phone page a sticker scan opens (docs/ARCHITECTURE.md section 6): the
@@ -30,10 +31,13 @@ export function FieldElevatorScreen({
   notice,
   children,
   canSetPhoto = false,
+  canAddSerial = false,
 }: {
   elevator: ElevatorDetail;
   /** `register.elevator.photo` on a live lift. */
   canSetPhoto?: boolean;
+  /** `register.elevator.serial`: may fill in a missing serial number. */
+  canAddSerial?: boolean;
   actions?: ReactNode;
   notice?: ReactNode;
   children?: ReactNode;
@@ -73,6 +77,7 @@ export function FieldElevatorScreen({
         ) : null}
       </div>
       {notice}
+      <MissingSerialAlert elevator={e} canAdd={canAddSerial} />
       <Card title={t("elevator.service")}>
         <DescriptionList
           items={[
@@ -94,6 +99,7 @@ export function FieldElevatorScreen({
           items={[
             { label: t("elevator.kind"), value: t(`elevator.kinds.${e.kind}`) },
             { label: t("elevator.registrationNo"), value: e.registrationNo ?? "—" },
+            { label: t("elevator.serialNo"), value: e.serialNo ?? "—" },
             { label: t("elevator.manufacturer"), value: e.manufacturer ?? "—" },
             { label: t("elevator.model"), value: e.model ?? "—" },
             { label: t("elevator.capacityKg"), value: e.capacityKg ?? "—" },

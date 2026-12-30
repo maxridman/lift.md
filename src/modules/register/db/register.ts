@@ -8,6 +8,7 @@ import {
   EQUIPMENT_GROUPS,
   type EquipmentType,
 } from "../agreements";
+import { MIN_SERIAL } from "../engine/serial";
 import { codeSortKey, liftCodeIn } from "../engine/elevator-code";
 import { FOLD_FROM, FOLD_TO } from "../engine/match-words";
 import {
@@ -313,6 +314,7 @@ export async function updateElevatorRow(
 export interface ElevatorListRow {
   id: string;
   internalCode: string;
+  serialNo: string | null;
   kind: string;
   status: string;
   entrance: string | null;
@@ -359,6 +361,7 @@ export async function selectElevatorPage(
   const result = await db.execute<{
     id: string;
     internal_code: string;
+    serial_no: string | null;
     kind: string;
     status: string;
     entrance: string | null;
@@ -376,8 +379,8 @@ export async function selectElevatorPage(
     no_file: boolean;
     draft: boolean;
   }>(sql`
-    SELECT e.id, e.internal_code, e.kind, e.status, e.entrance, b.id AS building_id, b.address_line,
-           b.locality, b.type AS building_type, c.id AS client_id, c.legal_name AS client_name,
+    SELECT e.id, e.internal_code, e.serial_no, e.kind, e.status, e.entrance, b.id AS building_id,
+           b.address_line, b.locality, b.type AS building_type, c.id AS client_id, c.legal_name AS client_name,
            u.id AS contract_unit_id, k.id AS contract_id, k.number AS contract_number,
            f.monthly_fee_bani::text AS monthly_fee_bani, ak.kinds AS agreement_kinds,
            coalesce(k.kind = 'servicing' AND NOT ${LIVE_FILE(sql`k.id`)}, false) AS no_file,
@@ -442,6 +445,7 @@ export async function selectElevatorPage(
   return result.rows.map((r) => ({
     id: r.id,
     internalCode: r.internal_code,
+    serialNo: r.serial_no,
     kind: r.kind,
     status: r.status,
     entrance: r.entrance,
@@ -1070,6 +1074,8 @@ export async function selectElevatorMatches(
   db: DbExecutor,
   options: {
     words: readonly string[];
+    /** Whole serial numbers the text may name (`serialsIn`). */
+    serials?: readonly string[];
     prefer: readonly string[];
     limit: number;
     /** Only lifts a servicing contract covers on this day (the maintenance group, bot v2). */
@@ -1095,7 +1101,7 @@ export async function selectElevatorMatches(
   const sum = (parts: SQL[]) => (parts.length === 0 ? sql`0` : sql.join(parts, sql` + `));
   const numbers = options.words.filter(isNumber);
   // The first number said is the house ("Cuza Vodă 9 bl. 2": 9); a block or code never counts.
-  const house = numbers[0];
+  const house = numbers.find((n) => n.length < MIN_SERIAL);
   const houseHit =
     house === undefined ? sql`false` : sql`b.address_line ~ ${`(^|[^0-9])${house}([^0-9]|$)`}`;
   // A house or entrance number counts whole ("1" is not "15").
@@ -1116,11 +1122,21 @@ export async function selectElevatorMatches(
                          OR ${folded(sql`coalesce(c.short_name, '')`)} LIKE ${like} THEN 1 ELSE 0 END)`;
     }),
   );
+  // A whole serial number names its lift by itself, whatever separators it was typed with.
+  const serials = options.serials ?? [];
+  const serialHit =
+    serials.length === 0
+      ? sql`false`
+      : sql`coalesce(regexp_replace(lower(e.serial_no), '[^[:alnum:]]', '', 'g') IN (${sql.join(
+          serials.map((w) => sql`${w}`),
+          sql`, `,
+        )}), false)`;
   // With a street or name in the words, a number only ranks lifts that match it too.
-  const score =
+  const textScore =
     named.length === 0
       ? numberScore
       : sql`(CASE WHEN (${wordScore}) > 0 THEN (${wordScore}) + (${numberScore}) ELSE 0 END)`;
+  const score = sql`(${textScore}) + (CASE WHEN ${serialHit} THEN 10 ELSE 0 END)`;
   const result = await db.execute<{
     id: string;
     internal_code: string;
@@ -1133,7 +1149,7 @@ export async function selectElevatorMatches(
       SELECT f.*, bool_or(f.numbered) OVER () AS any_numbered FROM (
         SELECT e.id, e.internal_code, b.address_line, e.entrance, b.locality,
                c.legal_name AS client_name, (${score}) AS score, (${preferred}) AS preferred,
-               (${houseHit}) AS numbered
+               (${houseHit} OR ${serialHit}) AS numbered
           FROM register.elevator e
           JOIN register.building b ON b.id = e.building_id
           JOIN register.client c ON c.id = b.client_id

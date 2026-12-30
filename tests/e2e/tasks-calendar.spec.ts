@@ -19,6 +19,13 @@ const taskTitle = `Call the bank ${stamp}`;
 
 async function axe(page: Page) {
   await page.waitForLoadState("networkidle");
+  // A button just pressed fades to its new colour; half-way it fails contrast.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      // The AI assistant button pulses without end (ADR-116).
+      .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+  );
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

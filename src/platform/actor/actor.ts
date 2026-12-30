@@ -49,6 +49,7 @@ export const PERMISSION_CODES = [
   "register.map.read",
   "register.location.write",
   "register.elevator.photo",
+  "register.elevator.serial",
   "register.contract.files.read",
   "register.contract.files",
   "companydir.read",

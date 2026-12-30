@@ -48,6 +48,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Serial number on the Elevators list (2026-12-29, improvement request #2)
+
+Eugen Zavtur asked for a "Serial number" column and search by it. The list has the column (after the address, sortable, a dash when empty), and `GET /api/v1/elevators` returns `serialNo`. The search above the list and the global search already looked in the serial number; an integration test now covers it (part of the number, any case). No migration. The imported acts held no serial numbers, so the column fills as staff enter them.
+
+Max, 2026-12-30: usually 6 digits, given by the manufacturer at the order; not required, often added on the first visit, by the technician or the head of servicing. So every active lift without one shows a reminder on its desktop and phone page (`MissingSerialAlert`), and the new permission `register.elevator.serial` (admin, servicing, technician, installation) fills in a missing number but never changes one. The phone home, task and Telegram search (`matchElevators`) now find a lift by its whole serial number.
+
 ### Zoho mailboxes in CRM Mail (2026-12-29, ADR-112)
 
 Built: adapter `integrations/zoho` (IMAP and SMTP, fake, contract tests against Dovecot in CI), migration `0127_mail_zoho`, sync by comparing folders, sending with a "not confirmed" state, "Connect My Zoho" and "Connect Zoho Inbox", help in ro, ru and en with new pictures and two on-screen guides, CRM update 2026.12.29.7. New dependency `imapflow` (approved with the plan). Reviews: `typescript-reviewer` (twice), `database-reviewer`, `security-reviewer`. Fixed: one critical (more than 100 messages moved at once were taken for deleted), two high (a passing failure skipped a message for good; a message that may have gone out read as not sent) and the medium ones except the first limit below.

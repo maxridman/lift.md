@@ -33,7 +33,7 @@ describe("FieldHomeScreen (ADR-066)", () => {
     renderHome();
     expect(screen.getByRole("button", { name: /scan sticker/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("searchbox", { name: /lift code, address or client/i }),
+      screen.getByRole("searchbox", { name: /code, address, client or serial number/i }),
     ).toHaveAttribute("name", "lift");
   });
 

@@ -12,6 +12,7 @@ import { takeSearch } from "@/platform/http/rate-limit";
 import { RateLimited } from "@/platform/problem";
 
 import {
+  addElevatorSerialSchema,
   addBankAccountSchema,
   addContactSchema,
   archiveSchema,
@@ -54,6 +55,7 @@ import {
   updateElevator,
 } from "./service/buildings";
 import { createContract } from "./service/contracts";
+import { addElevatorSerial } from "./service/serial";
 import { setElevatorPhoto, setElevatorPhotoSchema } from "./service/photos";
 import {
   attachContractFiles,
@@ -261,6 +263,14 @@ export async function setElevatorPhotoAction(raw: unknown) {
   return runAction(raw, setElevatorPhotoSchema, (ctx, i) => setElevatorPhoto(db(), ctx, i), {
     ...MAP,
     name: "register.setElevatorPhoto",
+  });
+}
+
+/** A missing serial number, from a phone or the register page (2026-12-30). */
+export async function addElevatorSerialAction(raw: unknown) {
+  return runAction(raw, addElevatorSerialSchema, (ctx, i) => addElevatorSerial(db(), ctx, i), {
+    ...MAP,
+    name: "register.addElevatorSerial",
   });
 }
 
