@@ -61,7 +61,11 @@ describe("findSides", () => {
 describe("CallSound", () => {
   const setSinkId = vi.fn<(id: string) => Promise<void>>();
   const play = vi.fn(() => Promise.resolve());
+  const streams: unknown[] = [];
   class Stream {
+    constructor(tracks?: unknown[]) {
+      if (tracks) streams.push(tracks);
+    }
     getAudioTracks = () => [];
   }
   const devices = (list: unknown) =>
@@ -74,11 +78,31 @@ describe("CallSound", () => {
     document.body.append(made);
     return Object.assign(made, { setSinkId, play });
   };
+  /** Web Audio as far as we use it. */
+  const context = { state: "running" as AudioContextState, starts: true, close: vi.fn() };
+  const relayed = { getAudioTracks: () => ["relayed"] };
+  class Context extends EventTarget {
+    get state() {
+      return context.state;
+    }
+    createMediaStreamDestination = () => ({ stream: relayed });
+    createMediaStreamSource = () => ({ connect: vi.fn(), disconnect: vi.fn() });
+    resume = () => {
+      if (context.starts) context.state = "running";
+      return Promise.resolve();
+    };
+    close = () => {
+      context.close();
+      return Promise.resolve();
+    };
+  }
   const line = { changeInputDevice: vi.fn(() => Promise.resolve()) };
 
   beforeEach(() => {
     vi.clearAllMocks();
     setSinkId.mockResolvedValue();
+    Object.assign(context, { state: "suspended", starts: true });
+    vi.stubGlobal("AudioContext", Context);
     vi.stubGlobal("MediaStream", Stream);
     vi.stubGlobal("Audio", function Player() {
       const element = document.createElement("audio");
@@ -114,6 +138,36 @@ describe("CallSound", () => {
     expect(sound.side).toBe("speaker");
     expect(line.changeInputDevice).not.toHaveBeenCalled();
     sound.close();
+    expect(context.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays her voice through Web Audio, or leaves it aloud when that won't start", async () => {
+    devices(IPHONE);
+    const sound = new CallSound();
+    await sound.prepare();
+    const theirs = element();
+    await sound.take();
+    // What our element plays is the page's own sound, not the call's track.
+    expect(streams.at(-1)).toEqual(["relayed"]);
+    sound.close();
+
+    Object.assign(context, { state: "suspended", starts: false });
+    theirs.muted = false;
+    const aloud = new CallSound();
+    await aloud.prepare();
+    expect(await aloud.take()).toBe("sound: web audio suspended");
+    expect([theirs.muted, aloud.side]).toEqual([false, "speaker"]);
+  });
+
+  it("notes where an iPhone really plays", async () => {
+    const inUse = (label: string) => out("default", `System default speaker - ${label}`);
+    devices([inUse("Speaker"), ...IPHONE]);
+    const sound = new CallSound();
+    expect(await sound.check()).toBeNull();
+    await sound.prepare();
+    expect(await sound.check()).toBe("sound: asked earpiece, plays speaker, web audio off");
+    devices([inUse("Receiver"), ...IPHONE]);
+    expect(await sound.check()).toBe("sound: asked earpiece, plays earpiece, web audio off");
   });
 
   it("starts aloud when Safari wants a new tap, and says why", async () => {
@@ -186,7 +240,7 @@ describe("CallSound", () => {
     list = IPHONE;
     const theirs = element();
     expect(await sound.take()).toBeNull();
-    expect([sound.side, theirs.muted]).toEqual(["speaker", false]);
+    expect([sound.side, theirs.muted]).toEqual(["speaker", true]);
     await sound.switchTo("earpiece", line);
     expect(setSinkId).toHaveBeenLastCalledWith("r");
     expect(sound.side).toBe("earpiece");

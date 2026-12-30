@@ -181,7 +181,14 @@ export class CallLine {
   private async takeSound(): Promise<void> {
     const aloud = await this.sound.take();
     if (aloud) this.note(aloud);
-    if (!this.over) this.set({ side: this.sound.side });
+    if (this.over) return;
+    this.set({ side: this.sound.side });
+    void this.noteOutput();
+  }
+
+  private async noteOutput(): Promise<void> {
+    const where = await this.sound.check();
+    if (where) this.note(where);
   }
 
   private note(problem: string) {
@@ -244,6 +251,7 @@ export class CallLine {
       this.note(`sound: ${error instanceof Error ? error.message : String(error)}`);
     }
     this.set({ side: this.sound.side, switching: false });
+    void this.noteOutput();
   }
 
   hangUp() {
