@@ -212,6 +212,15 @@ describe("CallPanel", () => {
       getAudioTracks = () => [];
     }
     vi.stubGlobal("MediaStream", Stream);
+    vi.stubGlobal(
+      "AudioContext",
+      class extends EventTarget {
+        state = "running";
+        createMediaStreamDestination = () => ({ stream: new Stream() });
+        createMediaStreamSource = () => ({ connect: vi.fn(), disconnect: vi.fn() });
+        close = () => Promise.resolve();
+      },
+    );
     vi.stubGlobal("Audio", function Player() {
       return Object.assign(document.createElement("audio"), { setSinkId, play, srcObject: null });
     });
