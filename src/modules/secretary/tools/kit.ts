@@ -4,9 +4,9 @@ import { listStaff } from "@/modules/identity";
 import { describeClients, describeElevators } from "@/modules/register";
 import { can, type UserActor } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
-import { toDecimalLei } from "@/platform/money";
 import { cleanText, redactIdentifiers } from "@/platform/redact";
 
+import { spokenLei } from "../engine/amount";
 import { type CallLocale, MAX_TEXT, ROWS } from "../engine/limits";
 import type { RefKind, Refs } from "./refs";
 
@@ -53,9 +53,9 @@ export function tool<S extends z.ZodObject>(spec: {
   return { ...spec, run: (ctx, input) => spec.run(ctx, input as z.output<S>) };
 }
 
-/** Amounts leave as "1234.50", in lei. */
+/** Amounts leave in lei, rounded as people say them, with the exact one beside. */
 export const lei = (bani: bigint | null | undefined): string | null =>
-  bani === null || bani === undefined ? null : toDecimalLei(bani);
+  bani === null || bani === undefined ? null : spokenLei(bani);
 export const sumBani = <T>(rows: readonly T[], pick: (row: T) => bigint): bigint =>
   rows.reduce((sum, row) => sum + pick(row), 0n);
 

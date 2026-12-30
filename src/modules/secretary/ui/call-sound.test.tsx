@@ -5,6 +5,7 @@ import { CallSound, findSides } from "./call-sound";
 const out = (deviceId: string, label: string) => ({ deviceId, label, kind: "audiooutput" });
 const mic = (deviceId: string, label: string) => ({ deviceId, label, kind: "audioinput" });
 const IPHONE = [mic("m", "iPhone Microphone"), out("r", "Receiver"), out("s", "Speaker")];
+const IPHONE_AGENT = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)";
 const ANDROID = [
   mic("default", "Default"),
   mic("s", "Speakerphone"),
@@ -19,6 +20,30 @@ describe("findSides", () => {
     expect(findSides([out("s", "Динамик"), out("r", "Приёмник")])).toEqual(sides);
     expect(findSides([out("s", "Динамик"), out("r", "Разговорный динамик")])).toEqual(sides);
     expect(findSides([out("r", "Receptor"), out("s", "Difuzor")])).toEqual(sides);
+  });
+
+  it("needs no names it knows on an iPhone: the loudspeaker is the one in use", () => {
+    const sides = { by: "output", earpiece: "r", speaker: "s" };
+    const inUse = (label: string) => out("default", `System default speaker - ${label}`);
+    expect(findSides([inUse("B"), out("s", "B"), out("r", "A")], true)).toEqual(sides);
+    expect(findSides([inUse("B"), out("r", "A"), out("s", "B")], true)).toEqual(sides);
+    expect(findSides([out("s", "Speaker"), out("r", "A")], true)).toEqual(sides);
+    expect(findSides([out("s", "B"), out("r", "Receiver")], true)).toEqual(sides);
+    expect(findSides([inUse("B"), out("s", "B"), out("r", "A")])).toBeNull();
+    expect(findSides([out("s", "Speaker")], true)).toBeNull();
+  });
+
+  it("moves between headphones and the loudspeaker on an iPhone", () => {
+    const pods = out("a", "Pods");
+    const inUse = (label: string) => out("default", `System default speaker - ${label}`);
+    expect(findSides([inUse("Pods"), pods, ...IPHONE], true)).toMatchObject({
+      earpiece: "a",
+      speaker: "s",
+    });
+    expect(findSides([inUse("Speaker"), pods, ...IPHONE], true)).toMatchObject({ earpiece: "r" });
+    expect(findSides([...IPHONE, pods], true)).toBeNull();
+    const headset = [mic("m", "iPhone Microphone"), mic("p", "Pods")];
+    expect(findSides([...headset, inUse("Pods"), pods, out("r", "Receiver")], true)).toBeNull();
   });
 
   it("uses the microphones on Android", () => {
@@ -131,6 +156,40 @@ describe("CallSound", () => {
     await sound.switchTo("speaker", line);
     expect(line.changeInputDevice).toHaveBeenCalledWith({ inputDeviceId: "s" });
     expect(sound.side).toBe("speaker");
+  });
+
+  it("notes on a phone what it could not tell apart, without the names", async () => {
+    vi.stubGlobal("navigator", {
+      userAgent: IPHONE_AGENT,
+      language: "ru-MD",
+      mediaDevices: {
+        enumerateDevices: () => Promise.resolve([...IPHONE, out("a", "Ana's Pods")]),
+      },
+    });
+    const sound = new CallSound();
+    expect(await sound.prepare()).toBe(
+      "sound: no ear and loudspeaker pair, 3 outputs, 1 inputs, 1 ear, 1 loud, ru-MD",
+    );
+    expect(sound.side).toBeNull();
+  });
+
+  it("offers the switch when an iPhone lists its outputs only later", async () => {
+    let list: unknown[] = [];
+    vi.stubGlobal("navigator", {
+      userAgent: IPHONE_AGENT,
+      language: "ru",
+      mediaDevices: { enumerateDevices: () => Promise.resolve(list) },
+    });
+    const sound = new CallSound();
+    await sound.prepare();
+    expect(sound.side).toBeNull();
+    list = IPHONE;
+    const theirs = element();
+    expect(await sound.take()).toBeNull();
+    expect([sound.side, theirs.muted]).toEqual(["speaker", false]);
+    await sound.switchTo("earpiece", line);
+    expect(setSinkId).toHaveBeenLastCalledWith("r");
+    expect(sound.side).toBe("earpiece");
   });
 
   it("has nothing to switch on a computer", async () => {

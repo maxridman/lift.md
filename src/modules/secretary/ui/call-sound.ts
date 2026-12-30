@@ -23,10 +23,41 @@ const SPEAKER = /speaker|динамик|громк|difuzor/iu;
 const ALIASES = ["", "default", "communications"];
 
 /**
+ * An iPhone names its outputs in its own language, so the names only help. It
+ * puts the one in use first, also under the "default" alias, and during a call
+ * that is the loudspeaker, unless headphones are on: those then take the ear's
+ * place.
+ */
+function iphoneSides(devices: readonly Device[]): Sides | null {
+  const outputs = devices.filter((d) => d.kind === "audiooutput");
+  const own = outputs.filter((d) => !ALIASES.includes(d.deviceId));
+  if (own.length < 2) return null;
+  const alias = outputs.find((d) => d.deviceId === "default");
+  const inUse = alias && own.find((d) => d.label && alias.label.endsWith(` - ${d.label}`));
+  const ear = own.find((d) => EARPIECE.test(d.label));
+  const isLoud = (d: Device) => d !== ear && SPEAKER.test(d.label);
+  const loud = inUse && isLoud(inUse) ? inUse : own.find(isLoud);
+  // A second microphone is a headset's: then one of two outputs may be the headset.
+  const headset = devices.filter((d) => d.kind === "audioinput").length > 1;
+  if (own.length === 2 && headset && !(ear && loud)) return null;
+  if (own.length === 2) {
+    const speaker =
+      loud ?? own.find((d) => d !== ear && d === inUse) ?? own.find((d) => d !== ear)!;
+    const earpiece = own.find((d) => d !== speaker)!;
+    return { by: "output", earpiece: earpiece.deviceId, speaker: speaker.deviceId };
+  }
+  if (!inUse || !loud) return null;
+  const near = inUse === loud ? ear : inUse;
+  return near ? { by: "output", earpiece: near.deviceId, speaker: loud.deviceId } : null;
+}
+
+/**
  * The phone's own earpiece and loudspeaker, or null: a computer, a browser that
  * doesn't tell them apart, or headphones, which the phone already plays to.
  */
-export function findSides(devices: readonly Device[]): Sides | null {
+export function findSides(devices: readonly Device[], iphone = false): Sides | null {
+  const onIphone = iphone ? iphoneSides(devices) : null;
+  if (onIphone) return onIphone;
   for (const [kind, by] of [
     ["audiooutput", "output"],
     ["audioinput", "input"],
@@ -41,11 +72,22 @@ export function findSides(devices: readonly Device[]): Sides | null {
   return null;
 }
 
+/** For our log, counts only: the names can be personal ("Ana's AirPods"). Null on a computer. */
+function untold(devices: readonly Device[]): string | null {
+  if (!/iPhone|Android/.test(navigator.userAgent)) return null;
+  const labels = (kind: string) => devices.filter((d) => d.kind === kind).map((d) => d.label);
+  const [outputs, inputs] = [labels("audiooutput"), labels("audioinput")];
+  const known = (name: RegExp) => [...outputs, ...inputs].filter((l) => name.test(l)).length;
+  return `sound: no ear and loudspeaker pair, ${outputs.length} outputs, ${inputs.length} inputs, ${known(EARPIECE)} ear, ${known(SPEAKER)} loud, ${navigator.language}`;
+}
+
+const isIphone = () => /iPhone/.test(navigator.userAgent);
+
 const wordsOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** LiveKit, inside the provider's client, keeps a silent element of its own on iPhone. */
 const SILENT_ID = "livekit-dummy-audio-el";
-const herElement = (ours: HTMLAudioElement) =>
+const herElement = (ours: HTMLAudioElement | null) =>
   [...document.querySelectorAll("audio")].findLast(
     (a) => a !== ours && a.id !== SILENT_ID && a.srcObject instanceof MediaStream,
   );
@@ -80,12 +122,14 @@ export class CallSound {
    * Answers with what kept the call from the ear, for our log.
    */
   async prepare(): Promise<string | null> {
+    let devices: MediaDeviceInfo[];
     try {
-      this.sides = findSides(await navigator.mediaDevices.enumerateDevices());
+      devices = await navigator.mediaDevices.enumerateDevices();
     } catch (error) {
       return `sound: ${wordsOf(error)}`;
     }
-    if (!this.sides) return null;
+    this.sides = findSides(devices, isIphone());
+    if (!this.sides) return untold(devices);
     if (this.sides.by === "input") {
       this.current = "earpiece";
       return null;
@@ -107,6 +151,7 @@ export class CallSound {
    * ours. Answers like `prepare`.
    */
   async take(): Promise<string | null> {
+    if (!this.sides) return this.lookAgain();
     const { player } = this;
     const theirs = player && herElement(player);
     if (!player || !theirs) return null;
@@ -126,6 +171,22 @@ export class CallSound {
       theirs.muted = true;
       void player.play().catch(() => undefined);
     });
+    return null;
+  }
+
+  /**
+   * An iPhone may list its outputs only once the call has sound. It is aloud by
+   * then, and the button moves the provider's own element.
+   */
+  private async lookAgain(): Promise<null> {
+    if (!isIphone()) return null;
+    const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+    const sides = findSides(devices, true);
+    const theirs = sides && herElement(null);
+    if (!theirs) return null;
+    this.sides = sides;
+    this.player = theirs;
+    this.current = "speaker";
     return null;
   }
 
