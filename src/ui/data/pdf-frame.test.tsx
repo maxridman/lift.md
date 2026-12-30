@@ -89,6 +89,8 @@ describe("PdfFrame", () => {
     });
     renderWithIntl(<PdfFrame src="/f" title="Scan" openLabel="Open PDF" />);
     const first = (await screen.findByLabelText("Page 1 of 300")) as HTMLCanvasElement;
+    // The page is in the document before its effect starts the observer.
+    await waitFor(() => expect(watched.has(first)).toBe(true));
     expect(pdf.render).not.toHaveBeenCalled();
     show(first, true);
     await waitFor(() => expect(pdf.render).toHaveBeenCalledTimes(1));
