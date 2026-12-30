@@ -88,7 +88,7 @@ export const roles: HelpArticle = {
         },
         {
           label: "Права",
-          text: "Все права CRM по разделам, с флажками. Права с пометкой «Это право есть у каждой роли» отмечены всегда и не снимаются. Метка «Важное» стоит у прав на деньги и доступ.",
+          text: "Все права CRM в тех же восьми разделах, что и на странице пользователя, с флажками. Нажмите на раздел, чтобы раскрыть его, или найдите право поиском «Найти право». Права с пометкой «Это право есть у каждой роли» отмечены всегда и не снимаются. Метка «Важное» стоит у прав на деньги и доступ.",
         },
         {
           label: "Создать роль / Сохранить",
@@ -102,7 +102,7 @@ export const roles: HelpArticle = {
             "Нажмите «Новая роль».",
             "Впишите название на румынском, русском и английском.",
             "Выберите, как входят пользователи с этой ролью.",
-            "Отметьте нужные права и нажмите «Создать роль».",
+            "Раскройте нужные разделы, отметьте права и нажмите «Создать роль».",
             "Назначьте роль сотрудникам на их страницах в окне «Пользователи».",
           ],
         },
@@ -110,7 +110,7 @@ export const roles: HelpArticle = {
           title: "Как изменить права всей роли",
           steps: [
             "Откройте роль в списке.",
-            "Поставьте или снимите флажки в карточке «Права».",
+            "В карточке «Права» раскройте раздел, поставьте или снимите флажки.",
             "Нажмите «Сохранить». Изменение касается всех пользователей с этой ролью.",
           ],
           note: "Если нужно изменить доступ одному человеку, не меняйте роль: выдайте или отзовите право на его странице в окне «Пользователи». Все изменения ролей записываются в «Аудит».",
@@ -182,7 +182,7 @@ export const roles: HelpArticle = {
         },
         {
           label: "Permisiuni",
-          text: "Toate permisiunile din CRM, pe secțiuni, cu bife. Cele marcate „Orice rol are această permisiune” sunt mereu bifate și nu se pot debifa. Eticheta „Sensibil” e la permisiunile pe bani și acces.",
+          text: "Toate permisiunile din CRM, cu bife, în aceleași opt secțiuni ca pe pagina utilizatorului. Apăsați pe o secțiune ca s-o deschideți sau găsiți permisiunea cu „Căutați un drept”. Cele marcate „Orice rol are această permisiune” sunt mereu bifate și nu se pot debifa. Eticheta „Sensibil” e la permisiunile pe bani și acces.",
         },
         {
           label: "Creează rolul / Salvează",
@@ -196,7 +196,7 @@ export const roles: HelpArticle = {
             "Apăsați „Rol nou”.",
             "Scrieți denumirea în română, rusă și engleză.",
             "Alegeți cum se autentifică utilizatorii acestui rol.",
-            "Bifați permisiunile necesare și apăsați „Creează rolul”.",
+            "Deschideți secțiunile, bifați permisiunile necesare și apăsați „Creează rolul”.",
             "Dați rolul angajaților, pe paginile lor din fereastra Utilizatori.",
           ],
         },
@@ -204,7 +204,7 @@ export const roles: HelpArticle = {
           title: "Cum schimbați permisiunile unui rol întreg",
           steps: [
             "Deschideți rolul din listă.",
-            "Bifați sau debifați în cardul „Permisiuni”.",
+            "În cardul „Permisiuni” deschideți secțiunea și bifați sau debifați.",
             "Apăsați „Salvează”. Schimbarea este valabilă pentru toți utilizatorii cu acest rol.",
           ],
           note: "Dacă trebuie schimbat accesul unei singure persoane, nu schimbați rolul: acordați sau retrageți dreptul pe pagina ei din fereastra Utilizatori. Toate modificările rolurilor se înregistrează în Audit.",
@@ -276,7 +276,7 @@ export const roles: HelpArticle = {
         },
         {
           label: "Permissions",
-          text: "Every CRM permission by section, with tick boxes. Those marked “Every role has this” are always ticked and can't be cleared. “Sensitive” marks permissions over money and access.",
+          text: "Every CRM permission, with tick boxes, in the same eight sections as on a user's page. Press a section to open it, or use “Find a permission”. Those marked “Every role has this” are always ticked and can't be cleared. “Sensitive” marks permissions over money and access.",
         },
         {
           label: "Create role / Save",
@@ -290,7 +290,7 @@ export const roles: HelpArticle = {
             "Press “New role”.",
             "Write its name in Romanian, Russian and English.",
             "Pick how users of this role sign in.",
-            "Tick the permissions it needs and press “Create role”.",
+            "Open the sections, tick the permissions it needs and press “Create role”.",
             "Give the role to staff on their pages in the Users window.",
           ],
         },
@@ -298,7 +298,7 @@ export const roles: HelpArticle = {
           title: "How to change the permissions of a whole role",
           steps: [
             "Open the role from the list.",
-            "Tick or clear boxes in the “Permissions” card.",
+            "In the “Permissions” card, open a section and tick or clear boxes.",
             "Press “Save”. The change applies to every user with this role.",
           ],
           note: "To change the access of one person only, don't change the role: grant or revoke the permission on their page in the Users window. Every role change is recorded in Audit.",
