@@ -1,18 +1,19 @@
 import type { Release } from "../engine/news";
 
-/** CRM update 2026.12.30.8 on crm.lift.md: 20 % VAT on installation in residential buildings (ADR-122). */
+/** CRM update 2026.12.30.8 on crm.lift.md: permissions by section, with search and switches. */
 export const v20261230_8: Release = {
   name: "2026.12.30.8",
   date: "2026-12-30",
   items: [
     {
-      id: "installation-vat",
-      section: "projects",
+      id: "permission-sections",
+      section: "administration",
       text: {
-        ro: "Instalarea ascensoarelor în clădiri rezidențiale are acum TVA 20 % în ofertele noi, la fel ca în cele comerciale. Ofertele deja trimise nu se schimbă. Fără TVA rămâne doar deservirea clădirilor rezidențiale.",
-        ru: "Монтаж лифтов в жилых домах теперь идёт с НДС 20 % в новых офертах, как и в коммерческих зданиях. Уже отправленные оферты не меняются. Без НДС остаётся только обслуживание жилых домов.",
-        en: "Elevator installation in residential buildings now carries 20 % VAT in new offers, as in commercial ones. Offers already submitted don't change. Only servicing residential buildings stays VAT-free.",
+        ro: "Drepturile de pe pagina utilizatorului sunt acum în opt secțiuni, ca în meniul din stânga. Sus se vede ce diferă de rol, iar un drept se găsește prin căutare sau cu filtrele „Are”, „Nu are” și „Sensibile”. Dreptul se acordă sau se retrage cu un comutator. Aceleași secțiuni și căutarea sunt și pe pagina rolului.",
+        ru: "Права на странице пользователя теперь разложены по восьми разделам, как в левом меню. Сверху видно, что отличается от роли, а нужное право находится поиском или фильтрами «Есть», «Нет» и «Важные». Право выдаётся и отзывается переключателем. Те же разделы и поиск есть на странице роли.",
+        en: "Permissions on a user's page are now in eight sections, like the left menu. What differs from the role is on top, and you can find a permission by search or with the filters “Has”, “Doesn't have” and “Sensitive”. A switch grants or revokes it. The role page has the same sections and search.",
       },
+      help: "users",
     },
   ],
 };

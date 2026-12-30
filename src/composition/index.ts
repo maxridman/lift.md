@@ -11,6 +11,9 @@ import type {
   Transcriber as QuestionTranscriber,
 } from "@/modules/assistant";
 import { createElevenLabsSpeaker } from "@/integrations/elevenlabs/speech";
+import { createElevenLabsVoice } from "@/integrations/elevenlabs/voice-engine";
+import { createClaudeTalker } from "@/integrations/anthropic/talk";
+import type { TalkModel, VoiceProvider } from "@/modules/secretary";
 import { createClaudeAssistant } from "@/integrations/anthropic/assistant";
 import { createClaudeWebSearch } from "@/integrations/anthropic/web-search";
 import { createClaudeStructurer } from "@/integrations/anthropic/structurer";
@@ -478,6 +481,30 @@ export function assistantModelFromEnv(env: ServerEnv): AssistantModel | undefine
     baseUrl: env.ANTHROPIC_BASE_URL,
   });
 }
+
+/** Claude for the voice secretary (ADR-123), or undefined without ANTHROPIC_API_KEY. */
+export function talkModelFromEnv(env: ServerEnv): TalkModel | undefined {
+  if (!env.ANTHROPIC_API_KEY) return undefined;
+  return createClaudeTalker({ apiKey: env.ANTHROPIC_API_KEY, baseUrl: env.ANTHROPIC_BASE_URL });
+}
+
+/** The secretary's ears and voice (ADR-123), or undefined without ELEVENLABS_API_KEY. */
+export function voiceProviderFromEnv(env: ServerEnv): VoiceProvider | undefined {
+  if (!env.ELEVENLABS_API_KEY) return undefined;
+  return createElevenLabsVoice({
+    apiKey: env.ELEVENLABS_API_KEY,
+    voiceId: env.ELEVENLABS_VOICE_ID,
+    model: env.ELEVENLABS_TTS_MODEL,
+    baseUrl: env.ELEVENLABS_BASE_URL,
+  });
+}
+/** Checks that a connection to the voice service comes from the provider. */
+export {
+  AUTH_SCHEME as VOICE_AUTH_SCHEME,
+  claimedEngine,
+  SIGNATURE_HEADER as VOICE_SIGNATURE_HEADER,
+  verifyUpstream,
+} from "@/integrations/elevenlabs/upstream-auth";
 
 /** Claude for searching the web for a part (ADR-108), or undefined without ANTHROPIC_API_KEY. */
 export function partSearchModelsFromEnv(env: ServerEnv): PartSearchModels | undefined {

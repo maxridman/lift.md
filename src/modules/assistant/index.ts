@@ -31,6 +31,19 @@ export { answerQuestion, type AnswerOutcome, MAX_OUTPUT, sweepAssistant } from "
 export { type AskModel, decideAnswer } from "./service/decide";
 export { callCost } from "./engine/cost";
 export type { ArticleSource, CheckedAnswer } from "./engine/prompt";
-export { type AssistantUse, getAssistantUse, saveAssistantBudget } from "./service/budget";
+export {
+  type AssistantUse,
+  getAssistantUse,
+  getSecretaryUse,
+  type LineUse,
+  saveAssistantBudget,
+} from "./service/budget";
 export { type PaidSearchCall, runPaidSearchCall, searchCost } from "./service/paid-search";
+export {
+  cancelTalk,
+  reserveTalk,
+  reserveVoice,
+  settleTalk,
+  settleVoice,
+} from "./service/paid-secretary";
 export { speakAnswer, type SpeakOutcome } from "./service/speak";

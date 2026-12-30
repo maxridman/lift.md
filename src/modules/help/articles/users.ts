@@ -7,7 +7,7 @@ export const users: HelpArticle = {
   routes: ["/admin/users", "/admin/users/[id]"],
   permissions: ["identity.user.manage"],
   related: ["roles", "admin-audit", "profile"],
-  screenshots: ["list", "new", "user"],
+  screenshots: ["list", "new", "user", "permissions"],
   guides: [
     {
       id: "add-user",
@@ -69,14 +69,15 @@ export const users: HelpArticle = {
       captions: [
         "Пользователи: вкладки, поиск, фильтры и список сотрудников.",
         "Новый пользователь: форма приглашения.",
-        "Страница пользователя: кнопки, фото, роль и права.",
+        "Страница пользователя: кнопки, фото и роль.",
+        "Права пользователя: поиск, фильтры и разделы.",
       ],
       purpose:
         "Здесь заводят учётные записи сотрудников CRM, назначают им роль и при необходимости выдают или отзывают отдельные права. Отсюда же приглашённому отправляют ссылку для пароля, а уволенного сотрудника деактивируют.",
       access: [
         "Окно видят Администратор и Главный Администратор.",
         "Администратор не может назначить или снять роль «Главный Администратор», деактивировать Главного Администратора и выдать право управления ролями. Это делает только Главный Администратор.",
-        "Права на зарплату выдаёт только Главный Администратор и только другому человеку. Убирают их кнопкой «Вернуть как в роли», а не отзывом.",
+        "Права на зарплату выдаёт только Главный Администратор и только другому человеку. Убирают их переключателем или кнопкой «Как в роли»: отзыва у них нет.",
         "Никто не может сменить роль самому себе или выдать себе право. Хотя бы один активный пользователь всегда должен сохранять право управлять пользователями.",
       ],
       screen: [
@@ -118,7 +119,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Права",
-          text: "Карточка свёрнута: под заголовком написано, сколько прав есть у пользователя и сколько настроено индивидуально. Нажмите на неё, потом на раздел, чтобы увидеть его права: «Из роли», «Индивидуально» (Выдано или Отозвано, до какой даты, причина и кто) и «Есть право». Кнопки «Выдать», «Отозвать» и «Вернуть как в роли». Отзыв всегда сильнее роли. Метка «Важное» стоит у прав на деньги и доступ, «Только Выдачей» у прав на зарплату.",
+          text: "Карточка свёрнута: под заголовком написано, сколько прав есть у пользователя, какая у него роль и сколько прав настроено лично. Внутри сначала блок «Отличается от роли»: что выдано или отозвано лично, до какой даты, причина и кто; кнопка «Как в роли» убирает настройку. Ниже все права в восьми разделах, как в левом меню: нажмите на раздел, чтобы раскрыть его. Быстрее найти право помогут поиск «Найти право» и кнопки «Все», «Есть», «Нет», «Важные». Переключатель справа выдаёт или отзывает право, CRM сначала спросит причину и срок. Отзыв всегда сильнее роли. Метка «Важное» стоит у прав на деньги и доступ, «Только Выдачей» у прав на зарплату.",
         },
         {
           label: "Активные сеансы",
@@ -144,9 +145,9 @@ export const users: HelpArticle = {
           title: "Как дать право на время, например на отпуск коллеги",
           steps: [
             "Откройте пользователя, раскройте карточку «Права» и нужный раздел.",
-            "Нажмите «Выдать» рядом с правом.",
+            "Включите переключатель справа от права.",
             "По желанию напишите причину и в поле «Действует до» укажите последний день.",
-            "Нажмите «Выдать». После этой даты право само перестанет действовать, в строке будет «истекло».",
+            "Нажмите «Выдать». После этой даты право само перестанет действовать, рядом с ним будет «истекло».",
           ],
         },
         {
@@ -194,7 +195,7 @@ export const users: HelpArticle = {
           fix: "Свой доступ меняет другой администратор. Попросите его.",
         },
         {
-          problem: "У Главного Администратора нет кнопок «Выдать» и «Отозвать».",
+          problem: "У Главного Администратора переключатели прав не нажимаются.",
           fix: "У этой роли всегда все права, индивидуальные настройки к ней не применяются. Исключение только права на зарплату: их выдают отдельно.",
         },
       ],
@@ -204,14 +205,15 @@ export const users: HelpArticle = {
       captions: [
         "Utilizatori: file, căutare, filtre și lista angajaților.",
         "Utilizator nou: formularul de invitație.",
-        "Pagina utilizatorului: butoane, fotografie, rol și drepturi.",
+        "Pagina utilizatorului: butoane, fotografie și rol.",
+        "Drepturile utilizatorului: căutare, filtre și secțiuni.",
       ],
       purpose:
         "Aici se creează conturile angajaților în CRM, li se dă un rol și, la nevoie, li se acordă sau retrag drepturi individuale. Tot de aici se trimite linkul de parolă celui invitat și se dezactivează contul unui angajat plecat.",
       access: [
         "Fereastra o văd Administratorul și Administratorul Global.",
         "Administratorul nu poate da sau lua rolul Administrator Global, nu poate dezactiva un Administrator Global și nu poate acorda dreptul de gestionare a rolurilor. Acestea le face doar Administratorul Global.",
-        "Drepturile pentru salarii le acordă doar Administratorul Global și doar altei persoane. Se iau cu „Revino la rol”, nu prin retragere.",
+        "Drepturile pentru salarii le acordă doar Administratorul Global și doar altei persoane. Se iau cu comutatorul sau cu „Revino la rol”: retragere nu au.",
         "Nimeni nu își poate schimba propriul rol și nu își poate acorda drepturi. Cel puțin un utilizator activ trebuie să păstreze mereu dreptul de gestionare a utilizatorilor.",
       ],
       screen: [
@@ -253,7 +255,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Drepturi",
-          text: "Cardul este pliat: sub titlu scrie câte drepturi are utilizatorul și câte sunt setate individual. Apăsați pe el, apoi pe o secțiune, ca să vedeți drepturile ei: „Din rol”, „Individual” (Acordat sau Retras, până când, motivul și de cine) și „Are dreptul”. Butoanele „Acordă”, „Retrage” și „Revino la rol”. Retragerea are mereu prioritate față de rol. Eticheta „Sensibil” e la drepturile pe bani și acces, „Doar Prin Acordare” la cele pentru salarii.",
+          text: "Cardul este pliat: sub titlu scrie câte drepturi are utilizatorul, ce rol are și câte drepturi sunt setate individual. Înăuntru vine întâi blocul „Diferă de rol”: ce s-a acordat sau retras individual, până când, motivul și de cine; „Revino la rol” scoate setarea. Mai jos sunt toate drepturile în opt secțiuni, ca în meniul din stânga: apăsați pe o secțiune ca s-o deschideți. Un drept se găsește mai repede cu „Căutați un drept” și cu butoanele „Toate”, „Are”, „Nu are”, „Sensibile”. Comutatorul din dreapta acordă sau retrage dreptul, iar CRM întreabă întâi motivul și termenul. Retragerea are mereu prioritate față de rol. Eticheta „Sensibil” e la drepturile pe bani și acces, „Doar Prin Acordare” la cele pentru salarii.",
         },
         {
           label: "Sesiuni active",
@@ -279,9 +281,9 @@ export const users: HelpArticle = {
           title: "Cum dați un drept pe o perioadă, de exemplu pe concediul unui coleg",
           steps: [
             "Deschideți utilizatorul, apoi cardul „Drepturi” și secțiunea dorită.",
-            "Apăsați „Acordă” lângă drept.",
+            "Porniți comutatorul din dreapta dreptului.",
             "Dacă vreți, scrieți motivul și la „Valabil până la” alegeți ultima zi.",
-            "Apăsați „Acordă”. După acea zi dreptul nu mai funcționează, iar în rând apare „expirat”.",
+            "Apăsați „Acordă”. După acea zi dreptul nu mai funcționează, iar lângă el apare „expirat”.",
           ],
         },
         {
@@ -329,7 +331,7 @@ export const users: HelpArticle = {
           fix: "Propriul acces vi-l schimbă alt administrator. Rugați-l pe el.",
         },
         {
-          problem: "La un Administrator Global nu sunt butoanele „Acordă” și „Retrage”.",
+          problem: "La un Administrator Global comutatoarele drepturilor nu se pot apăsa.",
           fix: "Acest rol are mereu toate drepturile, setările individuale nu i se aplică. Excepție fac doar drepturile pentru salarii, care se acordă separat.",
         },
       ],
@@ -339,14 +341,15 @@ export const users: HelpArticle = {
       captions: [
         "Users: tabs, search, filters and the staff list.",
         "New user: the invitation form.",
-        "A user's page: buttons, photo, role and permissions.",
+        "A user's page: buttons, photo and role.",
+        "A user's permissions: search, filters and sections.",
       ],
       purpose:
         "Here you create the staff accounts of the CRM, give each a role and, when needed, grant or revoke single permissions. From here you also send an invited user their password link and deactivate the account of someone who has left.",
       access: [
         "The Administrator and the Global Admin see this window.",
         "An Administrator can't give or take the Global Admin role, deactivate a Global Admin or grant role management. Only the Global Admin does that.",
-        "Payroll permissions are granted only by the Global Admin, and only to someone else. They are taken away with “Back to role default”, not with a revoke.",
+        "Payroll permissions are granted only by the Global Admin, and only to someone else. They are taken away with the switch or “Back to role default”; they have no revoke.",
         "Nobody can change their own role or grant themselves a permission. At least one active user must always keep the right to manage users.",
       ],
       screen: [
@@ -388,7 +391,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Permissions",
-          text: "The card is folded: under its title it says how many permissions the user has and how many are set individually. Press it, then a section, to see that section's permissions: “From role”, “Individual” (Granted or Revoked, until when, the reason and by whom) and “Has it”. The buttons are “Grant”, “Revoke” and “Back to role default”. A revoke always wins over the role. “Sensitive” marks permissions over money and access, “Grant Only” the payroll ones.",
+          text: "The card is folded: under its title it says how many permissions the user has, their role and how many are set individually. Inside, “Differs from the role” comes first: what was granted or revoked individually, until when, the reason and by whom; “Back to role default” removes the setting. Below are all permissions in eight sections, like the left menu: press a section to open it. “Find a permission” and the buttons “All”, “Has”, “Doesn't have” and “Sensitive” get you to one faster. The switch on the right grants or revokes the permission; the CRM first asks for the reason and the last day. A revoke always wins over the role. “Sensitive” marks permissions over money and access, “Grant Only” the payroll ones.",
         },
         {
           label: "Active sessions",
@@ -414,9 +417,9 @@ export const users: HelpArticle = {
           title: "How to give a permission for a while, e.g. holiday cover",
           steps: [
             "Open the user, then the “Permissions” card and the section you need.",
-            "Press “Grant” next to the permission.",
+            "Turn on the switch to the right of the permission.",
             "If you like, write a reason and pick the last day under “Valid through”.",
-            "Press “Grant”. After that day the permission stops by itself and the row shows “expired”.",
+            "Press “Grant”. After that day the permission stops by itself and “expired” shows next to it.",
           ],
         },
         {
@@ -461,7 +464,7 @@ export const users: HelpArticle = {
           fix: "Another administrator changes your own access. Ask them.",
         },
         {
-          problem: "A Global Admin has no “Grant” or “Revoke” buttons.",
+          problem: "A Global Admin's permission switches can't be pressed.",
           fix: "That role always has every permission, so individual settings don't apply to it. The only exception is payroll permissions, which are granted separately.",
         },
       ],

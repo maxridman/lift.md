@@ -181,6 +181,7 @@ export const AUDIT_MODULES = [
   "reporting",
   "roster",
   "sales",
+  "secretary",
   "servicing",
   "news",
   "suggestions",

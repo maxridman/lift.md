@@ -335,6 +335,8 @@ jobs:
           ANTHROPIC_BASE_URL: http://localhost:4011
           ELEVENLABS_API_KEY: stand-in-key-not-a-secret
           ELEVENLABS_BASE_URL: http://localhost:4011
+          # Nothing answers there: the browser test stops before the voice connection (ADR-123).
+          VOICE_PUBLIC_URL: wss://voice.lift.example/talk
         run: |
           nohup pnpm exec tsx tests/e2e/support/ai-stand-in.ts > stand-in.log 2>&1 &
           EXCHANGE_RATE_FEED=off DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &

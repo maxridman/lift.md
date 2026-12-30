@@ -54,7 +54,7 @@ async function pick(page: Page, scope: Locator, label: RegExp, option: string) {
 }
 
 async function grant(page: Page, label: string) {
-  await page.getByRole("button", { name: `Grant: ${label}` }).click();
+  await page.getByRole("switch", { name: label, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: new RegExp(`Grant “${label}”`) });
   await dialog.getByLabel("Reason").fill("Prepares and pays the salaries");
   await dialog.getByRole("button", { name: "Grant" }).click();
@@ -82,10 +82,10 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
     .first()
     .click();
   await expect(page.getByRole("heading", { name: `Admin ${stamp}`, level: 1 })).toBeVisible();
-  // Their own payroll rows are listed as grant-only, with no Grant action.
-  await openPermissions(page, "payroll");
+  // Their own payroll rows are listed as grant-only, with a switch they can't use.
+  await openPermissions(page, "finance");
   await expect(page.getByRole("rowheader", { name: /View payroll/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Grant: View payroll" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "View payroll" })).toBeDisabled();
 
   // An accountant gets the three payroll rights from the admin.
   await page.goto("/en/admin/users");
@@ -101,7 +101,7 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
   await page.getByRole("searchbox", { name: "Search name, email or phone" }).fill(accountantEmail);
   await page.getByRole("link", { name: accountantName }).first().click();
   await expect(page.getByRole("heading", { name: accountantName, level: 1 })).toBeVisible();
-  await openPermissions(page, "payroll");
+  await openPermissions(page, "finance");
   for (const label of ["View payroll", "Prepare payroll", "Approve and pay payroll"]) {
     await grant(page, label);
     await expect(page.getByText("Permission updated").first()).toBeVisible();

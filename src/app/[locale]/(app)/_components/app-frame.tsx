@@ -56,6 +56,7 @@ import {
   MessagesSquare,
   ListTodo,
   Sparkles,
+  Phone,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
@@ -75,6 +76,7 @@ import {
 import { forgetPush } from "@/modules/notifications/ui/push-browser";
 import { PushSync } from "@/modules/notifications/ui/push-sync";
 import { searchRegisterAction } from "@/modules/register/ui/search";
+import { CallDock } from "@/modules/secretary/ui/call-dock";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
 import { usePathname } from "@/i18n/navigation";
 import {
@@ -100,6 +102,7 @@ import {
   loadHelpNotesAction,
   saveHelpNoteAction,
 } from "../help/actions";
+import { hangUpAction, joinCallAction, requestCallAction } from "../secretary/actions";
 import { SETTINGS_PATHS, SETTINGS_PERMISSIONS } from "../_lib/settings-catalog";
 
 /** Company notes under each help article (ADR-100 step 6). */
@@ -117,6 +120,9 @@ const ASSISTANT = {
   speak: speakAnswerAction,
   guide: assistantGuideAction,
 };
+
+/** A call to the voice secretary (ADR-123). */
+const SECRETARY = { request: requestCallAction, join: joinCallAction, hangUp: hangUpAction };
 
 /** The signed-in shell: navigation by permission (cosmetic; every page checks again). */
 
@@ -143,6 +149,7 @@ export function AppFrame({
 }) {
   const t = useTranslations("nav");
   const ta = useTranslations("assistant");
+  const tc = useTranslations("secretary.call");
   const locale = useLocale();
   const preferences = usePreferencesSync(stored);
   const inbox = useLiveNotifications(notifications);
@@ -600,6 +607,14 @@ export function AppFrame({
     setAsking(false);
     askButton.current?.focus();
   }, []);
+  const canCall = permissions.includes("secretary.call");
+  const [calling, setCalling] = useState(false);
+  const callButton = useRef<HTMLButtonElement>(null);
+  const closeCall = useCallback(() => {
+    setCalling(false);
+    // The button is switched off during a call; it takes the focus once it is on again.
+    requestAnimationFrame(() => callButton.current?.focus());
+  }, []);
   const canSearch = permissions.includes("register.read");
   const onSearch = useCallback(
     async (q: string): Promise<SearchResult[]> => {
@@ -639,11 +654,28 @@ export function AppFrame({
       topBarSlot={
         <>
           {rates ? <RatesButton rates={rates} /> : null}
+          {canCall ? (
+            <IconButton
+              ref={callButton}
+              label={tc("open")}
+              aria-expanded={calling}
+              disabled={calling}
+              onClick={() => {
+                // They stand in the same place.
+                setAsking(false);
+                setCalling(true);
+              }}
+              data-testid="secretary-open"
+            >
+              <Phone />
+            </IconButton>
+          ) : null}
           {canAsk ? (
             <IconButton
               ref={askButton}
               label={ta("title")}
               aria-expanded={asking}
+              disabled={calling}
               onClick={() => (asking ? closeAssistant() : setAsking(true))}
               data-testid="assistant-open"
               className="assistant-pulse"
@@ -681,6 +713,7 @@ export function AppFrame({
             suggestHref={canSuggest ? (path) => suggestHref(path, windowLabel) : undefined}
           />
         ) : null}
+        {canCall && calling ? <CallDock actions={SECRETARY} onClose={closeCall} /> : null}
       </GuideProvider>
     </AppShell>
   );

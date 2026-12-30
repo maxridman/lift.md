@@ -58,6 +58,7 @@ import savingsScreens from "./savings.json" with { type: "json" };
 import tendersScreens from "./tenders.json" with { type: "json" };
 import tenderSettingsScreens from "./tender-settings.json" with { type: "json" };
 import phoneScanScreens from "./phone-scan.json" with { type: "json" };
+import secretaryScreens from "./secretary.json" with { type: "json" };
 
 /**
  * Screenshot records written by `pnpm help:screens` (ADR-100), one JSON file
@@ -124,4 +125,5 @@ export const HELP_SCREENS: Readonly<Record<string, HelpScreenFile>> = {
   tenders: tendersScreens as HelpScreenFile,
   "tender-settings": tenderSettingsScreens as HelpScreenFile,
   "phone-scan": phoneScanScreens as HelpScreenFile,
+  secretary: secretaryScreens as HelpScreenFile,
 };

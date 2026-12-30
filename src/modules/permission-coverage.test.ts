@@ -18,6 +18,7 @@ import * as register from "@/modules/register";
 import * as reporting from "@/modules/reporting";
 import * as roster from "@/modules/roster";
 import * as sales from "@/modules/sales";
+import * as secretary from "@/modules/secretary";
 import * as servicing from "@/modules/servicing";
 import * as tasks from "@/modules/tasks";
 import * as telegram from "@/modules/telegram";
@@ -53,6 +54,7 @@ const MODULES = {
   reporting,
   roster,
   sales,
+  secretary,
   servicing,
   tasks,
   telegram,
@@ -87,6 +89,9 @@ const SERVICES: Record<string, number> = {
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
   "billing.sameAddress": "pure comparison of two typed addresses (ADR-114)",
+  "identity.actorForOpenSession":
+    "builds the actor for a call from its open session, like currentActor (ADR-123)",
+  "secretary.secretaryWorker": "builds the worker's system actor",
   "assistant.callCost": "pure engine",
   "assistant.searchCost": "pure engine",
   "procurement.findOffers":

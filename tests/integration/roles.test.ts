@@ -150,6 +150,11 @@ describeWithDb("database roles", () => {
         "register.import_row",
         // Client elevator specification blocks (0078, ADR-079): the audit keeps a removed one.
         "sales.elevator_spec",
+        // The voice secretary (0133, ADR-123): calls and unanswered questions live 90 days,
+        // and a person goes back to the usual format.
+        "secretary.call",
+        "secretary.person",
+        "secretary.unanswered",
         // A person taking back their support of an improvement request (0102, ADR-100).
         "suggestions.vote",
         // Used Mini App launches, forgotten after an hour (0068, ADR-066).

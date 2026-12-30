@@ -62,6 +62,8 @@ export const TEMPLATE_CATEGORY: Record<NotificationTemplate, NoticeCategory> = {
   "assistant.budget.reached": "technical",
   "assistant.search_budget.warning": "technical",
   "assistant.search_budget.reached": "technical",
+  "secretary.budget.warning": "technical",
+  "secretary.budget.reached": "technical",
 };
 
 /**

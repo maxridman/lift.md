@@ -114,6 +114,21 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // The line for a call to the secretary (ADR-123): one try, the caller is waiting and can call again.
+    name: "secretary.connect",
+    retryLimit: 0,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Why a call to the secretary never reached us (ADR-123), for the log; at most three short reads.
+    name: "secretary.check-line",
+    retryLimit: 1,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Improvement requests (ADR-100 part C): a new request or the author's reply tells the Global Admin.
     name: "suggestions.notify-managers",
     retryLimit: 3,

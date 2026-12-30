@@ -106,8 +106,8 @@ export function GlobalSearch({
         className="flex h-control-md w-full max-w-sm items-center gap-2 rounded-md border border-border bg-surface-muted px-3 text-body text-text-subtle transition-colors hover:border-border-strong max-md:hidden"
       >
         <Search aria-hidden="true" className="size-4" />
-        <span className="flex-1 text-start">{t("placeholder")}</span>
-        <kbd className="rounded-sm border border-border bg-surface px-1.5 text-secondary text-text-muted">
+        <span className="min-w-0 flex-1 truncate text-start">{t("placeholder")}</span>
+        <kbd className="shrink-0 rounded-sm border border-border bg-surface px-1.5 text-secondary text-text-muted">
           Ctrl K
         </kbd>
       </button>

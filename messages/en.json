@@ -565,7 +565,9 @@
     "amount": "Enter an amount",
     "actEditTwice": "The same thing is changed twice",
     "actEditRemoved": "This elevator is being taken off the statement",
-    "actEditDeleted": "The statement is being deleted, so no other edit fits it"
+    "actEditDeleted": "The statement is being deleted, so no other edit fits it",
+    "plainText": "Plain text on one line, please",
+    "voiceId": "A voice ID is 8 to 64 Latin letters and digits"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -757,6 +759,7 @@
     "news": "News",
     "emailSignatures": "Email Signatures",
     "assistant": "AI Assistant",
+    "secretary": "Voice Secretary",
     "editActs": "Edit Statements",
     "actApprovals": "Statement Edits"
   },
@@ -1080,6 +1083,9 @@
     "assistant_busy": "Wait for the answer to your last question, then ask again.",
     "assistant_daily_limit": "You have reached today's number of questions. The Help tab in every window still works.",
     "assistant_recording": "The recording could not be used. Record it again, up to a minute.",
+    "secretary_daily_limit": "You have reached today's number of calls. Call again tomorrow.",
+    "secretary_busy": "A call is already starting. Wait a moment.",
+    "secretary_line_taken": "This call was already answered or has ended. Call again.",
     "quotes_closed": "Quotes can change only while the request is new.",
     "stale_quote": "Someone changed this quote meanwhile. Reload and try again.",
     "quote_is_chosen": "This quote is chosen. Undo the choice first.",
@@ -1176,7 +1182,6 @@
     "permissionCount": "{has} of {all}",
     "individualCount": "{count} individual",
     "permissionsTitle": "Permissions",
-    "permissionsIntro": "Defaults come from the role. Grant or revoke single permissions with a reason; a revoke always wins.",
     "permission": "Permission",
     "fromRole": "From role",
     "override": "Individual",
@@ -1184,8 +1189,8 @@
     "yes": "Yes",
     "no": "No",
     "sensitive": "Sensitive",
-    "granted": "Granted",
-    "revoked": "Revoked",
+    "granted": "Granted individually",
+    "revoked": "Revoked individually",
     "until": "until {date}",
     "expired": "expired",
     "grant": "Grant",
@@ -1223,7 +1228,9 @@
       "endTitle": "End this session?",
       "endBody": "{device} will be signed out on its next click. Trusted computers stay trusted.",
       "ended": "Session ended"
-    }
+    },
+    "differences": "Differs from the role",
+    "roleIs": "{role} role"
   },
   "userPhoto": {
     "title": "Photo",
@@ -1362,6 +1369,8 @@
     "news_publish": "Publish news, approve or decline proposals",
     "assistant_use": "Ask the AI assistant",
     "assistant_manage": "See the AI assistant's cost and set its monthly budget",
+    "secretary_call": "Call the voice secretary",
+    "secretary_manage": "Set the voice secretary's character, each person's format and the monthly budget",
     "procurement_quote_read": "View quotes and purchase prices",
     "procurement_sourcing_settings": "Set import rates",
     "procurement_sourcing_use": "Search the web for part prices",
@@ -1370,34 +1379,75 @@
     "billing_act_edit_approve": "Approve statement edits",
     "register_billed_direct": "Change billed contracts and statements without approval"
   },
-  "permissionGroups": {
-    "currency": "Exchange Rates",
-    "identity": "Users",
-    "audit": "History",
-    "register": "Register",
-    "companydir": "State Register",
-    "servicing": "Servicing",
-    "billing": "Billing",
-    "bank": "Bank",
-    "admin": "Administration",
-    "projects": "Projects",
-    "procurement": "Procurement",
-    "tenders": "Tenders",
-    "sales": "Sales",
-    "reporting": "Overview",
-    "payroll": "Payroll",
-    "telegram": "Telegram",
+  "permissionSections": {
+    "general": {
+      "name": "General",
+      "hint": "Tasks, mail, files, news, help"
+    },
+    "register": {
+      "name": "Register",
+      "hint": "Clients, buildings, elevators, contracts"
+    },
+    "servicing": {
+      "name": "Servicing",
+      "hint": "Stops, parts, roster"
+    },
+    "installation": {
+      "name": "Installation",
+      "hint": "Installation roster and queries"
+    },
+    "finance": {
+      "name": "Finance",
+      "hint": "Statements, payments, bank, payroll"
+    },
+    "sales": {
+      "name": "Sales",
+      "hint": "Offers, contracts, tenders"
+    },
+    "projects": {
+      "name": "Projects",
+      "hint": "Projects, procurement"
+    },
+    "administration": {
+      "name": "Administration",
+      "hint": "Users, Telegram, settings"
+    }
+  },
+  "permissionSubsections": {
+    "overview": "Overview",
+    "tasks": "Tasks",
     "mail": "Mail",
     "files": "Files",
-    "printing": "Printers",
-    "tasks": "Tasks",
-    "roster": "Rosters",
-    "notifications": "Client Messages",
-    "backups": "Backups",
-    "help": "Help",
-    "suggestions": "Improvement requests",
-    "news": "News",
-    "assistant": "AI Assistant"
+    "news": "News, help and profile",
+    "clients": "Clients and buildings",
+    "elevators": "Elevators",
+    "contracts": "Contracts and fees",
+    "imports": "State register and import",
+    "servicing": "Stops, parts, log",
+    "maintenance": "Roster and queries",
+    "installation": "Roster and queries",
+    "acts": "Statements",
+    "payments": "Invoices and payments",
+    "month": "Month and VAT",
+    "bank": "Bank and rates",
+    "payroll": "Payroll",
+    "sales": "Sales",
+    "tenders": "Tenders",
+    "projects": "Projects",
+    "procurement": "Procurement",
+    "users": "Users and audit",
+    "messages": "Telegram and messages",
+    "staff_data": "Staff mail and files",
+    "system": "System"
+  },
+  "permissionFilter": {
+    "search": "Find a permission",
+    "filterLabel": "Permissions to show",
+    "all": "All",
+    "has": "Has",
+    "hasNot": "Doesn't have",
+    "sensitive": "Sensitive",
+    "none": "Nothing found"
   },
   "register": {
     "form": {
@@ -2294,6 +2344,11 @@
       "assistant_question_sweep": "Old questions and recordings cleared",
       "assistant_answer_speak": "Answer read aloud",
       "assistant_settings_save": "Assistant budget changed",
+      "secretary_call_start": "Call to the voice secretary",
+      "secretary_call_end": "Call to the voice secretary ended",
+      "secretary_call_sweep": "Old calls cleared",
+      "secretary_settings_save": "Voice secretary's character changed",
+      "secretary_person_save": "Voice secretary's format for a person changed",
       "procurement_quote_create": "Supplier quote added",
       "procurement_quote_update": "Supplier quote changed",
       "procurement_quote_withdraw": "Supplier quote removed",
@@ -2358,7 +2413,8 @@
       "tenders": "Tenders",
       "suggestions": "Improvement Requests",
       "news": "News",
-      "assistant": "AI Assistant"
+      "assistant": "AI Assistant",
+      "secretary": "Voice Secretary"
     },
     "entities": {
       "backup_dump": "Database backup",
@@ -3566,6 +3622,14 @@
       "searchBudgetReached": {
         "title": "Part Price Search Has Stopped",
         "body": "This month's ${budget} budget is spent. It works again next month, or after the budget is raised."
+      },
+      "secretaryBudgetWarning": {
+        "title": "Voice Secretary: Most of the Budget Is Spent",
+        "body": "80% of this month's ${budget} budget is spent."
+      },
+      "secretaryBudgetReached": {
+        "title": "The Voice Secretary Has Stopped",
+        "body": "This month's ${budget} budget is spent. She answers again next month, or after the budget is raised."
       },
       "filesLinkDownloaded": {
         "title": "Your link was used",
@@ -7245,7 +7309,9 @@
         "speak": "Reading aloud",
         "find": "Searching the web",
         "sort": "Sorting what was found",
-        "read": "Reading a supplier's answer"
+        "read": "Reading a supplier's answer",
+        "voice": "Voice of the call",
+        "talk": "Answers in the call"
       },
       "budget": "Monthly budget, USD",
       "budgetHint": "Whole dollars, from 0 to 1,000. 0 switches the assistant off.",
@@ -7260,6 +7326,122 @@
         "budgetHint": "Whole dollars, from 0 to 1,000. 0 switches the search off.",
         "noLinesHint": "Costs appear here after the first search."
       }
+    }
+  },
+  "secretary": {
+    "call": {
+      "open": "Call the Secretary",
+      "title": "Voice Secretary",
+      "close": "Close",
+      "hangUpAndClose": "Hang up and close",
+      "microphone": "Allow the microphone",
+      "dialing": "Calling…",
+      "talking": "On the call",
+      "speaking": "Speaking",
+      "listening": "Listening",
+      "ended": "Call ended",
+      "intro": "Ask about clients, payments, elevators, projects or your tasks, in your own words. You can interrupt at any moment.",
+      "transcript": "What was said",
+      "me": "You",
+      "records": "Records from this call",
+      "back": "On the call with {name}. Go back",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "hangUp": "Hang Up",
+      "again": "Call Again",
+      "notice": "The conversation goes through ElevenLabs and Anthropic. The CRM keeps no recording or text of it, only the wording of questions the secretary could not answer. She changes nothing in the CRM.",
+      "trouble": {
+        "microphone": "The microphone is not available. Allow it in the browser or the phone settings and call again.",
+        "lost": "The connection was lost. Call again.",
+        "budget": "This month's budget for calls is spent.",
+        "not_configured": "The voice secretary isn't connected yet.",
+        "no_access": "You no longer have access to the voice secretary.",
+        "unavailable": "The line didn't connect. Call again in a minute."
+      }
+    },
+    "settings": {
+      "title": "Voice Secretary",
+      "description": "Her character and voice, how she speaks with each person, and what the calls cost.",
+      "changeBudget": "Change Budget",
+      "changeCharacter": "Change Character",
+      "reached": "This month's budget is spent. She answers again next month, or after you raise it.",
+      "spent": "Spent This Month",
+      "ofBudget": "of {budget}",
+      "budgetUsed": "Share of the budget spent",
+      "calls": "Calls",
+      "minutes": "Minutes of Talk",
+      "questions": "Questions",
+      "thisMonth": "This month",
+      "character": "Character and Voice",
+      "characterHint": "The same for everyone. Only the Global Admin changes them.",
+      "characterIntro": "The change applies from the next call.",
+      "characterSaved": "Character saved",
+      "nameRo": "Name in Romanian",
+      "nameRu": "Name in Russian",
+      "nameEn": "Name in English",
+      "tone": "Tone",
+      "tones": {
+        "warm": "Warm",
+        "neutral": "Neutral",
+        "formal": "Formal"
+      },
+      "answerLength": "Answer Length",
+      "lengths": {
+        "short": "Short",
+        "normal": "Normal",
+        "detailed": "Detailed"
+      },
+      "jokes": "Jokes",
+      "jokesField": "May joke a little",
+      "withJokes": "With jokes",
+      "withoutJokes": "No jokes",
+      "yes": "Yes",
+      "no": "No",
+      "instructions": "Instructions",
+      "instructionsHint": "How she should speak and behave, in any language, up to {max} characters. They can't give anyone more access.",
+      "voiceId": "ElevenLabs Voice ID",
+      "voiceIdHint": "Copy it from the voice's page in ElevenLabs. Empty means the standard voice.",
+      "standardVoice": "Standard",
+      "speed": "Speed",
+      "speedField": "Speed, %",
+      "speedHint": "From 70 to 120. 100 is the usual speed.",
+      "stability": "Stability",
+      "stabilityField": "Stability, %",
+      "stabilityHint": "From 0 to 100. Lower sounds livelier, higher sounds more even.",
+      "model": "Thinking",
+      "models": {
+        "fast": "Fast",
+        "thorough": "Thorough"
+      },
+      "modelHint": "Thorough copes better with hard questions, answers more slowly and costs more.",
+      "people": "How to Speak with Each Person",
+      "peopleHint": "Everyone who may call. Without their own format they get the usual one.",
+      "noPeople": "Nobody may call yet",
+      "noPeopleHint": "Give the right to call the secretary under Users and Roles.",
+      "asEveryone": "As for everyone",
+      "editPerson": "Change the format for {name}",
+      "personIntro": "Only what differs from the usual way. It applies from the next call.",
+      "personSaved": "Format saved",
+      "language": "Call Language",
+      "crmLanguage": "The CRM's language",
+      "languages": {
+        "ro": "Romanian",
+        "ru": "Russian",
+        "en": "English"
+      },
+      "addressRo": "How to address, in Romanian",
+      "addressRu": "How to address, in Russian",
+      "addressEn": "How to address, in English",
+      "addressHint": "For example a first name, or a name and patronymic. Empty means the first name.",
+      "unanswered": "Questions Without an Answer",
+      "unansweredHint": "What the CRM's data could not answer, without the caller's name. Kept for 90 days.",
+      "noUnanswered": "No such questions",
+      "lines": "Cost by Purpose",
+      "noLinesHint": "Costs appear here after the first call.",
+      "budget": "Monthly budget, USD",
+      "budgetHint": "Whole dollars, from 0 to 1,000. 0 switches the calls off.",
+      "budgetIntro": "When the month's cost reaches the budget, she stops answering until the next month. You get a notice at 80% and at 100%.",
+      "budgetSaved": "Budget saved"
     }
   }
 }

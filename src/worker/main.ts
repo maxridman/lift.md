@@ -28,6 +28,7 @@ import {
   supplierDetails,
   telegramFromEnv,
   assistantModelFromEnv,
+  voiceProviderFromEnv,
   partSearchModelsFromEnv,
   questionTranscriberFromEnv,
   speakerFromEnv,
@@ -38,6 +39,7 @@ import {
   pushGatewayFromEnv,
 } from "@/composition";
 import { sweepAssistant } from "@/modules/assistant";
+import { secretaryWorker, sweepSecretary } from "@/modules/secretary";
 import { sweepPartSearches, sweepSupplierAnswers } from "@/modules/procurement";
 import { failStaleBankImports } from "@/modules/bank";
 import { sweepExpiredOauthCodes } from "@/modules/mail";
@@ -93,6 +95,7 @@ import {
 } from "./handlers/currency";
 import { notifyNewsPublishersHandler } from "./handlers/news";
 import { answerQuestionHandler, assistantWorker, speakAnswerHandler } from "./handlers/assistant";
+import { checkLineHandler, connectCallHandler } from "./handlers/secretary";
 import { partSearchHandler, partSearchWorker } from "./handlers/part-search";
 import { supplierAnswerHandler } from "./handlers/supplier-answer";
 import { notifySuggestionManagersHandler } from "./handlers/suggestions";
@@ -378,6 +381,22 @@ async function main(): Promise<void> {
   await boss.work("assistant.answer", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await answerQuestion(job) }, "assistant question handled");
+  });
+  // A call to the secretary (ADR-123): the caller hears it ringing until the line is there.
+  const voiceProvider = voiceProviderFromEnv(env);
+  const connectToSecretary = connectCallHandler(db, {
+    provider: voiceProvider,
+    voiceUrl: env.VOICE_PUBLIC_URL,
+    onError: (error) => log.warn({ err: error }, "no line to the secretary"),
+  });
+  await boss.work("secretary.connect", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await connectToSecretary(job) }, "secretary call handled");
+  });
+  const checkSecretaryLine = checkLineHandler(db, { provider: voiceProvider });
+  await boss.work("secretary.check-line", async ([job]) => {
+    if (!job) return;
+    log.warn({ jobId: job.id, line: await checkSecretaryLine(job) }, "secretary call unanswered");
   });
   // Web search for a part (ADR-108): a buyer waits for it.
   const partModels = partSearchModelsFromEnv(env);
@@ -759,6 +778,9 @@ async function main(): Promise<void> {
           log.info(done, "assistant questions swept"),
       )
       .catch((error: unknown) => log.error({ err: error }, "assistant sweep failed"));
+    sweepSecretary(db, secretaryWorker(newId()))
+      .then((done) => (done.ended || done.deleted) && log.info(done, "secretary calls swept"))
+      .catch((error: unknown) => log.error({ err: error }, "secretary sweep failed"));
     sweepPartSearches(db, partSearchWorker(newId()))
       .then((done) => (done.failed || done.deleted) && log.info(done, "part searches swept"))
       .catch((error: unknown) => log.error({ err: error }, "part search sweep failed"));

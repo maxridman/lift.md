@@ -565,7 +565,9 @@
     "amount": "Introdu o sumă",
     "actEditTwice": "Același lucru este schimbat de două ori",
     "actEditRemoved": "Acest ascensor este scos din act",
-    "actEditDeleted": "Actul se șterge, alte corectări nu se potrivesc cu el"
+    "actEditDeleted": "Actul se șterge, alte corectări nu se potrivesc cu el",
+    "plainText": "Doar text simplu, pe un rând",
+    "voiceId": "ID-ul vocii are 8 până la 64 de litere latine și cifre"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -757,6 +759,7 @@
     "news": "Noutăți",
     "emailSignatures": "Semnături E-mail",
     "assistant": "Asistent AI",
+    "secretary": "Secretara vocală",
     "editActs": "Corectarea Actelor",
     "actApprovals": "Corectări De Acte"
   },
@@ -1080,6 +1083,9 @@
     "assistant_busy": "Așteptați răspunsul la întrebarea precedentă, apoi întrebați din nou.",
     "assistant_daily_limit": "Ați atins numărul de întrebări pentru azi. Fila „Ajutor” funcționează în fiecare fereastră.",
     "assistant_recording": "Înregistrarea nu a putut fi folosită. Înregistrați din nou, cel mult un minut.",
+    "secretary_daily_limit": "Ați atins numărul de apeluri pentru astăzi. Sunați mâine.",
+    "secretary_busy": "Un apel este deja în curs de conectare. Așteptați puțin.",
+    "secretary_line_taken": "Acest apel a fost deja preluat sau s-a încheiat. Sunați din nou.",
     "quotes_closed": "Ofertele se pot schimba doar cât cererea e nouă.",
     "stale_quote": "Cineva a modificat oferta între timp. Reîncărcați și încercați din nou.",
     "quote_is_chosen": "Această ofertă e aleasă. Anulați mai întâi alegerea.",
@@ -1176,7 +1182,6 @@
     "permissionCount": "{has} din {all}",
     "individualCount": "{count, plural, one {# individual} few {# individuale} other {# de individuale}}",
     "permissionsTitle": "Drepturi",
-    "permissionsIntro": "Drepturile implicite vin din rol. Acordați sau retrageți drepturi individuale cu un motiv; retragerea are mereu prioritate.",
     "permission": "Drept",
     "fromRole": "Din rol",
     "override": "Individual",
@@ -1184,8 +1189,8 @@
     "yes": "Da",
     "no": "Nu",
     "sensitive": "Sensibil",
-    "granted": "Acordat",
-    "revoked": "Retras",
+    "granted": "Acordat individual",
+    "revoked": "Retras individual",
     "until": "până la {date}",
     "expired": "expirat",
     "grant": "Acordă",
@@ -1223,7 +1228,9 @@
       "endTitle": "Încheiați această sesiune?",
       "endBody": "{device} va fi deconectat la următorul clic. Calculatoarele de încredere rămân de încredere.",
       "ended": "Sesiune încheiată"
-    }
+    },
+    "differences": "Diferă de rol",
+    "roleIs": "rolul {role}"
   },
   "userPhoto": {
     "title": "Fotografie",
@@ -1362,6 +1369,8 @@
     "news_publish": "Publică noutăți, aprobă sau respinge propunerile",
     "assistant_use": "Întreabă asistentul AI",
     "assistant_manage": "Vede costul asistentului AI și stabilește bugetul lunar",
+    "secretary_call": "Apelarea secretarei vocale",
+    "secretary_manage": "Configurarea secretarei vocale, a formatului pentru fiecare și a bugetului lunar",
     "procurement_quote_read": "Vizualizarea ofertelor și a prețurilor de achiziție",
     "procurement_sourcing_settings": "Setarea taxelor de import",
     "procurement_sourcing_use": "Căutarea prețurilor pieselor pe internet",
@@ -1370,34 +1379,75 @@
     "billing_act_edit_approve": "Aprobarea corectărilor de acte",
     "register_billed_direct": "Schimbarea contractelor și actelor fără aprobare"
   },
-  "permissionGroups": {
-    "currency": "Cursuri Valutare",
-    "identity": "Utilizatori",
-    "audit": "Istoric",
-    "register": "Registru",
-    "companydir": "Registrul De Stat",
-    "servicing": "Deservire",
-    "billing": "Facturare",
-    "bank": "Bancă",
-    "admin": "Administrare",
-    "projects": "Proiecte",
-    "procurement": "Achiziții",
-    "tenders": "Licitații",
-    "sales": "Vânzări",
-    "reporting": "Privire Generală",
-    "payroll": "Salarii",
-    "telegram": "Telegram",
+  "permissionSections": {
+    "general": {
+      "name": "General",
+      "hint": "Sarcini, e-mail, fișiere, noutăți, ajutor"
+    },
+    "register": {
+      "name": "Registru",
+      "hint": "Clienți, clădiri, ascensoare, contracte"
+    },
+    "servicing": {
+      "name": "Deservire",
+      "hint": "Opriri, piese, grafic"
+    },
+    "installation": {
+      "name": "Montaj",
+      "hint": "Graficul și solicitările de montaj"
+    },
+    "finance": {
+      "name": "Finanțe",
+      "hint": "Acte, plăți, bancă, salarii"
+    },
+    "sales": {
+      "name": "Vânzări",
+      "hint": "Oferte, contracte, licitații"
+    },
+    "projects": {
+      "name": "Proiecte",
+      "hint": "Proiecte, achiziții"
+    },
+    "administration": {
+      "name": "Administrare",
+      "hint": "Utilizatori, Telegram, setări"
+    }
+  },
+  "permissionSubsections": {
+    "overview": "Privire generală",
+    "tasks": "Sarcini",
     "mail": "E-mail",
     "files": "Fișiere",
-    "printing": "Imprimante",
-    "tasks": "Sarcini",
-    "roster": "Grafice",
-    "notifications": "Mesaje către clienți",
-    "backups": "Copii de rezervă",
-    "help": "Ajutor",
-    "suggestions": "Propuneri de îmbunătățire",
-    "news": "Noutăți",
-    "assistant": "Asistent AI"
+    "news": "Noutăți, ajutor și profil",
+    "clients": "Clienți și clădiri",
+    "elevators": "Ascensoare",
+    "contracts": "Contracte și taxe",
+    "imports": "Registrul de stat și import",
+    "servicing": "Opriri, piese, jurnal",
+    "maintenance": "Grafic și solicitări",
+    "installation": "Grafic și solicitări",
+    "acts": "Acte",
+    "payments": "Facturi și plăți",
+    "month": "Luna și TVA",
+    "bank": "Bancă și cursuri",
+    "payroll": "Salarii",
+    "sales": "Vânzări",
+    "tenders": "Licitații",
+    "projects": "Proiecte",
+    "procurement": "Achiziții",
+    "users": "Utilizatori și audit",
+    "messages": "Telegram și mesaje",
+    "staff_data": "E-mailul și fișierele angajaților",
+    "system": "Sistem"
+  },
+  "permissionFilter": {
+    "search": "Căutați un drept",
+    "filterLabel": "Arată drepturile",
+    "all": "Toate",
+    "has": "Are",
+    "hasNot": "Nu are",
+    "sensitive": "Sensibile",
+    "none": "Niciun drept găsit"
   },
   "register": {
     "form": {
@@ -2294,6 +2344,11 @@
       "assistant_question_sweep": "Întrebări și înregistrări vechi șterse",
       "assistant_answer_speak": "Răspuns citit cu voce",
       "assistant_settings_save": "Bugetul asistentului schimbat",
+      "secretary_call_start": "Apel către secretara vocală",
+      "secretary_call_end": "Apel către secretara vocală încheiat",
+      "secretary_call_sweep": "Apeluri vechi șterse",
+      "secretary_settings_save": "Caracterul secretarei vocale schimbat",
+      "secretary_person_save": "Formatul secretarei pentru un angajat schimbat",
       "procurement_quote_create": "Ofertă de furnizor adăugată",
       "procurement_quote_update": "Ofertă de furnizor modificată",
       "procurement_quote_withdraw": "Ofertă de furnizor eliminată",
@@ -2358,7 +2413,8 @@
       "tenders": "Licitații",
       "suggestions": "Cereri De Îmbunătățire",
       "news": "Noutăți",
-      "assistant": "Asistent AI"
+      "assistant": "Asistent AI",
+      "secretary": "Secretara vocală"
     },
     "entities": {
       "backup_dump": "Copie de rezervă a bazei de date",
@@ -3566,6 +3622,14 @@
       "searchBudgetReached": {
         "title": "Căutarea prețurilor s-a oprit",
         "body": "Bugetul lunar de ${budget} este consumat. Căutarea funcționează din nou luna viitoare sau după mărirea bugetului."
+      },
+      "secretaryBudgetWarning": {
+        "title": "Secretara vocală: bugetul este aproape consumat",
+        "body": "S-au cheltuit 80% din bugetul lunar de ${budget}."
+      },
+      "secretaryBudgetReached": {
+        "title": "Secretara vocală s-a oprit",
+        "body": "Bugetul lunar de ${budget} este consumat. Secretara răspunde din nou luna viitoare sau după mărirea bugetului."
       },
       "filesLinkDownloaded": {
         "title": "Linkul dvs. a fost folosit",
@@ -7245,7 +7309,9 @@
         "speak": "Citire cu voce",
         "find": "Căutarea pe internet",
         "sort": "Sortarea rezultatelor",
-        "read": "Citirea răspunsului unui furnizor"
+        "read": "Citirea răspunsului unui furnizor",
+        "voice": "Vocea apelului",
+        "talk": "Răspunsuri în apel"
       },
       "budget": "Buget lunar, USD",
       "budgetHint": "Dolari întregi, de la 0 la 1000. 0 oprește asistentul.",
@@ -7260,6 +7326,122 @@
         "budgetHint": "Dolari întregi, de la 0 la 1000. 0 oprește căutarea.",
         "noLinesHint": "Costurile apar după prima căutare."
       }
+    }
+  },
+  "secretary": {
+    "call": {
+      "open": "Sună Secretara",
+      "title": "Secretara vocală",
+      "close": "Închide",
+      "hangUpAndClose": "Încheie apelul și închide",
+      "microphone": "Permiteți microfonul",
+      "dialing": "Se apelează…",
+      "talking": "În convorbire",
+      "speaking": "Vorbește",
+      "listening": "Ascultă",
+      "ended": "Apel încheiat",
+      "intro": "Întrebați cu cuvintele dumneavoastră despre clienți, plăți, ascensoare, proiecte sau sarcinile proprii. Puteți întrerupe oricând.",
+      "transcript": "Textul convorbirii",
+      "me": "Dumneavoastră",
+      "records": "Fișe din convorbire",
+      "back": "Apel: {name}. Înapoi",
+      "mute": "Oprește Microfonul",
+      "unmute": "Pornește Microfonul",
+      "hangUp": "Încheie",
+      "again": "Sună Din Nou",
+      "notice": "Convorbirea trece prin ElevenLabs și Anthropic. CRM nu păstrează înregistrarea sau textul, doar întrebările la care secretara nu a găsit răspuns. Ea nu schimbă nimic în CRM.",
+      "trouble": {
+        "microphone": "Microfonul nu este disponibil. Permiteți-l în browser sau în setările telefonului și sunați din nou.",
+        "lost": "Legătura s-a întrerupt. Sunați din nou.",
+        "budget": "Bugetul pentru apeluri din această lună este consumat.",
+        "not_configured": "Secretara vocală nu este conectată încă.",
+        "no_access": "Nu mai aveți acces la secretara vocală.",
+        "unavailable": "Apelul nu s-a conectat. Sunați din nou peste un minut."
+      }
+    },
+    "settings": {
+      "title": "Secretara vocală",
+      "description": "Caracterul și vocea, felul de a vorbi cu fiecare angajat și costul apelurilor.",
+      "changeBudget": "Schimbă Bugetul",
+      "changeCharacter": "Schimbă Caracterul",
+      "reached": "Bugetul acestei luni este consumat. Secretara răspunde din nou luna viitoare sau după mărirea bugetului.",
+      "spent": "Cheltuit luna aceasta",
+      "ofBudget": "din {budget}",
+      "budgetUsed": "Partea consumată din buget",
+      "calls": "Apeluri",
+      "minutes": "Minute de convorbire",
+      "questions": "Întrebări",
+      "thisMonth": "Luna aceasta",
+      "character": "Caracter și voce",
+      "characterHint": "Aceleași pentru toți. Le schimbă doar Administratorul Global.",
+      "characterIntro": "Schimbările se aplică de la următorul apel.",
+      "characterSaved": "Caracter salvat",
+      "nameRo": "Numele în română",
+      "nameRu": "Numele în rusă",
+      "nameEn": "Numele în engleză",
+      "tone": "Ton",
+      "tones": {
+        "warm": "Cald",
+        "neutral": "Neutru",
+        "formal": "Oficial"
+      },
+      "answerLength": "Lungimea răspunsului",
+      "lengths": {
+        "short": "Scurt",
+        "normal": "Obișnuit",
+        "detailed": "Detaliat"
+      },
+      "jokes": "Glume",
+      "jokesField": "Poate glumi puțin",
+      "withJokes": "Cu glume",
+      "withoutJokes": "Fără glume",
+      "yes": "Da",
+      "no": "Nu",
+      "instructions": "Instrucțiuni",
+      "instructionsHint": "Cum să vorbească și să se poarte, în orice limbă, până la {max} de caractere. Nu dau nimănui acces în plus.",
+      "voiceId": "ID-ul vocii ElevenLabs",
+      "voiceIdHint": "Copiați-l din pagina vocii în ElevenLabs. Gol înseamnă vocea standard.",
+      "standardVoice": "Standard",
+      "speed": "Viteză",
+      "speedField": "Viteză, %",
+      "speedHint": "De la 70 la 120. Viteza obișnuită este 100.",
+      "stability": "Stabilitate",
+      "stabilityField": "Stabilitate, %",
+      "stabilityHint": "De la 0 la 100. Mai mic sună mai viu, mai mare sună mai uniform.",
+      "model": "Gândire",
+      "models": {
+        "fast": "Rapidă",
+        "thorough": "Temeinică"
+      },
+      "modelHint": "Cea temeinică se descurcă mai bine cu întrebările grele, dar răspunde mai încet și costă mai mult.",
+      "people": "Formatul pentru fiecare angajat",
+      "peopleHint": "Toți cei care pot suna. Fără format propriu se aplică cel obișnuit.",
+      "noPeople": "Nimeni nu poate suna încă",
+      "noPeopleHint": "Acordați dreptul de a suna secretara în „Utilizatori și roluri”.",
+      "asEveryone": "Ca pentru toți",
+      "editPerson": "Schimbă formatul: {name}",
+      "personIntro": "Doar ce diferă de formatul obișnuit. Se aplică de la următorul apel.",
+      "personSaved": "Format salvat",
+      "language": "Limba apelului",
+      "crmLanguage": "Limba din CRM",
+      "languages": {
+        "ro": "Română",
+        "ru": "Rusă",
+        "en": "Engleză"
+      },
+      "addressRo": "Cum să se adreseze, în română",
+      "addressRu": "Cum să se adreseze, în rusă",
+      "addressEn": "Cum să se adreseze, în engleză",
+      "addressHint": "De exemplu prenumele sau prenumele și patronimicul. Gol înseamnă prenumele.",
+      "unanswered": "Întrebări fără răspuns",
+      "unansweredHint": "La ce nu s-a găsit răspuns în datele CRM, fără numele celui care a sunat. Se păstrează 90 de zile.",
+      "noUnanswered": "Nu sunt astfel de întrebări",
+      "lines": "Costuri după scop",
+      "noLinesHint": "Costurile apar după primul apel.",
+      "budget": "Buget lunar, USD",
+      "budgetHint": "Dolari întregi, de la 0 la 1000. 0 oprește apelurile.",
+      "budgetIntro": "Când costul lunii atinge bugetul, secretara nu mai răspunde până luna viitoare. Primiți o notificare la 80% și la 100%.",
+      "budgetSaved": "Buget salvat"
     }
   }
 }

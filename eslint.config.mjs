@@ -25,6 +25,7 @@ const elements = [
   { type: "integrations", pattern: "src/integrations/*", capture: ["integration"] },
   { type: "composition", pattern: "src/composition" },
   { type: "worker", pattern: "src/worker" },
+  { type: "voice", pattern: "src/voice" },
 ];
 
 const ui = (types) => ({ to: { element: { types } } });
@@ -138,6 +139,10 @@ const config = [
             {
               from: { element: { type: "worker" } },
               allow: ui(["worker", "composition", "modules", "platform"]),
+            },
+            {
+              from: { element: { type: "voice" } },
+              allow: ui(["voice", "composition", "modules", "platform"]),
             },
           ],
         },

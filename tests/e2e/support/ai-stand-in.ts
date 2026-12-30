@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 
 /**
  * Stands in for api.anthropic.com and api.elevenlabs.io in the assistant's
- * browser test (ADR-105): the worker is started with ANTHROPIC_BASE_URL and
+ * and the voice secretary's browser tests (ADR-105, ADR-123): the worker is started with ANTHROPIC_BASE_URL and
  * ELEVENLABS_BASE_URL set to it, so no test spends money or sends a word out.
  * Start: `pnpm exec tsx tests/e2e/support/ai-stand-in.ts` (AI_STAND_IN_PORT, 4011).
  */
@@ -106,6 +106,14 @@ createServer((request, response) => {
     if (request.url?.startsWith("/v1/text-to-speech")) {
       response.setHeader("content-type", "audio/mpeg");
       return response.end(Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0]));
+    }
+    // The voice secretary's line (ADR-123): an engine nobody connects from, and a pass to nowhere.
+    if (request.url?.startsWith("/v1/speech-engine")) {
+      const upstream_auth = { issuer: "stand-in", keys: [{ kid: "stand-in", pub: "stand-in" }] };
+      return json({ speech_engine_id: "stand-in-engine", upstream_auth });
+    }
+    if (request.url?.startsWith("/v1/convai/conversation/token")) {
+      return json({ token: "stand-in-pass", conversation_id: `stand-in-${Date.now()}` });
     }
     response.statusCode = 404;
     response.end();
