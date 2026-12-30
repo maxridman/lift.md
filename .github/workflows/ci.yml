@@ -274,7 +274,7 @@ jobs:
     if: needs.changes.outputs.crm == 'true' && needs.changes.outputs.guides != 'none'
     uses: ./.github/workflows/guides.yml
     with:
-      scope: ${{ needs.changes.outputs.guides }}
+      scope: assistant # TEMPORARY: proves the short check in CI, reverted in the next commit
       locales: ro
 
   # The public website (website/, a pnpm workspace package; plan .claude/plans/website.plan.md).
