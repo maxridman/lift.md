@@ -1369,7 +1369,7 @@
     "assistant_use": "Întreabă asistentul AI",
     "assistant_manage": "Vede costul asistentului AI și stabilește bugetul lunar",
     "secretary_call": "Apelarea secretarei vocale",
-    "secretary_manage": "Configurarea secretarei vocale, a formatului pentru fiecare și a limitei lunare",
+    "secretary_manage": "Configurarea secretarei vocale, a formatului pentru fiecare și a bugetului lunar",
     "procurement_quote_read": "Vizualizarea ofertelor și a prețurilor de achiziție",
     "procurement_sourcing_settings": "Setarea taxelor de import",
     "procurement_sourcing_use": "Căutarea prețurilor pieselor pe internet",
@@ -3583,12 +3583,12 @@
         "body": "Bugetul lunar de ${budget} este consumat. Căutarea funcționează din nou luna viitoare sau după mărirea bugetului."
       },
       "secretaryBudgetWarning": {
-        "title": "Secretara vocală: limita este aproape epuizată",
-        "body": "S-au cheltuit 80% din limita lunară de ${budget}."
+        "title": "Secretara vocală: bugetul este aproape consumat",
+        "body": "S-au cheltuit 80% din bugetul lunar de ${budget}."
       },
       "secretaryBudgetReached": {
         "title": "Secretara vocală s-a oprit",
-        "body": "Limita lunară de ${budget} s-a epuizat. Secretara răspunde din nou luna viitoare sau după mărirea limitei."
+        "body": "Bugetul lunar de ${budget} este consumat. Secretara răspunde din nou luna viitoare sau după mărirea bugetului."
       },
       "filesLinkDownloaded": {
         "title": "Linkul dvs. a fost folosit",
@@ -7312,7 +7312,7 @@
       "trouble": {
         "microphone": "Microfonul nu este disponibil. Permiteți-l în browser sau în setările telefonului și sunați din nou.",
         "lost": "Legătura s-a întrerupt. Sunați din nou.",
-        "budget": "Limita pentru apeluri din această lună s-a epuizat.",
+        "budget": "Bugetul pentru apeluri din această lună este consumat.",
         "not_configured": "Secretara vocală nu este conectată încă.",
         "no_access": "Nu mai aveți acces la secretara vocală.",
         "unavailable": "Apelul nu s-a conectat. Sunați din nou peste un minut."
@@ -7321,18 +7321,18 @@
     "settings": {
       "title": "Secretara vocală",
       "description": "Caracterul și vocea, felul de a vorbi cu fiecare angajat și costul apelurilor.",
-      "changeBudget": "Schimbă Limita",
+      "changeBudget": "Schimbă Bugetul",
       "changeCharacter": "Schimbă Caracterul",
-      "reached": "Limita din această lună s-a epuizat. Secretara răspunde din nou luna viitoare sau după mărirea limitei.",
+      "reached": "Bugetul acestei luni este consumat. Secretara răspunde din nou luna viitoare sau după mărirea bugetului.",
       "spent": "Cheltuit luna aceasta",
       "ofBudget": "din {budget}",
-      "budgetUsed": "Partea cheltuită din limită",
+      "budgetUsed": "Partea consumată din buget",
       "calls": "Apeluri",
       "minutes": "Minute de convorbire",
       "questions": "Întrebări",
       "thisMonth": "Luna aceasta",
       "character": "Caracter și voce",
-      "characterHint": "Aceleași pentru toți. Le schimbă doar administratorul global.",
+      "characterHint": "Aceleași pentru toți. Le schimbă doar Administratorul Global.",
       "characterIntro": "Schimbările se aplică de la următorul apel.",
       "characterSaved": "Caracter salvat",
       "nameRo": "Numele în română",
@@ -7397,10 +7397,10 @@
       "noUnanswered": "Nu sunt astfel de întrebări",
       "lines": "Costuri după scop",
       "noLinesHint": "Costurile apar după primul apel.",
-      "budget": "Limita lunară, USD",
+      "budget": "Buget lunar, USD",
       "budgetHint": "Dolari întregi, de la 0 la 1000. 0 oprește apelurile.",
-      "budgetIntro": "Când costul lunii atinge limita, secretara nu mai răspunde până luna viitoare. Primiți o notificare la 80% și la 100%.",
-      "budgetSaved": "Limită salvată"
+      "budgetIntro": "Când costul lunii atinge bugetul, secretara nu mai răspunde până luna viitoare. Primiți o notificare la 80% și la 100%.",
+      "budgetSaved": "Buget salvat"
     }
   }
 }

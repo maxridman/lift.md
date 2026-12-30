@@ -196,7 +196,7 @@ export async function saveAssistantBudget(
   deps: ClockDeps = {},
 ): Promise<void> {
   // The line decides which right it takes; the schema refuses an unknown line after that.
-  authorize(ctx, LINE_MANAGE[input.line] ?? "assistant.manage");
+  authorize(ctx, LINE_MANAGE[input.line ?? "assistant"]);
   const data = saveBudgetSchema.parse(input);
   const by = actingUser(ctx, LINE_MANAGE[data.line]);
   const now = clock(deps);
