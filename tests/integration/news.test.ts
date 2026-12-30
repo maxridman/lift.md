@@ -284,6 +284,20 @@ describeWithDb("news", () => {
     await expect(getRelease(db, tech, { name: "none" }, one)).rejects.toBeInstanceOf(NotFound);
   });
 
+  it("keeps earlier versions in the feed once there are more than 50, and marks them all read", async () => {
+    const releases = Array.from({ length: 120 }, (_, i): Release => ({
+      name: `2026.11.1.${i + 1}`,
+      date: "2026-11-01",
+      items: [{ id: "one", section: "overview", text: { ro: "r", ru: "r", en: "e" } }],
+    }));
+    const feed = await listNews(db, tech, { type: "release" }, { releases });
+    expect(feed.entries).toHaveLength(120);
+    expect(feed.entries.map((e) => e.key)).toContain(releaseKey(releases[0]!));
+    // "Mark all as read" sends every unread key of the page at once.
+    await markNewsRead(db, manager, { keys: feed.entries.map((e) => e.key) }, { releases });
+    expect((await listNews(db, manager, { type: "release" }, { releases })).unread).toEqual([]);
+  });
+
   it("refuses readers without permissions and keeps the checks in the database", async () => {
     const nobody = actor(admin.userId, "custom", []);
     await expect(listNews(db, nobody)).rejects.toBeInstanceOf(Forbidden);

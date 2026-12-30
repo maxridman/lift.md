@@ -54,14 +54,17 @@ export const declinePostSchema = z.object({
 
 export const archivePostSchema = z.object({ id: z.uuid(), version: z.number().int().min(1) });
 
+/** How many entries the feed shows; "Mark all as read" sends as many keys at once. */
+export const NEWS_FEED_LIMIT = 200;
+
 export const markReadSchema = z.object({
-  keys: z.array(z.string().regex(READ_KEY)).min(1).max(100),
+  keys: z.array(z.string().regex(READ_KEY)).min(1).max(NEWS_FEED_LIMIT),
 });
 
 export const listNewsSchema = z.object({
   /** all, CRM versions only, or one kind of company news. */
   type: z.enum(["all", "release", ...POST_KINDS]).default("all"),
-  limit: z.number().int().min(1).max(200).default(50),
+  limit: z.number().int().min(1).max(NEWS_FEED_LIMIT).default(NEWS_FEED_LIMIT),
 });
 
 export const listPostsSchema = z.object({
