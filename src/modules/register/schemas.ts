@@ -172,10 +172,17 @@ export const createElevatorSchema = z.object({
   externalRef: optionalText(64),
   ...elevatorFields,
 });
+/** Filling in a missing serial number, in any format ("usually 6 digits", Max). */
+export const addElevatorSerialSchema = z.object({
+  elevatorId: z.uuid(),
+  serialNo: z.string().trim().min(1).max(120),
+});
 export const updateElevatorSchema = z.object({
   elevatorId: z.uuid(),
   status: z.enum(["active", "decommissioned"]),
   ...elevatorFields,
+  /** The serial number the form opened with: left as it was, it never overwrites a newer one. */
+  serialNoWas: optionalText(120).optional(),
 });
 
 export const IDLE_FEE_POLICIES = [

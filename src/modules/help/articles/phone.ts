@@ -33,8 +33,8 @@ export const phone: HelpArticle = {
           text: "Включает камеру: наведите её на QR-наклейку лифта, и откроется его страница. Если телефон не может сканировать, введите код в поиске.",
         },
         {
-          label: "Код, адрес или клиент",
-          text: "Поиск лифта и кнопка «Открыть». Точный код или единственное совпадение сразу открывают лифт; при нескольких появляется список «Найденные лифты»; если ничего нет, появляется сообщение.",
+          label: "Код, адрес, клиент или серийный номер",
+          text: "Поиск лифта и кнопка «Открыть». Точный код или единственное совпадение сразу открывают лифт; серийный номер вводите целиком. При нескольких совпадениях появляется список «Найденные лифты»; если ничего нет, появляется сообщение.",
         },
         {
           label: "Лифты рядом",
@@ -58,7 +58,7 @@ export const phone: HelpArticle = {
         },
         {
           label: "Оборудование",
-          text: "Раскрывается нажатием: вид, регистрационный номер, производитель, модель, грузоподъёмность и остановки.",
+          text: "Раскрывается нажатием: вид, регистрационный и серийный номер, производитель, модель, грузоподъёмность и остановки.",
         },
         {
           label: "Местоположение",
@@ -89,6 +89,14 @@ export const phone: HelpArticle = {
             "Напишите комментарий и приложите снимки.",
             "Сохраните: визит появится в «История обслуживания».",
           ],
+        },
+        {
+          title: "Как добавить серийный номер",
+          steps: [
+            "Если номера нет, на странице лифта видно «Нет серийного номера». Нажмите «Добавить серийный номер».",
+            "Введите номер, обычно это 6 цифр от производителя, и сохраните.",
+          ],
+          note: "Кнопку видят Техник, Руководитель Обслуживания, Монтаж и Администратор. Уже введённый номер исправляют Руководитель Обслуживания и Монтаж на странице лифта в реестре.",
         },
         {
           title: "Как сообщить, что лифт стоит, и что он снова работает",
@@ -146,8 +154,8 @@ export const phone: HelpArticle = {
           text: "Pornește camera: îndreptați-o spre autocolantul QR al ascensorului și se deschide pagina lui. Dacă telefonul nu poate scana, introduceți codul în căutare.",
         },
         {
-          label: "Cod, adresă sau client",
-          text: "Căutarea ascensorului și butonul „Deschide”. Codul exact sau o singură potrivire deschid direct ascensorul; la mai multe apare lista găsită; dacă nu e nimic, apare un mesaj.",
+          label: "Cod, adresă, client sau număr de serie",
+          text: "Căutarea ascensorului și butonul „Deschide”. Codul exact sau o singură potrivire deschid direct ascensorul; numărul de serie se scrie întreg. La mai multe potriviri apare lista găsită; dacă nu e nimic, apare un mesaj.",
         },
         {
           label: "Ascensoare în apropiere",
@@ -171,7 +179,7 @@ export const phone: HelpArticle = {
         },
         {
           label: "Echipament",
-          text: "Se deschide la apăsare: tipul, numărul de înregistrare, producătorul, modelul, capacitatea și stațiile.",
+          text: "Se deschide la apăsare: tipul, numărul de înregistrare și de serie, producătorul, modelul, capacitatea și stațiile.",
         },
         {
           label: "Locație",
@@ -202,6 +210,14 @@ export const phone: HelpArticle = {
             "Scrieți un comentariu și atașați imaginile.",
             "Salvați: vizita apare în „Istoric deservire”.",
           ],
+        },
+        {
+          title: "Cum adăugați numărul de serie",
+          steps: [
+            "Dacă numărul lipsește, pe pagina ascensorului apare „Lipsește numărul de serie”. Apăsați „Adaugă numărul de serie”.",
+            "Introduceți numărul, de obicei 6 cifre de la producător, și salvați.",
+          ],
+          note: "Butonul îl văd Tehnician, Șef Deservire, Montaj și Administrator. Un număr deja introdus îl corectează Șef Deservire și Montaj pe pagina ascensorului din registru.",
         },
         {
           title: "Cum raportați că ascensorul stă și că funcționează din nou",
@@ -259,7 +275,7 @@ export const phone: HelpArticle = {
           text: "Turns on the camera: point it at the elevator's QR sticker and its page opens. If the phone can't scan, type the code in the search.",
         },
         {
-          label: "Lift code, address or client",
+          label: "Code, address, client or serial number",
           text: "The elevator search and the Open button. An exact code or a single match opens the elevator at once; several matches are listed; if nothing matches, a note says so.",
         },
         {
@@ -284,7 +300,7 @@ export const phone: HelpArticle = {
         },
         {
           label: "Equipment",
-          text: "Tap to unfold: kind, registration number, manufacturer, model, capacity and stops.",
+          text: "Tap to unfold: kind, registration and serial number, manufacturer, model, capacity and stops.",
         },
         {
           label: "Location",
@@ -315,6 +331,14 @@ export const phone: HelpArticle = {
             "Write a comment and attach the pictures.",
             "Save: the visit appears in Service history.",
           ],
+        },
+        {
+          title: "How to add the serial number",
+          steps: [
+            "When the number is missing, the elevator's page shows “No serial number”. Tap “Add serial number”.",
+            "Type the number, usually 6 digits from the manufacturer, and save.",
+          ],
+          note: "Technician, Head of Servicing, Installation and Admin see the button. A number already entered is corrected by the Head of Servicing or Installation on the elevator's page in the register.",
         },
         {
           title: "How to report an elevator stopped, and back in service",

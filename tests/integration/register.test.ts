@@ -4,6 +4,7 @@ import { Pool } from "pg";
 
 import {
   addBankAccount,
+  addElevatorSerial,
   addContact,
   archiveBankAccount,
   archiveClient,
@@ -24,6 +25,7 @@ import {
   listClientTable,
   listElevators,
   listElevatorTable,
+  matchElevators,
   searchRegister,
   setBuildingType,
   setMonthlyFee,
@@ -977,6 +979,66 @@ describeWithDb("register", () => {
     });
   });
 
+  it("lists the serial number and finds an elevator by part of it, in any case", async () => {
+    const { elevatorId } = await chain();
+    const tag = newId().slice(-8).toUpperCase();
+    const serialNo = `SN-${tag}-77`;
+    await updateElevator(db, admin, { elevatorId, status: "active", serialNo });
+
+    for (const q of [serialNo, `${tag}-7`, serialNo.toLowerCase()]) {
+      const { rows } = await listElevatorTable(db, reader, { q });
+      expect(rows.map((e) => [e.id, e.serialNo])).toEqual([[elevatorId, serialNo]]);
+    }
+    expect((await searchRegister(db, reader, { q: serialNo })).map((h) => h.id)).toEqual([
+      elevatorId,
+    ]);
+  });
+
+  it("finds an elevator by its whole serial number in the phone, task and Telegram search", async () => {
+    const { elevatorId } = await chain();
+    const serialNo = newId().replace(/\D/g, "").slice(-9).padStart(9, "7");
+    await updateElevator(db, admin, { elevatorId, status: "active", serialNo });
+    const ids = async (q: string) => (await matchElevators(db, reader, { q })).map((m) => m.id);
+    expect(await ids(serialNo)).toEqual([elevatorId]);
+    expect((await ids(`лифт ${serialNo} скрипит`))[0]).toBe(elevatorId);
+    expect(await ids(`${serialNo.slice(0, 3)} ${serialNo.slice(3)}`)).toEqual([elevatorId]);
+    // Part of a number in a message names no elevator.
+    expect(await ids(serialNo.slice(1))).toEqual([]);
+  });
+
+  it("keeps a serial number added while the office form was open", async () => {
+    const { elevatorId } = await chain();
+    await addElevatorSerial(db, admin, { elevatorId, serialNo: "447105" });
+    const save = (serialNo: string, serialNoWas: string) =>
+      updateElevator(db, admin, { elevatorId, status: "active", stops: 9, serialNo, serialNoWas });
+    await save("", "");
+    expect(await getElevator(db, reader, elevatorId)).toMatchObject({
+      serialNo: "447105",
+      stops: 9,
+    });
+    // Clearing it on purpose still works.
+    await save("", "447105");
+    expect((await getElevator(db, reader, elevatorId)).serialNo).toBeNull();
+  });
+
+  it("lets a technician add a missing serial number once, audited; the office corrects it", async () => {
+    const { elevatorId } = await chain();
+    const technician = actor(admin.userId, ["register.read", "register.elevator.serial"]);
+    await addElevatorSerial(db, technician, { elevatorId, serialNo: " 447105 " });
+    expect((await getElevator(db, reader, elevatorId)).serialNo).toBe("447105");
+    await expect(
+      addElevatorSerial(db, technician, { elevatorId, serialNo: "447106" }),
+    ).rejects.toMatchObject({ code: "serial_already_set" });
+    await expect(
+      updateElevator(db, technician, { elevatorId, status: "active", serialNo: "447106" }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    expect((await getElevator(db, reader, elevatorId)).serialNo).toBe("447105");
+    expect(await audits("register.elevator.update", elevatorId)).toHaveLength(1);
+    await expect(
+      addElevatorSerial(db, technician, { elevatorId: newId(), serialNo: "1" }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
   it("refuses every mutation to a reader and writes no audit row", async () => {
     const { clientId, buildingId, elevatorId, contractId } = await chain();
     const unit = await attachElevatorToContract(
@@ -1013,6 +1075,7 @@ describeWithDb("register", () => {
       (c) => updateBuilding(db, c, { buildingId, addressLine: "x" }),
       (c) => setBuildingType(db, c, { buildingId, type: "commercial", reason: "because" }),
       (c) => createElevator(db, c, { buildingId }),
+      (c) => addElevatorSerial(db, c, { elevatorId, serialNo: "447105" }),
       (c) => updateElevator(db, c, { elevatorId, status: "active" }),
       (c) =>
         createContract(db, c, {

@@ -135,6 +135,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "notifications.template.manage",
     "register.location.write",
     "register.elevator.photo",
+    "register.elevator.serial",
     "identity.user.manage",
     "audit.read",
     "register.client.write",
@@ -245,6 +246,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
   servicing: [
     "register.location.write",
     "register.elevator.photo",
+    "register.elevator.serial",
     "register.client.write",
     "register.building.write",
     "register.elevator.write",
@@ -273,6 +275,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
   technician: [
     "register.location.write",
     "register.elevator.photo",
+    "register.elevator.serial",
     "servicing.read",
     "servicing.idle.write",
     "servicing.parts.write",
@@ -295,6 +298,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
   installation: [
     "register.location.write",
     "register.elevator.photo",
+    "register.elevator.serial",
     "register.elevator.write",
     "servicing.read",
     "servicing.log.write",

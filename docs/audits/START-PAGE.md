@@ -53,7 +53,7 @@ Listed with their tests in [ROADMAP.md, Start page for each person](../ROADMAP.m
 | Database review | PASS | `ecc:database-reviewer`: 1 high fixed (the same returned edits), duplicate queries removed |
 | Review of the last fixes | PARTIAL | drop target under the pointer and the unanswered-meeting hint came after the reviews; covered by tests, not by a second agent review |
 | Architecture compliance | PASS | cross-module only through `@/modules/<m>`; `authorize` first (permission-coverage test); UI from `@/ui`; next-intl strings |
-| Docs and status | PASS | ADR-117 and the owning docs; help articles Home and Overview in ro, ru, en; News 2026.12.29.15 |
+| Docs and status | PASS | ADR-117 and the owning docs; help articles Home and Overview in ro, ru, en; News 2026.12.30.1 |
 | Tech debt recorded | PASS | PROGRESS, "Start page for each person" |
 
 ## 4. Findings left open

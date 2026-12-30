@@ -19,8 +19,9 @@ const taskTitle = `Call the bank ${stamp}`;
 
 async function axe(page: Page) {
   await page.waitForLoadState("networkidle");
-  // A refresh swaps the page title for a moment, and a pressed button fades to its new colour.
+  // A refresh swaps the page title for a moment.
   await expect(page).toHaveTitle(/\S/);
+  // A button just pressed fades to its new colour; half-way it fails contrast.
   await page.waitForFunction(() =>
     document
       .getAnimations()

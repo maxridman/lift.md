@@ -27,6 +27,7 @@ export const clientTableDef = defineTableState({
 export const elevatorTableDef = defineTableState({
   sortable: [
     "code",
+    "serialNo",
     "address",
     "locality",
     "client",
@@ -108,6 +109,7 @@ export const clientSortSpec: QuerySpec<{
 export const elevatorSortSpec: QuerySpec<{
   id: string;
   internalCode: string;
+  serialNo: string | null;
   addressLine: string;
   entrance: string | null;
   locality: string;
@@ -125,6 +127,7 @@ export const elevatorSortSpec: QuerySpec<{
   search: () => "",
   sort: {
     code: (e) => e.internalCode,
+    serialNo: (e) => e.serialNo,
     address: (e) => `${e.addressLine} ${e.entrance ?? ""}`,
     locality: (e) => e.locality,
     client: (e) => e.clientName,

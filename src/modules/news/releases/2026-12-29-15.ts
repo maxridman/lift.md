@@ -1,29 +1,31 @@
 import type { Release } from "../engine/news";
 
-/** CRM update 2026.12.29.15 on crm.lift.md: a start page for each role, with My Tasks and Customize (ADR-117). */
+/** CRM update 2026.12.29.15 on crm.lift.md: the serial number on the Elevators list (improvement request #2). */
 export const v20261229_15: Release = {
   name: "2026.12.29.15",
   date: "2026-12-29",
   items: [
     {
-      id: "start-page",
-      section: "overview",
+      id: "elevator-serial-number",
+      section: "register",
       text: {
-        ro: "Pagina de start este acum a dvs.: cifrele principale ale rolului, ce necesită atenție, sarcinile dvs. și întâlnirile de azi. O sarcină se închide sau se adaugă direct de aici.",
-        ru: "Стартовая страница теперь ваша: главные цифры вашей роли, что требует внимания, ваши задачи и встречи на сегодня. Задачу можно закрыть или добавить прямо отсюда.",
-        en: "The start page is now yours: your role's main figures, what needs attention, your tasks and today's meetings. Close or add a task right there.",
+        ro: "Lista ascensoarelor are coloana „Număr de serie”, care se poate sorta. Căutarea de deasupra listei și căutarea generală găsesc ascensorul și după o parte din numărul de serie.",
+        ru: "В списке лифтов появился столбец «Серийный номер», по нему можно сортировать. Поиск над списком и общий поиск находят лифт и по части серийного номера.",
+        en: "The Elevators list has a sortable Serial number column. The search above the list and the global search find an elevator by part of its serial number too.",
       },
-      help: "home",
+      help: "elevators",
+      suggestions: [2],
     },
     {
-      id: "start-page-customize",
-      section: "overview",
+      id: "elevator-serial-reminder",
+      section: "register",
       text: {
-        ro: "Butonul „Personalizează” mută, ascunde și aduce înapoi blocurile paginii de start, doar pentru dvs. Blocurile din vechea Prezentare Generală care nu mai apar sunt acolo, la „Blocuri Ascunse”.",
-        ru: "Кнопка «Настроить» переставляет, скрывает и возвращает блоки стартовой страницы, только для вас. Блоки прежнего «Обзора», которых не видно сразу, лежат там же, в «Скрытых Блоках».",
-        en: "The “Customize” button moves, hides and brings back the start page's blocks, only for you. Blocks of the old Overview that no longer show are there, under Hidden Blocks.",
+        ro: "Pagina ascensorului fără număr de serie amintește de el, și pe telefon. Tehnicianul, șeful de deservire, montajul sau administratorul îl adaugă acolo, de exemplu la prima vizită; câmpul rămâne opțional. După numărul întreg ascensorul se găsește și în căutarea de pe telefon, în sarcini și în botul Telegram.",
+        ru: "Карточка лифта без серийного номера напоминает о нём, и на телефоне тоже. Техник, начальник обслуживания, монтаж или администратор добавляют его прямо там, например при первом визите; поле остаётся необязательным. По полному номеру лифт находится и в поиске на телефоне, в задачах и в Telegram-боте.",
+        en: "The page of an elevator without a serial number reminds you of it, on the phone too. A technician, the head of servicing, installation or an admin adds it right there, for example on the first visit; the field stays optional. The whole number also finds the elevator in the phone search, in tasks and in the Telegram bot.",
       },
-      help: "home",
+      help: "phone",
+      suggestions: [2],
     },
   ],
 };
