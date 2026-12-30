@@ -1,8 +1,8 @@
-# Changed paths that make a pull request run "On-screen guides" (ADR-105, ADR-073).
+# Changed paths that make a pull request play every guide in "On-screen guides" (ADR-105, ADR-073).
 # One extended regex per line, matched against `git diff --name-only` against the base branch.
-# Blank lines and lines starting with "#" are ignored. Pushes to main always run the job.
-# The job plays every guide of the Help articles on the real windows, so it runs when a guide,
-# a control it can point at, or the demo data it is played on may have changed.
+# A line starting with "!" takes matching files out again. Blank lines and "#" lines are ignored.
+# It takes a guide, or a window a guide can point at, to break one. What this list leaves out
+# (texts, the worker, the server side) is caught by the nightly run of .github/workflows/guides.yml.
 
 # The guides, their player and the help pages
 ^src/modules/help/
@@ -12,24 +12,17 @@
 ^src/ui/
 ^src/app/\[locale\]/\(app\)/
 
-# The assistant and the voice secretary: their answers, routes and the worker that makes them
-^src/modules/assistant/
-^src/integrations/(anthropic|elevenlabs)/
-^src/app/api/v1/assistant/
-^src/modules/secretary/
-^src/app/api/v1/secretary/
-^src/worker/
-
-# Button names and texts
-^messages/
-
-# The job itself: its spec, helpers, demo data, config, dependencies and this filter
-^tests/e2e/(guides\.spec\.ts|assistant\.spec\.ts|secretary\.spec\.ts|support/)
+# The check itself: its spec, records, demo data and workflow
+^tests/e2e/guides\.spec\.ts$
+^tests/e2e/support/(auth|guides|register)-db\.ts$
 ^scripts/seed
-^tests/fixtures/bank/
-^playwright\.config\.ts$
-^package\.json$
-^pnpm-lock\.yaml$
-^\.github/workflows/ci\.yml$
+^\.github/workflows/guides\.yml$
 ^\.github/guides-e2e-paths\.txt$
-^\.github/scripts/
+
+# Unit and component tests don't change a window
+!\.test\.tsx?$
+
+# The assistant and the voice secretary have their own short check (assistant-e2e-paths.txt)
+!^src/modules/(assistant|secretary)/
+!^src/modules/help/articles/(assistant|secretary)\.ts$
+!^src/app/\[locale\]/\(app\)/(admin/)?(assistant|secretary)/

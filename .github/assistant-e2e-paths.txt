@@ -1,0 +1,22 @@
+# Changed paths that make a pull request run the assistant's and the voice secretary's browser
+# check (`pnpm test:guides:assistant`), without playing every guide (ADR-105, ADR-123, ADR-073).
+# Same format as guides-e2e-paths.txt. When the guides run too, this check is part of that run.
+
+# Their answers, windows, routes and providers
+^src/modules/(assistant|secretary)/
+^src/integrations/(anthropic|elevenlabs)/
+^src/app/api/v1/(assistant|secretary)/
+^src/app/\[locale\]/\(app\)/(admin/)?(assistant|secretary)/
+
+# The worker that makes the answers
+^src/worker/(main|queues|subscriptions)\.ts$
+^src/worker/handlers/(assistant|secretary)\.ts$
+
+# The check itself
+^tests/e2e/(assistant|secretary)\.spec\.ts$
+^tests/e2e/support/(ai-stand-in|auth-db)\.ts$
+^\.github/workflows/guides\.yml$
+^\.github/assistant-e2e-paths\.txt$
+
+# Unit and component tests don't change what the browser sees
+!\.test\.tsx?$
