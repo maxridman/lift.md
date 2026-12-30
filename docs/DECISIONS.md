@@ -88,6 +88,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [117](#adr-117) | Start page: Home and Overview are one page of blocks, shown by permission, first arranged by the reader's work, customized per person | Accepted (Max, 2026-12-29) |
 | [119](#adr-119) | Push notifications on computers and phones (web push) as a third channel beside the bell and Telegram; new dependency `web-push` | Accepted (Max, 2026-12-30) |
 | [121](#adr-121) | While a page loads: a bar after 0.3 s, a window with a moving elevator after 2 s, Try Again and Stay Here after 10 s | Accepted (Max, 2026-12-30) |
+| [122](#adr-122) | Spare parts carry 20 % VAT in every building; only residential servicing is exempt | Accepted (Max, 2026-12-30) |
 
 ---
 
@@ -165,7 +166,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 **Request mechanisms.** Server components read through module queries; server actions mutate; `/api/v1` route handlers serve client paging, files, exports, webhooks and future integrations; errors are RFC 9457 problem+json with stable `code` values. A few `POST` routes also mutate (uploads, the mobile offline retry queue, imports, payments for future integration clients); they call the same service functions as the actions ([API.md](API.md)).
 
 ### ADR-017
-**Net prices.** Monthly fees and spare-part prices are stored net of VAT. **Pending** confirmation from the accountant (OQ-03).
+**Net prices.** Monthly fees and spare-part prices are stored net of VAT. **Pending** confirmation from the accountant (OQ-03). VAT on parts: [ADR-122](#adr-122).
 
 ### ADR-018
 **QR stickers.** URL `https://qr.lift.md/e/{token}` (domain amended by [ADR-037](#adr-037); was `ops.lift.md`) with an 80-bit opaque token per elevator, rotatable; a scan needs a staff session; records from a scan pass the same confirmation steps as office entries; uploads go straight to object storage with presigned URLs. Design: [ARCHITECTURE.md](ARCHITECTURE.md) section 6.
@@ -1248,13 +1249,22 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **The window takes no focus** and does not make the old page inert, so a late page never moves the person's cursor. Its text is announced to screen readers. Reduced motion: the elevator stands still.
 - **Rejected:** `loading.tsx` outlines for every page (the old page disappears at once, and about 100 pages need their own); a progress-bar package (a dependency for one line, and it guesses the end from the address).
 
+### ADR-122
+
+**Spare parts carry 20 % VAT in every building.** Max, 2026-12-30: "НДС облагаются все запчасти, вне зависимости от типа здания. Только обслуживание в жилых домах не облагается НДС как услуга". Answers the spare-parts question of OQ-03.
+
+- **Decision.** Migration `0132` seeds `standard 2000` for `spare_part`, commercial and residential, from 2020-01-01. A rule the accountant already entered for a building type stays and wins; it is checked by hand on Finance > VAT Rules after the release.
+- **Parts rules reach only statements with parts**, as manual rules already did. Otherwise adding them would change the inputs hash of every statement, sending drafts back for regeneration and marking approved acts as outdated.
+- **Mixed acts.** A residential act can now hold exempt service and taxed parts, so the PDF names the amount the VAT is on and prints the exemption wording for the rest.
+- **Not changed, asked Max:** installation work in residential buildings is still seeded as exempt (`project_work`, ADR-059), and manual lines have no rule until accounting adds one.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
 
 | # | Question | Blocks | Default until answered | Owner |
 |---|---|---|---|---|
-| OQ-03 | (Narrowed by ADR-037: residential service fees VAT-free, commercial plus VAT.) Are stored fees net amounts? Are spare parts in residential buildings VAT-exempt? Which XSD VAT codes for exempt lines? | M2 | Net fees; accountant enters spare-part VAT rules before first run | Accountant |
+| OQ-03 | (Narrowed by ADR-037: residential service fees VAT-free, commercial plus VAT. Spare parts answered by ADR-122: 20 % in every building.) Are stored fees net amounts? Which XSD VAT codes for exempt lines? | M2 | Net fees | Accountant |
 | OQ-04 | e-Factura details (the account is connected through a settings form, ADR-037; guide received, see ADR-037; still open: production endpoint, rate limits, the VAT-exempt code for residential lines, the correction procedure): test environment, who assigns series/number, correction procedure, supplier-reference field, rate limits, VAT rounding rule | M2 | Build to XSD; spike with a real API user before M2 | Developer + accountant |
 | OQ-08 | "Automatic tracking of legislation changes": news feed or automatic rule updates? | none (M7) | VAT as data edited by accounting; no automatic updates | Max |
 | OQ-15 | STT quality for RO/RU technical speech | M5 | Bake-off on 30 to 50 real voice notes | Developer + servicing |

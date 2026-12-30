@@ -8,6 +8,7 @@ import {
   changeLineAmount,
   closePeriod,
   createCorrection,
+  createVatRule,
   discardDrafts,
   generatePeriod,
   getPeriodChecklist,
@@ -49,8 +50,8 @@ describeWithDb("billing line amounts and deleting drafts", () => {
     permissions: new Set(permissions),
   });
 
-  /** One commercial contract; its elevators' monthly fees in bani. */
-  async function contractWith(fees: number[]) {
+  /** One contract; its elevators' monthly fees in bani. */
+  async function contractWith(fees: number[], type: "commercial" | "residential" = "commercial") {
     const { id: clientId } = await createClient(db, accountant, {
       legalName: `Client ${newId().slice(-8)}`,
       legalAddress: "str. Test 5, Chișinău",
@@ -58,7 +59,7 @@ describeWithDb("billing line amounts and deleting drafts", () => {
     });
     const { id: buildingId } = await createBuilding(db, accountant, {
       clientId,
-      type: "commercial",
+      type,
       addressLine: "str. Test 5",
     });
     const { id: contractId } = await createContract(
@@ -318,6 +319,40 @@ describeWithDb("billing line amounts and deleting drafts", () => {
     expect(late.current.netBani).toBe(105_000n);
     const { mismatches } = await reproduceStatements(db, accountant, { month: "2026-12" });
     expect(mismatches).toEqual([]);
+  });
+
+  it("adds 20 % VAT to a part in a residential building, not to the service (ADR-122)", async () => {
+    const c = await contractWith([100_000], "residential");
+    const other = await contractWith([100_000], "residential");
+    await generate("2026-11", c.contractId);
+    await generate("2026-11", other.contractId);
+    const { id: part } = await recordSparePart(
+      db,
+      accountant,
+      { elevatorId: c.elevators[0]!, installedOn: "2026-11-15", partName: "Relay", quantity: "2" },
+      deps,
+    );
+    await approveSparePart(db, accountant, { sparePartId: part, unitPriceBani: 50_000 }, deps);
+    expect(await generate("2026-11", c.contractId)).toMatchObject({ regenerated: 1 });
+    const s = await read(await statementId(c.contractId, "2026-11"));
+    expect(s.lines.map((l) => [l.kind, l.netBani, l.vatTreatment, l.vatBani])).toEqual([
+      ["service_fee", 100_000n, "exempt", 0n],
+      ["spare_part", 100_000n, "standard", 20_000n],
+    ]);
+    expect(s.current.totalBani).toBe(220_000n);
+    expect(s.current.warnings).toEqual([]);
+
+    // A new parts rule leaves acts without parts as they are.
+    await createVatRule(db, accountant, {
+      buildingType: "residential",
+      lineKind: "spare_part",
+      treatment: "standard",
+      rateBp: 2_000,
+      legalBasis: "test",
+      effectiveFrom: "2026-11-01",
+    });
+    expect(await generate("2026-11", other.contractId)).toMatchObject({ unchanged: 1 });
+    expect(await generate("2026-11", c.contractId)).toMatchObject({ regenerated: 1 });
   });
 
   it("never bills a part again when one of the elevator's two contracts is recomputed", async () => {

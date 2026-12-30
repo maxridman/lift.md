@@ -80,6 +80,14 @@ describeWithDb("billing foundation", () => {
     });
   });
 
+  it("seeds 20 % VAT on spare parts in every building (ADR-122)", async () => {
+    const parts = (await listVatRules(db, reader)).filter((r) => r.lineKind === "spare_part");
+    expect(parts.map((r) => r.buildingType).sort()).toEqual(["commercial", "residential"]);
+    for (const rule of parts) {
+      expect(rule).toMatchObject({ treatment: "standard", rateBp: 2000, until: null });
+    }
+  });
+
   it("adds a dated rule that ends the current one, audited; overlaps and bad rates are refused", async () => {
     const { id } = await createVatRule(db, accountant, {
       buildingType: "commercial",
@@ -101,6 +109,7 @@ describeWithDb("billing foundation", () => {
       (r) => r.buildingType === "commercial" && r.lineKind === "spare_part",
     );
     expect(parts.map((r) => [r.from, r.until, r.rateBp])).toEqual([
+      ["2020-01-01", "2025-12-31", 2000],
       ["2026-01-01", "2026-12-31", 2000],
       ["2027-01-01", null, 800],
     ]);

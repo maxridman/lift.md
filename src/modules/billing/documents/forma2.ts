@@ -81,6 +81,11 @@ export interface Forma2Document {
   totalBani: bigint;
   /** The VAT rate when VAT applies (one rate per statement), else null. */
   vatRateBp: number | null;
+  /**
+   * The net amount that carries VAT. Below `netBani` when the act mixes exempt service
+   * with taxed parts (a residential building, ADR-122): both are then spelled out.
+   */
+  taxedNetBani: bigint;
   /** The exemption wording when no VAT applies, e.g. "Fără TVA (conform p.16 art.103 din CF RM)". */
   exemptionText: string | null;
   /** `@font-face` rules for the brand fonts (see `brandFontCss`); system fonts without. */
@@ -121,6 +126,8 @@ const TEXT = {
     lei: "lei",
     net: "Total fără TVA",
     vat: (rate: string) => `TVA ${rate}`,
+    vatOf: (rate: string, net: string) => `TVA ${rate} din ${net} lei`,
+    restExempt: (net: string) => `Restul de ${net} lei:`,
     total: "Total pe lună",
     totalQuarter: "Total pe trimestru",
     stamp: "L.Ș.",
@@ -168,6 +175,8 @@ const TEXT = {
     lei: "лей",
     net: "Итого без НДС",
     vat: (rate: string) => `НДС ${rate}`,
+    vatOf: (rate: string, net: string) => `НДС ${rate} с ${net} лей`,
+    restExempt: (net: string) => `Остальные ${net} лей:`,
     total: "Итого за месяц",
     totalQuarter: "Итого за квартал",
     stamp: "М.П.",
@@ -272,10 +281,15 @@ function periodText(doc: Forma2Document, t: Text): string {
 
 function totals(doc: Forma2Document, t: Text, milestone: boolean): string {
   const taxed = doc.vatRateBp !== null && doc.vatBani > 0n;
+  const mixed = taxed && doc.taxedNetBani < doc.netBani;
+  const rate = formatPercentBp(doc.vatRateBp ?? 0);
+  const vatLabel = mixed ? t.vatOf(rate, formatAmount(doc.taxedNetBani)) : t.vat(rate);
   const vat = taxed
-    ? `<div class="row"><span>${t.vat(formatPercentBp(doc.vatRateBp ?? 0))}</span><b>${formatAmount(doc.vatBani)} ${t.lei}</b></div>`
+    ? `<div class="row"><span>${vatLabel}</span><b>${formatAmount(doc.vatBani)} ${t.lei}</b></div>`
     : "";
-  const exemption = taxed ? "" : `<div class="exempt">${e(doc.exemptionText)}</div>`;
+  const exemptPart = mixed ? `${t.restExempt(formatAmount(doc.netBani - doc.taxedNetBani))} ` : "";
+  const exemption =
+    taxed && !mixed ? "" : `<div class="exempt">${exemptPart}${e(doc.exemptionText)}</div>`;
   return `<section class="totals">
   <div class="row"><span>${t.net}</span><b>${formatAmount(doc.netBani)} ${t.lei}</b></div>
   ${vat}

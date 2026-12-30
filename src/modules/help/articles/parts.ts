@@ -53,7 +53,7 @@ export const parts: HelpArticle = {
         "Список запчастей, которые запросили техники, с кнопками «Одобрить» и «Отклонить».",
       ],
       purpose:
-        "Здесь собираются запчасти, которые техники запросили с телефона или через Telegram. Руководитель обслуживания одобряет или отклоняет каждую, при необходимости сразу отправляет её в снабжение на закупку. Одобренная платная запчасть попадает в следующий акт клиента.",
+        "Здесь собираются запчасти, которые техники запросили с телефона или через Telegram. Руководитель обслуживания одобряет или отклоняет каждую, при необходимости сразу отправляет её в снабжение на закупку. Одобренная платная запчасть попадает в акт за месяц установки. На запчасти начисляется НДС 20 % в любом здании, жилом и коммерческом.",
       access: [
         "Видят все, у кого есть доступ к разделу «Обслуживание»: руководитель обслуживания, техники, бухгалтерия, руководство, монтаж и главный администратор.",
         "Одобрять и отклонять запчасти могут только руководитель обслуживания и главный администратор. Остальные видят окно только для чтения.",
@@ -63,7 +63,7 @@ export const parts: HelpArticle = {
       screen: [
         {
           label: "Запчасти на одобрение",
-          text: "Заголовок окна. Под ним напоминание: одобренные платные запчасти попадут в следующий акт клиента.",
+          text: "Заголовок окна. Под ним напоминание: одобренные платные запчасти попадут в акт за месяц установки, а если он уже закрыт, в акт за текущий месяц.",
         },
         {
           label: "Строка запчасти",
@@ -136,7 +136,7 @@ export const parts: HelpArticle = {
       title: "Piese De Aprobat",
       captions: ["Lista pieselor cerute de tehnicieni, cu butoanele „Aprobă” și „Respinge”."],
       purpose:
-        "Aici se adună piesele cerute de tehnicieni de pe telefon sau prin Telegram. Șeful deservirii aprobă sau respinge fiecare piesă și, la nevoie, o trimite direct la aprovizionare pentru cumpărare. O piesă aprobată care se facturează intră în următorul act al clientului.",
+        "Aici se adună piesele cerute de tehnicieni de pe telefon sau prin Telegram. Șeful deservirii aprobă sau respinge fiecare piesă și, la nevoie, o trimite direct la aprovizionare pentru cumpărare. O piesă aprobată care se facturează intră în actul lunii în care a fost instalată. Piesele au TVA 20 % în orice clădire, rezidențială sau comercială.",
       access: [
         "O văd toți cei care au acces la secțiunea Deservire: șeful deservirii, tehnicienii, contabilitatea, conducerea, montajul și Administratorul Global.",
         "Aprobarea și respingerea pieselor sunt doar pentru șeful deservirii și Administratorul Global. Ceilalți văd fereastra doar pentru citire.",
@@ -146,7 +146,7 @@ export const parts: HelpArticle = {
       screen: [
         {
           label: "Piese de aprobat",
-          text: "Titlul ferestrei. Sub el, amintirea: piesele aprobate facturabile intră în următorul act al clientului.",
+          text: "Titlul ferestrei. Sub el, amintirea: piesele aprobate facturabile intră în actul lunii în care au fost instalate sau, dacă luna e deja închisă, în actul lunii curente.",
         },
         {
           label: "Rândul piesei",
@@ -221,7 +221,7 @@ export const parts: HelpArticle = {
         "The list of parts technicians requested, with the “Approve” and “Reject” buttons.",
       ],
       purpose:
-        "Here are the spare parts technicians requested from the phone or through Telegram. The Head of Servicing approves or rejects each one and, when it has to be bought, sends it straight to procurement. An approved billable part goes on the client's next statement.",
+        "Here are the spare parts technicians requested from the phone or through Telegram. The Head of Servicing approves or rejects each one and, when it has to be bought, sends it straight to procurement. An approved billable part goes on the statement for the month it was installed. Parts carry 20 % VAT in every building, residential or commercial.",
       access: [
         "Everyone with access to Servicing sees it: the Head of Servicing, technicians, Accounting, Management, Installation and the Global Admin.",
         "Only the Head of Servicing and the Global Admin may approve and reject parts. Everyone else sees the window read-only.",
@@ -231,7 +231,7 @@ export const parts: HelpArticle = {
       screen: [
         {
           label: "Parts to approve",
-          text: "The window's title. Under it, a reminder: approved billable parts go on the client's next statement.",
+          text: "The window's title. Under it, a reminder: approved billable parts go on the statement for the month they were installed, or the current month's if that one is closed.",
         },
         {
           label: "Part row",

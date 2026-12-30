@@ -50,6 +50,9 @@ export async function renderStatementPdf(
   if (!document) return "not_approved";
   const lines = await selectLines(db, v.id);
   const taxed = lines.find((l) => l.vatTreatment === "standard" || l.vatTreatment === "reduced");
+  const taxedNetBani = lines
+    .filter((l) => l.vatTreatment === "standard" || l.vatTreatment === "reduced")
+    .reduce((sum, l) => sum + l.netBani, 0n);
   const exemptRuleId = lines.find(
     (l) => l.vatTreatment === "exempt" || l.vatTreatment === "zero",
   )?.vatRuleId;
@@ -92,6 +95,7 @@ export async function renderStatementPdf(
     vatBani: v.vatBani,
     totalBani: v.totalBani,
     vatRateBp: taxed?.vatRateBp ?? null,
+    taxedNetBani,
     exemptionText,
     fontCss: brandFontCss(),
   });

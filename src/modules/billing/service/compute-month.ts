@@ -317,9 +317,12 @@ export async function computeMonth(
   const contracts = dueContracts(months);
   const { idle, parts } = await loadInputs(tx, ctx, months, contracts, contractIds !== undefined);
   const allRules = await loadVatRules(tx);
-  // Manual rules go only to statements with manual lines, so adding one
-  // never changes the inputs hash of the others.
-  const vatRules = allRules.filter((r) => r.lineKind !== "manual");
+  // Rules for parts and manual lines go only to statements with such lines, so
+  // adding one never changes the inputs hash of the others.
+  const rulesFor = (parts: boolean, manualLines: boolean) =>
+    allRules.filter(
+      (r) => (parts || r.lineKind !== "spare_part") && (manualLines || r.lineKind !== "manual"),
+    );
   const ids = contracts.map((c) => c.id);
   const manual = await selectManualCharges(tx, `${month}-01`, ids);
   const overrides = await selectFeeOverrides(tx, `${month}-01`, ids);
@@ -335,6 +338,10 @@ export async function computeMonth(
   );
   for (const { contract, scope } of acts) {
     const act = { key: actKey(contract.id, scope.buildingId), buildingId: scope.buildingId };
+    const spareParts = (parts.get(contract.id) ?? [])
+      .filter((p) => scope.holds(p.elevatorId))
+      .map(partInput);
+    const charges = manual.filter((m) => m.contractId === contract.id && scope.holds(m.elevatorId));
     const input: StatementInput = {
       engineVersion: ENGINE_VERSION,
       period: yearMonth(month),
@@ -353,12 +360,9 @@ export async function computeMonth(
           elevatorId: p.elevatorId,
           range: { from: p.from, to: p.until },
         })),
-      spareParts: (parts.get(contract.id) ?? [])
-        .filter((p) => scope.holds(p.elevatorId))
-        .map(partInput),
-      vatRules,
+      spareParts,
+      vatRules: rulesFor(spareParts.length > 0, charges.length > 0),
     };
-    const charges = manual.filter((m) => m.contractId === contract.id && scope.holds(m.elevatorId));
     if (charges.length > 0) {
       input.manualCharges = charges.map((m) => ({
         id: m.id,
@@ -368,7 +372,6 @@ export async function computeMonth(
         unit: m.unit,
         unitPriceBani: m.unitPriceBani,
       }));
-      input.vatRules = allRules;
     }
     // A unit that left the month since keeps its row but no longer bills.
     const onContract = new Set(scope.units.map((u) => u.contractUnitId));
