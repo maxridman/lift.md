@@ -5,7 +5,7 @@
  */
 import { Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { ShellPrefs } from "@/platform/prefs";
 import type { PermissionCode } from "@/platform/actor";
 import { IconButton } from "../primitives/button";
@@ -13,6 +13,7 @@ import { ToastProvider } from "../primitives/toast";
 import { TooltipProvider } from "../primitives/tooltip";
 import { GlobalSearch, type SearchResult } from "./global-search";
 import { filterNav, flattenNav, type NavGroup } from "./nav/nav";
+import { NavigationBar, NavigationWindow, PendingNavigationProvider } from "./navigation-progress";
 import { NotificationBell, type NotificationItem } from "./notification-bell";
 import { PreferencesProvider, type PreferencesSync } from "./preferences-context";
 import { ShellProvider, useShell } from "./shell-context";
@@ -47,7 +48,9 @@ export function AppShell(props: AppShellProps) {
     <ShellProvider initialPrefs={props.initialPrefs} permissions={props.permissions}>
       <TooltipProvider delay={300}>
         <ToastProvider>
-          <ShellFrame {...props} />
+          <PendingNavigationProvider>
+            <ShellFrame {...props} />
+          </PendingNavigationProvider>
         </ToastProvider>
       </TooltipProvider>
     </ShellProvider>
@@ -76,6 +79,10 @@ function ShellFrame({
     [nav, permissions],
   );
   const flat = useMemo(() => flattenNav(groups), [groups]);
+  const labelOf = useCallback(
+    (path: string) => flat.find((item) => item.href === path)?.label,
+    [flat],
+  );
 
   return (
     <div className="flex min-h-dvh bg-bg">
@@ -92,7 +99,7 @@ function ShellFrame({
         mobileOpen={mobileOpen}
         onMobileOpenChange={setMobileOpen}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <header className="dark sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-chrome-topbar px-page-x xl:px-page-x-desktop">
           <IconButton
             label={t("openMenu")}
@@ -116,6 +123,7 @@ function ShellFrame({
             />
           ) : null}
           <UserMenu user={user} onSignOut={onSignOut} />
+          <NavigationBar className="absolute inset-x-0 top-full" />
         </header>
         <main
           id="main"
@@ -125,6 +133,7 @@ function ShellFrame({
         >
           {children}
         </main>
+        <NavigationWindow labelOf={labelOf} />
       </div>
     </div>
   );

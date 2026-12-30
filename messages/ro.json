@@ -261,6 +261,16 @@
       "densityComfortable": "Confortabilă",
       "densityCompact": "Compactă",
       "signOut": "Ieșire"
+    },
+    "loading": {
+      "page": "Se încarcă pagina",
+      "opening": "Se deschide „{page}”",
+      "data": "Se încarcă datele.",
+      "longer": "Durează puțin mai mult decât de obicei.",
+      "late": "Serverul răspunde mai greu decât de obicei",
+      "alive": "CRM-ul funcționează, pagina încă se încarcă.",
+      "retry": "Încearcă din nou",
+      "stay": "Rămân aici"
     }
   },
   "status": {

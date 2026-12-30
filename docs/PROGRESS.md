@@ -50,6 +50,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### What people see while a page loads (2026-12-30, ADR-121)
+
+Asked by Max 2026-12-30, option chosen by him the same day. Built: a line under the top bar after 0.3 s, a spinner on the menu item, a window with a moving elevator after 2 s, Try Again and Stay Here after 10 s, on the office and field pages; CRM update 2026.12.30.6. No migration, permission or dependency. `typescript-reviewer`: no critical; the high finding (a filter written as `?month=` counted as another page) and the medium one (Try Again stuck after a cancelled leave question) fixed. Known limits: while the window is open the keyboard can still reach the covered page; sign-in and the Telegram start page keep their own waiting states.
+
 ### Profile photos (2026-12-30, ADR-120)
 
 Asked by Max 2026-12-30. Built: a Photo card in Profile and on the user page, photos in the top menu, the phone menu and the users list, migration `0130_identity_user_photo`, help and CRM update 2026.12.30.4. No new dependency or permission. Reviews: `typescript-reviewer`, `security-reviewer`, `database-reviewer`; no critical. Fixed: photos chosen in Safari would have been refused (high), a crafted JPEG could pass the size check (medium). Not tried on a real iPhone yet. Not built: choosing the crop by hand (the CRM takes the middle, a bit higher on tall pictures).

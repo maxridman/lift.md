@@ -49,6 +49,11 @@ export { AppShell, type AppShellProps } from "./layout/app-shell";
 export { Breadcrumbs, type BreadcrumbItem } from "./layout/breadcrumbs";
 export { FieldLayout } from "./layout/field-layout";
 export { type SearchResult } from "./layout/global-search";
+export {
+  NavigationBar,
+  NavigationWindow,
+  PendingNavigationProvider,
+} from "./layout/navigation-progress";
 export { MobileNav } from "./layout/mobile-nav";
 export {
   activeItemHref,

@@ -87,6 +87,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [112](#adr-112) | Company mail on Zoho Mail Lite (EU) instead of Google Workspace; CRM Mail reaches it over IMAP and SMTP; Google stays alongside | Accepted (Max, 2026-12-27) |
 | [117](#adr-117) | Start page: Home and Overview are one page of blocks, shown by permission, first arranged by the reader's work, customized per person | Accepted (Max, 2026-12-29) |
 | [119](#adr-119) | Push notifications on computers and phones (web push) as a third channel beside the bell and Telegram; new dependency `web-push` | Accepted (Max, 2026-12-30) |
+| [121](#adr-121) | While a page loads: a bar after 0.3 s, a window with a moving elevator after 2 s, Try Again and Stay Here after 10 s | Accepted (Max, 2026-12-30) |
 
 ---
 
@@ -1235,6 +1236,17 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **The server rebuilds the JPEG** from the segments a picture needs: one square frame of at most 320 px. Exif, XMP, IPTC, comments and trailing bytes are dropped (Safari adds an Exif block even to a redrawn picture); unknown markers are refused, because a decoder could read them differently. It is served only as `image/jpeg` with `nosniff`, to signed-in staff.
 - **No malware scan**, unlike other uploads (ADR-063): the bytes are only ever shown as an image of a checked, small format, never offered as a download.
 - **Rejected:** the documents module and S3 (a scan and a signed URL for every face on every page); choosing the crop by hand (can be added if people ask); photos taken from Telegram (needs consent and the bot).
+
+### ADR-121
+
+**What people see while a page loads.** Asked by Max 2026-12-30 ("чтобы юзер понимал что идет загрузка и интерфейс жив"); he chose "a bar, then a window with an elevator" of three drawn options.
+
+- **Decision.** Nothing for the first 0.3 s, so quick pages don't flicker. Then a line under the top bar and a spinner on the clicked menu item; after 2 s a window with a moving elevator over the page's content; after 5 s "a little longer than usual"; after 10 s Try Again and Stay Here. The menu is never covered. The seconds are our defaults, in `LOADING_STEPS`.
+- **Search, filters, sorting and tabs** (same page, other query) show only the line until 10 s, so nothing hides the field someone types in.
+- **How it knows.** Next.js calls `onRouterTransitionStart` (`src/instrumentation-client.ts`) inside the router's own transition. The provider sets optimistic state there, so React drops it exactly when the new page shows, also after a redirect or a newer click. No guessing from addresses, no patched router.
+- **Try Again** loads the address the browser's way, because the router could wait on the same stuck request. **Stay Here** is `history.replaceState` with the current address, Next.js's supported call, which drops the running page change. After Back or Forward the address has already changed, so only Try Again is offered.
+- **The window takes no focus** and does not make the old page inert, so a late page never moves the person's cursor. Its text is announced to screen readers. Reduced motion: the elevator stands still.
+- **Rejected:** `loading.tsx` outlines for every page (the old page disappears at once, and about 100 pages need their own); a progress-bar package (a dependency for one line, and it guesses the end from the address).
 
 ## Open decisions
 

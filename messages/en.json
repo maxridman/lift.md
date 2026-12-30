@@ -261,6 +261,16 @@
       "densityComfortable": "Comfortable",
       "densityCompact": "Compact",
       "signOut": "Sign out"
+    },
+    "loading": {
+      "page": "Loading the page",
+      "opening": "Opening “{page}”",
+      "data": "Loading the data.",
+      "longer": "This is taking a little longer than usual.",
+      "late": "The server is answering slowly",
+      "alive": "The CRM is working, the page is still loading.",
+      "retry": "Try Again",
+      "stay": "Stay Here"
     }
   },
   "status": {
