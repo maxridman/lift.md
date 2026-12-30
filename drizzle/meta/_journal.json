@@ -932,6 +932,13 @@
       "when": 1798613032821,
       "tag": "0132_billing_spare_part_vat",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1798615796900,
+      "tag": "0133_billing_installation_vat",
+      "breakpoints": true
     }
   ]
 }
