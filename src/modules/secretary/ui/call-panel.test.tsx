@@ -39,7 +39,8 @@ interface Given {
   onConnect: () => void;
   onModeChange: (m: { mode: "speaking" | "listening" }) => void;
   onMessage: (m: { message: string; role: "user" | "agent"; event_id: number }) => void;
-  onDisconnect: (d: { reason: "error" | "agent" | "user" }) => void;
+  onDisconnect: (d: { reason: "error" | "agent" | "user"; message?: string }) => void;
+  onError: (message: string) => void;
 }
 const line = { endSession: vi.fn(() => Promise.resolve()), setMicMuted: vi.fn() };
 const track = { stop: vi.fn() };
@@ -172,5 +173,34 @@ describe("CallPanel", () => {
     await answered();
     given().onDisconnect({ reason: "error" });
     expect(await screen.findByText(/connection was lost/)).toBeInTheDocument();
+  });
+
+  it("says so when the provider drops the call after her greeting, and tells the server why", async () => {
+    const { actions } = await answered();
+    given().onMessage({ message: "Hello, Max", role: "agent", event_id: 1 });
+    given().onError("Server error: quota exceeded");
+    given().onDisconnect({ reason: "agent" });
+    expect(await screen.findByText(/connection was lost/)).toBeInTheDocument();
+    expect(actions.hangUp).toHaveBeenCalledWith({
+      callId: ID,
+      problem: "Server error: quota exceeded; ended by the provider",
+    });
+  });
+
+  it("tells the server why the line never opened", async () => {
+    startSession.mockImplementation(() => Promise.reject(new Error("could not connect")));
+    const { actions } = setup();
+    expect(await screen.findByText(/connection was lost/)).toBeInTheDocument();
+    expect(actions.hangUp).toHaveBeenCalledWith({ callId: ID, problem: "could not connect" });
+  });
+
+  it("is an ordinary end when she hangs up after talking", async () => {
+    const { actions } = await answered();
+    given().onMessage({ role: "agent", message: "Goodbye.", event_id: 1 });
+    given().onMessage({ message: "Bye", role: "user", event_id: 90 });
+    given().onDisconnect({ reason: "agent" });
+    await waitFor(() => expect(status()).toBe("Call ended"));
+    expect(screen.queryByText(/connection was lost/)).toBeNull();
+    expect(actions.hangUp).toHaveBeenCalledWith({ callId: ID });
   });
 });

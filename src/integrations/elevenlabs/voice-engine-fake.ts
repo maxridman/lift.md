@@ -2,6 +2,8 @@
 export function createFakeVoice() {
   const saved: { config: unknown; engineId: string | null }[] = [];
   const errors: Error[] = [];
+  const asked: string[] = [];
+  const reports: { status: string; error: string | null }[] = [];
   let lines = 0;
   let reads = 0;
   const maybeFail = () => {
@@ -16,6 +18,9 @@ export function createFakeVoice() {
   return {
     defaultVoiceId: "JBFqnCBsd6RMkjVDRZzb",
     saved,
+    /** Conversations asked about, and what to answer, in order; then "failed". */
+    asked,
+    reports,
     reads: () => reads,
     fail(error: Error) {
       errors.push(error);
@@ -34,6 +39,16 @@ export function createFakeVoice() {
       maybeFail();
       lines += 1;
       return { token: `token_${lines}`, conversationId: `conv_${engineId}_${lines}` };
+    },
+    async tryLine(engineId: string) {
+      maybeFail();
+      return `closed 1008 ${engineId}`;
+    },
+    async readLine(conversationId: string) {
+      maybeFail();
+      asked.push(conversationId);
+      const { status, error } = reports.shift() ?? { status: "failed", error: "1002 quota" };
+      return { over: status !== "in-progress", status, error, ending: null, plan: "free" };
     },
   };
 }

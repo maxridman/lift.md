@@ -67,6 +67,17 @@ export interface EngineIdentity {
   keys: { kid: string; pub: string }[];
 }
 
+/** What the provider says about a conversation; its words are for our log only. */
+export interface LineReport {
+  /** False while the provider is still closing it. */
+  over: boolean;
+  status: string;
+  error: string | null;
+  ending: string | null;
+  /** The plan it was charged on. */
+  plan: string | null;
+}
+
 export interface VoiceProvider {
   /** Used when the settings name no voice. */
   readonly defaultVoiceId: string;
@@ -76,6 +87,10 @@ export interface VoiceProvider {
   readEngine(engineId: string): Promise<EngineIdentity>;
   /** A one-time pass for one browser, and the conversation it opens. */
   openLine(engineId: string): Promise<{ token: string; conversationId: string }>;
+  /** How a conversation went, without what was said. */
+  readLine(conversationId: string): Promise<LineReport>;
+  /** Opens a short test line without a caller and says how it ended. */
+  tryLine(engineId: string): Promise<string>;
 }
 
 /** The provider answered with an error status, so nothing was done and nothing is billed. */

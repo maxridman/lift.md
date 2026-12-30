@@ -13,6 +13,8 @@ export interface VoiceEngineOptions {
   model?: string;
   baseUrl?: string;
   timeoutMs?: number;
+  /** How long a test line is held open. */
+  probeMs?: number;
   fetch?: typeof fetch;
 }
 
@@ -46,6 +48,28 @@ const lineSchema = z.object({
   token: z.string().min(1).max(8000),
   conversation_id: z.string().min(1).max(200),
 });
+
+const reportSchema = z.object({
+  status: z.string(),
+  metadata: z
+    .object({
+      error: z
+        .object({ code: z.union([z.number(), z.string()]).nullish(), reason: z.string().nullish() })
+        .nullish(),
+      termination_reason: z.string().nullish(),
+      charging: z.object({ tier: z.string().nullish() }).nullish(),
+    })
+    .nullish(),
+});
+/** What a test line heard: the kinds of messages, never their content. */
+const eventSchema = z.object({
+  type: z.string().max(100),
+  ping_event: z.object({ event_id: z.number() }).optional(),
+});
+const PROBE_MS = 8_000;
+const OPEN_STATUSES = ["initiated", "in-progress", "processing"];
+const REASON_CHARS = 300;
+const short = (text: string | null | undefined) => text?.trim().slice(0, REASON_CHARS) || null;
 
 /** Silence before the caller is taken to have left. */
 const SILENCE_S = 60;
@@ -121,5 +145,75 @@ export function createElevenLabsVoice(options: VoiceEngineOptions) {
       const line = lineSchema.parse(await call("GET", `/v1/convai/conversation/token?${query}`));
       return { token: line.token, conversationId: line.conversation_id };
     },
+    /** The schema drops the transcript and the rest: only how it ended comes through. */
+    async readLine(conversationId: string) {
+      const path = `/v1/convai/conversations/${encodeURIComponent(conversationId)}`;
+      const raw = await call("GET", path).catch((error: unknown) => {
+        // We ask the provider to keep nothing, so a finished conversation may be gone.
+        if (error instanceof VoiceEngineError && error.status === 404) return { status: "gone" };
+        throw error;
+      });
+      const { status, metadata } = reportSchema.parse(raw);
+      const error = metadata?.error;
+      return {
+        over: !OPEN_STATUSES.includes(status),
+        status,
+        error: error ? short([error.code, error.reason].filter((v) => v != null).join(" ")) : null,
+        ending: short(metadata?.termination_reason),
+        plan: short(metadata?.charging?.tier),
+      };
+    },
+    /**
+     * Opens a line of our own the way a browser does, without a microphone, and
+     * tells how it ended. The WebSocket gives the provider's reason in words,
+     * which the browser's WebRTC line doesn't. Costs a few seconds of voice.
+     */
+    async tryLine(engineId: string): Promise<string> {
+      const query = `agent_id=${encodeURIComponent(engineId)}`;
+      const { signed_url } = z
+        .object({ signed_url: z.url().max(8000) })
+        .parse(await call("GET", `/v1/convai/conversation/get-signed-url?${query}`));
+      return holdLine(signed_url, options.probeMs ?? PROBE_MS);
+    },
   };
+}
+
+function holdLine(url: string, holdMs: number): Promise<string> {
+  return new Promise((resolve) => {
+    const socket = new WebSocket(url);
+    const heard = new Set<string>();
+    const done = (ending: string) => {
+      clearTimeout(timer);
+      resolve(`${ending}; heard: ${[...heard].join(", ") || "nothing"}`);
+      socket.close();
+    };
+    const timer = setTimeout(() => done("still open"), holdMs);
+    socket.addEventListener("open", () =>
+      socket.send(
+        JSON.stringify({
+          type: "conversation_initiation_client_data",
+          conversation_config_override: { agent: { first_message: "Test." } },
+        }),
+      ),
+    );
+    socket.addEventListener("message", ({ data }) => {
+      const event = eventSchema.safeParse(jsonOf(data));
+      if (!event.success) return;
+      heard.add(event.data.type);
+      const ping = event.data.ping_event;
+      if (ping) socket.send(JSON.stringify({ type: "pong", event_id: ping.event_id }));
+    });
+    // An error is always followed by a close.
+    socket.addEventListener("close", ({ code, reason }) =>
+      done(`closed ${code} ${short(reason) ?? "without a reason"}`),
+    );
+  });
+}
+
+function jsonOf(data: unknown): unknown {
+  try {
+    return typeof data === "string" ? JSON.parse(data) : null;
+  } catch {
+    return null;
+  }
 }

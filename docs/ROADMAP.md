@@ -733,4 +733,4 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 8. Standard gate green; reviews, verification loop and ECC audit recorded. *([VOICE-SECRETARY.md](audits/VOICE-SECRETARY.md))*
 - [ ] 9. 150 questions on real models and demo data: at least 95 % right, no invented figure; first words within 3 s in 9 of 10; the client found or asked again in 95 %. *(needs Max's yes for the cost)*
 - [ ] 10. Live: Max calls from a computer, an iPhone, an Android phone and Telegram in three languages. *(Max)*
-- [ ] 11. Before real data and other staff: Max's consent for names and amounts, data-processing agreements with both providers, a lawyer's answer on confidentiality clauses. *(Max)*
+- [ ] 11. Before real data and other staff: Max's consent for names and amounts (given 2026-12-30 for his own test calls only), data-processing agreements with both providers, a lawyer's answer on confidentiality clauses. *(Max)*

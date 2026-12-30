@@ -42,6 +42,9 @@ const CALL = "secretary.call" as const;
 
 export const CALL_REQUESTED = "secretary.call.requested.v1";
 export const CONNECT_SUBSCRIBER = "secretary.connect";
+/** The caller had the line, but the provider never came to us for her words. */
+export const CALL_UNANSWERED = "secretary.call.unanswered.v1";
+export const CHECK_LINE_SUBSCRIBER = "secretary.check-line";
 
 export interface CallView {
   id: string;
@@ -88,6 +91,15 @@ export async function finish(
     before: null,
     after: { failure: row.failure, seconds: row.seconds, questions: row.questions },
   });
+  // `seconds` counts from the moment the browser took its pass (closeCall).
+  if (row.conversationId && !row.startedAt && (row.seconds ?? 0) > 0) {
+    await emit(tx, ctx, {
+      type: CALL_UNANSWERED,
+      aggregateType: "secretary_call",
+      aggregateId: id,
+      payload: { callId: id },
+    });
+  }
   return row;
 }
 

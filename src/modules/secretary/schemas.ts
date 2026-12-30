@@ -25,6 +25,8 @@ const orNull = <T extends z.ZodType>(schema: T) =>
 
 export const requestCallSchema = z.object({});
 export const callIdSchema = z.object({ callId: z.uuid() });
+/** `problem`: why the browser lost the line, in the provider's words; only logged. */
+export const hangUpSchema = callIdSchema.extend({ problem: line(300).optional().catch(undefined) });
 
 export const saveSettingsSchema = z.object({
   nameRo: line(MAX_NAME).min(1),
