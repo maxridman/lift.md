@@ -7,6 +7,7 @@ import {
 import type { DbExecutor } from "@/platform/db/transaction";
 
 import {
+  type ActiveUserRow,
   deleteSession,
   selectActiveSessionUser,
   selectActiveUser,
@@ -57,15 +58,9 @@ export async function actorForSession(
 ): Promise<UserActor | null> {
   const token = lookup.sessionToken;
   if (token.length === 0 || token.length > 512) return null;
-  const found = await selectActiveSessionUser(db, token, lookup.now);
+  const found = await selectActiveSessionUser(db, { token }, lookup.now);
   if (!found || !CLASSES.has(found.sessionClass)) return null;
-  const origin: SessionOrigin = found.sessionOrigin === "telegram" ? "telegram" : "password";
-  const check = checkSession(
-    found.sessionClass as SessionClass,
-    { expiresAt: found.expiresAt, lastSeenAt: found.lastSeenAt, remember: found.sessionRemember },
-    lookup.now,
-    origin,
-  );
+  const check = checkFound(found, lookup.now);
   if (check.kind !== "active") {
     await deleteSession(db, found.sessionId);
     return null;
@@ -73,6 +68,25 @@ export async function actorForSession(
   if (check.refresh) {
     await touchSession(db, found.sessionId, lookup.now, check.refresh.expiresAt);
   }
+  return userActor(db, found, lookup);
+}
+
+const originOf = (found: ActiveUserRow): SessionOrigin =>
+  found.sessionOrigin === "telegram" ? "telegram" : "password";
+
+const checkFound = (found: ActiveUserRow, now: Date) =>
+  checkSession(
+    found.sessionClass as SessionClass,
+    { expiresAt: found.expiresAt, lastSeenAt: found.lastSeenAt, remember: found.sessionRemember },
+    now,
+    originOf(found),
+  );
+
+async function userActor(
+  db: DbExecutor,
+  found: ActiveUserRow,
+  lookup: { requestId: string; now: Date; ip?: string; userAgent?: string },
+): Promise<UserActor> {
   const permissions = await loadPermissions(db, found.id, found.roleCode, lookup.now);
   return {
     kind: "user",
@@ -84,11 +98,28 @@ export async function actorForSession(
     name: found.name,
     email: found.email,
     field: found.sessionClass === "field",
-    viaTelegram: origin === "telegram",
+    viaTelegram: originOf(found) === "telegram",
     sessionId: found.sessionId,
     ...(lookup.ip ? { ip: lookup.ip } : {}),
     ...(lookup.userAgent ? { userAgent: lookup.userAgent } : {}),
   };
+}
+
+/**
+ * The same actor for a call with the voice secretary (ADR-123), which outlives
+ * the request that started it: built again before every answer from the session
+ * the call was started in, so a sign-out, a withdrawn right or a deactivated
+ * user stops the next answer. It never moves the session forward. Like
+ * actorForSession, it builds an actor and so has none to authorize.
+ */
+export async function actorForOpenSession(
+  db: DbExecutor,
+  lookup: { userId: string; sessionId: string; requestId: string; now: Date },
+): Promise<UserActor | null> {
+  const found = await selectActiveSessionUser(db, { sessionId: lookup.sessionId }, lookup.now);
+  if (!found || found.id !== lookup.userId || !CLASSES.has(found.sessionClass)) return null;
+  if (checkFound(found, lookup.now).kind !== "active") return null;
+  return userActor(db, found, lookup);
 }
 
 async function loadPermissions(

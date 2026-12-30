@@ -172,7 +172,7 @@ export const paidCall = assistantSchema.table(
   ],
 );
 
-/** One row per budget line, numbered as in LINES: 1 the assistant, 2 the parts search (ADR-108). Every reservation locks its row. */
+/** One row per budget line, numbered as in LINES: 1 the assistant, 2 the parts search (ADR-108), 3 the voice secretary (ADR-123). Every reservation locks its row. */
 export const settings = assistantSchema.table(
   "settings",
   {
@@ -183,7 +183,7 @@ export const settings = assistantSchema.table(
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   () => [
-    check("settings_line_ck", sql.raw("id IN (1,2)")),
+    check("settings_line_ck", sql.raw("id IN (1,2,3)")),
     check("settings_budget_ck", sql.raw(`monthly_budget_cents BETWEEN 0 AND ${MAX_BUDGET_CENTS}`)),
   ],
 );

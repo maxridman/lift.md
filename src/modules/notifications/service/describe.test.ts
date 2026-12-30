@@ -51,6 +51,8 @@ const SAMPLE: Record<string, Record<string, string | number>> = {
   "assistant.budget.reached": { month: "2026-12", budget: 50 },
   "assistant.search_budget.warning": { month: "2026-12", budget: 30 },
   "assistant.search_budget.reached": { month: "2026-12", budget: 30 },
+  "secretary.budget.warning": { month: "2026-12", budget: 50 },
+  "secretary.budget.reached": { month: "2026-12", budget: 50 },
   "suggestions.request.new": { requestId: ID, number: 7, title: "Show the phone" },
   "suggestions.request.reply": { requestId: ID, number: 7, title: "Show the phone" },
   "suggestions.request.comment": { requestId: ID, number: 7, title: "Show the phone" },

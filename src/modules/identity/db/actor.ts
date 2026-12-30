@@ -21,7 +21,7 @@ export interface ActiveUserRow {
 /** The user behind a live session: the session has not expired and the user is not deactivated. */
 export async function selectActiveSessionUser(
   db: DbExecutor,
-  token: string,
+  by: { token: string } | { sessionId: string },
   now: Date,
 ): Promise<ActiveUserRow | undefined> {
   const [row] = await db
@@ -43,7 +43,7 @@ export async function selectActiveSessionUser(
     .innerJoin(role, eq(role.code, user.roleCode))
     .where(
       and(
-        eq(session.token, token),
+        "token" in by ? eq(session.token, by.token) : eq(session.id, by.sessionId),
         gt(session.expiresAt, now),
         isNull(user.deactivatedAt),
         eq(user.isServiceAccount, false),

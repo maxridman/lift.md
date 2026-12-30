@@ -1,4 +1,4 @@
-import { buildCsp, newNonce } from "./csp";
+import { buildCsp, CALL_ORIGINS, newNonce } from "./csp";
 import { safeNextPath, withLocalePrefix } from "./safe-next";
 
 describe("safeNextPath", () => {
@@ -40,7 +40,7 @@ describe("buildCsp", () => {
   it("adds eval and websockets only in development", () => {
     const csp = buildCsp(newNonce(), { dev: true });
     expect(csp).toContain("'unsafe-eval'");
-    expect(csp).toContain("connect-src 'self' ws:");
+    expect(csp).toContain(`connect-src 'self' ${CALL_ORIGINS.join(" ")} ws:`);
   });
 
   it("allows the storage origin for uploads, photos and videos, and nothing else", () => {
@@ -50,12 +50,24 @@ describe("buildCsp", () => {
     });
     expect(csp).toContain("img-src 'self' data: blob: https://files.example.test:9000;");
     expect(csp).toContain("media-src 'self' blob: https://files.example.test:9000;");
-    expect(csp).toContain("connect-src 'self' https://files.example.test:9000;");
+    expect(csp).toContain(
+      `connect-src 'self' https://files.example.test:9000 ${CALL_ORIGINS.join(" ")};`,
+    );
     for (const bad of ["javascript:alert(1)", "not a url", "https://x.test; script-src *"]) {
       const plain = buildCsp(newNonce(), { dev: false, filesOrigin: bad });
-      expect(plain).toContain("connect-src 'self';");
+      expect(plain).toContain(`connect-src 'self' ${CALL_ORIGINS.join(" ")};`);
       expect(plain).not.toContain("script-src *");
     }
+  });
+
+  it("lets a call to the secretary reach the voice line, and only through connect-src", () => {
+    const csp = buildCsp(newNonce(), { dev: false });
+    const allowing = csp.split("; ").filter((d) => d.includes("elevenlabs"));
+    expect(allowing).toHaveLength(1);
+    expect(allowing[0]).toMatch(/^connect-src /);
+    expect(CALL_ORIGINS.every((o) => /^(https|wss):\/\/[a-z.]+\.elevenlabs\.io$/.test(o))).toBe(
+      true,
+    );
   });
 
   it("runs workers only from our own origin", () => {
@@ -77,7 +89,7 @@ describe("buildCsp", () => {
       "img-src 'self' data: blob: https://files.example.test https://tiles.example.test;",
     );
     expect(csp).toContain(
-      "connect-src 'self' https://files.example.test https://tiles.example.test;",
+      `connect-src 'self' https://files.example.test https://tiles.example.test ${CALL_ORIGINS.join(" ")};`,
     );
     expect(csp).not.toContain("javascript:");
     expect(csp).not.toContain("script-src *");

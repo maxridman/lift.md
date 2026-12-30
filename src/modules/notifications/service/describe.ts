@@ -157,11 +157,11 @@ function counted(key: string, href?: string): Describe {
   });
 }
 
-function assistantBudget(key: string): Describe {
+function assistantBudget(key: string, href = "/admin/assistant"): Describe {
   return (data, t) => ({
     title: t(`${key}.title`),
     body: t(`${key}.body`, { budget: num(data.budget) }),
-    href: "/admin/assistant",
+    href,
   });
 }
 
@@ -212,6 +212,8 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
   "assistant.budget.reached": assistantBudget("assistantBudgetReached"),
   "assistant.search_budget.warning": assistantBudget("searchBudgetWarning"),
   "assistant.search_budget.reached": assistantBudget("searchBudgetReached"),
+  "secretary.budget.warning": assistantBudget("secretaryBudgetWarning", "/admin/secretary"),
+  "secretary.budget.reached": assistantBudget("secretaryBudgetReached", "/admin/secretary"),
   "suggestions.request.new": suggestion("suggestionNew"),
   "suggestions.request.reply": suggestion("suggestionReply"),
   "suggestions.request.comment": suggestion("suggestionComment"),

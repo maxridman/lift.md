@@ -164,6 +164,9 @@ export const PERMISSION_CODES = [
   // The CRM assistant (ADR-105): asking, and its budget and cost. Global Admin only in the pilot.
   "assistant.use",
   "assistant.manage",
+  // The voice secretary (ADR-123): calling it, and its character, formats and cost. Global Admin only in the pilot.
+  "secretary.call",
+  "secretary.manage",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 

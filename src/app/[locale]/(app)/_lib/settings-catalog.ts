@@ -4,6 +4,7 @@ import {
   KeyRound,
   Landmark,
   Megaphone,
+  Phone,
   MessageSquareText,
   Percent,
   Printer,
@@ -157,6 +158,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         href: "/admin/assistant",
         icon: Sparkles,
         permission: ["assistant.manage"],
+      },
+      {
+        id: "secretary",
+        labelKey: "secretary",
+        href: "/admin/secretary",
+        icon: Phone,
+        permission: ["secretary.manage"],
       },
       {
         id: "backups",

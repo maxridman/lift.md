@@ -1,4 +1,15 @@
 /**
+ * The voice line's own hosts (ADR-123): a call to the secretary connects the
+ * browser to the provider directly. The addresses are fixed in its client library.
+ */
+export const CALL_ORIGINS = [
+  "https://api.elevenlabs.io",
+  "wss://api.elevenlabs.io",
+  "https://livekit.rtc.elevenlabs.io",
+  "wss://livekit.rtc.elevenlabs.io",
+] as const;
+
+/**
  * Per-request Content Security Policy for pages (docs/SECURITY.md section 7).
  * Scripts run only with the request's nonce ('strict-dynamic' lets them load
  * their chunks); styles allow inline because Tailwind and next-themes set
@@ -23,7 +34,7 @@ export function buildCsp(
     `img-src 'self' data: blob:${files}${maps}`,
     `media-src 'self' blob:${files}`,
     "font-src 'self'",
-    `connect-src 'self'${files}${maps}${options.dev ? " ws:" : ""}`,
+    `connect-src 'self'${files}${maps} ${CALL_ORIGINS.join(" ")}${options.dev ? " ws:" : ""}`,
     // The map library's web worker, served from /map/ (ADR-071). 'strict-dynamic' ignores
     // 'self' in script-src, so workers need their own directive.
     "worker-src 'self'",

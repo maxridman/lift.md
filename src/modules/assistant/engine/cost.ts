@@ -76,5 +76,7 @@ export const centsToMicro = (cents: number) => cents * 10_000;
 
 /** Speech to text: $0.20 per hour of audio. Whole micro-dollars, rounded up. */
 export const hearingCost = (seconds: number) => Math.ceil((Math.ceil(seconds) * 200_000) / 3600);
+/** A call with the voice secretary: $0.08 a minute, billed by the second (ADR-123). */
+export const callingCost = (seconds: number) => Math.ceil((Math.ceil(seconds) * 80_000) / 60);
 /** Text to speech: $0.04 per 1,000 characters. */
 export const speakingCost = (characters: number) => characters * 40;

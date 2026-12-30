@@ -45,6 +45,8 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "files.private.read_all",
   "files.link.create",
   "backups.download",
+  "secretary.call",
+  "secretary.manage",
 ];
 
 /**

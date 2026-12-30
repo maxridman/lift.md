@@ -1258,6 +1258,21 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Mixed acts.** A residential act can now hold exempt service and taxed parts, so the PDF names the amount the VAT is on and prints the exemption wording for the rest.
 - **Not changed, asked Max:** installation work in residential buildings is still seeded as exempt (`project_work`, ADR-059), and manual lines have no rule until accounting adds one.
 
+### ADR-123
+
+**A voice secretary: staff call it from the CRM and ask any question.** Max, 2026-12-30: "Сложно сделать звонилку в crm, чтобы сотрудник мог позвонить ИИ агенту и спросить любой вопрос", then "Ок начни реализовывать пока без sip от оператора, будем через приложение тестировать звонки". Plan: [voice-secretary.plan.md](../.claude/plans/voice-secretary.plan.md). Amends ADR-105, which had turned a live voice agent down for its price and limits.
+
+- **Speech from ElevenLabs, answers from us.** ElevenLabs Speech Engine hears, speaks and handles interruptions; for each thing said it asks our own service, over a WebSocket it opens to us. So the model, the rights and the data stay in our code. Rejected: ElevenLabs' own agent with tools (our data and rights would be reachable from its settings), and a pipeline of our own (turn taking, echo and voice transport to build).
+- **A third process, `src/voice/main.ts`.** It answers during a call, which neither a request nor a queued job can do. The rule "no external calls inside a request" holds: the worker prepares the call, the app only reads and writes rows. It accepts a connection only with ElevenLabs' signature for our engine and our address, and only for a call a person started in the CRM.
+- **Read tools, not SQL.** The model picks among 25 read tools built on the modules' public functions and run as the caller, so each module's `authorize` decides. The caller's rights are read again before every question. A tool returns named fields only and adds sums up itself.
+- **Client names, addresses and amounts reach Anthropic and ElevenLabs** (as sound), unlike ADR-105. IDNO, bank accounts, phone numbers and emails are cut out in code. Payroll is left out and the caller's own mail is in (Max in the plan: "Зарплаты нет, только почта"; read that way, to be confirmed by him). **Until Max agrees to it for real data, together with the data-processing agreements and a lawyer's answer on confidentiality clauses, it runs for the Global Admin only and on demo data.**
+- **One voice and character for everyone**, and a format per person (language, form of address, tone, length, jokes), both set by the Global Admin only. Her name, chosen by Max 2026-12-30: "Вира Майновна" in Russian, "Vira" in Romanian and English; it is a setting.
+- **Model.** Claude Haiku 5.5 as "quick" (default), Claude Sonnet 5.6 as "thorough", a switch in the settings.
+- **Money.** A budget line of its own, $50 a month, in the assistant's ledger: ten minutes of voice are held before a call and settled by its length, each model request is held at its highest price.
+- **Kept 90 days:** who called, when, how long, the records opened (with their names), and questions it could not answer, without the caller's name. No recording and no transcript here. ElevenLabs is told not to record and to keep the conversation for 0 days.
+- **Dependency:** `@elevenlabs/client` 1.45.0 (MIT), loaded in the browser when a call starts. The server side needs none: `ws` was here, and the signature (ML-DSA) is checked with Node's own crypto; the provider's server package is 37 MB.
+- **Not included:** phone lines (a SIP trunk comes when the company has one), calls out, changes to data, web search, a Call button on the field home `/m`.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

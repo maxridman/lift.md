@@ -142,6 +142,8 @@ const PLACE: Record<PermissionCode, PermissionSubsectionId> = {
   "suggestions.manage": "system",
   "assistant.use": "news",
   "assistant.manage": "system",
+  "secretary.call": "news",
+  "secretary.manage": "system",
 };
 
 export interface PermissionSectionCodes {
