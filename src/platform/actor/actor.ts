@@ -50,6 +50,7 @@ export const PERMISSION_CODES = [
   "register.location.write",
   "register.elevator.photo",
   "register.elevator.serial",
+  "register.elevator.link_ups",
   "register.contract.files.read",
   "register.contract.files",
   "companydir.read",

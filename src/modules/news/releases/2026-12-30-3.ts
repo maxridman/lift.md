@@ -1,29 +1,29 @@
 import type { Release } from "../engine/news";
 
-/** CRM update 2026.12.30.3 on crm.lift.md: push notifications on computers and phones (ADR-119). */
+/** CRM update 2026.12.30.3 on crm.lift.md: dispatcher link and UPS on the elevator, UPS discharge reminder (ADR-118). */
 export const v20261230_3: Release = {
   name: "2026.12.30.3",
   date: "2026-12-30",
   items: [
     {
-      id: "web-push",
-      section: "overview",
+      id: "elevator-link-ups",
+      section: "register",
       text: {
-        ro: "Notificările CRM vin acum și pe calculator, și pe telefon, chiar când CRM-ul este închis. Apăsați „Activează” pe pagina de start sau în Profil. Pe iPhone adăugați mai întâi CRM-ul pe ecranul principal, pagina arată pașii.",
-        ru: "Уведомления CRM теперь приходят на компьютер и телефон, даже когда CRM закрыта. Нажмите «Включить» на стартовой странице или в Профиле. На iPhone сначала добавьте CRM на экран «Домой», страница покажет шаги.",
-        en: "CRM notifications now arrive on your computer and phone, even when the CRM is closed. Press “Turn On” on the start page or in your Profile. On an iPhone, add the CRM to the Home Screen first; the page shows the steps.",
+        ro: "Pagina ascensorului arată acum legătura cu dispecerul (GSM sau cablu telefonic) și dacă există UPS. Tehnicianul le completează și de pe telefon, iar lista ascensoarelor are filtre pentru ambele.",
+        ru: "На странице лифта теперь видно, есть ли связь с диспетчером (GSM или телефонный кабель) и есть ли UPS. Техник может заполнить это и с телефона, а в списке лифтов есть фильтры по обоим.",
+        en: "An elevator's page now shows the dispatcher link (GSM or phone cable) and whether there is a UPS. Technicians can fill it in from the phone too, and the elevator list filters by both.",
       },
-      help: "profile",
+      help: "elevators",
     },
     {
-      id: "web-push-settings",
-      section: "overview",
+      id: "ups-discharge-reminder",
+      section: "servicing",
       text: {
-        ro: "În Profil, la „Notificări”, alegeți ce tipuri vin ca push, trimiteți un test și dezactivați un dispozitiv. Orele de liniște și limita pe 10 minute sunt valabile și pentru push.",
-        ru: "В Профиле, в «Уведомлениях», выберите, какие виды приходят как push, пришлите пробное или отключите устройство. Тихие часы и лимит за 10 минут действуют и для push.",
-        en: "In your Profile, under Notifications, choose which kinds come as push, send a test or turn a device off. Quiet hours and the 10-minute limit apply to push too.",
+        ro: "O dată la 6 luni CRM-ul amintește tehnicienilor ascensorului să descarce complet UPS-ul, ca bateria să țină mai mult. După descărcare apăsați „Înregistrează descărcarea completă”.",
+        ru: "Раз в 6 месяцев CRM напоминает техникам лифта полностью разрядить UPS, чтобы аккумулятор служил дольше. После разряда нажмите «Записать полный разряд».",
+        en: "Every 6 months the CRM reminds the elevator's technicians to discharge the UPS completely, so the battery lasts longer. Once done, press “Record full discharge”.",
       },
-      help: "profile",
+      help: "phone",
     },
   ],
 };

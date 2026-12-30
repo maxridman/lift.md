@@ -33,6 +33,7 @@ export {
 } from "./service/locations";
 export { type MapTileRange, readMapTiles } from "./service/map-tiles";
 export { addElevatorSerial } from "./service/serial";
+export { listUpsElevators, setElevatorLinkUps, type UpsElevator } from "./service/link-ups";
 export { ELEVATOR_PHOTOS, setElevatorPhoto, setElevatorPhotoSchema } from "./service/photos";
 export {
   attachContractFiles,

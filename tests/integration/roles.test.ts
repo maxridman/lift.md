@@ -136,7 +136,7 @@ describeWithDb("database roles", () => {
         "mail.thread_client",
         "mail.thread_link",
         // Computed lines of a draft month and its credits only, by trigger (0051).
-        // Pushes (0129, ADR-119): a device goes with its session, a settled notice after 30 days.
+        // Pushes (0130, ADR-119): a device goes with its session, a settled notice after 30 days.
         "notifications.push_notice",
         "notifications.push_subscription",
         "payroll.installation_credit",

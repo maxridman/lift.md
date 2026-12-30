@@ -236,6 +236,8 @@ const NOT_SERVICES: Record<string, string> = {
   "telegram.sendOutbound": "worker handler for a message an authorized change queued",
   "telegram.fetchMedia":
     "worker handler for a file of a kept report; stores it as the bot acting for the sender",
+  "servicing.sendUpsReminders":
+    "worker cron, no actor; reads as its own servicing actor, writes only notices and reminder days (ADR-118)",
   "servicing.latestReturnDay": "pure helper (the latest day a stop may end on)",
   "servicing.transcribeVisitVoice":
     "worker job, no actor (acts as worker:servicing with servicing.read)",

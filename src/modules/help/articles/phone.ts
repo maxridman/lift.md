@@ -42,7 +42,7 @@ export const phone: HelpArticle = {
         },
         {
           label: "Лифты с проблемами и заявками",
-          text: "Лифты, которые сегодня стоят (по сообщению техника или подтверждённо), и лифты с ожидающими заявками на запчасти. Остановленные идут первыми, с меткой «Остановлен» и числом запчастей.",
+          text: "Лифты, которые сегодня стоят (по сообщению техника или подтверждённо), и лифты с ожидающими заявками на запчасти. Остановленные идут первыми, с меткой «Остановлен» и числом запчастей. Метка «Разрядить UPS» значит, что подошёл срок полного разряда UPS.",
         },
         {
           label: "Мои задачи",
@@ -71,6 +71,10 @@ export const phone: HelpArticle = {
         {
           label: "Кнопки работы",
           text: "Внизу экрана: «Записать визит», «Фото» и «Видео» (камера откроется сразу и форма визита тоже), «Лифт остановлен» или «Снова работает» и «Запросить запчасть».",
+        },
+        {
+          label: "Связь с Диспетчером и UPS",
+          text: "Связь с диспетчером, её тип и UPS. Если UPS есть, видны даты полного разряда и кнопка «Записать полный разряд».",
         },
       ],
       howTo: [
@@ -113,6 +117,24 @@ export const phone: HelpArticle = {
             "Укажите наименование, при желании код, количество, единицу и день установки.",
             "Отметьте «Выставить клиенту», если её оплачивает клиент. Цену ставит офис.",
           ],
+        },
+        {
+          title: "Как отметить связь с диспетчером и UPS",
+          steps: [
+            "Откройте лифт и в блоке «Связь с Диспетчером и UPS» нажмите «Изменить».",
+            "Выберите, есть ли связь, её тип (GSM или телефонный кабель) и есть ли UPS.",
+            "Сохраните. В списке лифтов есть фильтры «Связь с диспетчером» и «UPS».",
+          ],
+          note: "Кнопку видят Техник, Руководитель Обслуживания, Монтаж и Администратор.",
+        },
+        {
+          title: "Как записать полный разряд UPS",
+          steps: [
+            "Раз в 6 месяцев приходит напоминание прикреплённым к лифту техникам, а если их нет, Руководителю Обслуживания. Оно повторяется каждую неделю, пока разряд не записан.",
+            "Полностью разрядите UPS и снова зарядите его.",
+            "На странице лифта нажмите «Записать полный разряд», укажите день и сохраните. Запись появится в истории обслуживания, следующее напоминание придёт через 6 месяцев.",
+          ],
+          note: "Пока разряд не записан, срок считается со дня, когда в CRM отметили UPS.",
         },
       ],
       mistakes: [
@@ -163,7 +185,7 @@ export const phone: HelpArticle = {
         },
         {
           label: "Lifturi cu probleme și cereri",
-          text: "Ascensoarele oprite azi (raportate de tehnician sau confirmate) și cele cu cereri de piese în așteptare. Cele oprite sunt primele, cu eticheta „Oprit” și numărul de piese.",
+          text: "Ascensoarele oprite azi (raportate de tehnician sau confirmate) și cele cu cereri de piese în așteptare. Cele oprite sunt primele, cu eticheta „Oprit” și numărul de piese. Eticheta „UPS de descărcat” înseamnă că a venit termenul descărcării complete a UPS-ului.",
         },
         {
           label: "Sarcinile mele",
@@ -192,6 +214,10 @@ export const phone: HelpArticle = {
         {
           label: "Butoanele de lucru",
           text: "Jos pe ecran: „Înregistrează vizita”, „Foto” și „Video” (camera se deschide imediat, apoi formularul vizitei), „Raportează oprirea” sau „Repus în funcțiune” și „Cere piesă”.",
+        },
+        {
+          label: "Legătura cu Dispecerul și UPS",
+          text: "Legătura cu dispecerul, tipul ei și UPS-ul. Dacă există UPS, se văd datele descărcării complete și butonul „Înregistrează descărcarea completă”.",
         },
       ],
       howTo: [
@@ -234,6 +260,24 @@ export const phone: HelpArticle = {
             "Indicați denumirea, la dorință codul, cantitatea, unitatea și ziua montării.",
             "Bifați „Se facturează clientului” dacă o plătește clientul. Prețul îl pune biroul.",
           ],
+        },
+        {
+          title: "Cum notați legătura cu dispecerul și UPS-ul",
+          steps: [
+            "Deschideți ascensorul și în panoul „Legătura cu Dispecerul și UPS” apăsați „Editează”.",
+            "Alegeți dacă există legătura, tipul ei (GSM sau cablu telefonic) și dacă există UPS.",
+            "Salvați. Lista ascensoarelor are filtrele „Legătura cu dispecerul” și „UPS”.",
+          ],
+          note: "Butonul îl văd Tehnician, Șef Deservire, Montaj și Administrator.",
+        },
+        {
+          title: "Cum înregistrați descărcarea completă a UPS-ului",
+          steps: [
+            "O dată la 6 luni vine un memento tehnicienilor repartizați la ascensor, iar dacă nu sunt, Șefului Deservire. Se repetă în fiecare săptămână până când descărcarea e înregistrată.",
+            "Descărcați complet UPS-ul, apoi încărcați-l din nou.",
+            "Pe pagina ascensorului apăsați „Înregistrează descărcarea completă”, alegeți ziua și salvați. Înregistrarea apare în istoricul deservirii, iar următorul memento vine peste 6 luni.",
+          ],
+          note: "Cât timp nu e nicio descărcare înregistrată, termenul se socotește din ziua în care UPS-ul a fost notat în CRM.",
         },
       ],
       mistakes: [
@@ -284,7 +328,7 @@ export const phone: HelpArticle = {
         },
         {
           label: "Lifts needing attention",
-          text: "Elevators stopped today (reported by a technician or confirmed) and elevators with a part request waiting. Stopped ones come first, with a Stopped tag and the number of parts.",
+          text: "Elevators stopped today (reported by a technician or confirmed) and elevators with a part request waiting. Stopped ones come first, with a Stopped tag and the number of parts. The “UPS discharge due” tag means the UPS needs its full discharge.",
         },
         {
           label: "My tasks",
@@ -313,6 +357,10 @@ export const phone: HelpArticle = {
         {
           label: "Work buttons",
           text: "At the bottom of the screen: Log visit, Photo and Video (the camera opens at once, then the visit form), Report stopped or Back in service, and Request part.",
+        },
+        {
+          label: "Dispatcher Link and UPS",
+          text: "The dispatcher link, its type and the UPS. With a UPS you see the full discharge dates and the “Record full discharge” button.",
         },
       ],
       howTo: [
@@ -355,6 +403,24 @@ export const phone: HelpArticle = {
             "Give the name, optionally the code, the quantity, the unit and the day it was installed.",
             "Tick “Bill to the client” if the client pays for it. The office sets the price.",
           ],
+        },
+        {
+          title: "How to note the dispatcher link and the UPS",
+          steps: [
+            "Open the elevator and press “Edit” in the “Dispatcher Link and UPS” card.",
+            "Choose whether there is a link, its type (GSM or phone cable) and whether there is a UPS.",
+            "Save. The elevator list has the filters “Dispatcher link” and “UPS”.",
+          ],
+          note: "Technician, Head of Servicing, Installation and Admin see the button.",
+        },
+        {
+          title: "How to record a full UPS discharge",
+          steps: [
+            "Every 6 months a reminder comes to the technicians assigned to the elevator, or to the Head of Servicing when there are none. It repeats every week until the discharge is recorded.",
+            "Discharge the UPS completely, then charge it again.",
+            "On the elevator's page press “Record full discharge”, choose the day and save. The entry appears in the service history and the next reminder comes in 6 months.",
+          ],
+          note: "While no discharge is recorded, the 6 months count from the day the UPS was marked in the CRM.",
         },
       ],
       mistakes: [

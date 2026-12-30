@@ -1197,6 +1197,19 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Rejected:** layouts per role edited by an administrator (more settings, nobody asked); free widget sizes (gaps and broken phone layouts); a separate page per role (copies of the same thing).
 - **Replaces** the fixed page of [ADR-060](#adr-060); its views, refresh job and drill-down links stay.
 
+### ADR-118
+
+**Dispatcher link and UPS on the elevator, with a half-yearly full discharge.** Asked by Max 2026-12-30: "связь с диспетчером (есть/нет) и тип связи (GSM или телефонный кабель), UPS (есть/нет)" and a reminder to the servicing staff to discharge the UPS fully every half year. The defaults below are ours, open to his change.
+
+- **Facts.** `register.elevator` keeps the link (yes, no, not known), its type (GSM or phone cable, only with a link) and the UPS (yes, no, not known). "Not known" is not "no": nobody has looked yet.
+- **Own card and permission** (`register.elevator.link_ups`, the serial number's roles). The technician fills it in on site; the big equipment form does not carry these fields, so an old open form can't overwrite them.
+- **A full discharge is a service log entry** (`ups_discharge`), so it is in the lift's history with its author. It is not a visit for the roster: a discharge alone does not complete a planned maintenance. It is refused ahead of today and on a lift without a UPS, whichever way it is recorded.
+- **Due** 6 months after the later of the last discharge and the day the UPS was marked. A UPS marked again after "no" is another one and counts from its own day; the cost is that a discharge from before the marking does not move the date.
+- **Reminder** every morning at 09:05 Chisinau (bell, and Telegram as each person set it): one notice per person with all their lifts, to the lift's assigned technicians; to the holders of `servicing.idle.confirm` (Head of Servicing) when no active technician is assigned. Repeated after 7 days until the discharge is recorded.
+- **A notice about several lifts opens** the Elevators list with "Discharge due", which shows everyone's due lifts, not only the reader's.
+- **Rejected:** a general task per lift (hundreds of tasks to close by hand, no history on the lift); an interval per lift or in Settings (nobody asked).
+- **Not built:** these fields in the Excel import, recording a discharge from the Telegram bot.
+
 ### ADR-119
 
 **Push notifications on computers and phones.** Accepted 2026-12-30 by Max (card "Делаем push по плану, вместе с Telegram?", answer "Да, оба канала"), on mock-ups sent the same day. Plan [web-push.plan.md](../.claude/plans/web-push.plan.md). Replaces the line "no web push" among the defaults of [ADR-066](#adr-066). Number 118 belongs to the elevator link-ups.

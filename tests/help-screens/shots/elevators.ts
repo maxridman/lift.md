@@ -1,6 +1,6 @@
 import type { ShotDefinition, ShotContext } from "../shots";
 
-/** Register > Elevators: the list, then one elevator under a maintenance contract (top, then the cards below). */
+/** Register > Elevators: the list, then one elevator under a maintenance contract (top, middle and bottom of its page). */
 const LIST = "/register/elevators?agreement=maintenance";
 
 const filterBar = ({ page }: ShotContext) => page.locator('main [data-slot="filter-bar"]').first();
@@ -56,6 +56,21 @@ export const elevatorsShots: readonly ShotDefinition[] = [
       { n: 5, find: (c) => pageHeader(c) },
       { n: 6, find: (c) => card(c, c.label("register.elevator.equipment")) },
       { n: 7, find: (c) => card(c, c.label("register.elevator.service")) },
+    ],
+  },
+  {
+    article: "elevators",
+    id: "cards",
+    path: () => LIST,
+    prepare: async (c) => {
+      await openFirstElevator(c);
+      // Below the sticky top bar, so the card's title shows.
+      await card(c, c.label("register.elevator.linkUps.title")).evaluate((el) =>
+        window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80),
+      );
+    },
+    markers: [
+      { n: 16, find: (c) => card(c, c.label("register.elevator.linkUps.title")) },
       { n: 8, find: (c) => card(c, c.label("register.elevator.photo.title")) },
       { n: 9, find: (c) => card(c, c.label("register.qr.title")) },
       { n: 10, find: (c) => card(c, c.label("register.map.location")) },

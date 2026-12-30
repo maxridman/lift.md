@@ -50,6 +50,13 @@ export {
   VISIT_RECORDED,
 } from "./service/log";
 export {
+  getUpsDischarge,
+  listUpsDue,
+  recordUpsDischarge,
+  sendUpsReminders,
+  type UpsDischarge,
+} from "./service/ups";
+export {
   LOG_FILES_ATTACHED,
   TRANSCRIBE_VISIT_SUBSCRIBER,
   transcribeVisitVoice,
