@@ -144,7 +144,10 @@ describe("PushOffer (ADR-119)", () => {
     pushManager.subscribe.mockRejectedValue(new Error("push service error"));
     offer();
     await userEvent.click(screen.getByRole("button", { name: "Turn On" }));
-    expect(await screen.findByText("Notifications could not be turned on")).toBeInTheDocument();
+    // The toast and its live region.
+    expect(
+      (await screen.findAllByText("Notifications could not be turned on")).length,
+    ).toBeGreaterThan(0);
     expect(thisDeviceId()).toBeNull();
     expect(screen.getByTestId("push-offer")).toBeInTheDocument();
   });
