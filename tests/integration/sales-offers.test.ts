@@ -118,7 +118,7 @@ describeWithDb("sales offers and approval", () => {
     { description: "Guide rail", quantity: "2.5", unit: "m", unitPriceBani: 33_333n },
   ];
 
-  async function submitted(type: "residential" | "commercial") {
+  async function submitted(type: "residential" | "commercial", at: typeof deps = deps) {
     const opportunityId = await opportunity(type);
     const { id } = await draftOffer(db, seller, { opportunityId }, deps);
     await updateOfferDraft(
@@ -127,7 +127,7 @@ describeWithDb("sales offers and approval", () => {
       { id, revision: 1, lines: LINES, validUntil: "2027-01-31" },
       deps,
     );
-    const { grossBani } = await submitOffer(db, seller, { id, revision: 2 }, deps);
+    const { grossBani } = await submitOffer(db, seller, { id, revision: 2 }, at);
     return { opportunityId, id, grossBani };
   }
 
@@ -196,9 +196,12 @@ describeWithDb("sales offers and approval", () => {
     ]);
   });
 
-  it("leaves residential installation VAT exempt", async () => {
-    const { grossBani } = await submitted("residential");
-    expect(grossBani).toBe(45_083_333n);
+  it("prices residential installation with 20 % VAT from 2026-12-30, exempt before (ADR-122)", async () => {
+    const before = { ...deps, now: () => new Date("2026-12-29T21:00:00Z") };
+    expect((await submitted("residential", before)).grossBani).toBe(45_083_333n);
+    // 00:30 in Chisinau on the 30th.
+    const from = { ...deps, now: () => new Date("2026-12-29T22:30:00Z") };
+    expect((await submitted("residential", from)).grossBani).toBe(54_100_000n);
   });
 
   it("refuses to submit without lines, without the client's specification, or when stale", async () => {

@@ -104,7 +104,7 @@ export const opportunity: HelpArticle = {
             "Добавьте строки: описание, количество, единица и цена без НДС. Укажите срок действия и заметки для печати.",
             "Нажмите «Отправить на Утверждение». Цены и НДС фиксируются, сделка переходит в «Предложение», а утверждающие получают уведомление.",
           ],
-          note: "НДС берётся по типу здания: жилые здания без НДС, коммерческие с НДС. Отправленную версию изменить нельзя.",
+          note: "На монтаж начисляется НДС 20 % в любом здании, жилом и коммерческом. Отправленную версию изменить нельзя.",
         },
         {
           title: "Как утвердить или вернуть предложение",
@@ -201,7 +201,7 @@ export const opportunity: HelpArticle = {
             "Adăugați liniile: descriere, cantitate, unitate și preț fără TVA. Indicați termenul de valabilitate și notele pentru tipar.",
             "Apăsați „Trimite spre Aprobare”. Prețurile și TVA se fixează, oportunitatea trece în Ofertă, iar cei care aprobă primesc o notificare.",
           ],
-          note: "TVA se ia după tipul clădirii: clădirile locative fără TVA, cele comerciale cu TVA. Versiunea trimisă nu se mai poate schimba.",
+          note: "Instalarea are TVA 20 % în orice clădire, locativă sau comercială. Versiunea trimisă nu se mai poate schimba.",
         },
         {
           title: "Cum aprobați sau returnați o ofertă",
@@ -301,7 +301,7 @@ export const opportunity: HelpArticle = {
             "Add lines: description, quantity, unit and price without VAT. Set the validity date and the notes to print.",
             "Click “Submit for Approval”. Prices and VAT are fixed, the opportunity moves to Offer, and the approvers are notified.",
           ],
-          note: "VAT follows the building type: residential buildings are VAT-free, commercial ones pay VAT. A submitted version can't be changed.",
+          note: "Installation carries 20 % VAT in every building, residential or commercial. A submitted version can't be changed.",
         },
         {
           title: "How to approve or return an offer",

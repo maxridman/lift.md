@@ -1538,7 +1538,7 @@
       "new": "Add building",
       "edit": "Edit building",
       "type": "Building type",
-      "typeHint": "Residential buildings are VAT-exempt; commercial buildings carry VAT.",
+      "typeHint": "Servicing is VAT-exempt in residential buildings, not in commercial ones. Parts and installation always carry VAT.",
       "types": {
         "residential": "Residential",
         "commercial": "Commercial"
@@ -4719,7 +4719,7 @@
       "clientBeforeApproval": "This offer is for a prospect. Sales adds the client and building on the lead (Qualify) before it can be approved.",
       "prospectIntro": "The lead has no client yet. Choose the building type for the VAT and the offer's language; the client is added before approval.",
       "buildingType": "Building Type",
-      "buildingTypeHint": "Residential buildings are VAT-free, commercial ones pay VAT.",
+      "buildingTypeHint": "Installation carries VAT in every building. Only servicing residential buildings is VAT-free.",
       "buildingTypes": {
         "residential": "Residential",
         "commercial": "Commercial"

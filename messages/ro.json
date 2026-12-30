@@ -1538,7 +1538,7 @@
       "new": "Adaugă bloc",
       "edit": "Editează blocul",
       "type": "Tip clădire",
-      "typeHint": "Blocurile locative sunt scutite de TVA; clădirile comerciale au TVA.",
+      "typeHint": "Deservirea clădirilor rezidențiale e fără TVA, a celor comerciale cu TVA. Piesele și instalarea au mereu TVA.",
       "types": {
         "residential": "Locativ",
         "commercial": "Comercial"
@@ -4719,7 +4719,7 @@
       "clientBeforeApproval": "Oferta este pentru un prospect. Vânzările adaugă clientul și clădirea în lead (Calificare) înainte de aprobare.",
       "prospectIntro": "Lead-ul nu are încă un client. Alegeți tipul clădirii pentru TVA și limba ofertei; clientul se adaugă înainte de aprobare.",
       "buildingType": "Tipul Clădirii",
-      "buildingTypeHint": "Clădirile rezidențiale sunt scutite de TVA, cele comerciale plătesc TVA.",
+      "buildingTypeHint": "Instalarea are TVA în orice clădire. Fără TVA este doar deservirea clădirilor rezidențiale.",
       "buildingTypes": {
         "residential": "Rezidențială",
         "commercial": "Comercială"
