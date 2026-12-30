@@ -81,7 +81,7 @@ Permission catalog (MVP, extendable per module):
 | `companydir.sync` | start a register import, upload a register file, read import reports (`/admin/company-register`, "Run Import Now" audited as `companydir.sync.request`) | admin |
 | `companydir.watch` | see Register Changes: our current clients whose company status, leaders or founders changed in the recent register files (needs `companydir.read` too); a new code because `companydir.read` plus `register.read` would reach every office role, while open question 2's default is accounting and the Head of Servicing ([ADR-062](DECISIONS.md#adr-062)) | accounting, servicing |
 | `telegram.chats.manage` | approve or block Telegram groups and set their context, unlink anyone's Telegram account; receives the "new group" bell (M5, [ADR-063](DECISIONS.md#adr-063)) | admin |
-| `telegram.users.read` | see Telegram Users: who linked an account, their Telegram name, groups and last message (F12) | admin, management, servicing, projects |
+| `telegram.users.read` | see Telegram Users: who linked an account, their Telegram name, groups and last message (F12); the Telegram link on `/admin/users` and a user's page | admin, management, servicing, projects |
 | `telegram.review.maintenance` | review Maintenance Queries (bot suggestions from maintenance groups; built phase 8) | admin, management, servicing |
 | `telegram.review.installation` | review Installation Queries (bot suggestions from installation groups; built phase 8) | admin, management, projects, installation |
 | `roster.read` | see both rosters, every person's row ([ADR-081](DECISIONS.md#adr-081)); project titles on the installation roster also need `projects.read` | admin, management, servicing, projects, installation_head |

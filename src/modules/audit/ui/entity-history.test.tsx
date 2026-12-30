@@ -49,6 +49,22 @@ describe("EntityHistory", () => {
     expect(screen.queryByRole("button", { name: "Show older" })).toBeNull();
   });
 
+  it("can start folded, and opens under its title", async () => {
+    renderWithIntl(
+      <ToastProvider>
+        <EntityHistory
+          initial={{ items: [item("1", "register.fee.set")], nextCursor: null }}
+          query={query}
+          load={vi.fn()}
+          folded
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByText("Monthly fee set")).toBeNull();
+    await userEvent.click(screen.getByText("History"));
+    expect(await screen.findByText("Monthly fee set")).toBeInTheDocument();
+  });
+
   it("shows an empty state", () => {
     renderWithIntl(
       <ToastProvider>

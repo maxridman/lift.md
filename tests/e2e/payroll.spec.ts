@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import ExcelJS from "exceljs";
 
 import { freshFirstAdmin, linkFor, setPasswordFromLink, signIn, signOut } from "./support/auth-db";
+import { openPermissions } from "./support/permissions";
 import { nextPayrollMonth, seedCompletedInstallation } from "./support/payroll-db";
 
 /**
@@ -82,6 +83,7 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
     .click();
   await expect(page.getByRole("heading", { name: `Admin ${stamp}`, level: 1 })).toBeVisible();
   // Their own payroll rows are listed as grant-only, with no Grant action.
+  await openPermissions(page, "payroll");
   await expect(page.getByRole("rowheader", { name: /View payroll/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Grant: View payroll" })).toHaveCount(0);
 
@@ -99,6 +101,7 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
   await page.getByRole("searchbox", { name: "Search name, email or phone" }).fill(accountantEmail);
   await page.getByRole("link", { name: accountantName }).first().click();
   await expect(page.getByRole("heading", { name: accountantName, level: 1 })).toBeVisible();
+  await openPermissions(page, "payroll");
   for (const label of ["View payroll", "Prepare payroll", "Approve and pay payroll"]) {
     await grant(page, label);
     await expect(page.getByText("Permission updated").first()).toBeVisible();

@@ -49,6 +49,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### User page on phones: Telegram link, folded permissions and history (2026-12-30)
+
+Max: on the phone the Users pages did not say whether Telegram is linked, and the permissions and the history were one huge list. The link was shown only under Administration > Telegram, on any screen size. Now the user list has a Telegram column (Linked / Not linked) and the Profile card names the account and the date, both only with `telegram.users.read`. The Permissions card and the History card on the user page start folded, on desktop too; permissions open section by section with counts. No migration, permission or dependency. CRM update 2026.12.30.2.
+
 ### Serial number on the Elevators list (2026-12-29, improvement request #2)
 
 Eugen Zavtur asked for a "Serial number" column and search by it. The list has the column (after the address, sortable, a dash when empty), and `GET /api/v1/elevators` returns `serialNo`. The search above the list and the global search already looked in the serial number; an integration test now covers it (part of the number, any case). No migration. The imported acts held no serial numbers, so the column fills as staff enter them.

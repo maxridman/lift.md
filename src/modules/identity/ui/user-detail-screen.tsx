@@ -8,6 +8,7 @@ import { useState } from "react";
 import type { PermissionCode, RoleCode } from "@/platform/actor";
 import {
   announceSaved,
+  Badge,
   Button,
   Card,
   ConfirmDialog,
@@ -43,6 +44,8 @@ export interface UserDetailView {
   locale: "ro" | "ru" | "en";
   status: "active" | "invited" | "deactivated";
   createdAt: string;
+  /** Their linked Telegram account; "none" when not linked, null when the reader may not see it. */
+  telegram: { tgName: string | null; tgUsername: string | null; linkedAt: string } | "none" | null;
   roleDefaults: PermissionCode[];
   effective: PermissionCode[];
   overrides: {
@@ -53,6 +56,21 @@ export interface UserDetailView {
     active: boolean;
     createdByName: string | null;
   }[];
+}
+
+function TelegramLink({ telegram }: { telegram: NonNullable<UserDetailView["telegram"]> }) {
+  const t = useTranslations("users");
+  if (telegram === "none") return <Badge>{t("telegramNotLinked")}</Badge>;
+  const account = telegram.tgUsername ? `@${telegram.tgUsername}` : telegram.tgName;
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Badge tone="success">{t("telegramLinked")}</Badge>
+      {account ? <span>{account}</span> : null}
+      <span className="text-secondary text-text-muted">
+        <DateText value={telegram.linkedAt} />
+      </span>
+    </span>
+  );
 }
 
 export function UserDetailScreen({
@@ -188,6 +206,9 @@ export function UserDetailScreen({
               label: t("phone"),
               value: user.phoneNumber ? <span className="numeric">{user.phoneNumber}</span> : "—",
             },
+            ...(user.telegram
+              ? [{ label: t("telegram"), value: <TelegramLink telegram={user.telegram} /> }]
+              : []),
             { label: t("language"), value: t(`languages.${user.locale}`) },
             { label: t("created_at"), value: <DateText value={user.createdAt} /> },
             {

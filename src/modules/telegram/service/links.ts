@@ -139,6 +139,21 @@ export async function unlinkTelegramUser(
   }
 }
 
+export interface LinkedTelegram extends MyTelegramLink {
+  userId: string;
+}
+
+/** Every live link, of deactivated users too: the user list and page say who has linked Telegram. */
+export async function listLinkedTelegram(db: Db, ctx: ActorContext): Promise<LinkedTelegram[]> {
+  authorize(ctx, "telegram.users.read");
+  return (await selectLiveLinks(db)).map((l) => ({
+    userId: l.userId,
+    tgName: l.tgName,
+    tgUsername: l.tgUsername,
+    linkedAt: l.linkedAt.toISOString(),
+  }));
+}
+
 export type Team = "maintenance" | "installation";
 
 export interface TelegramUser {
