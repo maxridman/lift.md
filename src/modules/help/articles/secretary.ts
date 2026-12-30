@@ -120,6 +120,10 @@ export const secretary: HelpArticle = {
           fix: "Разрешите сайту микрофон в браузере. В Telegram разрешите микрофон самому Telegram в настройках телефона.",
         },
         {
+          problem: "iPhone спрашивает про микрофон при каждом звонке.",
+          fix: "Так решает Safari, сайт изменить это не может. Откройте CRM в Safari, нажмите значок меню страницы в адресной строке, затем «Настройки веб-сайта», «Микрофон», «Разрешить».",
+        },
+        {
           problem: "Она не нашла клиента или поняла другое название.",
           fix: "Скажите название медленнее, назовите адрес или номер лифта. Если подходит несколько, она переспросит.",
         },
@@ -218,6 +222,10 @@ export const secretary: HelpArticle = {
           fix: "Permiteți microfonul pentru site în browser. În Telegram, permiteți microfonul aplicației Telegram în setările telefonului.",
         },
         {
+          problem: "iPhone-ul întreabă de microfon la fiecare apel.",
+          fix: "Așa decide Safari, site-ul nu poate schimba asta. Deschideți CRM-ul în Safari, apăsați pictograma meniului paginii din bara de adrese, apoi setările site-ului, microfon, permiteți.",
+        },
+        {
           problem: "Nu a găsit clientul sau a înțeles alt nume.",
           fix: "Spuneți numele mai rar, adresa sau numărul ascensorului. Dacă se potrivesc mai mulți, ea întreabă.",
         },
@@ -314,6 +322,10 @@ export const secretary: HelpArticle = {
         {
           problem: "“The microphone is not available”.",
           fix: "Allow the microphone for the site in the browser. In Telegram, allow the microphone for Telegram itself in the phone's settings.",
+        },
+        {
+          problem: "The iPhone asks about the microphone at every call.",
+          fix: "Safari decides that and the site can't change it. Open the CRM in Safari, tap the page menu icon in the address bar, then Website Settings, Microphone, Allow.",
         },
         {
           problem: "She didn't find the client or heard another name.",

@@ -33,6 +33,7 @@ import {
 } from "../engine/limits";
 import { PHRASES, systemPrompt } from "../engine/persona";
 import { speechCleaner } from "../engine/speech";
+import { fillersFor, withoutFillers } from "../engine/waiting";
 import {
   type EngineIdentity,
   refusedStatus,
@@ -135,12 +136,14 @@ export async function finishCall(
 }
 
 /** The call so far as the model gets it: words only, starting with the caller's. */
-function historyOf(said: readonly Said[], refs: Refs): TalkMessage[] {
+function historyOf(said: readonly Said[], { refs, locale }: Conversation): TalkMessage[] {
   const turns = said
     .slice(-MAX_TURNS)
     .map((t) => ({
       role: t.role === "user" ? ("user" as const) : ("assistant" as const),
-      content: redactIdentifiers(cleanText(t.content, MAX_HEARD)).trim(),
+      content: redactIdentifiers(
+        cleanText(t.role === "user" ? t.content : withoutFillers(t.content, locale), MAX_HEARD),
+      ).trim(),
     }))
     .filter((t) => t.content);
   const first = turns.findIndex((t) => t.role === "user");
@@ -271,7 +274,7 @@ async function look(turn: Turn, calls: readonly ToolCall[]): Promise<TalkMessage
 
 /** Up to MAX_STEPS requests, with the tools' answers in between. */
 async function converse(turn: Turn, said: readonly Said[]): Promise<void> {
-  const messages = historyOf(said, turn.talk.refs);
+  const messages = historyOf(said, turn.talk);
   for (let step = 1; step <= MAX_STEPS; step++) {
     const answer = await ask(turn, messages, step < MAX_STEPS);
     if (answer.calls.length === 0) return;
@@ -344,7 +347,8 @@ async function handleTurn(
     selectPerson(db, talk.userId),
     countQuestion(db, talk.callId),
   ]);
-  const quiet = filler(out, phrases.waiting, deps.fillerMs ?? FILLER_MS);
+  const question = said.filter((t) => t.role === "user").length;
+  const quiet = filler(out, fillersFor(talk.locale, question), deps.fillerMs ?? FILLER_MS);
   const speak = (text: string) => {
     if (!text.trim() && !spoken) return;
     quiet();

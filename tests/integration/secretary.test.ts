@@ -31,6 +31,7 @@ import {
   sweepSecretary,
 } from "../../src/modules/secretary";
 import { CALLS_PER_DAY } from "../../src/modules/secretary/engine/limits";
+import { fillersFor } from "../../src/modules/secretary/engine/waiting";
 import { Conflict, Forbidden, NotFound } from "../../src/platform/problem";
 import { addOverride } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
@@ -222,7 +223,7 @@ describeWithDb("secretary", () => {
     const waiting = ask(talk, "Ну как?", { signal: stop.signal, fillerMs: [20, 60_000] });
     await new Promise((r) => setTimeout(r, 300));
     stop.abort();
-    expect((await waiting).said).toBe("Секунду, смотрю. ");
+    expect((await waiting).said).toBe(fillersFor("ru", 1)[0]);
     model.next({ error: new ClaudeError(529, false) });
     const failed = await ask(talk, "Алло?");
     expect(failed.outcome).toBe("failed");
