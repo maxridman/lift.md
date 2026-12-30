@@ -55,13 +55,14 @@ export const declinePostSchema = z.object({
 export const archivePostSchema = z.object({ id: z.uuid(), version: z.number().int().min(1) });
 
 export const markReadSchema = z.object({
-  keys: z.array(z.string().regex(READ_KEY)).min(1).max(100),
+  keys: z.array(z.string().regex(READ_KEY)).min(1).max(200),
 });
 
 export const listNewsSchema = z.object({
   /** all, CRM versions only, or one kind of company news. */
   type: z.enum(["all", "release", ...POST_KINDS]).default("all"),
-  limit: z.number().int().min(1).max(200).default(50),
+  // CRM updates alone passed 50 on 2026-12-30; the feed has no older pages yet.
+  limit: z.number().int().min(1).max(200).default(200),
 });
 
 export const listPostsSchema = z.object({

@@ -21,6 +21,9 @@ import {
  * push itself is handed to the real service worker through DevTools. Sending
  * is covered by tests/integration/push-notices.test.ts.
  */
+// The headless shell, Playwright's default, always answers "denied" for
+// Notification.permission, even when granted; the full Chromium is honest.
+test.use({ channel: "chromium" });
 test.skip(!process.env.E2E_AUTH, "needs a migrated database and the auth environment");
 test.describe.configure({ mode: "serial" });
 

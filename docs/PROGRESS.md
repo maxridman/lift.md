@@ -97,7 +97,7 @@ Asked by Max 2026-12-30 ("сделай для десктопной и мобил
 
 Differs from the plan: no `pushsubscriptionchange` handler (each visit syncs instead), a test push once a minute instead of 5 an hour, no failure counter per device, one PR instead of two.
 
-Known limits (LOW): a real push can't be tested in CI; on a computer the browser must be running; a browser that changes its address by itself gets no pushes until the next visit; an expired session keeps its device for up to 60 days.
+Known limits (LOW): a real push can't be tested in CI; on a computer the browser must be running; a browser that changes its address by itself gets no pushes until the next visit; an expired session keeps its device for up to 60 days. Debt found on the way: the News feed has no older pages; it shows the newest 200 entries (50 before, which cut the oldest CRM update once there were 51).
 
 ### Start page for each person (2026-12-29, ADR-117)
 
