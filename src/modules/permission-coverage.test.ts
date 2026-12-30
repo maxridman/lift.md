@@ -209,6 +209,7 @@ const NOT_SERVICES: Record<string, string> = {
   "billing.isEFacturaEndpoint": "pure",
   "billing.mergeOpenItems": "pure",
   "billing.planOldestFirst": "pure",
+  "companydir.foldText": "pure engine (a text in plain Latin letters)",
   "companydir.normalizeCompanyName": "pure: the search form of a company name",
   "companydir.isStale": "pure: whether a run row went quiet",
   "audit.recordAudit": "the write half: called inside a service after its own authorize",

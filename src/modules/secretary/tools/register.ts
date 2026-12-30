@@ -16,13 +16,18 @@ export const elevatorRef = z
 
 const VERDICTS = "verdict: one = use it; several = ask the caller which one; none = not found.";
 
+const NOT_A_CLIENT =
+  "Not among the clients. If they may have paid us, call bank_incoming with this name as the payer now, before you answer. company_register tells whether such a firm exists at all.";
+/** Entrances that fit an address. */
+const PLACES = 8;
+
 export const findClient = tool({
   name: "find_client",
   description: `Finds a client by its spoken name. ${VERDICTS}`,
   input: z.object({ name: said.describe("The name as heard, in any alphabet") }),
   async run(ctx, { name }) {
     const { rows, truncated } = await listClientTable(ctx.db, ctx.actor, {});
-    const { verdict, found } = findByEar(
+    const { verdict, count, found } = findByEar(
       name,
       rows.map((r) => ({ item: r, names: [r.legalName, ...(r.shortName ? [r.shortName] : [])] })),
     );
@@ -35,7 +40,15 @@ export const findClient = tool({
       elevators: item.elevatorCount,
     }));
     if (verdict === "one") ctx.refs.touch(matches[0]!.client);
-    return { data: { verdict, complete: !truncated, matches } };
+    return {
+      data: {
+        verdict,
+        count,
+        complete: !truncated,
+        matches,
+        ...(verdict === "none" && { next: NOT_A_CLIENT }),
+      },
+    };
   },
 });
 
@@ -85,7 +98,11 @@ export const findElevator = tool({
   name: "find_elevator",
   description: `Finds an elevator by address, client or its number. ${VERDICTS} With a client given, lists that client's elevators.`,
   input: z.object({
-    text: said.optional().describe("Street and number, entrance, or the elevator's own number"),
+    text: said
+      .optional()
+      .describe(
+        "Street and number, entrance, or the elevator's own number; numbers in digits. A street alone is fine.",
+      ),
     client: clientRef.optional(),
   }),
   async run(ctx, input) {
@@ -106,22 +123,36 @@ export const findElevator = tool({
       client_name: text(r.clientName),
     });
     if (!input.text) return { data: listed(rows, show, { cut: table.truncated }) };
-    const { verdict, found } = findByEar(
-      input.text,
-      rows.map((r) => ({
-        item: r,
-        names: [
-          `${r.addressLine} ${r.entrance ?? ""}`,
-          `${r.locality} ${r.addressLine} ${r.entrance ?? ""}`,
-          r.internalCode,
-          `${r.clientName} ${r.addressLine}`,
-        ],
-      })),
-      8,
-    );
+    const places = rows.map((r) => ({
+      item: r,
+      names: [
+        `${r.addressLine} ${r.entrance ?? ""}`,
+        `${r.locality} ${r.addressLine} ${r.entrance ?? ""}`,
+        r.internalCode,
+        `${r.clientName} ${r.addressLine}`,
+      ],
+    }));
+    const search = (words: string) => findByEar(words, places, { limit: PLACES, address: true });
+    const { verdict, count, found } = search(input.text);
     const matches = found.map((f) => show(f.item));
     if (verdict === "one") ctx.refs.touch(matches[0]!.elevator);
-    return { data: { verdict, complete: !table.truncated, matches } };
+    // The street is there, the number is not: say so instead of "no such address".
+    const street = verdict === "none" ? input.text.replaceAll(/\d+/g, " ").trim() : "";
+    const near = street && street !== input.text ? search(street) : null;
+    return {
+      data: {
+        verdict,
+        count,
+        complete: !table.truncated,
+        matches,
+        ...(near?.count && {
+          same_street_other_numbers: {
+            count: near.count,
+            some: near.found.map((f) => show(f.item)),
+          },
+        }),
+      },
+    };
   },
 });
 

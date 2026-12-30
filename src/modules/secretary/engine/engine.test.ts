@@ -88,6 +88,18 @@ describe("the secretary's character", () => {
   });
 });
 
+describe("a rounded amount", () => {
+  it.each([
+    ["ru", "около 18 тысяч"],
+    ["ro", "cam 18 mii"],
+    ["en", "about 18 thousand"],
+  ] as const)("is shown to her in the language of the call, %s", (locale, words) => {
+    const prompt = systemPrompt({ ...base, locale });
+    expect(prompt).toContain(words);
+    if (locale !== "en") expect(prompt).not.toMatch(/"about /);
+  });
+});
+
 describe("the words while she looks", () => {
   it.each(LOCALES)("differ from one question to the next, in %s", (locale) => {
     const first = [1, 2, 3, 4].map((n) => fillersFor(locale, n)[0]);

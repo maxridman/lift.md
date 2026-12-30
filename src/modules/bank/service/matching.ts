@@ -18,6 +18,7 @@ import {
   archiveRule,
   type BankTransactionRow,
   decideSuggestion,
+  type IncomingLine,
   insertMatch,
   insertRule,
   insertSuggestions,
@@ -27,6 +28,7 @@ import {
   selectAccountLabel,
   selectActiveRules,
   selectCategory,
+  selectIncomingLines,
   selectMatches,
   selectTabCounts,
   selectTransaction,
@@ -47,6 +49,7 @@ import { extractReferences } from "../engine/references";
 import {
   archiveExpenseRuleSchema,
   assignCategorySchema,
+  listIncomingSchema,
   listTransactionsSchema,
   matchManuallySchema,
   reverseMatchSchema,
@@ -601,6 +604,20 @@ export async function listBankTransactions(
     await selectTabCounts(db),
   ];
   return { tab, rows, counts };
+}
+
+const INCOMING_LIMIT = 5000;
+
+/** Clients' money that came in, in any state, of one month or all, to look a payer up by name (bank.read). */
+export async function listIncomingLines(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof listIncomingSchema> = {},
+): Promise<{ rows: IncomingLine[]; truncated: boolean }> {
+  authorize(ctx, "bank.read");
+  const { month } = listIncomingSchema.parse(input);
+  const rows = await selectIncomingLines(db, INCOMING_LIMIT + 1, month ?? null);
+  return { rows: rows.slice(0, INCOMING_LIMIT), truncated: rows.length > INCOMING_LIMIT };
 }
 
 export interface SuggestionView {

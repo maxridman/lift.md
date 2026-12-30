@@ -1,7 +1,7 @@
 /**
  * Company directory: a read-only copy of the ASP state register (ADR-046).
  */
-export { normalizeCompanyName } from "./engine/normalize";
+export { foldText, normalizeCompanyName } from "./engine/normalize";
 export type { CompanyStatus, LeaderRole } from "./engine/parse";
 export type { RegisterFileInfo, RegisterSource } from "./ports";
 export {

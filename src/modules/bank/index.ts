@@ -50,6 +50,7 @@ export {
   getBankTransaction,
   listBankTransactions,
   listExpenseRules,
+  listIncomingLines,
   matchManually,
   type SuggestionView,
   MATCH_SUBSCRIBER,
@@ -79,4 +80,9 @@ export type {
   StatementFormat,
   StatementParseResult,
 } from "./ports";
-export { TRANSACTION_TABS, type TransactionListRow, type TransactionTab } from "./db/matching";
+export {
+  type IncomingLine,
+  TRANSACTION_TABS,
+  type TransactionListRow,
+  type TransactionTab,
+} from "./db/matching";

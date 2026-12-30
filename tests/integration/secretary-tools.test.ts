@@ -12,6 +12,7 @@ import { createBuilding, createClient, createElevator } from "../../src/modules/
 import { runTool, TOOLS } from "../../src/modules/secretary/tools";
 import { Refs } from "../../src/modules/secretary/tools/refs";
 import type { UserActor } from "../../src/platform/actor";
+import { newId } from "../../src/platform/ids";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 import { signedIn } from "./secretary-world";
 
@@ -97,6 +98,67 @@ describeWithDb("secretary tools", () => {
     const found = await run("find_elevator", { text: "Штефан чел Маре 3" });
     expect(found.outcome).toBe("ok");
     expect(found.content).toContain("Mare 3");
+  });
+
+  it("finds a street however it is called, and says which numbers it has", async () => {
+    const boulevard = await run("find_elevator", { text: "bulevardul Ștefan cel Mare 3" });
+    expect(boulevard.content).toContain("Mare 3");
+    const missing = await run("find_elevator", { text: "улица Штефан чел Маре 77" });
+    expect(missing.data.verdict).toBe("none");
+    expect(missing.content).toContain("same_street_other_numbers");
+  });
+
+  it("finds a payer who is not a client in the bank's lines", async () => {
+    const accountId = newId();
+    await pool.query(
+      `INSERT INTO bank.bank_account (id, iban, label, created_by)
+       VALUES ($1, 'MD00FT000000000000000SEC', 'Main', $2)`,
+      [accountId, admin.userId],
+    );
+    const line = (on: string, bani: number, direction: string, name: string) =>
+      pool.query(
+        `INSERT INTO bank.bank_transaction (id, bank_account_id, booking_date, direction, amount_bani,
+                                            counterparty_name, purpose, dedup_hash)
+         VALUES ($1, $2, $3, $4, $5, $6, 'Plata pentru Orizont Sud', $7)`,
+        [
+          newId(),
+          accountId,
+          on,
+          direction,
+          bani,
+          name,
+          newId().replaceAll("-", "").padEnd(64, "0"),
+        ],
+      );
+    await line("2026-10-05", 1_812_040, "credit", '(R)"METALICA-PRIM" S.R.L.');
+    await line("2026-11-05", 200_000, "credit", "METALICA PRIM SRL");
+    await line("2026-11-06", 777_700, "debit", '(R)"METALICA-PRIM" S.R.L.');
+
+    const client = await run("find_client", { name: "Metallica Prim" });
+    expect(client.data).toMatchObject({ verdict: "none" });
+    expect(client.content).toContain("bank_incoming");
+    const paid = await run("bank_incoming", { payer: "Металлика Прим" });
+    expect(paid.data).toMatchObject({
+      verdict: "one",
+      payers: [
+        {
+          linked_to_clients: [],
+          payments_not_linked_to_a_client: 2,
+          sum_lei: "~20000 (=20120.40)",
+          payments: { count: 2 },
+        },
+      ],
+    });
+    expect(
+      (await run("bank_incoming", { payer: "Metalica Prim", month: "2026-10" })).data,
+    ).toMatchObject({ payers: [{ payments: { count: 1 } }] });
+    const named = await run("bank_incoming", { payer: "Оризонт Суд" });
+    expect(named.data).toMatchObject({ verdict: "one", payers: [{ payments: { count: 2 } }] });
+    expect(named.content).toContain("found_in");
+    const technician = await signedIn(db, "technician", ["secretary.call"]);
+    expect((await run("bank_incoming", { payer: "Metalica" }, technician)).outcome).toBe(
+      "no_access",
+    );
   });
 
   it("runs every tool without a failure", async () => {
