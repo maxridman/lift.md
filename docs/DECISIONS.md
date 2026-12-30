@@ -1282,6 +1282,26 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Looking up what was heard** (Max, 2026-12-30: a payer and "bulevardul Dacia" were "not found"). A name that is not a client's is looked up among the payers of the bank's incoming lines, in every month (`bank.read`), and if no payer has it, in what the payments were for. Outgoing lines and lines put in a category (refunds, loans) stay out, as they could show pay. In addresses the words around the name ("bulevardul", "улица", "scara") don't count, and when only the number is missing she names the street's other numbers.
 - **Not included:** phone lines (a SIP trunk comes when the company has one), calls out, changes to data, web search, a Call button on the field home `/m`.
 
+### ADR-124
+
+**Office TrueNAS in the CRM: an agent on the NAS calls out; the CRM sees its state and sends a short list of safe commands.** Proposed 2026-12-30 (Max: "Запланируй интеграцию с truenas, а так же его управление через api, доступ на упр у глав админа или индивидуально выдано"). Plan: [truenas-disaster-recovery.plan.md](../.claude/plans/truenas-disaster-recovery.plan.md), part A. Would replace the "Synology or QNAP" local copy of [ADR-096](#adr-096).
+
+- **The copy doesn't depend on the CRM.** TrueNAS itself pulls the sealed files from R2 (COPY mode, read-only token), takes its own snapshots and sends its own alerts. It never holds the decryption key.
+- **Connection.** A small container of ours on the NAS calls `POST /api/v1/nas/agent/sync` over HTTPS, reports the state and picks up commands; it talks to TrueNAS's JSON-RPC API locally. No open port, and the TrueNAS key never leaves the NAS. Same direction as the Zebra printers ([ADR-072](#adr-072)).
+- **Commands.** Copy from R2 now, take a snapshot, check disks. The list and its limits live in the agent. Deleting, changing tasks, users, keys, network or apps, updating, shutting down and a shell are never possible from the CRM, because whoever steals Railway also controls the CRM.
+- **Who.** `nas.read` and `nas.manage`, sensitive, in no built-in role: the Global Admin, or a person to whom the Global Admin gives them.
+- **Alternatives considered:** Cloudflare Tunnel or a VPN to the TrueNAS API (its keys would sit in Railway, so a thief there would reach the last copy too); port forwarding (an open admin interface); state only, without commands (simpler, but Max asked for management).
+
+### ADR-125
+
+**Disaster recovery: a ready kit that brings the CRM up on any Docker server, and an emergency kit of secrets outside Railway.** Proposed 2026-12-30 (Max: "надо понимать как облегчить режим восстановления при аварии, например если railway украден"). Plan: the same file, part B; until it is built, [runbooks/disaster-recovery.md](runbooks/disaster-recovery.md).
+
+- **Kit of secrets.** The backup key, `CREDENTIALS_MASTER_KEY`, a read-only R2 token, and the logins with recovery codes, in Max's password manager and on paper.
+- **Recovery kit.** `docker/compose.recovery.yml` and `pnpm recover`, from R2 or a folder; `--after-theft` picks a dump by the time R2 received it and closes old sessions, devices and links. Target under 2 hours, proven by a drill on a rented server.
+- **Recovery mode of the worker.** After a restore only sign-in mail goes out, so nothing is sent twice and a drill can't take over the live bot.
+- **Backup every 6 hours** instead of nightly, after a retention fix; a heartbeat outside the CRM; an R2 lock without an end date on the mirrored files.
+- **Alternatives considered:** a warm standby at `bcrm.lift.md` (about 15 minutes, $20 to 30 a month and upkeep; stays deferred as in ADR-096); running the CRM on the office NAS (puts the key beside the backups); a new Railway account by hand (today's only way, not rehearsed).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

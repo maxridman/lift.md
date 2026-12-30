@@ -112,7 +112,7 @@
 
 ## 7. Backups and restore
 
-Built in Phase 5 (plan scope 5, [ADR-064](DECISIONS.md#adr-064)); restore steps in [runbooks/restore.md](runbooks/restore.md).
+Built in Phase 5 (plan scope 5, [ADR-064](DECISIONS.md#adr-064)); restore steps in [runbooks/restore.md](runbooks/restore.md); a stolen or closed Railway account in [runbooks/disaster-recovery.md](runbooks/disaster-recovery.md).
 
 | What | How | Target |
 |---|---|---|
@@ -123,7 +123,7 @@ Built in Phase 5 (plan scope 5, [ADR-064](DECISIONS.md#adr-064)); restore steps 
 | Configuration | `docker/`, `.env.example` and this document in Git; secrets in Railway's variables | n/a |
 
 - **Encryption.** Each file is `LIFTBK1\0`, a key version byte, a random 12-byte IV, the ciphertext and a 16-byte GCM tag. The header and the object's own key are authenticated data, so any changed byte, cut end, wrong key, or a sealed object moved or swapped to another key name fails the decrypt. `BACKUP_ENCRYPTION_KEY` uses the `CREDENTIALS_MASTER_KEY` format (`1:<base64>,2:<base64>`, highest version seals) but is a **different key**, kept by Max outside Railway too (password manager): without it the backups cannot be read. Rotation adds a version; older dumps still open while the old version stays listed.
-- **Off-site bucket setup (Max, once).** In R2: an EU-jurisdiction bucket; an API token with Object Read and Write on that bucket only; a lifecycle rule "abort incomplete multipart uploads after 1 day" (a killed run leaves parts behind); and a bucket lock rule keeping objects for 30 days, so a stolen backup token cannot erase recent backups (the job only deletes dumps older than 30 days, so the rule never blocks it).
+- **Off-site bucket setup (Max, once).** In R2: an EU-jurisdiction bucket; an API token with Object Read and Write on that bucket only; a lifecycle rule "abort incomplete multipart uploads after 1 day" (a killed run leaves parts behind); and a bucket lock rule keeping objects for 30 days, so a stolen backup token cannot erase recent backups (with one dump a night the job only deletes dumps older than 30 days, so the rule doesn't block it; more dumps a day need the retention fix of [ADR-125](DECISIONS.md#adr-125) first). **Limit:** a mirrored file is written once, so after 30 days the lock no longer protects it; ADR-125 proposes a second rule without an end date on `<BACKUP_PREFIX>/files/`.
 - **Database role.** The dump runs as the owner (`DATABASE_MIGRATE_URL`) unless `BACKUP_DATABASE_URL` is set. A read-only backup login (`pg_read_all_data`) is the better choice and is recorded as tech debt in [PROGRESS.md](PROGRESS.md); the child process gets only connection variables, never the bucket or encryption secrets.
 - **Backups page.** Administration > Backups (`backups.download`, Global Admin only) shows whether last night's dump is in R2 (red when none is newer than 26 hours), lists the dumps and gives a 5-minute presigned link to a sealed dump; each download is audited and rings every Global Admin's bell. It never restores ([ADR-096](DECISIONS.md#adr-096)).
 - **Monitoring.** On success the job calls `BACKUP_HEARTBEAT_URL` (a Better Stack heartbeat, expected daily with a 2-hour grace); on failure it calls `<url>/fail` and exits 1, so both a failed and a missed night raise an alert.

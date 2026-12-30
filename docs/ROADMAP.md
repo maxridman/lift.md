@@ -734,3 +734,9 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [ ] 9. 150 questions on real models and demo data: at least 95 % right, no invented figure; first words within 3 s in 9 of 10; the client found or asked again in 95 %. *(needs Max's yes for the cost)*
 - [ ] 10. Live: Max calls from a computer, an iPhone, an Android phone and Telegram in three languages. *(Max)*
 - [ ] 11. Before real data and other staff: Max's consent for names and amounts (given 2026-12-30 for his own test calls only), data-processing agreements with both providers, a lawyer's answer on confidentiality clauses. *(Max)*
+
+## Office TrueNAS and disaster recovery (ADR-124, ADR-125)
+
+**Outcome:** the CRM can be brought back outside Railway within two hours, and an office NAS holds a copy a Railway thief can't destroy; the Global Admin sees and runs the NAS from the CRM (Max, 2026-12-30).
+
+**Plan:** [truenas-disaster-recovery.plan.md](../.claude/plans/truenas-disaster-recovery.plan.md), proposed 2026-12-30, awaiting Max. Its 17 acceptance criteria move here once he confirms it.
