@@ -34,6 +34,7 @@ import {
   structurerFromEnv,
   transcriberFromEnv,
   vatPolicy,
+  expectedPushPublicKey,
   pushGatewayFromEnv,
 } from "@/composition";
 import { sweepAssistant } from "@/modules/assistant";
@@ -273,6 +274,8 @@ async function main(): Promise<void> {
   });
   // Pushes (ADR-119): without keys the jobs finish at once and nothing is sent.
   const pushGateway = pushGatewayFromEnv(env);
+  const expectedKey = expectedPushPublicKey(env);
+  if (expectedKey) log.warn({ expectedKey }, "VAPID_PUBLIC_KEY does not match the private key");
   const push = pushHandler(db);
   await boss.work("notifications.push", WAITED_FOR, async ([job]) => {
     if (!job || !pushGateway) return;

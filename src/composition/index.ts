@@ -26,6 +26,7 @@ import { createS3BackupArchive } from "@/integrations/s3/backup-archive";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmsMdSender } from "@/integrations/smsmd/sms-md";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
+import { vapidPublicKeyOf } from "@/integrations/webpush/keys";
 import { createWebPushGateway } from "@/integrations/webpush/web-push";
 import { createFakeZoho } from "@/integrations/zoho/fake";
 import { createZohoGateway } from "@/integrations/zoho/zoho";
@@ -505,6 +506,16 @@ export function pushGatewayFromEnv(env: ServerEnv): PushGateway | undefined {
     privateKey: VAPID_PRIVATE_KEY,
     subject: VAPID_SUBJECT,
   });
+}
+
+/**
+ * The public key the environment should have, when its private key comes with
+ * another one or none (ADR-119): the worker says so at start. Null: all is well.
+ */
+export function expectedPushPublicKey(env: ServerEnv): string | null {
+  if (!env.VAPID_PRIVATE_KEY) return null;
+  const expected = vapidPublicKeyOf(env.VAPID_PRIVATE_KEY);
+  return expected === env.VAPID_PUBLIC_KEY ? null : expected;
 }
 
 /** The public key a browser needs to turn pushes on, or null when pushes are off. */
