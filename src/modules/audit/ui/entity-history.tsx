@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
-import { Button, Card, DateText, EmptyState, Timeline, useToast } from "@/ui";
+import { Button, Card, DateText, EmptyState, FoldCard, Timeline, useToast } from "@/ui";
 
 /** One audit row, ready for the browser: names resolved, no before/after values. */
 export interface HistoryItem {
@@ -31,16 +31,19 @@ export interface HistoryQuery {
 
 /**
  * An entity's audit history (docs/SECURITY.md section 6): newest first, 20
- * at a time. Shown only to `audit.read`; the page decides that.
+ * at a time. Shown only to `audit.read`; the page decides that. `folded`
+ * starts it closed under its title (the user page, Max 2026-12-30).
  */
 export function EntityHistory({
   initial,
   query,
   load,
+  folded = false,
 }: {
   initial: HistoryPage;
   query: HistoryQuery;
   load: (input: HistoryQuery & { cursor: string }) => Promise<ActionResult<HistoryPage>>;
+  folded?: boolean;
 }) {
   const t = useTranslations("audit");
   const tp = useTranslations("problems");
@@ -73,8 +76,8 @@ export function EntityHistory({
   const who = (item: HistoryItem) =>
     item.by ?? (item.onBehalfOf ? t("systemFor", { name: item.onBehalfOf }) : t("system"));
 
-  return (
-    <Card title={t("title")} data-testid="entity-history">
+  const body = (
+    <>
       {page.items.length === 0 ? (
         <EmptyState title={t("empty")} />
       ) : (
@@ -101,6 +104,16 @@ export function EntityHistory({
           }
         />
       )}
+    </>
+  );
+
+  return folded ? (
+    <FoldCard title={t("title")} data-testid="entity-history">
+      {body}
+    </FoldCard>
+  ) : (
+    <Card title={t("title")} data-testid="entity-history">
+      {body}
     </Card>
   );
 }
