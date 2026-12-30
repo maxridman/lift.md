@@ -99,6 +99,7 @@ export const phoneShots: readonly ShotDefinition[] = [
       { n: 8, find: (c) => card(c, c.label("register.elevator.service")) },
       { n: 9, find: (c) => fold(c, c.label("register.elevator.equipment")) },
       { n: 10, find: (c) => fold(c, c.label("register.map.location")) },
+      { n: 13, find: (c) => card(c, c.label("register.elevator.linkUps.title")) },
       { n: 11, find: ({ page }) => page.getByTestId("servicing-history") },
       {
         n: 12,

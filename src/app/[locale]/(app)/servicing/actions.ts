@@ -21,6 +21,8 @@ import {
   recordIdlePeriodSchema,
   recordSparePart,
   recordSparePartSchema,
+  recordUpsDischarge,
+  recordUpsDischargeSchema,
   rejectIdlePeriod,
   rejectIdlePeriodSchema,
   rejectSparePart,
@@ -51,6 +53,20 @@ export async function addVisitAction(raw: unknown) {
     addServiceLogEntrySchema,
     (ctx, i, tx) => addServiceLogEntry(tx ?? getDb(), ctx, i),
     { ...SERVICING, name: "servicing.addVisit", idempotency: { scope: "servicing.addVisit" } },
+  );
+}
+
+/** A lift's full UPS discharge (ADR-118). */
+export async function recordUpsDischargeAction(raw: unknown) {
+  return runAction(
+    raw,
+    recordUpsDischargeSchema,
+    (ctx, i, tx) => recordUpsDischarge(tx ?? getDb(), ctx, i),
+    {
+      ...SERVICING,
+      name: "servicing.recordUpsDischarge",
+      idempotency: { scope: "servicing.recordUpsDischarge" },
+    },
   );
 }
 

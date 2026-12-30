@@ -347,6 +347,16 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Morning reminder of UPS full discharges due (ADR-118); one transaction, one run at a
+    // time, and a repeat the same day sends nothing.
+    name: "servicing.ups-reminder",
+    policy: "exclusive",
+    retryLimit: 2,
+    retryDelay: 300,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // ClamAV scan of one stored file (ADR-063); a 200 MB video takes about a minute.
     name: "documents.scan-file",
     retryLimit: 5,

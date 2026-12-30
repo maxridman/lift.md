@@ -164,6 +164,10 @@ CREATE TABLE register.elevator (
   commissioned_on  date,
   status           text NOT NULL DEFAULT 'active' CHECK (status IN ('active','decommissioned')),
   photo_file_id    uuid REFERENCES documents.file(id),    -- optional profile photo (migration 0072, Max 2026-12-14); FK by hand, partial index elevator_photo_file_idx
+  dispatcher_link  boolean,                               -- null = not known (0129, ADR-118)
+  dispatcher_link_type text CHECK (dispatcher_link_type IN ('gsm','phone_cable')),  -- only with a link
+  ups              boolean,                               -- null = not known
+  ups_since        date,                                  -- the day the UPS was marked; set exactly when ups is true
   external_ref     text UNIQUE,
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL, updated_by uuid NOT NULL,
@@ -871,6 +875,8 @@ CREATE TABLE platform.integration_credential (
 **Built for the bot's private-chat fixes (migration `0105_telegram_forwarded`, [ADR-091](DECISIONS.md#adr-091) amendment 2026-12-20):** `telegram.message.forwarded` boolean, default false: the message was forwarded from someone else (Telegram's `forward_origin`), so the bot answers in the sender's own language, not the forwarded words'.
 
 **Built in CRM revision 2, T1 part 2 (migration `0087_servicing_log_false_call_rescue`, [ADR-087](DECISIONS.md#adr-087)):** `servicing.service_log_entry.kind` also takes `false_call` and `rescue` (`service_log_kind_ck`); both count as a visit on site for the roster.
+
+**Built for the dispatcher link and UPS (migration `0129_register_link_ups`, [ADR-118](DECISIONS.md#adr-118)):** the four `register.elevator` columns above; `servicing.service_log_entry.kind` also takes `ups_discharge`; `servicing.ups_reminder(elevator_id PK, due_on, sent_on)`, FK by hand to `register.elevator`: the last reminder sent for a lift's due day, so it repeats after 7 days and a new due day starts afresh.
 
 **Built in CRM revision 2, T2 (migration `0088_telegram_visit_close_reasons`, [ADR-088](DECISIONS.md#adr-088)):** `telegram.visit.close_reason` also takes `done`, `needs_parts`, `will_return`, `other` and `rescue` (`visit_close_reason_ck`; `visit_closed_ck`: `closed_by` is set for every reason but `day_end`); new `reminded_at` (the last "visit still open" reminder).
 

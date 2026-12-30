@@ -15,7 +15,7 @@ export const elevators: HelpArticle = {
     "purchase-requests",
     "phone",
   ],
-  screenshots: ["list", "elevator", "work"],
+  screenshots: ["list", "elevator", "cards", "work"],
   guides: [
     {
       id: "place-building-pin",
@@ -53,8 +53,9 @@ export const elevators: HelpArticle = {
       title: "Лифты",
       captions: [
         "Список лифтов: кнопки QR-наклеек, поиск, фильтры и строки лифтов.",
-        "Страница лифта: шапка с кодом и состоянием, оборудование, обслуживание, фото, QR-наклейка и местоположение.",
-        "Ниже на странице лифта: техники, история обслуживания, заявки на закупку, открытые задачи и история изменений.",
+        "Страница лифта: шапка с кодом и состоянием, оборудование и обслуживание.",
+        "Ниже: связь с диспетчером и UPS, фото, QR-наклейка и местоположение.",
+        "Ещё ниже: техники, история обслуживания, заявки на закупку, открытые задачи и история изменений.",
       ],
       purpose:
         "Здесь все лифты, эскалаторы и другое оборудование, которое мы обслуживаем, с домом, клиентом, договором и состоянием. Страница лифта собирает всё о нём в одном месте: данные оборудования, QR-наклейку, карту, техников, визиты, запчасти и задачи.",
@@ -124,6 +125,10 @@ export const elevators: HelpArticle = {
           text: "Незакрытые задачи по этому лифту: кому поручено и до какого дня. «Все задачи» ведёт в окно задач.",
         },
         { label: "История", text: "Кто и когда менял данные лифта." },
+        {
+          label: "Связь с Диспетчером и UPS",
+          text: "Есть ли аварийная связь с диспетчером и какая (GSM или телефонный кабель), есть ли UPS, когда его последний раз полностью разряжали и когда следующий раз. «Не указано» значит, что на месте ещё не проверили.",
+        },
       ],
       howTo: [
         {
@@ -168,6 +173,24 @@ export const elevators: HelpArticle = {
             "Выберите человека и сохраните. Чтобы открепить, нажмите крестик рядом с его именем.",
           ],
         },
+        {
+          title: "Как отметить связь с диспетчером и UPS",
+          steps: [
+            "Откройте лифт и в блоке «Связь с Диспетчером и UPS» нажмите «Изменить».",
+            "Выберите, есть ли связь, её тип (GSM или телефонный кабель) и есть ли UPS.",
+            "Сохраните. В списке лифтов есть фильтры «Связь с диспетчером» и «UPS».",
+          ],
+          note: "Кнопку видят Техник, Руководитель Обслуживания, Монтаж и Администратор.",
+        },
+        {
+          title: "Как записать полный разряд UPS",
+          steps: [
+            "Раз в 6 месяцев приходит напоминание прикреплённым к лифту техникам, а если их нет, Руководителю Обслуживания. Оно повторяется каждую неделю, пока разряд не записан.",
+            "Полностью разрядите UPS и снова зарядите его.",
+            "На странице лифта нажмите «Записать полный разряд», укажите день и сохраните. Запись появится в истории обслуживания, следующее напоминание придёт через 6 месяцев.",
+          ],
+          note: "Пока разряд не записан, срок считается со дня, когда в CRM отметили UPS.",
+        },
       ],
       statuses: [
         { label: "Работает", text: "Лифт обслуживается и сейчас не стоит." },
@@ -199,8 +222,9 @@ export const elevators: HelpArticle = {
       title: "Ascensoare",
       captions: [
         "Lista ascensoarelor: butoanele stickerelor QR, căutarea, filtrele și rândurile ascensoarelor.",
-        "Pagina ascensorului: antetul cu codul și starea, echipamentul, deservirea, poza, stickerul QR și locația.",
-        "Mai jos pe pagina ascensorului: tehnicienii, istoricul deservirii, cererile de achiziție, sarcinile deschise și istoricul schimbărilor.",
+        "Pagina ascensorului: antetul cu codul și starea, echipamentul și deservirea.",
+        "Mai jos: legătura cu dispecerul și UPS-ul, poza, stickerul QR și locația.",
+        "Și mai jos: tehnicienii, istoricul deservirii, cererile de achiziție, sarcinile deschise și istoricul schimbărilor.",
       ],
       purpose:
         "Aici sunt toate ascensoarele, scările rulante și celelalte echipamente pe care le deservim, cu blocul, clientul, contractul și starea. Pagina ascensorului adună totul într-un loc: datele echipamentului, stickerul QR, harta, tehnicienii, vizitele, piesele și sarcinile.",
@@ -270,6 +294,10 @@ export const elevators: HelpArticle = {
           text: "Sarcinile neînchise pentru acest ascensor: cui sunt date și până când. „Toate sarcinile” duce la fereastra sarcinilor.",
         },
         { label: "Istoric", text: "Cine și când a modificat datele ascensorului." },
+        {
+          label: "Legătura cu Dispecerul și UPS",
+          text: "Dacă există legătura de urgență cu dispecerul și care (GSM sau cablu telefonic), dacă există UPS, când a fost descărcat complet ultima dată și când urmează. „Nespecificat” înseamnă că încă nu s-a verificat la fața locului.",
+        },
       ],
       howTo: [
         {
@@ -314,6 +342,24 @@ export const elevators: HelpArticle = {
             "Alegeți persoana și salvați. Ca s-o scoateți, apăsați crucea de lângă nume.",
           ],
         },
+        {
+          title: "Cum notați legătura cu dispecerul și UPS-ul",
+          steps: [
+            "Deschideți ascensorul și în panoul „Legătura cu Dispecerul și UPS” apăsați „Editează”.",
+            "Alegeți dacă există legătura, tipul ei (GSM sau cablu telefonic) și dacă există UPS.",
+            "Salvați. Lista ascensoarelor are filtrele „Legătura cu dispecerul” și „UPS”.",
+          ],
+          note: "Butonul îl văd Tehnician, Șef Deservire, Montaj și Administrator.",
+        },
+        {
+          title: "Cum înregistrați descărcarea completă a UPS-ului",
+          steps: [
+            "O dată la 6 luni vine un memento tehnicienilor repartizați la ascensor, iar dacă nu sunt, Șefului Deservire. Se repetă în fiecare săptămână până când descărcarea e înregistrată.",
+            "Descărcați complet UPS-ul, apoi încărcați-l din nou.",
+            "Pe pagina ascensorului apăsați „Înregistrează descărcarea completă”, alegeți ziua și salvați. Înregistrarea apare în istoricul deservirii, iar următorul memento vine peste 6 luni.",
+          ],
+          note: "Cât timp nu e nicio descărcare înregistrată, termenul se socotește din ziua în care UPS-ul a fost notat în CRM.",
+        },
       ],
       statuses: [
         { label: "În Funcțiune", text: "Ascensorul e deservit și acum nu stă." },
@@ -345,8 +391,9 @@ export const elevators: HelpArticle = {
       title: "Elevators",
       captions: [
         "The elevator list: the QR sticker buttons, the search, the filters and the elevator rows.",
-        "An elevator's page: the header with code and status, equipment, service, photo, QR sticker and location.",
-        "Further down an elevator's page: technicians, service history, purchase requests, open tasks and the history of changes.",
+        "An elevator's page: the header with code and status, equipment and service.",
+        "Below: the dispatcher link and UPS, photo, QR sticker and location.",
+        "Further down: technicians, service history, purchase requests, open tasks and the history of changes.",
       ],
       purpose:
         "Here are all the elevators, escalators and other equipment we service, with building, client, contract and status. An elevator's page gathers everything about it in one place: equipment data, the QR sticker, the map, technicians, visits, parts and tasks.",
@@ -416,6 +463,10 @@ export const elevators: HelpArticle = {
           text: "Unfinished tasks about this elevator: who has them and by when. “All tasks” opens the Tasks window.",
         },
         { label: "History", text: "Who changed the elevator's data, and when." },
+        {
+          label: "Dispatcher Link and UPS",
+          text: "Whether the emergency link to the dispatcher exists and which one (GSM or phone cable), whether there is a UPS, when it was last discharged completely and when the next time is. “Not specified” means nobody has checked on site yet.",
+        },
       ],
       howTo: [
         {
@@ -459,6 +510,24 @@ export const elevators: HelpArticle = {
             "In the Technicians card click “Assign”.",
             "Pick the person and save. To remove them, click the cross beside their name.",
           ],
+        },
+        {
+          title: "How to note the dispatcher link and the UPS",
+          steps: [
+            "Open the elevator and press “Edit” in the “Dispatcher Link and UPS” card.",
+            "Choose whether there is a link, its type (GSM or phone cable) and whether there is a UPS.",
+            "Save. The elevator list has the filters “Dispatcher link” and “UPS”.",
+          ],
+          note: "Technician, Head of Servicing, Installation and Admin see the button.",
+        },
+        {
+          title: "How to record a full UPS discharge",
+          steps: [
+            "Every 6 months a reminder comes to the technicians assigned to the elevator, or to the Head of Servicing when there are none. It repeats every week until the discharge is recorded.",
+            "Discharge the UPS completely, then charge it again.",
+            "On the elevator's page press “Record full discharge”, choose the day and save. The entry appears in the service history and the next reminder comes in 6 months.",
+          ],
+          note: "While no discharge is recorded, the 6 months count from the day the UPS was marked in the CRM.",
         },
       ],
       statuses: [

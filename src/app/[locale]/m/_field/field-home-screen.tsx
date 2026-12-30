@@ -20,6 +20,8 @@ export interface FieldLift {
   stopped: boolean;
   /** Part requests waiting for the office. */
   parts: number;
+  /** Its UPS is due for a full discharge (ADR-118). */
+  upsDue?: boolean;
 }
 
 export interface FieldTask {
@@ -33,8 +35,8 @@ export interface FieldTask {
 /**
  * The field home (ADR-066): where the home-screen app and the Telegram Mini
  * App open. Scan a sticker, or search by code, address or client; the lifts
- * needing attention (stopped, or with a part request waiting); my open
- * project tasks. Sections the user has no permission for are left out.
+ * needing attention (stopped, a part request waiting, a UPS discharge due);
+ * my open project tasks. Sections the user has no permission for are left out.
  */
 export function FieldHomeScreen({
   origins,
@@ -185,6 +187,7 @@ function LiftList({ lifts }: { lifts: readonly FieldLift[] }) {
             {lift.parts > 0 ? (
               <Badge tone="warning">{t("partRequests", { count: lift.parts })}</Badge>
             ) : null}
+            {lift.upsDue ? <Badge tone="warning">{t("upsDue")}</Badge> : null}
             <ChevronRight aria-hidden className="size-4 shrink-0 text-text-muted" />
           </Link>
         </li>

@@ -1,6 +1,8 @@
 import { canSeeFees, listElevatorTable } from "@/modules/register";
 import { ElevatorsScreen } from "@/modules/register/ui/elevators-screen";
 import { elevatorSortSpec, elevatorTableDef, sortAndPage } from "@/modules/register/ui/table-defs";
+import { listUpsDue } from "@/modules/servicing";
+import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { parseTableState } from "@/ui";
 
@@ -25,6 +27,10 @@ export default async function ElevatorsPage({
 }) {
   const actor = await registerReader((await params).locale);
   const state = parseTableState(toSearchParams(await searchParams), elevatorTableDef);
+  const upsDueVisible = can(actor, "servicing.read");
+  // "Discharge due" is servicing's to work out (ADR-118); the register lists those lifts.
+  const upsDue =
+    upsDueVisible && state.filters.ups === "due" ? await listUpsDue(getDb(), actor) : null;
   const { rows, truncated } = await listElevatorTable(getDb(), actor, {
     q: state.q,
     status: pick(state.filters.status, ["active", "decommissioned"] as const),
@@ -36,6 +42,15 @@ export default async function ElevatorsPage({
       "other",
     ] as const),
     paperwork: pick(state.filters.paperwork, ["no_file", "not_in_acts"] as const),
+    dispatcher: pick(state.filters.dispatcher, [
+      "gsm",
+      "phone_cable",
+      "yes",
+      "no",
+      "unknown",
+    ] as const),
+    ups: pick(state.filters.ups, ["yes", "no", "unknown"] as const),
+    ...(upsDue ? { ids: upsDue.map((d) => d.elevatorId) } : {}),
   });
   const page = sortAndPage(rows, state, elevatorSortSpec);
   return (
@@ -46,6 +61,7 @@ export default async function ElevatorsPage({
       }}
       feesVisible={canSeeFees(actor)}
       truncated={truncated}
+      upsDueVisible={upsDueVisible}
     />
   );
 }

@@ -51,6 +51,15 @@ describe("identity catalog", () => {
     );
   });
 
+  it("lets the same roles set the dispatcher link and UPS (ADR-118)", () => {
+    for (const role of ROLE_CODES) {
+      const defaults = roleDefaults(role);
+      expect(defaults.includes("register.elevator.link_ups")).toBe(
+        defaults.includes("register.elevator.serial"),
+      );
+    }
+  });
+
   it("lists no permission twice for a role", () => {
     for (const role of ROLE_CODES) {
       expect(new Set(roleDefaults(role)).size).toBe(roleDefaults(role).length);

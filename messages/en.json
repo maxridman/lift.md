@@ -531,6 +531,7 @@
     "smsSender": "Up to 11 Latin letters or digits",
     "outside_moldova": "This point is outside Moldova. Check the coordinates.",
     "serial_already_set": "This elevator already has a serial number. Refresh the page.",
+    "no_ups": "This elevator has no UPS marked. Refresh the page.",
     "no_location": "This building has no pin yet.",
     "nothing_to_look_up": "Every building already has a pin.",
     "location_target": "Choose a building or a lift.",
@@ -1244,6 +1245,7 @@
     "register_map_read": "See the elevator map",
     "register_elevator_photo": "Set the elevator's photo",
     "register_elevator_serial": "Add a missing serial number",
+    "register_elevator_link_ups": "Set the dispatcher link and UPS",
     "register_contract_files_read": "See and download contract files",
     "register_contract_files": "Add, mark and remove contract files",
     "register_location_write": "Set and move elevator pins",
@@ -1522,6 +1524,30 @@
         "body": "Usually 6 digits from the manufacturer. If it is not known yet, add it on the first visit.",
         "add": "Add serial number",
         "saved": "Serial number added"
+      },
+      "linkUps": {
+        "title": "Dispatcher Link and UPS",
+        "edit": "Edit the dispatcher link and UPS",
+        "dispatcherLink": "Dispatcher link",
+        "linkType": "Link type",
+        "ups": "UPS",
+        "upsHint": "With a UPS, a reminder of its full discharge comes every 6 months.",
+        "linkWithType": "Yes, {type}",
+        "states": {
+          "yes": "Yes",
+          "no": "No",
+          "unknown": "Not specified"
+        },
+        "types": {
+          "gsm": "GSM",
+          "phone_cable": "Phone cable"
+        },
+        "lastDischarge": "Last full discharge",
+        "noDischarge": "Not recorded",
+        "nextDischarge": "Next full discharge",
+        "due": "Due",
+        "dueFilter": "Discharge due",
+        "saved": "Saved"
       },
       "capacityKg": "Capacity, kg",
       "stops": "Stops",
@@ -2084,6 +2110,7 @@
     "liftNotFound": "Nothing found for “{code}”.",
     "moreLifts": "{count} more",
     "stopped": "Stopped",
+    "upsDue": "UPS discharge due",
     "myTasks": "My tasks",
     "myTasksEmpty": "No open tasks.",
     "due": "due {date}",
@@ -2341,7 +2368,18 @@
       "maintenance_visit": "Maintenance Visit",
       "note": "Note",
       "repair": "Repair",
-      "rescue": "Rescue"
+      "rescue": "Rescue",
+      "ups_discharge": "UPS Full Discharge"
+    },
+    "ups": {
+      "record": "Record full discharge",
+      "intro": "Discharge the UPS completely, then charge it again. The next reminder comes in 6 months.",
+      "doneOn": "Done on",
+      "note": "Comment",
+      "saved": "Full discharge recorded",
+      "dueTitle": "UPS needs a full discharge",
+      "dueSince": "Due since",
+      "dueBody": "It keeps the battery alive longer. Record it once it is done."
     },
     "idleReasons": {
       "awaiting_parts": "Awaiting Parts",
@@ -3408,6 +3446,11 @@
       "telegramVisitAutoClosed": {
         "title": "Visit closed automatically",
         "body": "The visit on {lift} was closed at 20:00: the technician gave no reason."
+      },
+      "servicingUpsDue": {
+        "title": "UPS full discharge due",
+        "one": "{lift}: discharge the UPS completely and record it.",
+        "body": "{count, plural, one {# elevator needs} other {# elevators need}} a full UPS discharge. Record each one once it is done."
       },
       "generalTaskAssigned": {
         "title": "A Task for You",
@@ -6780,7 +6823,7 @@
       },
       "field": {
         "label": "Field service",
-        "hint": "Visits closed at 20:00, new Telegram groups, failed sticker prints"
+        "hint": "Visits closed at 20:00, new Telegram groups, failed sticker prints, UPS discharges due"
       },
       "technical": {
         "label": "Technical alerts",

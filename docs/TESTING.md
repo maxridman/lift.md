@@ -78,6 +78,8 @@ Edits with approval (ADR-114): `act-edits-model.test.ts` (what typing becomes, s
 
 Start page (ADR-117): `home-layout.test.ts` (arrangement, stored layouts, new blocks, figures), `home-audience.test.ts`, `start-screen.test.tsx` (Customize, focus, stale figures), `start-cards.test.tsx` in reporting and tasks, `_home/blocks.test.tsx` (today's items, rosters, month closing), `tests/integration/reporting-overview.test.ts` (each figure needs its source permission), `tests/e2e/overview.spec.ts` (refresh, a task added and closed, Customize kept after a reload, axe).
 
+Dispatcher link and UPS (ADR-118): `src/modules/servicing/ups.test.ts` (due day, month ends, weekly repeat), `link-ups-card.test.tsx`, `tests/integration/elevator-link-ups.test.ts` (rights, audit, filters, discharge rules, who is reminded and when).
+
 One act per address (ADR-115): `tests/integration/billing-act-per-address.test.ts` (two acts and one invoice, unchanged hash for one address, correcting, deleting and editing one act alone, acts from before the change), `match.test.ts` (an invoice's total pays its acts).
 
 Public tenders ([ADR-095](DECISIONS.md#adr-095)): `tests/e2e/tenders.spec.ts` (auth set, in Russian) loads the demo tenders, opens the Closed tab, chooses Participate on a suggested tender, fills in the participation (platform, notes) and sends it back to suggestions, with axe checks on the list and the tender page.

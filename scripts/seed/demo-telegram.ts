@@ -14,7 +14,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
 import { type Auth, createUser, listUsers } from "../../src/modules/identity";
-import { listElevators } from "../../src/modules/register";
+import { listElevators, setElevatorLinkUps } from "../../src/modules/register";
 import { assignElevators } from "../../src/modules/servicing";
 import {
   approveTelegramGroup,
@@ -175,6 +175,18 @@ export async function seedDemoTelegram(
     { userId: userIds[0], elevatorIds: [e1!.id, e2!.id] },
     { now: () => ago(300) },
   );
+  // Both have a UPS (ADR-118): one due for its half-yearly discharge, one marked lately.
+  for (const [lift, dispatcherLinkType, days] of [
+    [e1!, "gsm", 200],
+    [e2!, "phone_cable", 30],
+  ] as const) {
+    await setElevatorLinkUps(
+      db,
+      actor,
+      { elevatorId: lift.id, dispatcherLink: "yes", dispatcherLinkType, ups: "yes" },
+      { now: () => ago(days * 24 * 60) },
+    );
+  }
 
   // The bot is added to both groups; an admin approves each with its context.
   for (const [chat, context] of [

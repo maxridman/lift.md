@@ -49,6 +49,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Dispatcher link and UPS on the elevator (2026-12-30, ADR-118)
+
+Asked by Max 2026-12-30. Built: card "Dispatcher Link and UPS" on the desktop and phone lift pages, permission `register.elevator.link_ups`, two filters and two hidden columns on Register > Elevators, "Record full discharge" into the service history, a warning on due lifts and on the phone home, and the worker job `servicing.ups-reminder` (migration `0129`). Plan: [dispatcher-link-ups.plan.md](../.claude/plans/dispatcher-link-ups.plan.md). TypeScript, security and database reviews: no critical, findings fixed. The 6 months, 09:05 and the weekly repeat are our defaults, open to Max's change.
+
+Known limits: a wrongly dated discharge can't be taken back in the CRM (web log entries have no removal); the Excel import does not carry the new fields; nobody records a discharge from the Telegram bot.
+
 ### User page on phones: Telegram link, folded permissions and history (2026-12-30)
 
 Max: on the phone the Users pages did not say whether Telegram is linked, and the permissions and the history were one huge list. The link was shown only under Administration > Telegram, on any screen size. Now the user list has a Telegram column (Linked / Not linked) and the Profile card names the account and the date, both only with `telegram.users.read`. The Permissions card and the History card on the user page start folded, on desktop too; permissions open section by section with counts. No migration, permission or dependency. CRM update 2026.12.30.2.

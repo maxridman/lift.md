@@ -305,6 +305,16 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
     body: t("telegramVisitAutoClosed.body", { lift: str(data.lift) }),
     href: "/servicing/queries",
   }),
+  "servicing.ups.due": (data, t) => {
+    const elevatorId = id(data.elevatorId);
+    return {
+      title: t("servicingUpsDue.title"),
+      body: elevatorId
+        ? t("servicingUpsDue.one", { lift: str(data.lift) })
+        : t("servicingUpsDue.body", { count: num(data.count) }),
+      href: elevatorId ? `/m/elevators/${elevatorId}` : "/register/elevators?f.ups=due",
+    };
+  },
   "platform.outbox.gave_up": (data, t) => ({
     title: t("outboxGaveUp.title"),
     body: t("outboxGaveUp.body", { eventType: str(data.eventType) }),

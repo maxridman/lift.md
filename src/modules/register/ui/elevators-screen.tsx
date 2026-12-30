@@ -20,6 +20,7 @@ import {
 import { AgreementBadges } from "./agreement-badges";
 import { PaperworkBadges, paperworkTone, usePaperworkFilter } from "./paperwork";
 import { QrSheetActions } from "./qr-sheet-actions";
+import { DISPATCHER_LINK_TYPES, LINK_UPS_STATES } from "../schemas";
 import { elevatorTableDef } from "./table-defs";
 
 /** Serializable elevator row handed from the server page (fee null when not visible). */
@@ -27,6 +28,10 @@ export interface ElevatorRowView {
   id: string;
   internalCode: string;
   serialNo: string | null;
+  /** The dispatcher link and UPS (ADR-118); null while not known. */
+  dispatcherLink: boolean | null;
+  dispatcherLinkType: "gsm" | "phone_cable" | null;
+  ups: boolean | null;
   kind: string;
   status: "active" | "decommissioned";
   entrance: string | null;
@@ -49,16 +54,22 @@ export function ElevatorsScreen({
   page,
   feesVisible,
   truncated = false,
+  upsDueVisible = false,
 }: {
   page: Page<ElevatorRowView>;
   feesVisible: boolean;
   /** More lifts matched than the table loads: ask to narrow the search. */
   truncated?: boolean;
+  /** Offers the filter "discharge due" (servicing.read). */
+  upsDueVisible?: boolean;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
   const paperworkFilter = usePaperworkFilter();
   const [state, setState, pending] = useTableUrlState(elevatorTableDef);
+
+  const yesNo = (value: boolean | null) =>
+    value === null ? "—" : t(`elevator.linkUps.states.${value ? "yes" : "no"}`);
 
   const columns: DataTableColumn<ElevatorRowView>[] = [
     {
@@ -137,6 +148,25 @@ export function ElevatorsScreen({
       sortable: true,
       cell: (e) =>
         e.contractNumber ?? <span className="text-text-subtle">{t("elevator.noContract")}</span>,
+    },
+    {
+      id: "dispatcher",
+      header: t("elevator.linkUps.dispatcherLink"),
+      defaultHidden: true,
+      nowrap: true,
+      sortable: true,
+      cell: (e) =>
+        e.dispatcherLinkType
+          ? t(`elevator.linkUps.types.${e.dispatcherLinkType}`)
+          : yesNo(e.dispatcherLink),
+    },
+    {
+      id: "ups",
+      header: t("elevator.linkUps.ups"),
+      defaultHidden: true,
+      nowrap: true,
+      sortable: true,
+      cell: (e) => yesNo(e.ups),
     },
     ...(feesVisible
       ? [
@@ -221,6 +251,34 @@ export function ElevatorsScreen({
                 ),
               },
               paperworkFilter,
+              {
+                id: "dispatcher",
+                label: t("elevator.linkUps.dispatcherLink"),
+                kind: "single",
+                options: [
+                  { value: "yes", label: t("elevator.linkUps.states.yes") },
+                  ...DISPATCHER_LINK_TYPES.map((v) => ({
+                    value: v,
+                    label: t(`elevator.linkUps.types.${v}`),
+                  })),
+                  { value: "no", label: t("elevator.linkUps.states.no") },
+                  { value: "unknown", label: t("elevator.linkUps.states.unknown") },
+                ],
+              },
+              {
+                id: "ups",
+                label: t("elevator.linkUps.ups"),
+                kind: "single",
+                options: [
+                  ...LINK_UPS_STATES.map((v) => ({
+                    value: v,
+                    label: t(`elevator.linkUps.states.${v}`),
+                  })),
+                  ...(upsDueVisible
+                    ? [{ value: "due", label: t("elevator.linkUps.dueFilter") }]
+                    : []),
+                ],
+              },
             ]}
           />
         }

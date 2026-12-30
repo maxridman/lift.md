@@ -7,6 +7,7 @@ import {
   type FileSummary,
   type UploadPolicy,
 } from "@/modules/documents";
+import { describeElevators, listUpsElevators } from "@/modules/register";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -37,7 +38,7 @@ import {
   elevatorHistorySchema,
   removeServiceLogEntrySchema,
 } from "../schemas";
-import { actingUserId, type Deps, mapConflicts } from "./common";
+import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
 import { LOG_FILES_ATTACHED } from "./transcripts";
 import { selectTranscripts } from "../db/transcripts";
 
@@ -61,7 +62,7 @@ export async function addServiceLogEntry(
   db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof addServiceLogEntrySchema>,
-  deps: Pick<Deps, "source"> & {
+  deps: Pick<Deps, "source" | "now"> & {
     /**
      * Files the caller already handed to servicing in this transaction (a
      * confirmed Telegram report's photos, documents `transferFiles`): they
@@ -73,6 +74,7 @@ export async function addServiceLogEntry(
   authorize(ctx, LOG);
   const data = addServiceLogEntrySchema.parse(input);
   const by = actingUserId(ctx, LOG);
+  if (data.kind === "ups_discharge") await assertUpsDischarge(db, ctx, data, nowOf(deps));
   const id = newId();
   await mapConflicts(() =>
     db.transaction(async (tx) => {
@@ -146,6 +148,21 @@ export async function addServiceLogEntry(
     }),
   );
   return { id };
+}
+
+/** A UPS discharge moves the next reminder (ADR-118): only on a lift with a UPS, never ahead. */
+async function assertUpsDischarge(
+  db: DbExecutor,
+  ctx: ActorContext,
+  data: { elevatorId: string; occurredAt: string },
+  now: Date,
+): Promise<void> {
+  if (new Date(data.occurredAt) > now) {
+    throw new ValidationFailed([{ path: "occurredAt", code: "in_future" }]);
+  }
+  if ((await listUpsElevators(db, ctx, { elevatorId: data.elevatorId })).length > 0) return;
+  const [known] = await describeElevators(db, ctx, { ids: [data.elevatorId] });
+  throw known ? new Conflict("no_ups") : new NotFound();
 }
 
 /**
@@ -233,7 +250,10 @@ export async function attachLogFiles(
  * `{entryId, elevatorId, authorId, occurredAt}`.
  */
 export const VISIT_RECORDED = "servicing.visit.recorded.v1";
-/** Log kinds that are a visit on site (a note or a document is not). */
+/**
+ * Log kinds that are a visit on site (a note or a document is not). A UPS
+ * discharge alone is not either: it does not complete a planned maintenance.
+ */
 const VISIT_KINDS: ReadonlySet<string> = new Set([
   "maintenance_visit",
   "repair",

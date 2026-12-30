@@ -38,9 +38,18 @@ export const elevatorTableDef = defineTableState({
     "fee",
     "status",
     "paperwork",
+    "dispatcher",
+    "ups",
   ],
   defaultSort: [{ id: "code", desc: false }],
-  filters: { status: "single", agreement: "single", equipment: "single", paperwork: "single" },
+  filters: {
+    status: "single",
+    agreement: "single",
+    equipment: "single",
+    paperwork: "single",
+    dispatcher: "single",
+    ups: "single",
+  },
   pageSizes: [25, 50, 100, 200],
   defaultPageSize: 50,
 });
@@ -110,6 +119,9 @@ export const elevatorSortSpec: QuerySpec<{
   id: string;
   internalCode: string;
   serialNo: string | null;
+  dispatcherLink: boolean | null;
+  dispatcherLinkType: string | null;
+  ups: boolean | null;
   addressLine: string;
   entrance: string | null;
   locality: string;
@@ -139,6 +151,10 @@ export const elevatorSortSpec: QuerySpec<{
     fee: (e) => (e.monthlyFeeBani === null ? null : Number(e.monthlyFeeBani)),
     status: (e) => e.status,
     paperwork: paperworkSortKey,
+    // By type, then a link of no known type, then none; not known sorts last (null).
+    dispatcher: (e) =>
+      e.dispatcherLink === null ? null : e.dispatcherLink ? (e.dispatcherLinkType ?? "y") : "z",
+    ups: (e) => (e.ups === null ? null : e.ups ? 0 : 1),
   },
 };
 

@@ -207,6 +207,13 @@ export const elevator = registerSchema.table(
     manufacturer: text(),
     model: text(),
     serialNo: text("serial_no"),
+    /** Emergency link to the dispatcher (ADR-118); null while nobody has said. */
+    dispatcherLink: boolean("dispatcher_link"),
+    /** "gsm" or "phone_cable"; null without a link or while not known. */
+    dispatcherLinkType: text("dispatcher_link_type"),
+    ups: boolean(),
+    /** The day the UPS was marked: its first full discharge is counted from it. */
+    upsSince: date("ups_since", { mode: "string" }),
     capacityKg: integer("capacity_kg"),
     stops: smallint(),
     commissionedOn: date("commissioned_on", { mode: "string" }),
@@ -222,6 +229,11 @@ export const elevator = registerSchema.table(
     check("elevator_stops_ck", sql`${t.stops} > 0`),
     check("elevator_status_ck", sql`${t.status} IN ('active','decommissioned')`),
     check("elevator_code_ck", sql`${t.internalCode} ~ '^[LEPTX][1-9][0-9]{4}$'`),
+    check(
+      "elevator_dispatcher_link_ck",
+      sql`${t.dispatcherLinkType} IS NULL OR (${t.dispatcherLink} IS TRUE AND ${t.dispatcherLinkType} IN ('gsm','phone_cable'))`,
+    ),
+    check("elevator_ups_ck", sql`(${t.ups} IS TRUE) = (${t.upsSince} IS NOT NULL)`),
     index("elevator_building_idx").on(t.buildingId),
   ],
 );
