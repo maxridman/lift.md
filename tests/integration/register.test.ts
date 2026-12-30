@@ -5,6 +5,7 @@ import { Pool } from "pg";
 import {
   addBankAccount,
   addElevatorSerial,
+  setElevatorLinkUps,
   addContact,
   archiveBankAccount,
   archiveClient,
@@ -1076,6 +1077,7 @@ describeWithDb("register", () => {
       (c) => setBuildingType(db, c, { buildingId, type: "commercial", reason: "because" }),
       (c) => createElevator(db, c, { buildingId }),
       (c) => addElevatorSerial(db, c, { elevatorId, serialNo: "447105" }),
+      (c) => setElevatorLinkUps(db, c, { elevatorId, dispatcherLink: "no", ups: "yes" }),
       (c) => updateElevator(db, c, { elevatorId, status: "active" }),
       (c) =>
         createContract(db, c, {

@@ -59,7 +59,7 @@ CREATE TABLE identity.user_permission_override (
   PRIMARY KEY (user_id, permission_code)
 );
 
--- Profile photos (ADR-120, migration 0129; DELETE granted): engine/photo.ts checks the picture, user.image holds its address.
+-- Profile photos (ADR-120, migration 0130; DELETE granted): engine/photo.ts checks the picture, user.image holds its address.
 CREATE TABLE identity.user_photo (
   user_id     uuid PRIMARY KEY REFERENCES identity."user"(id),
   jpeg        bytea NOT NULL CHECK (octet_length(jpeg) BETWEEN 1 AND 150000),
@@ -172,6 +172,10 @@ CREATE TABLE register.elevator (
   commissioned_on  date,
   status           text NOT NULL DEFAULT 'active' CHECK (status IN ('active','decommissioned')),
   photo_file_id    uuid REFERENCES documents.file(id),    -- optional profile photo (migration 0072, Max 2026-12-14); FK by hand, partial index elevator_photo_file_idx
+  dispatcher_link  boolean,                               -- null = not known (0129, ADR-118)
+  dispatcher_link_type text CHECK (dispatcher_link_type IN ('gsm','phone_cable')),  -- only with a link
+  ups              boolean,                               -- null = not known
+  ups_since        date,                                  -- the day the UPS was marked; set exactly when ups is true
   external_ref     text UNIQUE,
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL, updated_by uuid NOT NULL,
@@ -880,6 +884,8 @@ CREATE TABLE platform.integration_credential (
 
 **Built in CRM revision 2, T1 part 2 (migration `0087_servicing_log_false_call_rescue`, [ADR-087](DECISIONS.md#adr-087)):** `servicing.service_log_entry.kind` also takes `false_call` and `rescue` (`service_log_kind_ck`); both count as a visit on site for the roster.
 
+**Built for the dispatcher link and UPS (migration `0129_register_link_ups`, [ADR-118](DECISIONS.md#adr-118)):** the four `register.elevator` columns above; `servicing.service_log_entry.kind` also takes `ups_discharge`; `servicing.ups_reminder(elevator_id PK, due_on, sent_on)`, FK by hand to `register.elevator`: the last reminder sent for a lift's due day, so it repeats after 7 days and a new due day starts afresh.
+
 **Built in CRM revision 2, T2 (migration `0088_telegram_visit_close_reasons`, [ADR-088](DECISIONS.md#adr-088)):** `telegram.visit.close_reason` also takes `done`, `needs_parts`, `will_return`, `other` and `rescue` (`visit_close_reason_ck`; `visit_closed_ck`: `closed_by` is set for every reason but `day_end`); new `reminded_at` (the last "visit still open" reminder).
 
 **Built in CRM revision 2, T3b (migration `0089_telegram_query_actions`, [ADR-090](DECISIONS.md#adr-090)):** `telegram.suggestion.status` also takes `archived` (counted as decided by `suggestion_decided_ck`); new `blocks_launch` (null = not asked, true or false = the installer's answer), `blocker_solved_at` and `blocker_solved_by` (FK `identity."user"`; `suggestion_blocker_solved_ck`: both or neither); partial index `suggestion_blocker_idx` on open blockers. New `telegram.query_question` (`message_id` FK message, `visit_id` FK visit, `asked_by` and `to_user_id` FK `identity."user"`, `text` 1 to 1000, `outbound_id` unique FK outbound (the bot message the reply must answer), `answer`, `answered_at`, `created_at`) and `telegram.query_task` (`task_id` PK FK `tasks.task`, `message_id`, `visit_id`, `created_at`): the card's questions and tasks. `tasks.task.source` also takes `query` (no `source_ref`).
@@ -1347,7 +1353,7 @@ Delete moves a folder, its subfolders and their entries to the bin with one time
 | Role | Used by | Rights |
 |---|---|---|
 | `lift_owner` | `migrate` container only (the plan's "migrator") | owns all schemas, DDL |
-| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows, company-directory activity rows and lookup sheets, Files rights, folders and entries for the bin purge, ADR-070, and old external links with their tries and events, ADR-111; used Mini App launches, `telegram.launch_use`; settled Telegram notices after 30 days, `telegram.notice`, ADR-097; the assistant's questions after 90 days, its recordings and a changed budget's notices, ADR-105); no `DELETE` or `TRUNCATE` on `statement`, `statement_version`, `invoice`, `payment`, and `DELETE` on `statement_line`, `invoice_line`, `invoice_statement` only for drafts (triggers, migration 0023), `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
+| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows, company-directory activity rows and lookup sheets, Files rights, folders and entries for the bin purge, ADR-070, and old external links with their tries and events, ADR-111; used Mini App launches, `telegram.launch_use`; settled Telegram notices after 30 days, `telegram.notice`, ADR-097; the assistant's questions after 90 days, its recordings and a changed budget's notices, ADR-105; removed profile photos, `identity.user_photo`, ADR-120); no `DELETE` or `TRUNCATE` on `statement`, `statement_version`, `invoice`, `payment`, and `DELETE` on `statement_line`, `invoice_line`, `invoice_statement` only for drafts (triggers, migration 0023), `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
 | `lift_readonly` | reporting, ad-hoc analysis | `SELECT` on `v_public_*` views and `reporting` |
 | `lift_backup` | pgBackRest | replication and backup |
 

@@ -51,7 +51,13 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ### Profile photos (2026-12-30, ADR-120)
 
-Asked by Max 2026-12-30. Built: a Photo card in Profile and on the user page, photos in the top menu, the phone menu and the users list, migration `0129_identity_user_photo`, help and CRM update 2026.12.30.3. No new dependency or permission. Reviews: `typescript-reviewer`, `security-reviewer`, `database-reviewer`; no critical. Fixed: photos chosen in Safari would have been refused (high), a crafted JPEG could pass the size check (medium). Not tried on a real iPhone yet. Not built: choosing the crop by hand (the CRM takes the middle, a bit higher on tall pictures).
+Asked by Max 2026-12-30. Built: a Photo card in Profile and on the user page, photos in the top menu, the phone menu and the users list, migration `0130_identity_user_photo`, help and CRM update 2026.12.30.4. No new dependency or permission. Reviews: `typescript-reviewer`, `security-reviewer`, `database-reviewer`; no critical. Fixed: photos chosen in Safari would have been refused (high), a crafted JPEG could pass the size check (medium). Not tried on a real iPhone yet. Not built: choosing the crop by hand (the CRM takes the middle, a bit higher on tall pictures).
+
+### Dispatcher link and UPS on the elevator (2026-12-30, ADR-118)
+
+Asked by Max 2026-12-30. Built: card "Dispatcher Link and UPS" on the desktop and phone lift pages, permission `register.elevator.link_ups`, two filters and two hidden columns on Register > Elevators, "Record full discharge" into the service history, a warning on due lifts and on the phone home, and the worker job `servicing.ups-reminder` (migration `0129`). Plan: [dispatcher-link-ups.plan.md](../.claude/plans/dispatcher-link-ups.plan.md). TypeScript, security and database reviews: no critical, findings fixed. The 6 months, 09:05 and the weekly repeat are our defaults, open to Max's change.
+
+Known limits: a wrongly dated discharge can't be taken back in the CRM (web log entries have no removal); the Excel import does not carry the new fields; nobody records a discharge from the Telegram bot.
 
 ### User page on phones: Telegram link, folded permissions and history (2026-12-30)
 

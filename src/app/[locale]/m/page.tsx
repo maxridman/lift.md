@@ -9,6 +9,7 @@ import {
   listOngoingIdlePeriods,
   listReportedIdlePeriods,
   listRequestedParts,
+  listUpsDue,
 } from "@/modules/servicing";
 import { type ActorContext, can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
@@ -77,6 +78,7 @@ export default async function FieldHomePage({
         label: [m.label, m.clientName].filter(Boolean).join(" · "),
         stopped: attention?.stopped.has(m.id) ?? false,
         parts: attention?.partCount.get(m.id) ?? 0,
+        upsDue: attention?.upsDue.has(m.id) ?? false,
       }));
     }
   }
@@ -127,8 +129,9 @@ export default async function FieldHomePage({
 }
 
 /**
- * Every lift standing still today (reported or confirmed) or with a part
- * request waiting (Max 2026-12-14: in place of "My lifts"), stopped first.
+ * Every lift standing still today (reported or confirmed), with a part request
+ * waiting (Max 2026-12-14: in place of "My lifts") or with its UPS due for a
+ * full discharge (ADR-118), in that order.
  */
 async function liftsNeedingAttention(
   db: Db,
@@ -138,13 +141,16 @@ async function liftsNeedingAttention(
   moreLifts: number;
   stopped: ReadonlySet<string>;
   partCount: ReadonlyMap<string, number>;
+  upsDue: ReadonlySet<string>;
 }> {
   const today = todayInChisinau(new Date());
-  const [confirmed, reported, parts] = await Promise.all([
+  const [confirmed, reported, parts, ups] = await Promise.all([
     listOngoingIdlePeriods(db, actor, { today }),
     listReportedIdlePeriods(db, actor),
     listRequestedParts(db, actor),
+    listUpsDue(db, actor),
   ]);
+  const upsDue = new Set(ups.map((u) => u.elevatorId));
   const stopped = new Set(
     [...confirmed, ...reported]
       .filter((s) => s.from <= today && (s.until === null || s.until > today))
@@ -152,9 +158,9 @@ async function liftsNeedingAttention(
   );
   const partCount = new Map<string, number>();
   for (const p of parts) partCount.set(p.elevatorId, (partCount.get(p.elevatorId) ?? 0) + 1);
-  // Stopped lifts first, so the cut keeps them.
-  const ids = [...new Set([...stopped, ...partCount.keys()])];
-  if (ids.length === 0) return { lifts: [], moreLifts: 0, stopped, partCount };
+  // Stopped lifts first, so the cut keeps them; a UPS can wait longest.
+  const ids = [...new Set([...stopped, ...partCount.keys(), ...upsDue])];
+  if (ids.length === 0) return { lifts: [], moreLifts: 0, stopped, partCount, upsDue };
   const labels = await describeElevators(db, actor, { ids: ids.slice(0, ATTENTION_SHOWN) });
   const lifts = labels
     .map((l) => ({
@@ -163,7 +169,11 @@ async function liftsNeedingAttention(
       label: [l.address, l.clientName].filter(Boolean).join(" · "),
       stopped: stopped.has(l.id),
       parts: partCount.get(l.id) ?? 0,
+      upsDue: upsDue.has(l.id),
     }))
-    .sort((a, b) => Number(b.stopped) - Number(a.stopped) || a.code.localeCompare(b.code));
-  return { lifts, moreLifts: Math.max(0, ids.length - ATTENTION_SHOWN), stopped, partCount };
+    .sort((a, b) => urgency(b) - urgency(a) || a.code.localeCompare(b.code));
+  const moreLifts = Math.max(0, ids.length - ATTENTION_SHOWN);
+  return { lifts, moreLifts, stopped, partCount, upsDue };
 }
+
+const urgency = (lift: FieldLift) => (lift.stopped ? 2 : lift.parts > 0 ? 1 : 0);

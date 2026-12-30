@@ -108,6 +108,7 @@ const SAMPLE: Record<string, Record<string, string | number>> = {
   "documents.file.infected": { ownerModule: "mail", signature: "Eicar-Test" },
   "telegram.chat.pending": { title: "Deservire" },
   "telegram.visit.auto_closed": { lift: "L-0042, str. Ismail 15" },
+  "servicing.ups.due": { count: 3 },
   "platform.outbox.gave_up": { eventType: "billing.period.generate.v1" },
 };
 

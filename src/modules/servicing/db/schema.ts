@@ -203,7 +203,7 @@ export const serviceLogEntry = servicingSchema.table(
   (t) => [
     check(
       "service_log_kind_ck",
-      sql`${t.kind} IN ('maintenance_visit','repair','inspection','emergency_call','note','document','false_call','rescue')`,
+      sql`${t.kind} IN ('maintenance_visit','repair','inspection','emergency_call','note','document','false_call','rescue','ups_discharge')`,
     ),
     check("service_log_body_ck", sql`${t.body} IS NULL OR char_length(${t.body}) <= 5000`),
     check("service_log_source_ck", sql`${t.source} IN ('web','qr','telegram','import')`),
@@ -212,6 +212,16 @@ export const serviceLogEntry = servicingSchema.table(
       .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
+
+/**
+ * The last reminder of a lift's full UPS discharge (ADR-118): one row per
+ * lift, for the due day it was sent about. FK to register.elevator by hand.
+ */
+export const upsReminder = servicingSchema.table("ups_reminder", {
+  elevatorId: uuid("elevator_id").primaryKey(),
+  dueOn: date("due_on", { mode: "string" }).notNull(),
+  sentOn: date("sent_on", { mode: "string" }).notNull(),
+});
 
 /** Files attached to a log entry (uploads arrive in M2 phase 3). */
 export const serviceLogFile = servicingSchema.table(

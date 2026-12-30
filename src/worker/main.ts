@@ -47,6 +47,7 @@ import {
 } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { VISIT_RECORDED_SUBSCRIBER } from "@/modules/roster";
+import { sendUpsReminders } from "@/modules/servicing";
 import { sendCalendarReminders, sendDueReminders } from "@/modules/tasks";
 import {
   sendIdleReminders,
@@ -413,6 +414,11 @@ async function main(): Promise<void> {
   });
   // Every morning at 09:00 Chisinau (F8); the messages wait in the outbox without a bot token.
   await boss.schedule("telegram.idle-reminder", "0 9 * * *", null, { tz: "Europe/Chisinau" });
+  await boss.work("servicing.ups-reminder", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await sendUpsReminders(db)) }, "UPS discharge reminders sent");
+  });
+  await boss.schedule("servicing.ups-reminder", "5 9 * * *", null, { tz: "Europe/Chisinau" });
   await boss.work("tasks.reminders", async ([job]) => {
     if (!job) return;
     const sent = await sendDueReminders(db, {

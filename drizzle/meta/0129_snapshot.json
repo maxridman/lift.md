@@ -1,5 +1,5 @@
 {
-  "id": "987c8da3-43d6-4bde-b1e0-a5b86dbbb564",
+  "id": "075e5ebc-66e0-446b-8466-222abd91ee7b",
   "prevId": "f60b8a6a-53c4-46d4-a83b-39ab10072acd",
   "version": "7",
   "dialect": "postgresql",
@@ -8387,78 +8387,6 @@
       },
       "isRLSEnabled": false
     },
-    "identity.user_photo": {
-      "name": "user_photo",
-      "schema": "identity",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "jpeg": {
-          "name": "jpeg",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_photo_user_id_user_id_fk": {
-          "name": "user_photo_user_id_user_id_fk",
-          "tableFrom": "user_photo",
-          "tableTo": "user",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "user_photo_updated_by_user_id_fk": {
-          "name": "user_photo_updated_by_user_id_fk",
-          "tableFrom": "user_photo",
-          "tableTo": "user",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "user_photo_size_ck": {
-          "name": "user_photo_size_ck",
-          "value": "octet_length(\"identity\".\"user_photo\".\"jpeg\") BETWEEN 1 AND 150000"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "identity.user_preference": {
       "name": "user_preference",
       "schema": "identity",
@@ -16577,6 +16505,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "dispatcher_link": {
+          "name": "dispatcher_link",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dispatcher_link_type": {
+          "name": "dispatcher_link_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ups": {
+          "name": "ups",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ups_since": {
+          "name": "ups_since",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "capacity_kg": {
           "name": "capacity_kg",
           "type": "integer",
@@ -16714,6 +16666,14 @@
         "elevator_code_ck": {
           "name": "elevator_code_ck",
           "value": "\"register\".\"elevator\".\"internal_code\" ~ '^[LEPTX][1-9][0-9]{4}$'"
+        },
+        "elevator_dispatcher_link_ck": {
+          "name": "elevator_dispatcher_link_ck",
+          "value": "\"register\".\"elevator\".\"dispatcher_link_type\" IS NULL OR (\"register\".\"elevator\".\"dispatcher_link\" IS TRUE AND \"register\".\"elevator\".\"dispatcher_link_type\" IN ('gsm','phone_cable'))"
+        },
+        "elevator_ups_ck": {
+          "name": "elevator_ups_ck",
+          "value": "(\"register\".\"elevator\".\"ups\" IS TRUE) = (\"register\".\"elevator\".\"ups_since\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": false
@@ -19840,7 +19800,7 @@
       "checkConstraints": {
         "service_log_kind_ck": {
           "name": "service_log_kind_ck",
-          "value": "\"servicing\".\"service_log_entry\".\"kind\" IN ('maintenance_visit','repair','inspection','emergency_call','note','document','false_call','rescue')"
+          "value": "\"servicing\".\"service_log_entry\".\"kind\" IN ('maintenance_visit','repair','inspection','emergency_call','note','document','false_call','rescue','ups_discharge')"
         },
         "service_log_body_ck": {
           "name": "service_log_body_ck",
@@ -20242,6 +20202,37 @@
           ]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "servicing.ups_reminder": {
+      "name": "ups_reminder",
+      "schema": "servicing",
+      "columns": {
+        "elevator_id": {
+          "name": "elevator_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "due_on": {
+          "name": "due_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sent_on": {
+          "name": "sent_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

@@ -32,12 +32,15 @@ export function FieldElevatorScreen({
   children,
   canSetPhoto = false,
   canAddSerial = false,
+  linkUps,
 }: {
   elevator: ElevatorDetail;
   /** `register.elevator.photo` on a live lift. */
   canSetPhoto?: boolean;
   /** `register.elevator.serial`: may fill in a missing serial number. */
   canAddSerial?: boolean;
+  /** The dispatcher link and UPS card (ADR-118). */
+  linkUps?: ReactNode;
   actions?: ReactNode;
   notice?: ReactNode;
   children?: ReactNode;
@@ -107,6 +110,7 @@ export function FieldElevatorScreen({
           ]}
         />
       </FoldCard>
+      {linkUps}
       {children}
       {actions ? registerLink : null}
     </FieldLayout>

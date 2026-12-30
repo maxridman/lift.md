@@ -5,9 +5,11 @@ import { setRequestLocale } from "next-intl/server";
 import { currentActor } from "@/modules/identity";
 import { getElevator } from "@/modules/register";
 import { FieldElevatorScreen } from "@/modules/register/ui/field-elevator-screen";
-import { getElevatorHistory, getOpenIdlePeriod } from "@/modules/servicing";
+import { LinkUpsCard } from "@/modules/register/ui/link-ups-card";
+import { getElevatorHistory, getOpenIdlePeriod, getUpsDischarge } from "@/modules/servicing";
 import { FieldServicingButtons, OpenIdleNotice } from "@/modules/servicing/ui/field-servicing";
 import { ServicingHistory } from "@/modules/servicing/ui/servicing-history";
+import { UpsDischargeButton, UpsDueAlert } from "@/modules/servicing/ui/ups-discharge";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
@@ -18,6 +20,7 @@ import {
   addVisitAction,
   backInServiceAction,
   loadServicingHistoryAction,
+  recordUpsDischargeAction,
   reportStoppedAction,
   requestPartAction,
 } from "../../../(app)/servicing/actions";
@@ -54,28 +57,48 @@ export default async function FieldElevatorPage({
     ) : null;
   const canSetPhoto = can(actor, "register.elevator.photo") && !elevator.archived;
   const canAddSerial = can(actor, "register.elevator.serial");
+  const canLinkUps = can(actor, "register.elevator.link_ups");
   if (!can(actor, "servicing.read")) {
     return (
       <FieldElevatorScreen
         elevator={elevator}
         canSetPhoto={canSetPhoto}
         canAddSerial={canAddSerial}
+        linkUps={<LinkUpsCard elevator={elevator} canEdit={canLinkUps} />}
       >
         {where(false)}
       </FieldElevatorScreen>
     );
   }
 
-  const [openIdle, history] = await Promise.all([
+  const [openIdle, history, ups] = await Promise.all([
     getOpenIdlePeriod(db, actor, { elevatorId: elevator.id }),
     getElevatorHistory(db, actor, { elevatorId: elevator.id }),
+    getUpsDischarge(db, actor, { elevatorId: elevator.id }),
   ]);
   return (
     <FieldElevatorScreen
       elevator={elevator}
       canSetPhoto={canSetPhoto}
       canAddSerial={canAddSerial}
-      notice={openIdle ? <OpenIdleNotice openIdle={openIdle} /> : null}
+      notice={
+        <>
+          {openIdle ? <OpenIdleNotice openIdle={openIdle} /> : null}
+          {ups?.due ? <UpsDueAlert dueOn={ups.dueOn} /> : null}
+        </>
+      }
+      linkUps={
+        <LinkUpsCard
+          elevator={elevator}
+          canEdit={canLinkUps}
+          discharge={ups}
+          action={
+            ups && can(actor, "servicing.log.write") ? (
+              <UpsDischargeButton elevatorId={elevator.id} action={recordUpsDischargeAction} />
+            ) : null
+          }
+        />
+      }
       actions={
         <FieldServicingButtons
           elevatorId={elevator.id}

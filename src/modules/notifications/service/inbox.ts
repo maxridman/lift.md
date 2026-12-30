@@ -280,6 +280,16 @@ const TEMPLATES = {
     permission: "servicing.idle.confirm",
     data: z.strictObject({ lift: z.string().min(1).max(255) }),
   },
+  // UPS due for the half-yearly full discharge (ADR-118): one a person with all their lifts;
+  // a notice about a single lift names it.
+  "servicing.ups.due": {
+    permission: "servicing.log.write",
+    data: z.strictObject({
+      count: z.number().int().min(1),
+      elevatorId: z.uuid().optional(),
+      lift: z.string().min(1).max(255).optional(),
+    }),
+  },
   // External links (ADR-111), to the link's author: the first download, and a link that closed
   // itself after too many wrong passwords. Only whom the link was for, never a file name.
   "files.link.downloaded": { permission: "files.link.create", data: LINK_DATA },
