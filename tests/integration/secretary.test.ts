@@ -128,7 +128,7 @@ describeWithDb("secretary", () => {
 
   it("gives the caller a line once, with a greeting by name", async () => {
     const asked = await requestCall(db, admin, { locale });
-    expect(asked).toMatchObject({ status: "requested", secretary: "Вира", locale });
+    expect(asked).toMatchObject({ status: "requested", secretary: "Вира Майновна", locale });
     await expect(joinCall(db, admin, { callId: asked.id })).rejects.toBeInstanceOf(Conflict);
     expect(await connect(asked.id)).toBe("ready");
     expect(await connect(asked.id)).toBe("skipped");
