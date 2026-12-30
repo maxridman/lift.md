@@ -6,7 +6,12 @@ import { phoneNumber, twoFactor } from "better-auth/plugins";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { recordAudit } from "@/modules/audit";
-import { requestAuthEmail, requestAuthSms, smsAvailable } from "@/modules/notifications";
+import {
+  forgetPushDevices,
+  requestAuthEmail,
+  requestAuthSms,
+  smsAvailable,
+} from "@/modules/notifications";
 import type { UserActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
 import type { ClientIpHeader } from "@/platform/http";
@@ -234,6 +239,7 @@ export function createAuth(deps: AuthDeps) {
           // The other links (the email beside an SMS, an older invite) end here,
           // with the trusted devices, so a link left in a mailbox can't reset again.
           await deleteUserVerifications(tx, target.id);
+          await forgetPushDevices(tx, { userId: target.id });
           const confirmed = smsPhone
             ? await setCodeChannel(tx, target.id, { sms: smsPhone })
             : false;
@@ -298,6 +304,16 @@ export function createAuth(deps: AuthDeps) {
             if (count > ACCOUNT_SIGN_IN_LIMIT) {
               throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts" });
             }
+          }
+        }
+        // Signing out ends the pushes on this device too (ADR-119): a shared computer
+        // must not go on showing them. An idle session that runs out keeps them.
+        if (ctx.path === "/sign-out") {
+          const cookie = ctx.context.authCookies.sessionToken;
+          const token = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
+          const found = token ? await ctx.context.internalAdapter.findSession(token) : null;
+          if (found) {
+            await forgetPushDevices(db, { userId: found.user.id, sessionId: found.session.id });
           }
         }
         if (ctx.path === "/reset-password") {

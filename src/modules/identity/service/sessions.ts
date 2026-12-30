@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { forgetPushDevices } from "@/modules/notifications";
 import { type ActorContext, authorize, can } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { Conflict, NotFound } from "@/platform/problem";
@@ -101,6 +102,7 @@ export async function endUserSession(
     if (!target) throw new NotFound();
     if (target.role === GLOBAL_ADMIN && !can(ctx, MANAGE_ROLES)) throw new Conflict("role_locked");
     if (!(await deleteUserSession(tx, data.userId, data.sessionId))) throw new NotFound();
+    await forgetPushDevices(tx, { userId: data.userId, sessionId: data.sessionId });
     await recordAudit(tx, ctx, {
       action: "identity.session.ended",
       entityType: "user",

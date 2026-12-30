@@ -221,6 +221,28 @@ const serverEnvSchema = z
         .regex(/^[A-Za-z0-9_]{5,32}$/, { message: "the bot's username without @" })
         .optional(),
     ),
+    // Push notifications (ADR-119): this environment's own key pair (`pnpm push:keys`) and an
+    // address of the CRM the push services can see, never a person's email. All three or none:
+    // unset, pushes are not offered. New keys mean every device is turned on again.
+    VAPID_PUBLIC_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^B[A-Za-z0-9_-]{86}$/, { message: "a VAPID public key" })
+        .optional(),
+    ),
+    // Worker only.
+    VAPID_PRIVATE_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{43}$/, { message: "a VAPID private key" })
+        .optional(),
+    ),
+    VAPID_SUBJECT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https$/ }).optional(),
+    ),
     // Our own telegram-bot-api server (M5 phase 5, docker/telegram-bot-api) on the private
     // network, and its file endpoint: files up to 200 MB instead of the cloud's 20 MB. Both
     // unset means the cloud API. Before switching, the bot must log out of the cloud once.

@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // The push service worker (ADR-119): browsers look for a new version on every check.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
       // External links (ADR-111): the address is a secret, so it is never sent on or indexed.
       ...["/s/:path*", "/:locale/s/:path*", "/api/v1/public/links/:path*"].map((source) => ({
         source,

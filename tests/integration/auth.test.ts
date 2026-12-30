@@ -167,6 +167,41 @@ describeWithDb("auth flows", () => {
     return Number(rows[0]?.n);
   }
 
+  /** A browser with pushes on, tied to the newest session (or to none). */
+  async function addPushDevice(userId: string, onSession: boolean): Promise<void> {
+    await db.execute(sql`
+      INSERT INTO notifications.push_subscription
+        (id, user_id, session_id, endpoint, p256dh, auth, locale, created_at, last_seen_at)
+      VALUES (${newId()}, ${userId},
+              ${onSession ? sql`(SELECT id FROM identity.session WHERE user_id = ${userId} ORDER BY created_at DESC, id DESC LIMIT 1)` : null},
+              ${`https://fcm.googleapis.com/fcm/send/${newId()}`}, ${"B".repeat(87)}, ${"a".repeat(22)},
+              'ro', now(), now())`);
+  }
+  const pushDevices = (userId: string) =>
+    count(sql`SELECT count(*) AS n FROM notifications.push_subscription WHERE user_id = ${userId}`);
+
+  it("signing out ends the pushes of that browser only (ADR-119)", async () => {
+    const { userId, email } = await onboard({ role: "accounting" });
+    const cookie = sessionCookie(await signIn(email));
+    await addPushDevice(userId, true);
+    await addPushDevice(userId, false);
+    // A forged cookie signs nobody out and removes nothing.
+    await call("/sign-out", {}, "lift.session_token=forged.signature");
+    expect(await pushDevices(userId)).toBe(2);
+    expect((await call("/sign-out", {}, cookie)).status).toBe(200);
+    expect(await pushDevices(userId)).toBe(1);
+  });
+
+  it("a password reset ends the pushes on every device (ADR-119)", async () => {
+    const { userId, email } = await onboard({ role: "accounting" });
+    await addPushDevice(userId, false);
+    expect((await call("/request-password-reset", { email })).status).toBe(200);
+    const token = await lastLinkToken();
+    const reset = await call("/reset-password", { token, newPassword: `${PASSWORD}8` });
+    expect(reset.status).toBe(200);
+    expect(await pushDevices(userId)).toBe(0);
+  });
+
   it("refuses sign-up and has no impersonation or SMS route", async () => {
     const signUp = await call("/sign-up/email", {
       email: "x@lift.local",

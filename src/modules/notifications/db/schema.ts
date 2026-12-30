@@ -10,6 +10,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -225,8 +226,8 @@ export const NOTICE_CATEGORIES = [
 export type NoticeCategory = (typeof NOTICE_CATEGORIES)[number];
 
 /**
- * A person's own choice per kind of notice (ADR-097): in the CRM bell and in
- * Telegram. No row means both on. The person's own preference: no audit row.
+ * A person's own choice per kind of notice (ADR-097): in the CRM bell, in
+ * Telegram and as a push. No row means all on. The person's own preference: no audit row.
  */
 export const preference = notificationsSchema.table(
   "preference",
@@ -235,6 +236,8 @@ export const preference = notificationsSchema.table(
     category: text().$type<NoticeCategory>().notNull(),
     bell: boolean().notNull().default(true),
     telegram: boolean().notNull().default(true),
+    /** Push on the person's own devices (ADR-119); has effect once a device is on. */
+    push: boolean().notNull().default(true),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -274,5 +277,87 @@ export const deliverySetting = notificationsSchema.table(
       sql`${t.burstLimit} IS NULL OR ${t.burstLimit} IN (3, 5, 10)`,
     ),
     check("delivery_setting_quiet_mode_ck", sql`${t.quietMode} IN ('silent', 'hold')`),
+  ],
+);
+
+/**
+ * A browser or phone that gets pushes (ADR-119). `endpoint` and the two keys
+ * are secrets: never logged, shown or audited. `session_id` is the session
+ * that last used the device, so ending it removes the device; a session that
+ * simply runs out keeps it.
+ */
+export const pushSubscription = notificationsSchema.table(
+  "push_subscription",
+  {
+    id: uuid().primaryKey(),
+    userId: uuid("user_id").notNull(),
+    sessionId: uuid("session_id"),
+    endpoint: text().notNull(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    /** The language the CRM was in on this device. */
+    locale: text().$type<"ro" | "ru" | "en">().notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull(),
+    lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+    lastTestAt: timestamp("last_test_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("push_subscription_endpoint_uq").on(t.endpoint),
+    index("push_subscription_user_idx").on(t.userId),
+    index("push_subscription_session_idx").on(t.sessionId),
+    index("push_subscription_seen_idx").on(t.lastSeenAt),
+    check(
+      "push_subscription_endpoint_ck",
+      sql`${t.endpoint} LIKE 'https://%' AND length(${t.endpoint}) <= 1024`,
+    ),
+    check("push_subscription_keys_ck", sql`length(${t.p256dh}) = 87 AND length(${t.auth}) = 22`),
+    check("push_subscription_locale_ck", sql`${t.locale} IN ('ro','ru','en')`),
+    check("push_subscription_agent_ck", sql`length(${t.userAgent}) <= 300`),
+  ],
+);
+
+export const PUSH_NOTICE_STATES = ["held", "folded", "sent", "summarized", "dropped"] as const;
+export type PushNoticeState = (typeof PUSH_NOTICE_STATES)[number];
+
+/**
+ * A bell notice on its way to the person's devices (ADR-119), like
+ * `telegram.notice`: one row per event (`id` is the event's). The words are
+ * made per device when it is sent, because devices can differ in language.
+ */
+export const pushNotice = notificationsSchema.table(
+  "push_notice",
+  {
+    id: uuid().primaryKey(),
+    userId: uuid("user_id").notNull(),
+    /** The bell's row; null when the bell is off for the kind. */
+    notificationId: uuid("notification_id"),
+    category: text().$type<NoticeCategory>().notNull(),
+    template: text().notNull(),
+    data: jsonb().$type<Record<string, string | number>>().notNull(),
+    state: text().$type<PushNoticeState>().notNull(),
+    sendAfter: timestamp("send_after", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index("push_notice_user_idx").on(t.userId, t.state, t.updatedAt),
+    index("push_notice_held_idx")
+      .on(t.sendAfter)
+      .where(sql`${t.state} = 'held'`),
+    index("push_notice_folded_idx")
+      .on(t.userId, t.updatedAt)
+      .where(sql`${t.state} = 'folded'`),
+    index("push_notice_settled_idx")
+      .on(t.updatedAt)
+      .where(sql`${t.state} <> 'held'`),
+    check(
+      "push_notice_state_ck",
+      sql`${t.state} IN ('held','folded','sent','summarized','dropped')`,
+    ),
+    check("push_notice_held_ck", sql`(${t.state} = 'held') = (${t.sendAfter} IS NOT NULL)`),
+    check("push_notice_template_ck", sql`${t.template} ~ '^[a-z_]+(\\.[a-z_]+)+$'`),
+    check("push_notice_data_ck", sql`jsonb_typeof(${t.data}) = 'object'`),
   ],
 );

@@ -55,6 +55,8 @@ export interface StartScreenProps {
   /** "Tuesday, 29 December 2026" in the reader's language. */
   date: string;
   role: { code: string; label: string };
+  /** A one-time card under the heading, such as "Turn on notifications" (ADR-119). */
+  notice?: ReactNode;
   /** The blocks this reader may see, built by the page. */
   blocks: Partial<Record<HomeBlockId, ReactNode>>;
   audience: HomeAudience;
@@ -132,6 +134,7 @@ export function StartScreen(props: StartScreenProps) {
           }
         />
       )}
+      {draft ? null : props.notice}
       <ArrangeGrid
         aria-label={t("blocksLabel")}
         items={items}

@@ -6,6 +6,7 @@ import { ChevronRight, LayoutDashboard, MapPinned } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
+import { PushOffer } from "@/modules/notifications/ui/push-offer";
 import { Alert, Badge, Button, buttonVariants, Card, EmptyState, FieldLayout, Input } from "@/ui";
 import { brand } from "@/ui/brand";
 
@@ -47,7 +48,10 @@ export function FieldHomeScreen({
   nearby = false,
   account = null,
   news = null,
+  pushKey = null,
 }: {
+  /** Offers push notifications (ADR-119); null when the server has no keys. */
+  pushKey?: string | null;
   /** The "What's new" card (News, ADR-100), built by the page. */
   news?: ReactNode;
   /** The signed-in user's menu; `fullCrm` for office roles (not technicians); Help and Suggest by permission. */
@@ -72,7 +76,8 @@ export function FieldHomeScreen({
       subtitle={t("homeSubtitle")}
       headerActions={account ? <FieldAccountMenu {...account} /> : null}
     >
-      <InstallHint />
+      <PushOffer publicKey={pushKey} />
+      <InstallHint iosSteps={pushKey === null} />
       <Card>
         <div className="flex flex-col gap-3">
           <ScanButton origins={origins} />

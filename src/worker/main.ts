@@ -34,6 +34,7 @@ import {
   structurerFromEnv,
   transcriberFromEnv,
   vatPolicy,
+  pushGatewayFromEnv,
 } from "@/composition";
 import { sweepAssistant } from "@/modules/assistant";
 import { sweepPartSearches, sweepSupplierAnswers } from "@/modules/procurement";
@@ -45,7 +46,7 @@ import {
   RESCAN_QUEUE,
   sweepStaleUploads,
 } from "@/modules/documents";
-import { expireStaleDeliveries } from "@/modules/notifications";
+import { expireStaleDeliveries, sweepPush } from "@/modules/notifications";
 import { VISIT_RECORDED_SUBSCRIBER } from "@/modules/roster";
 import { sendCalendarReminders, sendDueReminders } from "@/modules/tasks";
 import {
@@ -113,7 +114,12 @@ import {
   verifyUploadHandler,
 } from "./handlers/documents";
 import { PURGE_BIN_QUEUE, purgeBinHandler } from "./handlers/files";
-import { alertAdmins, deliverHandler } from "./handlers/notifications";
+import {
+  alertAdmins,
+  deliverHandler,
+  pushHandler,
+  pushSendHandler,
+} from "./handlers/notifications";
 import {
   linkProcurementHandler,
   notifyRequestCreatedHandler,
@@ -263,6 +269,21 @@ async function main(): Promise<void> {
   await boss.work("telegram.bell-notice", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await bellNotice(job) }, "bell notice to Telegram");
+  });
+  // Pushes (ADR-119): without keys the jobs finish at once and nothing is sent.
+  const pushGateway = pushGatewayFromEnv(env);
+  const push = pushHandler(db);
+  await boss.work("notifications.push", WAITED_FOR, async ([job]) => {
+    if (!job || !pushGateway) return;
+    log.info({ jobId: job.id, outcome: await push(job) }, "bell notice to devices");
+  });
+  const pushSend =
+    pushGateway && env.APP_URL
+      ? pushSendHandler(db, { gateway: pushGateway, appUrl: env.APP_URL })
+      : null;
+  await boss.work("notifications.push-send", WAITED_FOR, async ([job]) => {
+    if (!job || !pushSend) return;
+    log.info({ jobId: job.id, ...(await pushSend(job)) }, "push sent");
   });
   const taskNotice = taskNoticeHandler(db);
   await boss.work("telegram.task-notice", async ([job]) => {
@@ -785,6 +806,12 @@ async function main(): Promise<void> {
     sweepNotices(db, { appUrl: env.APP_URL })
       .then((done) => (done.released || done.summaries) && log.info(done, "telegram notices swept"))
       .catch((error: unknown) => log.error({ err: error }, "telegram notice sweep failed"));
+    // The same for pushes, and devices not seen for 60 days (ADR-119).
+    if (pushGateway) {
+      sweepPush(db)
+        .then((d) => (d.released || d.summaries || d.unseen) && log.info(d, "pushes swept"))
+        .catch((error: unknown) => log.error({ err: error }, "push sweep failed"));
+    }
   }, 60_000);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.

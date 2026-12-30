@@ -1,7 +1,7 @@
 import { addDays, chisinauHour, chisinauTimeOn, todayInChisinau } from "@/platform/dates";
 
 /**
- * A person's quiet hours for Telegram notices (ADR-097): minutes after
+ * A person's quiet hours for Telegram notices and pushes (ADR-097, ADR-119): minutes after
  * Chisinau midnight, 30-minute steps; From after To spans midnight
  * (20:00 to 08:00). Pure: the caller passes the clock.
  */

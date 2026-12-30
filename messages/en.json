@@ -3609,6 +3609,11 @@
       "sent": "{n, plural, one {Sent to # contact} other {Sent to # contacts}}",
       "postponed": "Put off",
       "empty": "No messages sent yet"
+    },
+    "push": {
+      "testTitle": "Notifications work",
+      "testBody": "This is how CRM notifications will look on this device.",
+      "more": "{count, plural, one {# more notification in the CRM} other {# more notifications in the CRM}}"
     }
   },
   "bank": {
@@ -6738,12 +6743,14 @@
   },
   "noticeSettings": {
     "title": "Notifications",
-    "description": "Choose which notifications you get in the CRM bell and in Telegram, and when Telegram may disturb you.",
+    "description": "Choose which notifications you get in the CRM bell, in Telegram and on your devices, and when Telegram and push may disturb you.",
     "kind": "Kind",
     "bell": "CRM bell",
     "telegram": "Telegram",
+    "push": "Push",
     "bellFor": "CRM bell: {kind}",
     "telegramFor": "Telegram: {kind}",
+    "pushFor": "Push: {kind}",
     "empty": "Your role gets no notifications.",
     "notLinked": "Telegram messages start once you link Telegram below.",
     "save": "Save",
@@ -6796,7 +6803,7 @@
     },
     "quiet": {
       "label": "Quiet hours",
-      "hint": "Telegram messages in these hours come without sound, or wait until they end. The bell shows them at once.",
+      "hint": "Telegram messages and push in these hours come without sound, or wait until they end. The bell shows them at once.",
       "from": "From",
       "to": "To",
       "same": "Choose different times.",
@@ -6806,9 +6813,42 @@
     },
     "burst": {
       "label": "At most, in 10 minutes",
-      "limit": "{count} Telegram messages",
+      "limit": "{count} notifications",
       "none": "No limit",
-      "hint": "Anything over the limit arrives as one message: \"N more notifications in the CRM\"."
+      "hint": "Counted separately for Telegram and push. Anything over the limit arrives as one message: \"N more notifications in the CRM\"."
+    }
+  },
+  "push": {
+    "askComputer": "Turn on notifications on this computer?",
+    "askPhone": "Turn on notifications on this phone?",
+    "why": "New tasks and CRM messages arrive even when the CRM is closed.",
+    "turnOn": "Turn On",
+    "notNow": "Not Now",
+    "turnedOn": "Notifications are on for this device",
+    "failed": "Notifications could not be turned on",
+    "failedHint": "Check the internet connection and the browser's notification settings, then try again.",
+    "devices": "My Devices",
+    "thisDevice": "This device",
+    "since": "On since",
+    "turnOff": "Turn Off",
+    "turnOffNamed": "Turn Off {name}",
+    "turnedOff": "Notifications are off for the device",
+    "turnOnHere": "Turn On on This Device",
+    "sendTest": "Send a Test",
+    "testSent": "Test sent: it arrives in a few seconds",
+    "noDevices": "No device gets notifications yet.",
+    "iphoneApp": "iPhone, LIFT.md app",
+    "unknownDevice": "Unknown device",
+    "blockedTitle": "Notifications are blocked in this browser",
+    "blockedHow": "Click the icon to the left of the page address, allow notifications for this site and reload the page. On a phone, allow them in the settings of the browser or the app.",
+    "unsupported": "This browser can't show notifications. Open the CRM in Chrome, Edge, Firefox or Safari.",
+    "iphone": {
+      "title": "Notifications on iPhone",
+      "why": "Apple allows them only for the app on the Home Screen. You do this once.",
+      "share": "Tap “Share” in Safari",
+      "add": "Choose “Add to Home Screen”",
+      "open": "Open LIFT.md from the new icon",
+      "turnOn": "Tap “Turn On”"
     }
   },
   "help": {

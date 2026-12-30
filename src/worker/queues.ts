@@ -170,6 +170,23 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // A CRM bell notice to the person's devices (ADR-119): decides once per event.
+    name: "notifications.push",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One push to one device (ADR-119); a busy push service is tried again for about an hour.
+    name: "notifications.push-send",
+    retryLimit: 6,
+    retryDelay: 60,
+    retryBackoff: true,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // A CRM bell notice to the person's Telegram (ADR-097); once per event.
     name: "telegram.bell-notice",
     retryLimit: 3,

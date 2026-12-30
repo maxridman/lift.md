@@ -6,6 +6,9 @@ import {
   deliver,
   type Mailer,
   notifyPermissionHolders,
+  type PushGateway,
+  requestPush,
+  sendPush,
   type SmsGatewayFactory,
 } from "@/modules/notifications";
 import { systemActor } from "@/platform/actor";
@@ -32,6 +35,16 @@ export function deliverHandler(
       retryLimit,
     });
   };
+}
+
+/** `notifications.push` (ADR-119): one bell notice, decided once for the person's devices. */
+export function pushHandler(db: Db) {
+  return async (job: Pick<Job<unknown>, "data">) => requestPush(db, {}, job.data);
+}
+
+/** `notifications.push-send` (ADR-119): one push to one device. */
+export function pushSendHandler(db: Db, deps: { gateway: PushGateway; appUrl: string }) {
+  return async (job: Pick<Job<unknown>, "data">) => sendPush(db, deps, job.data);
 }
 
 /**

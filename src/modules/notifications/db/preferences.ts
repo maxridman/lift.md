@@ -8,7 +8,12 @@ import { deliverySetting, type NoticeCategory, preference } from "./schema";
 
 export async function selectPreferences(db: DbExecutor, userId: string) {
   return db
-    .select({ category: preference.category, bell: preference.bell, telegram: preference.telegram })
+    .select({
+      category: preference.category,
+      bell: preference.bell,
+      telegram: preference.telegram,
+      push: preference.push,
+    })
     .from(preference)
     .where(eq(preference.userId, userId));
 }
@@ -37,7 +42,7 @@ export async function selectBellOff(
 export async function upsertPreferences(
   db: DbExecutor,
   userId: string,
-  rows: readonly { category: NoticeCategory; bell: boolean; telegram: boolean }[],
+  rows: readonly { category: NoticeCategory; bell: boolean; telegram: boolean; push: boolean }[],
   at: Date,
 ): Promise<void> {
   if (rows.length === 0) return;
@@ -50,6 +55,7 @@ export async function upsertPreferences(
       set: {
         bell: sql`excluded.bell`,
         telegram: sql`excluded.telegram`,
+        push: sql`excluded.push`,
         updatedAt: sql`excluded.updated_at`,
       },
     });

@@ -22,6 +22,7 @@ export {
   type SessionClass,
   sessionPolicy,
 } from "./engine/session-policy";
+export { type DeviceName, deviceName } from "./engine/user-agent";
 export { createFirstAdmin } from "./service/first-admin";
 export { forgetTrustedDevices } from "./service/two-factor";
 export {

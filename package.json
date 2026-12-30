@@ -41,6 +41,7 @@
     "billing:reproduce": "tsx --env-file-if-exists=.env scripts/billing-reproduce.ts",
     "bank:anonymize": "tsx scripts/bank-anonymize.ts",
     "bank:demo-statement": "tsx scripts/bank-demo-statement.ts",
+    "push:keys": "tsx scripts/push-keys.ts",
     "db:generate": "drizzle-kit generate",
     "worker:dev": "tsx watch --env-file-if-exists=.env src/worker/main.ts"
   },
@@ -88,6 +89,7 @@
     "sanitize-html": "2.18.2",
     "tailwind-merge": "3.7.3",
     "temporal-polyfill": "1.0.9",
+    "web-push": "4.0.0",
     "ws": "8.23.2",
     "zod": "4.6.7",
     "zxing-wasm": "3.1.9"

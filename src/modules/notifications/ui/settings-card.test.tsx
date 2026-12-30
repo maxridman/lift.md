@@ -19,8 +19,8 @@ vi.mock("@/i18n/navigation", async () =>
 
 const SETTINGS: NoticeSettings = {
   categories: [
-    { category: "tasks", bell: true, telegram: true },
-    { category: "procurement", bell: true, telegram: true },
+    { category: "tasks", bell: true, telegram: true, push: true },
+    { category: "procurement", bell: true, telegram: true, push: true },
   ],
   quietEnabled: true,
   quietFrom: 1200,
@@ -79,11 +79,42 @@ describe("NoticeSettingsCard (ADR-097)", () => {
       ...SETTINGS,
       quietEnabled: false,
       categories: [
-        { category: "tasks", bell: true, telegram: true },
-        { category: "procurement", bell: true, telegram: false },
+        { category: "tasks", bell: true, telegram: true, push: true },
+        { category: "procurement", bell: true, telegram: false, push: true },
       ],
     });
     await waitFor(() => expect(button).toBeDisabled());
+  });
+
+  it("has a push switch for each kind when push is available (ADR-119)", async () => {
+    const save = vi.fn().mockResolvedValue({ ok: true, data: SETTINGS });
+    renderWithIntl(
+      <ToastProvider>
+        <NoticeSettingsCard
+          settings={SETTINGS}
+          telegramLinked
+          devices={<p>My Devices here</p>}
+          save={save}
+        />
+      </ToastProvider>,
+    );
+    await openCard();
+    expect(screen.getByText("My Devices here")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("switch", { name: "Push: Tasks" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]![0].categories[0]).toEqual({
+      category: "tasks",
+      bell: true,
+      telegram: true,
+      push: false,
+    });
+  });
+
+  it("has no push column without push keys on the server", async () => {
+    renderCard();
+    await openCard();
+    expect(screen.queryByRole("switch", { name: "Push: Tasks" })).not.toBeInTheDocument();
   });
 
   it("says Telegram messages start after linking", async () => {

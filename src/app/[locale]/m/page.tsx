@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
+import { pushPublicKey } from "@/composition";
 import { currentActor } from "@/modules/identity";
 import { listMyTasks } from "@/modules/projects";
 import { describeElevators, findElevatorByCode, matchElevators } from "@/modules/register";
@@ -104,6 +105,7 @@ export default async function FieldHomePage({
   return (
     <FieldHomeScreen
       origins={origins}
+      pushKey={pushPublicKey()}
       missingCode={missingCode}
       query={code}
       found={found}
