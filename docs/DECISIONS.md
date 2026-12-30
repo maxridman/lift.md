@@ -1290,6 +1290,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Connection.** A small container of ours on the NAS calls `POST /api/v1/nas/agent/sync` over HTTPS, reports the state and picks up commands; it talks to TrueNAS's JSON-RPC API locally. No open port, and the TrueNAS key never leaves the NAS. Same direction as the Zebra printers ([ADR-072](#adr-072)).
 - **Commands.** Copy from R2 now, take a snapshot, check disks. The list and its limits live in the agent. Deleting, changing tasks, users, keys, network or apps, updating, shutting down and a shell are never possible from the CRM, because whoever steals Railway also controls the CRM.
 - **Who.** `nas.read` and `nas.manage`, sensitive, in no built-in role: the Global Admin, or a person to whom the Global Admin gives them.
+- **Scope chosen by Max on 2026-12-30:** state and safe commands, over full control and over state only. The rest of this ADR stays proposed until he confirms the plan.
 - **Alternatives considered:** Cloudflare Tunnel or a VPN to the TrueNAS API (its keys would sit in Railway, so a thief there would reach the last copy too); port forwarding (an open admin interface); state only, without commands (simpler, but Max asked for management).
 
 ### ADR-125

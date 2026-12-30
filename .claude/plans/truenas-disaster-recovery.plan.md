@@ -1,6 +1,6 @@
 # Plan: office TrueNAS in the CRM, and disaster recovery
 
-Status: **proposed 2026-12-30, awaiting Max's confirmation.** Plan only: nothing is built, bought or changed. Proposed decisions: [ADR-124](../../docs/DECISIONS.md#adr-124) (TrueNAS), [ADR-125](../../docs/DECISIONS.md#adr-125) (recovery). What to do if it happens before this is built: [disaster-recovery runbook](../../docs/runbooks/disaster-recovery.md).
+Status: **proposed 2026-12-30, awaiting Max's confirmation.** Max chose "state and safe commands" for TrueNAS on 2026-12-30 (part A, not full control); the rest still waits. Plan only: nothing is built, bought or changed. Proposed decisions: [ADR-124](../../docs/DECISIONS.md#adr-124) (TrueNAS), [ADR-125](../../docs/DECISIONS.md#adr-125) (recovery). What to do if it happens before this is built: [disaster-recovery runbook](../../docs/runbooks/disaster-recovery.md).
 
 **Ask (Max, 2026-12-30):** "Запланируй интеграцию с truenas, а так же его управление через api, доступ на упр у глав админа или индивидуально выдано. Так же надо понимать как облегчить режим восстановления при аварии, например если railway украден."
 
@@ -206,7 +206,7 @@ Recovery goes first: it closes a real gap today and needs no hardware. The NAS p
 ## Questions for Max (defaults in bold)
 
 1. Connection: **our agent on the NAS**, or a Cloudflare Tunnel?
-2. Control from the CRM: **state and safe commands only**, or everything including deletion?
+2. ~~Control from the CRM~~ Answered by Max 2026-12-30: **state and safe commands only**.
 3. Recovery: **ready kit**, or also a warm standby now?
 4. Backup: **every 6 hours**, or nightly as now?
 5. Who else may know where the emergency envelope is? **Nobody until Max names someone.**
