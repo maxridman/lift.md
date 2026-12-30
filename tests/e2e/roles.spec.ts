@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 import { freshFirstAdmin, setPasswordFromLink, signIn } from "./support/auth-db";
+import { openSections } from "./support/permissions";
 
 /**
  * ADR-045: the Global Admin creates a role with its names and permissions,
@@ -47,6 +48,7 @@ test("the Global Admin creates and edits a custom role, then offers it to users"
   await page.getByLabel("Name in English").fill(name);
   await page.getByRole("combobox", { name: /sign in/ }).click();
   await page.getByRole("option", { name: /Field staff/ }).click();
+  await openSections(page, "register", "servicing");
   await page.getByRole("checkbox", { name: "View servicing" }).click();
   await page.getByRole("checkbox", { name: "Write the service log" }).click();
   await expect(page.getByRole("checkbox", { name: "View the register" })).toBeDisabled();
@@ -54,11 +56,13 @@ test("the Global Admin creates and edits a custom role, then offers it to users"
   await expect(page.getByText("Role created.")).toBeVisible();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
 
+  await openSections(page, "servicing");
   await page.getByRole("checkbox", { name: "Write the service log" }).click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Role saved.")).toBeVisible();
   await page.reload();
   const roleUrl = page.url();
+  await openSections(page, "servicing");
   await expect(page.getByRole("checkbox", { name: "Write the service log" })).not.toBeChecked();
   await expect(page.getByRole("checkbox", { name: "View servicing" })).toBeChecked();
 

@@ -26,6 +26,7 @@ import { sharedInboxesShots } from "./shots/shared-inboxes";
 import { notificationTemplatesShots } from "./shots/notification-templates";
 import { printersShots } from "./shots/printers";
 import { assistantShots } from "./shots/assistant";
+import { secretaryShots } from "./shots/secretary";
 import { smsShots } from "./shots/sms";
 import { companyRegisterShots } from "./shots/company-register";
 import { bankSettingsShots } from "./shots/bank-settings";
@@ -161,6 +162,7 @@ export const SHOTS: readonly ShotDefinition[] = [
   ...notificationTemplatesShots,
   ...printersShots,
   ...assistantShots,
+  ...secretaryShots,
   ...smsShots,
   ...companyRegisterShots,
   ...bankSettingsShots,

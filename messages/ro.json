@@ -1182,7 +1182,6 @@
     "permissionCount": "{has} din {all}",
     "individualCount": "{count, plural, one {# individual} few {# individuale} other {# de individuale}}",
     "permissionsTitle": "Drepturi",
-    "permissionsIntro": "Drepturile implicite vin din rol. Acordați sau retrageți drepturi individuale cu un motiv; retragerea are mereu prioritate.",
     "permission": "Drept",
     "fromRole": "Din rol",
     "override": "Individual",
@@ -1190,8 +1189,8 @@
     "yes": "Da",
     "no": "Nu",
     "sensitive": "Sensibil",
-    "granted": "Acordat",
-    "revoked": "Retras",
+    "granted": "Acordat individual",
+    "revoked": "Retras individual",
     "until": "până la {date}",
     "expired": "expirat",
     "grant": "Acordă",
@@ -1229,7 +1228,9 @@
       "endTitle": "Încheiați această sesiune?",
       "endBody": "{device} va fi deconectat la următorul clic. Calculatoarele de încredere rămân de încredere.",
       "ended": "Sesiune încheiată"
-    }
+    },
+    "differences": "Diferă de rol",
+    "roleIs": "rolul {role}"
   },
   "userPhoto": {
     "title": "Fotografie",
@@ -1378,35 +1379,75 @@
     "billing_act_edit_approve": "Aprobarea corectărilor de acte",
     "register_billed_direct": "Schimbarea contractelor și actelor fără aprobare"
   },
-  "permissionGroups": {
-    "currency": "Cursuri Valutare",
-    "identity": "Utilizatori",
-    "audit": "Istoric",
-    "register": "Registru",
-    "companydir": "Registrul De Stat",
-    "servicing": "Deservire",
-    "billing": "Facturare",
-    "bank": "Bancă",
-    "admin": "Administrare",
-    "projects": "Proiecte",
-    "procurement": "Achiziții",
-    "tenders": "Licitații",
-    "sales": "Vânzări",
-    "reporting": "Privire Generală",
-    "payroll": "Salarii",
-    "telegram": "Telegram",
+  "permissionSections": {
+    "general": {
+      "name": "General",
+      "hint": "Sarcini, e-mail, fișiere, noutăți, ajutor"
+    },
+    "register": {
+      "name": "Registru",
+      "hint": "Clienți, clădiri, ascensoare, contracte"
+    },
+    "servicing": {
+      "name": "Deservire",
+      "hint": "Opriri, piese, grafic"
+    },
+    "installation": {
+      "name": "Montaj",
+      "hint": "Graficul și solicitările de montaj"
+    },
+    "finance": {
+      "name": "Finanțe",
+      "hint": "Acte, plăți, bancă, salarii"
+    },
+    "sales": {
+      "name": "Vânzări",
+      "hint": "Oferte, contracte, licitații"
+    },
+    "projects": {
+      "name": "Proiecte",
+      "hint": "Proiecte, achiziții"
+    },
+    "administration": {
+      "name": "Administrare",
+      "hint": "Utilizatori, Telegram, setări"
+    }
+  },
+  "permissionSubsections": {
+    "overview": "Privire generală",
+    "tasks": "Sarcini",
     "mail": "E-mail",
     "files": "Fișiere",
-    "printing": "Imprimante",
-    "tasks": "Sarcini",
-    "roster": "Grafice",
-    "notifications": "Mesaje către clienți",
-    "backups": "Copii de rezervă",
-    "help": "Ajutor",
-    "suggestions": "Propuneri de îmbunătățire",
-    "news": "Noutăți",
-    "assistant": "Asistent AI",
-    "secretary": "Secretara vocală"
+    "news": "Noutăți, ajutor și profil",
+    "clients": "Clienți și clădiri",
+    "elevators": "Ascensoare",
+    "contracts": "Contracte și taxe",
+    "imports": "Registrul de stat și import",
+    "servicing": "Opriri, piese, jurnal",
+    "maintenance": "Grafic și solicitări",
+    "installation": "Grafic și solicitări",
+    "acts": "Acte",
+    "payments": "Facturi și plăți",
+    "month": "Luna și TVA",
+    "bank": "Bancă și cursuri",
+    "payroll": "Salarii",
+    "sales": "Vânzări",
+    "tenders": "Licitații",
+    "projects": "Proiecte",
+    "procurement": "Achiziții",
+    "users": "Utilizatori și audit",
+    "messages": "Telegram și mesaje",
+    "staff_data": "E-mailul și fișierele angajaților",
+    "system": "Sistem"
+  },
+  "permissionFilter": {
+    "search": "Căutați un drept",
+    "filterLabel": "Arată drepturile",
+    "all": "Toate",
+    "has": "Are",
+    "hasNot": "Nu are",
+    "sensitive": "Sensibile",
+    "none": "Niciun drept găsit"
   },
   "register": {
     "form": {

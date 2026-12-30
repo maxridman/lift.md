@@ -31,6 +31,8 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   "phone.4": ELSEWHERE,
   "phone.5": ELSEWHERE,
   "phone.6": ELSEWHERE,
+  "secretary.0": ANY_WINDOW,
+  "secretary.2": SMALL_CONTROL,
   "phone-scan.0": ELSEWHERE,
   "phone-scan.1": ELSEWHERE,
   "home.0": READING,

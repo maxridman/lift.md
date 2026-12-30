@@ -715,3 +715,22 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 9. No axe violation on Profile and on the card; ro, ru and en complete. *(`push.spec.ts`, `i18n:check`)*
 - [x] 10. Standard gate green; reviews, verification loop and ECC audit recorded. *([WEB-PUSH.md](audits/WEB-PUSH.md))*
 - [ ] 11. Live: Max gets a test push and a real task on their computer and on a phone, with the CRM closed. *(Max)*
+
+## Voice secretary (ADR-123)
+
+**Outcome:** a person presses Call in the CRM, asks in Romanian, Russian or English and hears the answer from the CRM's data (Max, 2026-12-30).
+
+**Plan:** [voice-secretary.plan.md](../.claude/plans/voice-secretary.plan.md), approved by Max 2026-12-30.
+
+**Acceptance criteria:**
+- [x] 1. No tool tells anything of a section the caller can't open; none gives payroll, IDNO, IBAN, phones or emails. *(integration `secretary-tools.test.ts`)*
+- [x] 2. Rights withdrawn or a session ended during a call stop the next answer. *(integration `secretary.test.ts`)*
+- [x] 3. Only ElevenLabs can connect to the voice service, only for a call we started. *(`upstream-auth.test.ts`, `voice-gateway.test.ts`)*
+- [x] 4. One call per person, ten minutes, no call past the budget. *(integration)*
+- [x] 5. New speech stops the answer in progress. *(`voice-gateway.test.ts`)*
+- [x] 6. The Global Admin sets the voice, character and each person's format; nobody else can. *(integration, `secretary.spec.ts`)*
+- [x] 7. No axe violation in the call window and settings; ro, ru and en complete. *(`secretary.spec.ts`, `i18n:check`)*
+- [ ] 8. Standard gate green; reviews, verification loop and ECC audit recorded.
+- [ ] 9. 150 questions on real models and demo data: at least 95 % right, no invented figure; first words within 3 s in 9 of 10; the client found or asked again in 95 %. *(needs Max's yes for the cost)*
+- [ ] 10. Live: Max calls from a computer, an iPhone, an Android phone and Telegram in three languages. *(Max)*
+- [ ] 11. Before real data and other staff: Max's consent for names and amounts, data-processing agreements with both providers, a lawyer's answer on confidentiality clauses. *(Max)*

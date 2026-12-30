@@ -4,7 +4,7 @@ import { useNow, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
-import { PERMISSION_CODES, type PermissionCode } from "@/platform/actor";
+import { type PermissionCode } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import {
   announceSaved,
@@ -17,7 +17,8 @@ import {
   FoldCard,
   PermissionMatrix as Matrix,
   type PermissionMatrixAction,
-  type PermissionMatrixGroup,
+  type PermissionMatrixRow,
+  type PermissionMatrixSection,
   Textarea,
   useProblem,
   useToast,
@@ -26,12 +27,23 @@ import {
 import { removePermissionOverrideAction, setPermissionOverrideAction } from "../actions";
 import { GLOBAL_ADMIN, isExplicitOnly, SENSITIVE_PERMISSIONS } from "../catalog";
 import type { UserDetailView } from "./user-detail-screen";
-import { GROUP_ORDER } from "./permission-groups";
+import { permissionKey, permissionsBySection } from "./permission-groups";
 
-export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSelf: boolean }) {
+export function PermissionMatrix({
+  user,
+  roleName,
+  isSelf,
+}: {
+  user: UserDetailView;
+  /** The user's role, as the reader sees it. */
+  roleName: string;
+  isSelf: boolean;
+}) {
   const t = useTranslations("users");
   const tp = useTranslations("permissions");
-  const tg = useTranslations("permissionGroups");
+  const ts = useTranslations("permissionSections");
+  const tb = useTranslations("permissionSubsections");
+  const tf = useTranslations("permissionFilter");
   const toast = useToast();
   const report = useProblem();
   const router = useRouter();
@@ -40,23 +52,20 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
     code: PermissionCode;
     action: PermissionMatrixAction;
   } | null>(null);
-  const label = (code: string) => tp(code.replaceAll(".", "_"));
+  const label = (code: PermissionCode) => tp(permissionKey(code));
 
-  const groups = useMemo<PermissionMatrixGroup[]>(() => {
+  const sections = useMemo<PermissionMatrixSection[]>(() => {
     const defaults = new Set<string>(user.roleDefaults);
     const effective = new Set<string>(user.effective);
     const overrides = new Map(user.overrides.map((o) => [o.permission, o]));
     // A Global Admin's permissions come from code (ADR-045); only explicit-only
     // ones are granted by hand (ADR-061), and those can't be revoked.
     const isGlobal = user.role === GLOBAL_ADMIN;
-    const byGroup = new Map<string, PermissionMatrixGroup["rows"][number][]>();
-    for (const code of PERMISSION_CODES) {
-      const group = code.split(".")[0]!;
+    const row = (code: PermissionCode): PermissionMatrixRow => {
       const o = overrides.get(code);
-      const rows = byGroup.get(group) ?? [];
-      rows.push({
+      return {
         code,
-        label: label(code),
+        label: tp(permissionKey(code)),
         sensitive: SENSITIVE_PERMISSIONS.includes(code),
         explicitOnly: isExplicitOnly(code),
         locked: isExplicitOnly(code) ? !o && isSelf : isGlobal,
@@ -71,16 +80,19 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
               by: o.createdByName,
             }
           : null,
-      });
-      byGroup.set(group, rows);
-    }
-    return GROUP_ORDER.filter((g) => byGroup.has(g)).map((g) => ({
-      id: g,
-      label: tg(g),
-      rows: byGroup.get(g)!,
+      };
+    };
+    return permissionsBySection().map(({ id, subsections }) => ({
+      id,
+      label: ts(`${id}.name`),
+      hint: ts(`${id}.hint`),
+      subsections: subsections.map((sub) => ({
+        id: sub.id,
+        label: tb(sub.id),
+        rows: sub.codes.map(row),
+      })),
     }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isSelf, tp, tg]);
+  }, [user, isSelf, tp, ts, tb]);
 
   async function save(run: () => ReturnType<typeof setPermissionOverrideAction>) {
     const result = await run();
@@ -94,24 +106,26 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
     router.refresh();
   }
 
-  const rows = groups.flatMap((g) => g.rows);
+  const rows = sections.flatMap((s) => s.subsections.flatMap((sub) => sub.rows));
   const individual = (count: number) => t("individualCount", { count });
   const changed = rows.filter((r) => r.override).length;
   const has = t("permissionCount", {
     has: rows.filter((r) => r.effective).length,
     all: rows.length,
   });
+  const summary = [has, t("roleIs", { role: roleName }), changed > 0 ? individual(changed) : null]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <FoldCard
       title={t("permissionsTitle")}
-      description={changed > 0 ? `${has} · ${individual(changed)}` : has}
+      description={summary}
       padding="none"
       guideId="users.permissions"
     >
-      <p className="px-card pb-4 text-secondary text-text-muted">{t("permissionsIntro")}</p>
       <Matrix
-        groups={groups}
+        sections={sections}
         disabled={user.status === "deactivated"}
         onAction={(code, action) => setPending({ code: code as PermissionCode, action })}
         labels={{
@@ -130,7 +144,17 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
           by: (name) => t("by", { name }),
           count: (n, all) => t("permissionCount", { has: n, all }),
           individual,
-          action: { grant: t("grant"), revoke: t("revoke"), reset: t("removeOverride") },
+          reset: t("removeOverride"),
+          differences: t("differences"),
+          search: tf("search"),
+          filterLabel: tf("filterLabel"),
+          filters: {
+            all: tf("all"),
+            has: tf("has"),
+            hasNot: tf("hasNot"),
+            sensitive: tf("sensitive"),
+          },
+          none: tf("none"),
         }}
       />
       {pending && pending.action !== "reset" ? (

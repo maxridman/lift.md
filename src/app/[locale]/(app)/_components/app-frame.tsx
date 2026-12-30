@@ -612,7 +612,8 @@ export function AppFrame({
   const callButton = useRef<HTMLButtonElement>(null);
   const closeCall = useCallback(() => {
     setCalling(false);
-    callButton.current?.focus();
+    // The button is switched off during a call; it takes the focus once it is on again.
+    requestAnimationFrame(() => callButton.current?.focus());
   }, []);
   const canSearch = permissions.includes("register.read");
   const onSearch = useCallback(

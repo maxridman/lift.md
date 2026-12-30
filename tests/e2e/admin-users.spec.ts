@@ -72,12 +72,12 @@ test("an admin creates an accountant, who sets a password and signs in", async (
   // The permissions and the history start folded (Max 2026-12-30).
   await expect(page.locator("tr[data-permission]")).toHaveCount(0);
   await expect(page.getByText("Not linked")).toBeVisible();
-  await openPermissions(page, "billing", "admin");
+  await openPermissions(page, "finance", "administration");
   const approve = page.locator('tr[data-permission="billing.statement.approve"]');
   await expect(approve).toHaveAttribute("data-effective", "true");
 
   // Grant one permission with a reason; the matrix shows it.
-  await page.getByRole("button", { name: "Grant: View background jobs" }).click();
+  await page.getByRole("switch", { name: "View background jobs" }).click();
   const grant = page.getByRole("dialog", { name: /Grant “View background jobs”/ });
   // The reason is optional (Max 2026-12-12); this one has one, so the matrix shows it.
   await expect(grant.getByText("(optional)").first()).toBeVisible();
@@ -183,10 +183,10 @@ test("a revoke beats the role default, and deactivating signs the user out at on
   ).toBeVisible();
 
   // Revoke a permission the Accounting role gives by default: the revoke wins.
-  await openPermissions(page, "billing");
+  await openPermissions(page, "finance");
   const approve = page.locator('tr[data-permission="billing.statement.approve"]');
   await expect(approve).toHaveAttribute("data-effective", "true");
-  await page.getByRole("button", { name: "Revoke: Approve statements" }).click();
+  await page.getByRole("switch", { name: "Approve statements" }).click();
   const revoke = page.getByRole("dialog", { name: /Revoke “Approve statements”/ });
   await revoke.getByLabel("Reason").fill("Approvals stay with the chief accountant");
   await revoke.getByRole("button", { name: "Revoke" }).click();

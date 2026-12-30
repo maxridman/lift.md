@@ -241,7 +241,7 @@ export function UserDetailScreen({
         />
       </Card>
       <SessionsCard userId={user.id} sessions={sessions} canEnd={canEndSessions} />
-      <PermissionMatrix user={user} isSelf={isSelf} />
+      <PermissionMatrix user={user} roleName={roleName(user.role)} isSelf={isSelf} />
       <EditUserDrawer open={editing} onOpenChange={setEditing} user={user} isSelf={isSelf} />
       <ConfirmDialog
         open={pendingRole !== null}

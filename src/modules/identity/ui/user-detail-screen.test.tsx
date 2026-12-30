@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -67,25 +67,67 @@ describe("UserDetailScreen", () => {
     expect(screen.queryByText("Telegram")).toBeNull();
   });
 
-  it("folds the permissions, then each section, with counts", async () => {
+  const openCard = async () => {
     const { container } = show("none");
-    const rows = () => container.querySelectorAll("tr[data-permission]");
-    expect(screen.getByText(/^2 of \d+ · 1 individual$/)).toBeInTheDocument();
-    expect(screen.queryByRole("table")).toBeNull();
-
     await userEvent.click(screen.getByText("Permissions"));
-    const table = await screen.findByRole("table");
-    expect(rows()).toHaveLength(0);
+    await screen.findByRole("table");
+    return {
+      rows: () => [...container.querySelectorAll<HTMLElement>("tr[data-permission]")],
+      section: (id: string) =>
+        container.querySelector<HTMLElement>(`[data-permission-section="${id}"]`)!,
+    };
+  };
 
-    const group = container.querySelector<HTMLElement>('[data-permission-group="admin"]')!;
-    const toggle = within(group).getByRole("button", { expanded: false });
+  it("folds the permissions, then each of the eight sections, with counts", async () => {
+    show("none");
+    expect(screen.getByText(/^2 of \d+ · Accounting role · 1 individual$/)).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+    cleanup();
+
+    const { rows, section } = await openCard();
+    expect(rows()).toHaveLength(0);
+    expect(screen.getAllByRole("button", { expanded: false })).toHaveLength(8);
+    const toggle = within(section("administration")).getByRole("button", { expanded: false });
     expect(toggle).toHaveTextContent("1 individual");
     await userEvent.click(toggle);
-    // Once in its column and once under the name, for phones.
-    expect(within(table).getAllByText("Month end · by Max")).toHaveLength(2);
-    const shown = rows().length;
-    expect(shown).toBeGreaterThan(0);
+    expect(rows().length).toBeGreaterThan(0);
     await userEvent.click(toggle);
     expect(rows()).toHaveLength(0);
+  });
+
+  it("lists what differs from the role first, with a way back to it", async () => {
+    await openCard();
+    const differences = screen.getByRole("region", { name: "Differs from the role" });
+    expect(within(differences).getByText("View background jobs")).toBeInTheDocument();
+    expect(within(differences).getByText("Granted individually")).toBeInTheDocument();
+    expect(within(differences).getByText("Month end · by Max")).toBeInTheDocument();
+    await userEvent.click(within(differences).getByRole("button", { name: /^Back to role/ }));
+    expect(await screen.findByRole("dialog", { name: /View background jobs/ })).toBeInTheDocument();
+  });
+
+  it("finds permissions by name and by filter", async () => {
+    const { rows, section } = await openCard();
+    const search = screen.getByRole("searchbox", { name: "Find a permission" });
+    await userEvent.type(search, "BACKGROUND job");
+    expect(rows().map((r) => r.dataset.permission)).toEqual(["admin.jobs.read"]);
+    await userEvent.clear(search);
+
+    await userEvent.click(screen.getByRole("button", { name: "Has" }));
+    expect(rows().map((r) => r.dataset.permission)).toEqual(["billing.read", "admin.jobs.read"]);
+    // The head still counts the whole section, not only the matches.
+    expect(section("administration")).toHaveTextContent(/1 of 1[0-9]/);
+    await userEvent.type(search, "zzz");
+    expect(rows()).toHaveLength(0);
+    expect(screen.getByText("Nothing found")).toBeInTheDocument();
+  });
+
+  it("asks before a switch grants or revokes", async () => {
+    const { section } = await openCard();
+    await userEvent.click(within(section("finance")).getByRole("button", { expanded: false }));
+    const revoke = screen.getByRole("switch", { name: "View billing and fees" });
+    expect(revoke).toBeChecked();
+    await userEvent.click(revoke);
+    expect(await screen.findByRole("dialog", { name: /^Revoke/ })).toBeInTheDocument();
+    expect(revoke).toBeChecked();
   });
 });

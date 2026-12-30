@@ -125,7 +125,7 @@ export function SecretarySettingsScreen({ overview, use, actions }: SecretarySet
         {people.length === 0 ? (
           <EmptyState title={t("noPeople")} description={t("noPeopleHint")} />
         ) : (
-          <ul className="divide-y divide-border" data-guide="secretary.people">
+          <ul className="divide-y divide-border">
             {people.map((person) => (
               <PersonItem key={person.id} person={person} onEdit={() => setOpen(person)} />
             ))}

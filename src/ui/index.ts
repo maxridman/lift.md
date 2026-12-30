@@ -183,10 +183,17 @@ export { PermissionGate } from "./patterns/permission-gate";
 export {
   PermissionMatrix,
   type PermissionMatrixAction,
-  type PermissionMatrixGroup,
   type PermissionMatrixLabels,
   type PermissionMatrixRow,
+  type PermissionMatrixSection,
 } from "./patterns/permission-matrix";
+export {
+  type PermissionItem,
+  PermissionSearch,
+  type PermissionSection,
+  PermissionSectionHead,
+  usePermissionSections,
+} from "./patterns/permission-sections";
 
 // Calendar (ADR-099)
 export { Calendar } from "./calendar/calendar";

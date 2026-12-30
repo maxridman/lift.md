@@ -8,10 +8,8 @@ import { type PermissionCode } from "@/platform/actor";
 import {
   announceSaved,
   Alert,
-  Badge,
   Button,
   Card,
-  Checkbox,
   ConfirmDialog,
   Field,
   Input,
@@ -23,7 +21,7 @@ import {
 
 import { createRoleAction, deleteRoleAction, updateRoleAction } from "../actions";
 import { SESSION_CLASSES, type SessionClass } from "../engine/session-policy";
-import { permissionKey, permissionsByGroup } from "./permission-groups";
+import { RolePermissions } from "./role-permissions";
 
 /** What the role page hands the editor; `role` is null for a new role (ADR-045). */
 export interface RoleEditorProps {
@@ -51,8 +49,6 @@ const NAME_KEYS = { ro: "nameRo", ru: "nameRu", en: "nameEn" } as const;
 export function RoleEditor({ role, base, sensitive, isOwnRole }: RoleEditorProps) {
   const t = useTranslations("roleAdmin");
   const tn = useTranslations("nav");
-  const tp = useTranslations("permissions");
-  const tg = useTranslations("permissionGroups");
   const tu = useTranslations("ui");
   const te = useTranslations("errors");
   const toast = useToast();
@@ -186,26 +182,15 @@ export function RoleEditor({ role, base, sensitive, isOwnRole }: RoleEditorProps
           data-guide="roles.permissions"
           title={t("permissionsTitle")}
           description={t("permissionsIntro")}
+          padding="none"
         >
-          <div className="flex flex-col gap-section">
-            {permissionsByGroup().map(({ group, codes }) => (
-              <fieldset key={group} className="flex flex-col gap-2">
-                <legend className="mb-2 text-label font-semibold">{tg(group)}</legend>
-                {codes.map((code) => (
-                  <div key={code} className="flex items-center gap-2" data-permission={code}>
-                    <Checkbox
-                      checked={chosen.has(code)}
-                      disabled={readOnly || baseSet.has(code)}
-                      onCheckedChange={(on) => toggle(code, on === true)}
-                      label={tp(permissionKey(code))}
-                      description={baseSet.has(code) ? t("base") : undefined}
-                    />
-                    {sensitiveSet.has(code) ? <Badge tone="warning">{t("sensitive")}</Badge> : null}
-                  </div>
-                ))}
-              </fieldset>
-            ))}
-          </div>
+          <RolePermissions
+            chosen={chosen}
+            base={baseSet}
+            sensitive={sensitiveSet}
+            readOnly={readOnly}
+            onToggle={toggle}
+          />
         </Card>
 
         {readOnly ? null : (
