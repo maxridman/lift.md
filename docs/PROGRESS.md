@@ -51,7 +51,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ### Profile photos (2026-12-30, ADR-118)
 
-Asked by Max 2026-12-30. Built: a Photo card in Profile and on the user page, photos in the top menu, the phone menu and the users list, migration `0129_identity_user_photo`, help and CRM update 2026.12.30.2. No new dependency or permission. Not built: choosing the crop by hand (the CRM takes the middle, a bit higher on tall pictures).
+Asked by Max 2026-12-30. Built: a Photo card in Profile and on the user page, photos in the top menu, the phone menu and the users list, migration `0129_identity_user_photo`, help and CRM update 2026.12.30.2. No new dependency or permission. Reviews: `typescript-reviewer`, `security-reviewer`, `database-reviewer`; no critical. Fixed: photos chosen in Safari would have been refused (high), a crafted JPEG could pass the size check (medium). Not tried on a real iPhone yet. Not built: choosing the crop by hand (the CRM takes the middle, a bit higher on tall pictures).
 
 ### Serial number on the Elevators list (2026-12-29, improvement request #2)
 

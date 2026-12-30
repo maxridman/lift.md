@@ -1203,7 +1203,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Decision.** Every user sets their own photo in their Profile; a Global Admin sets anyone's on the user's page. The right for others' photos is `identity.role.manage`, so an Administrator with only `identity.user.manage` can't. No new permission.
 - **Stored in Postgres**, one row per user in `identity.user_photo`, at most 150 kB; `user.image` holds the address with a version. About 20 small pictures need no object storage, and they are in every database backup.
 - **The browser makes the picture.** It cuts a square, redraws it at 320 px as JPEG and sends only that, so no image library is needed on the server and the place and time in a phone's photo never leave it.
-- **The server checks the result** by reading the JPEG: square, at most 320 px, no Exif, XMP, IPTC or comment. It is served only as `image/jpeg` with `nosniff`, to signed-in staff.
+- **The server rebuilds the JPEG** from the segments a picture needs: one square frame of at most 320 px. Exif, XMP, IPTC, comments and trailing bytes are dropped (Safari adds an Exif block even to a redrawn picture); unknown markers are refused, because a decoder could read them differently. It is served only as `image/jpeg` with `nosniff`, to signed-in staff.
 - **No malware scan**, unlike other uploads (ADR-063): the bytes are only ever shown as an image of a checked, small format, never offered as a download.
 - **Rejected:** the documents module and S3 (a scan and a signed URL for every face on every page); choosing the crop by hand (can be added if people ask); photos taken from Telegram (needs consent and the bot).
 

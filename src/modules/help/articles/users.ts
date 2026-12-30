@@ -7,7 +7,7 @@ export const users: HelpArticle = {
   routes: ["/admin/users", "/admin/users/[id]"],
   permissions: ["identity.user.manage"],
   related: ["roles", "admin-audit", "profile"],
-  screenshots: ["list", "new", "user"],
+  screenshots: ["list", "new", "user", "permissions"],
   guides: [
     {
       id: "add-user",
@@ -67,7 +67,8 @@ export const users: HelpArticle = {
       captions: [
         "Пользователи: вкладки, поиск, фильтры и список сотрудников.",
         "Новый пользователь: форма приглашения.",
-        "Страница пользователя: кнопки, роль и права.",
+        "Страница пользователя: кнопки, фото, роль и активные сеансы.",
+        "Права пользователя.",
       ],
       purpose:
         "Здесь заводят учётные записи сотрудников CRM, назначают им роль и при необходимости выдают или отзывают отдельные права. Отсюда же приглашённому отправляют ссылку для пароля, а уволенного сотрудника деактивируют.",
@@ -202,7 +203,8 @@ export const users: HelpArticle = {
       captions: [
         "Utilizatori: file, căutare, filtre și lista angajaților.",
         "Utilizator nou: formularul de invitație.",
-        "Pagina utilizatorului: butoane, rol și drepturi.",
+        "Pagina utilizatorului: butoane, fotografie, rol și sesiuni active.",
+        "Drepturile utilizatorului.",
       ],
       purpose:
         "Aici se creează conturile angajaților în CRM, li se dă un rol și, la nevoie, li se acordă sau retrag drepturi individuale. Tot de aici se trimite linkul de parolă celui invitat și se dezactivează contul unui angajat plecat.",
@@ -337,7 +339,8 @@ export const users: HelpArticle = {
       captions: [
         "Users: tabs, search, filters and the staff list.",
         "New user: the invitation form.",
-        "A user's page: buttons, role and permissions.",
+        "A user's page: buttons, photo, role and active sessions.",
+        "The user's permissions.",
       ],
       purpose:
         "Here you create the staff accounts of the CRM, give each a role and, when needed, grant or revoke single permissions. From here you also send an invited user their password link and deactivate the account of someone who has left.",

@@ -11,7 +11,7 @@ export const v20261230_2: Release = {
       text: {
         ro: "În „Profil” vă puteți pune fotografia. Ea apare în meniul din dreapta sus și în lista utilizatorilor. Administratorul Global poate pune fotografia oricărui angajat, pe pagina lui.",
         ru: "В «Профиле» можно поставить своё фото. Оно видно в меню вверху справа и в списке пользователей. Главный Администратор может задать фото любому сотруднику на его странице.",
-        en: "You can set your photo in your Profile. It shows in the menu at the top right and in the users list. The Global Admin can set any staff member's photo on their page.",
+        en: "You can set your photo in your Profile. It shows in the menu at the top right and in the list of staff. The Global Admin can set any staff member's photo on their page.",
       },
       help: "profile",
     },

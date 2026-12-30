@@ -9,7 +9,7 @@ import { NotFound, ValidationFailed } from "@/platform/problem";
 
 import { selectStaffUser, updateUserFields } from "../db/admin";
 import { deleteUserPhoto, selectUserImage, selectUserPhoto, upsertUserPhoto } from "../db/photos";
-import { isProfilePhoto, photoPath } from "../engine/photo";
+import { cleanPhoto, photoPath } from "../engine/photo";
 import { setPhotoSchema, userIdSchema } from "../schemas";
 
 /**
@@ -38,10 +38,9 @@ export async function setUserPhoto(
 ): Promise<{ image: string }> {
   authorizeChange(ctx, input.userId);
   const data = setPhotoSchema.parse(input);
-  const jpeg = Buffer.from(data.jpeg, "base64");
-  if (!isProfilePhoto(jpeg)) {
-    throw new ValidationFailed([{ path: "jpeg", code: "photo_not_allowed" }]);
-  }
+  const clean = cleanPhoto(Buffer.from(data.jpeg, "base64"));
+  if (!clean) throw new ValidationFailed([{ path: "jpeg", code: "photo_not_allowed" }]);
+  const jpeg = Buffer.from(clean);
   const version = createHash("sha256").update(jpeg).digest("hex").slice(0, 16);
   const image = photoPath(data.userId, version);
   await db.transaction(async (tx) => {

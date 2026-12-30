@@ -106,9 +106,18 @@ describeWithDb("profile photos", () => {
     }
   });
 
-  it("refuses anything but a small square JPEG without metadata", async () => {
-    const withPlace = jpegBytes({ extra: jpegSegment(0xe1, [1]) });
-    for (const bytes of [withPlace, new TextEncoder().encode("<svg onload=alert(1)>")]) {
+  it("stores a phone's picture without its metadata", async () => {
+    const withPlace = jpegBytes({ width: 100, height: 100, extra: jpegSegment(0xe1, [1]) });
+    await setUserPhoto(db, tech, { userId: tech.userId, jpeg: base64(withPlace) });
+    expect(Buffer.from(await readUserPhoto(db, tech, { userId: tech.userId }))).toEqual(
+      Buffer.from(small),
+    );
+    await removeUserPhoto(db, tech, { userId: tech.userId });
+  });
+
+  it("refuses anything but a small square JPEG", async () => {
+    const wide = jpegBytes({ width: 320, height: 100 });
+    for (const bytes of [wide, new TextEncoder().encode("<svg onload=alert(1)>")]) {
       await expect(
         setUserPhoto(db, tech, { userId: tech.userId, jpeg: base64(bytes) }),
       ).rejects.toThrow(ValidationFailed);

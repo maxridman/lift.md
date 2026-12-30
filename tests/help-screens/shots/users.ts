@@ -73,12 +73,23 @@ export const usersShots: readonly ShotDefinition[] = [
         n: 9,
         find: (c) => c.page.locator(`main [aria-label="${c.label("users.changeRole")}"]`).first(),
       },
-      { n: 10, find: (c) => card(c, c.label("users.permissionsTitle")) },
       { n: 11, find: (c) => card(c, c.label("users.sessions.title")) },
       {
         n: 12,
         find: (c) => c.page.getByText(c.label("userPhoto.hint"), { exact: true }).locator("../.."),
       },
     ],
+  },
+  {
+    article: "users",
+    id: "permissions",
+    path: () => LIST,
+    prepare: async (c) => {
+      await c.page.locator("main a[data-row-link]:visible").first().click();
+      await card(c, c.label("users.permissionsTitle")).evaluate((el) =>
+        el.scrollIntoView({ block: "start" }),
+      );
+    },
+    markers: [{ n: 10, find: (c) => card(c, c.label("users.permissionsTitle")) }],
   },
 ];
