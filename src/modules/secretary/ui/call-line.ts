@@ -89,6 +89,8 @@ export class CallLine {
   private readonly sound = new CallSound();
   /** What the provider said went wrong, for our log. */
   private problems: string[] = [];
+  /** Where a phone last really played; not a problem, so it comes after them. */
+  private output: string | null = null;
 
   constructor(
     private readonly actions: CallActions,
@@ -188,7 +190,7 @@ export class CallLine {
 
   private async noteOutput(): Promise<void> {
     const where = await this.sound.check();
-    if (where) this.note(where);
+    if (where) this.output = where;
   }
 
   private note(problem: string) {
@@ -273,7 +275,9 @@ export class CallLine {
   private tellServer() {
     const id = this.state.call?.id;
     if (!id) return;
-    const problem = this.problems.join("; ").slice(0, PROBLEM_CHARS);
+    const problem = [...this.problems, ...(this.output ? [this.output] : [])]
+      .join("; ")
+      .slice(0, PROBLEM_CHARS);
     void callAction(() => this.actions.hangUp({ callId: id, ...(problem ? { problem } : {}) }));
   }
 }

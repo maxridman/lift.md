@@ -81,7 +81,12 @@ describe("CallSound", () => {
   /** Web Audio as far as we use it. */
   const context = { state: "running" as AudioContextState, starts: true, close: vi.fn() };
   const relayed = { getAudioTracks: () => ["relayed"] };
+  const made: EventTarget[] = [];
   class Context extends EventTarget {
+    constructor() {
+      super();
+      made.push(this);
+    }
     get state() {
       return context.state;
     }
@@ -157,6 +162,27 @@ describe("CallSound", () => {
     await aloud.prepare();
     expect(await aloud.take()).toBe("sound: web audio suspended");
     expect([theirs.muted, aloud.side]).toEqual([false, "speaker"]);
+  });
+
+  it("closes the old sound when the line comes back, and makes none after hanging up", async () => {
+    devices(IPHONE);
+    const sound = new CallSound();
+    await sound.prepare();
+    element();
+    await Promise.all([sound.take(), sound.take()]);
+    expect(context.close).toHaveBeenCalledTimes(1);
+    // An ordinary call is over: the sound runs again, and so does our element.
+    play.mockClear();
+    context.state = "running";
+    made.at(-1)!.dispatchEvent(new Event("statechange"));
+    expect(play).toHaveBeenCalledTimes(1);
+    sound.close();
+    expect(context.close).toHaveBeenCalledTimes(2);
+
+    const before = made.length;
+    expect(await sound.take()).toBeNull();
+    expect(await sound.check()).toBeNull();
+    expect(made).toHaveLength(before);
   });
 
   it("notes where an iPhone really plays", async () => {

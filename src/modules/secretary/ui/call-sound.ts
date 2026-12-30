@@ -124,6 +124,8 @@ export class CallSound {
   private player: HTMLAudioElement | null = null;
   private current: Side | null = null;
   private context: AudioContext | null = null;
+  private closed = false;
+  private taking: Promise<unknown> = Promise.resolve();
   /** Held, or the browser may collect it and her voice with it. */
   private source: MediaStreamAudioSourceNode | null = null;
 
@@ -170,14 +172,23 @@ export class CallSound {
    * Her voice has started: on iPhone it moves from the provider's element to
    * ours. Answers like `prepare`.
    */
-  async take(): Promise<string | null> {
+  take(): Promise<string | null> {
+    // The line tells of her sound again after a reconnect: one at a time, the last one stays.
+    const taken = this.taking.then(() => this.takeOver());
+    this.taking = taken.catch(() => undefined);
+    return taken;
+  }
+
+  private async takeOver(): Promise<string | null> {
     if (!this.sides) await this.lookAgain();
+    if (this.closed) return null;
     const { player } = this;
     const theirs = player && herElement(player);
     if (!player || !theirs) return null;
     try {
       await this.play(await this.throughWebAudio(theirs.srcObject as MediaStream));
     } catch (error) {
+      if (this.closed) return null;
       // Better aloud than silent: the provider's element stays, and the button moves that one.
       player.srcObject = null;
       this.closeContext();
@@ -204,7 +215,7 @@ export class CallSound {
     if (!isIphone()) return;
     const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
     const sides = findSides(devices, true);
-    if (!sides) return;
+    if (!sides || this.closed) return;
     this.sides = sides;
     this.player = new Audio();
     this.current = "speaker";
@@ -218,6 +229,8 @@ export class CallSound {
     const { sides, current } = this;
     if (sides?.by !== "output" || !current) return null;
     await pause(SETTLE_MS);
+    // Hung up or switched again meanwhile: the answer would be about something else.
+    if (this.closed || this.current !== current) return null;
     const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
     const id = outputInUse(devices)?.deviceId;
     const plays = id === sides.earpiece ? "earpiece" : id === sides.speaker ? "speaker" : "unknown";
@@ -240,6 +253,7 @@ export class CallSound {
   }
 
   close(): void {
+    this.closed = true;
     this.closeContext();
     if (!this.player) return;
     this.player.srcObject = null;
@@ -255,6 +269,7 @@ export class CallSound {
 
   /** The same sound, but made by the page. Throws when the browser won't start it. */
   private async throughWebAudio(stream: MediaStream): Promise<MediaStream> {
+    this.closeContext();
     const context = new AudioContext();
     this.context = context;
     const out = context.createMediaStreamDestination();
@@ -266,9 +281,10 @@ export class CallSound {
     if (state !== "running") throw new Error(`web audio ${state}`);
     // An ordinary phone call stops it; it goes on when that call is over.
     context.addEventListener("statechange", () => {
-      if (context.state !== "running" && this.context === context) {
-        void context.resume().catch(() => undefined);
-      }
+      if (this.context !== context) return;
+      // Our element may have been stopped with it.
+      if (context.state === "running") void this.player?.play().catch(() => undefined);
+      else void context.resume().catch(() => undefined);
     });
     return out.stream;
   }
