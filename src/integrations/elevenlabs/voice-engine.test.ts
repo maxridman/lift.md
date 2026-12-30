@@ -17,6 +17,7 @@ const config = {
 const engine = {
   speech_engine_id: "seng_1",
   upstream_auth: { issuer: "https://issuer/ws", keys: [{ kid: "k", kty: "AKP", pub: "AA" }] },
+  overrides: { first_message: true },
   name: "ignored",
 };
 const reply = (body: unknown, status = 200) =>
@@ -33,7 +34,9 @@ describe("createElevenLabsVoice", () => {
       engineId: "seng_1",
       issuer: "https://issuer/ws",
       keys: [{ kid: "k", pub: "AA" }],
+      greets: true,
     });
+    expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = fetch.mock.calls[0]!;
     expect([url, init!.method]).toEqual(["https://api.elevenlabs.io/v1/speech-engine", "POST"]);
     expect(JSON.parse(init!.body as string)).toMatchObject({
@@ -43,6 +46,29 @@ describe("createElevenLabsVoice", () => {
       auth: { enable_auth: true },
       privacy: { record_voice: false, retention_days: 0, delete_audio: true },
       conversation: { max_duration_seconds: 600 },
+      overrides: { first_message: true },
+    });
+  });
+
+  it("sets the greeting's right again when a new engine comes back without it", async () => {
+    const without = { ...engine, overrides: { first_message: false } };
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json(without))
+      .mockResolvedValueOnce(Response.json(engine));
+    expect(await make(fetch).saveEngine(config, null)).toMatchObject({ greets: true });
+    expect(fetch.mock.calls.map(([url, init]) => [init!.method, url])).toEqual([
+      ["POST", "https://api.elevenlabs.io/v1/speech-engine"],
+      ["PATCH", "https://api.elevenlabs.io/v1/speech-engine/seng_1"],
+    ]);
+    // Still refused, or the change fails: the engine works, only without a greeting.
+    expect(await make(reply(without)).saveEngine(config, null)).toMatchObject({ greets: false });
+    fetch
+      .mockResolvedValueOnce(Response.json(without))
+      .mockResolvedValueOnce(new Response("{}", { status: 500 }));
+    expect(await make(fetch).saveEngine(config, null)).toMatchObject({
+      engineId: "seng_1",
+      greets: false,
     });
   });
 

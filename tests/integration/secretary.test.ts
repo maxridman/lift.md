@@ -331,6 +331,20 @@ describeWithDb("secretary", () => {
     await expect(requestCall(db, admin, { locale })).rejects.toBeInstanceOf(Conflict);
   });
 
+  it("calls without her first words while the provider refuses them", async () => {
+    voice.setGreets(false);
+    const errors: unknown[] = [];
+    const mute = await requestCall(db, admin, { locale });
+    expect(await connect(mute.id, { onError: (e: unknown) => errors.push(e) })).toBe("ready");
+    expect(await greetingOf(mute.id)).toBe("");
+    expect(errors).toHaveLength(1);
+    // The next call sets the engine again and greets as soon as it may.
+    voice.setGreets(true);
+    const { id } = await live();
+    expect(await greetingOf(id)).toMatch(/^Алло/);
+    expect(voice.saved.map((s) => s.engineId)).toEqual([null, "seng_ru"]);
+  });
+
   it("asks the provider about a call that never reached the voice service", async () => {
     const events = async (id: string) =>
       Number(

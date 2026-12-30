@@ -46,14 +46,18 @@ const line = { endSession: vi.fn(() => Promise.resolve()), setMicMuted: vi.fn() 
 const track = { stop: vi.fn() };
 const given = () => startSession.mock.calls.at(-1)![0] as Given;
 
-function setup(options: { looks?: CallView; request?: CallActions["request"] } = {}) {
+function setup(
+  options: { looks?: CallView; request?: CallActions["request"]; greeting?: string } = {},
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(() => Promise.resolve(Response.json(options.looks ?? view({ status: "ready" })))),
   );
   const actions = {
     request: vi.fn<CallActions["request"]>(options.request ?? (() => ok(view()))),
-    join: vi.fn<CallActions["join"]>(() => ok({ token: "one-time-pass", greeting: "Hello, Ana!" })),
+    join: vi.fn<CallActions["join"]>(() =>
+      ok({ token: "one-time-pass", greeting: options.greeting ?? "Hello, Ana!" }),
+    ),
     hangUp: vi.fn<CallActions["hangUp"]>(() => ok(null)),
   };
   const onClose = vi.fn();
@@ -167,6 +171,12 @@ describe("CallPanel", () => {
     expect(actions.hangUp).toHaveBeenCalledWith({ callId: ID });
     connected(line);
     await waitFor(() => expect(line.endSession).toHaveBeenCalled());
+  });
+
+  it("sends no first words when the engine may not greet", async () => {
+    setup({ greeting: "" });
+    await waitFor(() => expect(startSession).toHaveBeenCalled());
+    expect(given()).not.toHaveProperty("overrides");
   });
 
   it("tells a lost connection from an ended call", async () => {
