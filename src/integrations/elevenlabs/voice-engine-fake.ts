@@ -18,7 +18,7 @@ export function createFakeVoice() {
     greets,
   });
   return {
-    defaultVoiceId: "JBFqnCBsd6RMkjVDRZzb",
+    defaultVoiceId: "g7LVvkPWALzPxOQbF6OE",
     saved,
     /** Conversations asked about, and what to answer, in order; then "failed". */
     asked,

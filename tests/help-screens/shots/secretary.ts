@@ -22,8 +22,15 @@ export const secretaryShots: readonly ShotDefinition[] = [
         find: ({ page }) => page.locator('main div:has(> [data-slot="kpi-card"])').first(),
       },
       { n: 7, find: (c) => card(c, 1) },
-      { n: 8, find: (c) => card(c, 2) },
     ],
+  },
+  {
+    article: "secretary",
+    id: "questions",
+    path: () => PATH,
+    // Below everyone's formats, so it has its own picture.
+    prepare: (c) => card(c, 2).scrollIntoViewIfNeeded(),
+    markers: [{ n: 8, find: (c) => card(c, 2) }],
   },
   {
     article: "secretary",

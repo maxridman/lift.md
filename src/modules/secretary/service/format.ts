@@ -18,6 +18,7 @@ export const formatOf = (row: PersonRow | null): PersonFormat =>
         tone: row.tone,
         answerLength: row.answerLength,
         jokes: row.jokes,
+        instructions: row.instructions,
       }
     : NO_FORMAT;
 

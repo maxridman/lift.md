@@ -1,4 +1,4 @@
-import type { CallLocale } from "./engine/limits";
+import type { CallLocale, VoiceModel } from "./engine/limits";
 import type { ToolSpec } from "./tools";
 
 /** Ports of the secretary module (ADR-123), wired in src/composition; each has a fake. */
@@ -54,7 +54,8 @@ export interface EngineConfig {
   /** Our voice service's address; the provider connects to it. */
   url: string;
   voiceId: string;
-  /** 0.7 to 1.2. */
+  voiceModel: VoiceModel;
+  /** 0.7 to 1.2; v4 ignores it. */
   speed: number;
   /** 0 to 1. */
   stability: number;

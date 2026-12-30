@@ -4,6 +4,7 @@ import type { DbExecutor } from "@/platform/db/transaction";
 
 import { GLOBAL_ADMIN } from "../catalog";
 import { selectPermissionHolders, selectStaff } from "../db/holders";
+import { selectStaffUsers } from "../db/admin";
 import { selectActiveContacts } from "../db/users";
 
 /**
@@ -34,6 +35,20 @@ export async function listStaff(
 ): Promise<{ id: string; name: string; roleCode: string }[]> {
   authorize(ctx, input.permission);
   return selectStaff(db, input.permission, (deps.now ?? (() => new Date()))());
+}
+
+/**
+ * All active staff, whatever their rights, by name: the people whose format
+ * for the voice secretary a Global Admin sets (`secretary.manage`, ADR-123).
+ */
+export async function listActiveStaff(
+  db: DbExecutor,
+  ctx: ActorContext,
+): Promise<{ id: string; name: string }[]> {
+  authorize(ctx, "secretary.manage");
+  return (await selectStaffUsers(db))
+    .filter((u) => u.deactivatedAt === null)
+    .map(({ id, name }) => ({ id, name }));
 }
 
 /** Who may list a roster team (ADR-081): readers of both rosters, its manager, and its members. */

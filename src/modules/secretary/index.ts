@@ -13,6 +13,7 @@ export {
   callIdSchema,
   hangUpSchema,
   requestCallSchema,
+  saveMyFormatSchema,
   savePersonSchema,
   saveSettingsSchema,
 } from "./schemas";
@@ -31,7 +32,10 @@ export {
 export { checkLine, type LineCheck } from "./service/check-line";
 export { connectCall, type ConnectOutcome, sweepSecretary } from "./service/connect";
 export {
+  getMyFormat,
   getSecretaryOverview,
+  type PersonSettings,
+  saveMyFormat,
   savePersonFormat,
   saveSecretarySettings,
   type SecretaryOverview,

@@ -22,9 +22,10 @@ import {
   SchemaFormDrawer,
 } from "@/ui";
 
-import { LENGTHS, LOCALES, MAX_INSTRUCTIONS, MODELS, TONES } from "../engine/limits";
+import { MAX_INSTRUCTIONS } from "../engine/limits";
 import { savePersonSchema, saveSettingsSchema } from "../schemas";
 import type { SecretaryOverview } from "../service/settings";
+import { FormatForm, useChoices, useFormatSummary } from "./format-form";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 type Person = SecretaryOverview["people"][number];
@@ -111,7 +112,10 @@ export function SecretarySettingsScreen({ overview, use, actions }: SecretarySet
             { label: t("tone"), value: t(`tones.${settings.tone}`) },
             { label: t("answerLength"), value: t(`lengths.${settings.answerLength}`) },
             { label: t("jokes"), value: t(settings.jokes ? "yes" : "no") },
-            { label: t("voiceId"), value: settings.voiceId ?? t("standardVoice") },
+            { label: t("voiceModel"), value: t(`voiceModels.${settings.voiceModel}`) },
+            { label: t("voiceIdRo"), value: settings.voiceIdRo ?? t("standardVoice") },
+            { label: t("voiceIdRu"), value: settings.voiceIdRu ?? t("standardVoice") },
+            { label: t("voiceIdEn"), value: settings.voiceIdEn ?? t("standardVoice") },
             { label: t("speed"), value: percent(settings.speed) },
             { label: t("stability"), value: percent(settings.stability) },
             { label: t("model"), value: t(`models.${settings.model}`) },
@@ -122,15 +126,11 @@ export function SecretarySettingsScreen({ overview, use, actions }: SecretarySet
         />
       </Card>
       <Card title={t("people")} description={t("peopleHint")}>
-        {people.length === 0 ? (
-          <EmptyState title={t("noPeople")} description={t("noPeopleHint")} />
-        ) : (
-          <ul className="divide-y divide-border">
-            {people.map((person) => (
-              <PersonItem key={person.id} person={person} onEdit={() => setOpen(person)} />
-            ))}
-          </ul>
-        )}
+        <ul className="divide-y divide-border">
+          {people.map((person) => (
+            <PersonItem key={person.id} person={person} onEdit={() => setOpen(person)} />
+          ))}
+        </ul>
       </Card>
       <Card title={t("unanswered")} description={t("unansweredHint")}>
         {unanswered.length === 0 ? (
@@ -183,7 +183,15 @@ export function SecretarySettingsScreen({ overview, use, actions }: SecretarySet
         />
       ) : null}
       {open && typeof open === "object" ? (
-        <PersonForm person={open} action={actions.person} onClose={() => setOpen(null)} />
+        <FormatForm
+          title={open.name}
+          intro={t("personIntro")}
+          format={open.format}
+          schema={savePersonSchema}
+          extra={{ userId: open.id }}
+          action={actions.person}
+          onClose={() => setOpen(null)}
+        />
       ) : null}
     </>
   );
@@ -193,38 +201,18 @@ export function SecretarySettingsScreen({ overview, use, actions }: SecretarySet
 function PersonItem({ person, onEdit }: { person: Person; onEdit: () => void }) {
   const t = useTranslations("secretary.settings");
   const f = person.format;
-  const own = f
-    ? [
-        f.language && t(`languages.${f.language}`),
-        ...[f.addressRo, f.addressRu, f.addressEn].filter(Boolean).map((a) => `“${a}”`),
-        f.tone && t(`tones.${f.tone}`),
-        f.answerLength && t(`lengths.${f.answerLength}`),
-        f.jokes !== null && t(f.jokes ? "withJokes" : "withoutJokes"),
-      ].filter(Boolean)
-    : [];
+  const summary = useFormatSummary(f);
   return (
     <li className="flex items-center gap-3 py-2">
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-body text-text">{person.name}</span>
-        <span className="text-secondary text-text-muted">
-          {own.length ? own.join(" · ") : t("asEveryone")}
-        </span>
+        <span className="text-secondary text-text-muted">{summary}</span>
       </span>
       <IconButton label={t("editPerson", { name: person.name })} onClick={onEdit}>
         <Pencil />
       </IconButton>
     </li>
   );
-}
-
-function useChoices() {
-  const t = useTranslations("secretary.settings");
-  return {
-    tones: TONES.map((value) => ({ value, label: t(`tones.${value}`) })),
-    lengths: LENGTHS.map((value) => ({ value, label: t(`lengths.${value}`) })),
-    models: MODELS.map((value) => ({ value, label: t(`models.${value}`) })),
-    languages: LOCALES.map((value) => ({ value, label: t(`languages.${value}`) })),
-  };
 }
 
 function CharacterForm({
@@ -257,7 +245,17 @@ function CharacterForm({
       kind: "textarea",
       hint: t("instructionsHint", { max: MAX_INSTRUCTIONS }),
     },
-    { name: "voiceId", label: t("voiceId"), hint: t("voiceIdHint") },
+    {
+      name: "voiceModel",
+      label: t("voiceModel"),
+      kind: "select",
+      options: choices.voiceModels,
+      required: true,
+      hint: t("voiceModelHint"),
+    },
+    { name: "voiceIdRo", label: t("voiceIdRo"), hint: t("voiceIdHint") },
+    { name: "voiceIdRu", label: t("voiceIdRu") },
+    { name: "voiceIdEn", label: t("voiceIdEn") },
     { name: "speed", label: t("speedField"), kind: "int", required: true, hint: t("speedHint") },
     {
       name: "stability",
@@ -283,76 +281,15 @@ function CharacterForm({
       title={t("changeCharacter")}
       intro={t("characterIntro")}
       schema={saveSettingsSchema}
-      defaults={{ ...settings, voiceId: settings.voiceId ?? "" }}
+      defaults={{
+        ...settings,
+        voiceIdRo: settings.voiceIdRo ?? "",
+        voiceIdRu: settings.voiceIdRu ?? "",
+        voiceIdEn: settings.voiceIdEn ?? "",
+      }}
       fields={fields}
       action={action}
       success={t("characterSaved")}
-    />
-  );
-}
-
-function PersonForm({
-  person,
-  action,
-  onClose,
-}: {
-  person: Person;
-  action: Action;
-  onClose: () => void;
-}) {
-  const t = useTranslations("secretary.settings");
-  const choices = useChoices();
-  const usual = { value: "", label: t("asEveryone") };
-  const f = person.format;
-  return (
-    <SchemaFormDrawer
-      open
-      onOpenChange={(o) => !o && onClose()}
-      formId="secretary-person"
-      title={person.name}
-      intro={t("personIntro")}
-      schema={savePersonSchema}
-      defaults={{
-        userId: person.id,
-        language: f?.language ?? "",
-        addressRo: f?.addressRo ?? "",
-        addressRu: f?.addressRu ?? "",
-        addressEn: f?.addressEn ?? "",
-        tone: f?.tone ?? "",
-        answerLength: f?.answerLength ?? "",
-        jokes: f?.jokes == null ? "" : f.jokes ? "yes" : "no",
-        version: f?.version ?? 0,
-      }}
-      fields={[
-        {
-          name: "language",
-          label: t("language"),
-          kind: "select",
-          options: [{ value: "", label: t("crmLanguage") }, ...choices.languages],
-        },
-        { name: "addressRo", label: t("addressRo"), hint: t("addressHint") },
-        { name: "addressRu", label: t("addressRu") },
-        { name: "addressEn", label: t("addressEn") },
-        { name: "tone", label: t("tone"), kind: "select", options: [usual, ...choices.tones] },
-        {
-          name: "answerLength",
-          label: t("answerLength"),
-          kind: "select",
-          options: [usual, ...choices.lengths],
-        },
-        {
-          name: "jokes",
-          label: t("jokes"),
-          kind: "select",
-          options: [
-            usual,
-            { value: "yes", label: t("withJokes") },
-            { value: "no", label: t("withoutJokes") },
-          ],
-        },
-      ]}
-      action={action}
-      success={t("personSaved")}
     />
   );
 }

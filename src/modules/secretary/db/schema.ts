@@ -27,6 +27,7 @@ import {
   SPEED,
   STABILITY,
   TONES,
+  VOICE_MODELS,
 } from "../engine/limits";
 import type { RefKind } from "../tools/refs";
 
@@ -43,7 +44,7 @@ const list = (values: readonly string[]) => values.map((v) => `'${v}'`).join(","
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const within = (column: string, max: number) => `length(${column}) BETWEEN 1 AND ${max}`;
 
-/** One row: the character and the voice, the same for everyone. */
+/** One row: the character and the voice for each language, the same for everyone. */
 export const settings = secretarySchema.table(
   "settings",
   {
@@ -55,8 +56,13 @@ export const settings = secretarySchema.table(
     answerLength: text("answer_length", { enum: LENGTHS }).notNull().default("normal"),
     jokes: boolean().notNull().default(true),
     instructions: text().notNull().default(""),
-    /** The provider's voice; null uses ELEVENLABS_VOICE_ID. */
+    /** The provider's voice for each language; null uses ELEVENLABS_VOICE_ID. */
+    voiceIdRo: text("voice_id_ro"),
+    voiceIdRu: text("voice_id_ru"),
+    voiceIdEn: text("voice_id_en"),
+    /** Before migration 0135 the one voice for all languages. No longer read; to be dropped. */
     voiceId: text("voice_id"),
+    voiceModel: text("voice_model", { enum: VOICE_MODELS }).notNull().default("v4"),
     /** Hundredths. */
     speed: smallint().notNull().default(100),
     stability: smallint().notNull().default(50),
@@ -73,9 +79,18 @@ export const settings = secretarySchema.table(
     ),
     check("settings_tone_ck", sql.raw(`tone IN (${list(TONES)})`)),
     check("settings_length_ck", sql.raw(`answer_length IN (${list(LENGTHS)})`)),
+    check("settings_voice_model_ck", sql.raw(`voice_model IN (${list(VOICE_MODELS)})`)),
     check("settings_model_ck", sql.raw(`model IN (${list(MODELS)})`)),
     check("settings_instructions_ck", sql.raw(`length(instructions) <= ${MAX_INSTRUCTIONS}`)),
     check("settings_voice_ck", sql.raw("voice_id IS NULL OR voice_id ~ '^[A-Za-z0-9]{8,64}$'")),
+    check(
+      "settings_voices_ck",
+      sql.raw(
+        ["voice_id_ro", "voice_id_ru", "voice_id_en"]
+          .map((c) => `(${c} IS NULL OR ${c} ~ '^[A-Za-z0-9]{8,64}$')`)
+          .join(" AND "),
+      ),
+    ),
     check(
       "settings_sound_ck",
       sql.raw(
@@ -97,6 +112,8 @@ export const person = secretarySchema.table(
     tone: text({ enum: TONES }),
     answerLength: text("answer_length", { enum: LENGTHS }),
     jokes: boolean(),
+    /** Said to her on top of the instructions for everyone. */
+    instructions: text(),
     version: integer().notNull().default(1),
     updatedBy: uuid("updated_by").notNull(),
     updatedAt: at("updated_at").notNull().defaultNow(),
@@ -104,6 +121,10 @@ export const person = secretarySchema.table(
   () => [
     check("person_language_ck", sql.raw(`language IN (${list(LOCALES)})`)),
     check("person_tone_ck", sql.raw(`tone IN (${list(TONES)})`)),
+    check(
+      "person_instructions_ck",
+      sql.raw(`instructions IS NULL OR ${within("instructions", MAX_INSTRUCTIONS)}`),
+    ),
     check("person_length_ck", sql.raw(`answer_length IN (${list(LENGTHS)})`)),
     check(
       "person_address_ck",

@@ -10,7 +10,6 @@ import { z } from "zod";
 export interface VoiceEngineOptions {
   apiKey: string;
   voiceId: string;
-  model?: string;
   baseUrl?: string;
   timeoutMs?: number;
   /** How long a test line is held open. */
@@ -24,11 +23,15 @@ export class VoiceEngineError extends Error {
   }
 }
 
+/** Both are made for calls; v4 Turbo is the livelier one and ignores the speed. */
+const SPEECH_MODELS = { v4: "eleven_v4_turbo", flash: "eleven_flash_v2_5" } as const;
+
 interface Config {
   locale: string;
   name: string;
   url: string;
   voiceId: string;
+  voiceModel: keyof typeof SPEECH_MODELS;
   speed: number;
   stability: number;
   maxSeconds: number;
@@ -77,11 +80,11 @@ const SILENCE_S = 60;
 /** At most this many calls at once: the staff, not the public. */
 const AT_ONCE = 5;
 
-const bodyOf = (config: Config, model: string) => ({
+const bodyOf = (config: Config) => ({
   name: config.name,
   speech_engine: { ws_url: config.url },
   tts: {
-    model_id: model,
+    model_id: SPEECH_MODELS[config.voiceModel],
     voice_id: config.voiceId,
     speed: config.speed,
     stability: config.stability,
@@ -106,7 +109,6 @@ const bodyOf = (config: Config, model: string) => ({
 
 export function createElevenLabsVoice(options: VoiceEngineOptions) {
   const origin = (options.baseUrl ?? "https://api.elevenlabs.io").replace(/\/$/, "");
-  const model = options.model ?? "eleven_flash_v2_5";
   const doFetch = options.fetch ?? fetch;
 
   const call = async (method: "GET" | "POST" | "PATCH", path: string, body?: unknown) => {
@@ -135,7 +137,7 @@ export function createElevenLabsVoice(options: VoiceEngineOptions) {
   return {
     defaultVoiceId: options.voiceId,
     async saveEngine(config: Config, engineId: string | null) {
-      const body = bodyOf(config, model);
+      const body = bodyOf(config);
       const update = async (id: string) => identity(await call("PATCH", engine(id), body));
       if (engineId) return update(engineId);
       const made = identity(await call("POST", "/v1/speech-engine", body));

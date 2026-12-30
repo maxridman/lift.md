@@ -37,6 +37,16 @@ export const profile: HelpArticle = {
       permissions: ["identity.self.manage"],
       steps: [{ textStep: 0, page: "/profile", target: "user-photo.upload" }],
     },
+    {
+      id: "my-secretary-format",
+      howTo: 6,
+      permissions: ["secretary.call"],
+      steps: [
+        { textStep: 0, page: "/profile", target: "secretary.myFormat" },
+        { textStep: 1, page: "/profile", target: "secretary-person.instructions" },
+        { textStep: 2, page: "/profile", target: "secretary-person.submit" },
+      ],
+    },
   ],
   text: {
     ru: {
@@ -149,6 +159,15 @@ export const profile: HelpArticle = {
             "Нажмите «Прислать Пробное»: уведомление придёт через несколько секунд.",
           ],
           note: "На iPhone сначала добавьте CRM на экран «Домой»: в Safari «Поделиться», «На экран Домой», затем откройте LIFT.md с нового значка. Нужна iOS 16.4 или новее.",
+        },
+        {
+          title: "Как задать, как секретарь говорит со мной",
+          steps: [
+            "Внизу страницы, в карточке «Как секретарь говорит со мной», нажмите «Изменить».",
+            "Выберите язык, обращение, тон и длину ответа. В «Инструкциях» напишите свои пожелания.",
+            "Сохраните. Изменения действуют со следующего звонка.",
+          ],
+          note: "Карточка есть у тех, кому можно звонить секретарю. Главный Администратор видит эти настройки и может их изменить.",
         },
       ],
       mistakes: [
@@ -288,6 +307,15 @@ export const profile: HelpArticle = {
           ],
           note: "Pe iPhone adăugați mai întâi CRM-ul pe ecranul principal: în Safari „Partajare”, „Adăugați la ecranul principal”, apoi deschideți LIFT.md de pe pictograma nouă. Este nevoie de iOS 16.4 sau mai nou.",
         },
+        {
+          title: "Cum stabiliți felul în care secretara vorbește cu dvs.",
+          steps: [
+            "În josul paginii, în cardul „Cum vorbește secretara cu mine”, apăsați „Schimbă”.",
+            "Alegeți limba, adresarea, tonul și lungimea răspunsului. La „Instrucțiuni” scrieți dorințele dvs.",
+            "Salvați. Schimbările se aplică de la următorul apel.",
+          ],
+          note: "Cardul apare la cei care pot suna secretara. Administratorul Global vede aceste setări și le poate schimba.",
+        },
       ],
       mistakes: [
         {
@@ -425,6 +453,15 @@ export const profile: HelpArticle = {
             "Press “Send a Test”: a notification arrives in a few seconds.",
           ],
           note: "On an iPhone, add the CRM to the Home Screen first: in Safari “Share”, “Add to Home Screen”, then open LIFT.md from the new icon. It needs iOS 16.4 or later.",
+        },
+        {
+          title: "How to set how the secretary speaks with me",
+          steps: [
+            "At the bottom of the page, on the card “How the Secretary Speaks with Me”, press “Change”.",
+            "Choose the language, how to address you, the tone and the answer length. Write your own wishes under Instructions.",
+            "Save. The change applies from the next call.",
+          ],
+          note: "The card is there for people who may call the secretary. The Global Admin sees these settings and can change them.",
         },
       ],
       mistakes: [

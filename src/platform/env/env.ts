@@ -269,10 +269,11 @@ const serverEnvSchema = z
       .string()
       .regex(/^[a-z0-9_]{3,40}$/)
       .default("eleven_flash_v2_5"),
+    // "Jade", a woman's voice. ElevenLabs switches off its older stock voices after 2026-12-31.
     ELEVENLABS_VOICE_ID: z
       .string()
       .regex(/^[A-Za-z0-9]{10,40}$/)
-      .default("JBFqnCBsd6RMkjVDRZzb"),
+      .default("g7LVvkPWALzPxOQbF6OE"),
     // Only for tests: a stand-in for api.elevenlabs.io. Leave unset everywhere else.
     ELEVENLABS_BASE_URL: z.preprocess(
       (value) => (value === "" ? undefined : value),

@@ -9,6 +9,8 @@ import { UserPhotoEditor } from "@/modules/identity/ui/user-photo-editor";
 import { getMyNoticeSettings, listMyPushDevices } from "@/modules/notifications";
 import { PushDevices } from "@/modules/notifications/ui/push-devices";
 import { NoticeSettingsCard } from "@/modules/notifications/ui/settings-card";
+import { getMyFormat } from "@/modules/secretary";
+import { MyFormatCard } from "@/modules/secretary/ui/my-format-card";
 import { getMyCalendarLink } from "@/modules/tasks";
 import { CalendarLinkCard } from "@/modules/tasks/ui/calendar-link-card";
 import { getMyTelegramLink } from "@/modules/telegram";
@@ -23,6 +25,7 @@ import { createLinkCodeAction, unlinkMyTelegramAction } from "../admin/telegram/
 import {
   confirmPhoneCheckAction,
   createCalendarLinkAction,
+  saveMyFormatAction,
   saveNoticeSettingsAction,
   sendPhoneCheckAction,
   stopCalendarLinkAction,
@@ -33,8 +36,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * My profile (identity.self.manage): photo (ADR-120), sign-in codes (ADR-069), notification
- * settings (ADR-097) with push devices (ADR-119), the Telegram link (M5, ADR-063) and the private
- * calendar link (ADR-099).
+ * settings (ADR-097) with push devices (ADR-119), the Telegram link (M5, ADR-063), the private
+ * calendar link (ADR-099) and how the voice secretary speaks with them (ADR-123).
  */
 export default async function ProfilePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -42,14 +45,16 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const actor = await currentActor(await headers(), newId());
   if (!actor || actor.kind !== "user") notFound();
   const calendar = can(actor, "tasks.work");
+  const calls = can(actor, "secretary.call");
   const pushKey = pushPublicKey();
-  const [image, codes, link, notices, feed, devices, t, tp] = await Promise.all([
+  const [image, codes, link, notices, feed, devices, format, t, tp] = await Promise.all([
     getOwnImage(getDb(), actor),
     getMyCodeSettings(getDb(), actor),
     getMyTelegramLink(getDb(), actor),
     getMyNoticeSettings(getDb(), actor),
     calendar ? getMyCalendarLink(getDb(), actor) : null,
     pushKey ? listMyPushDevices(getDb(), actor) : [],
+    calls ? getMyFormat(getDb(), actor) : null,
     getTranslations({ locale, namespace: "shell.user" }),
     getTranslations({ locale, namespace: "userPhoto" }),
   ]);
@@ -96,6 +101,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
             stop={stopCalendarLinkAction}
           />
         ) : null}
+        {calls ? <MyFormatCard format={format} save={saveMyFormatAction} /> : null}
       </div>
     </>
   );

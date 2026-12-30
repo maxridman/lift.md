@@ -73,7 +73,10 @@ const configFor = (
   locale,
   name: `lift.md secretary (${locale})`,
   url,
-  voiceId: settings.voiceId ?? provider.defaultVoiceId,
+  voiceId:
+    { ro: settings.voiceIdRo, ru: settings.voiceIdRu, en: settings.voiceIdEn }[locale] ??
+    provider.defaultVoiceId,
+  voiceModel: settings.voiceModel,
   speed: settings.speed / 100,
   stability: settings.stability / 100,
   maxSeconds: MAX_CALL_SECONDS,

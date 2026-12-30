@@ -18,11 +18,13 @@ import {
   connectCall,
   finishCall,
   getMyCall,
+  getMyFormat,
   getSecretaryOverview,
   hangUp,
   joinCall,
   requestCall,
   type Said,
+  saveMyFormat,
   savePersonFormat,
   saveSecretarySettings,
   secretaryWorker,
@@ -408,7 +410,12 @@ describeWithDb("secretary", () => {
     // Nothing changed for the second call: the engine is not touched.
     expect(voice.saved).toHaveLength(1);
     const { settings } = await getSecretaryOverview(db, admin);
-    const next = { ...settings, nameRu: "Кнопа", speed: 110, instructions: "Говори проще." };
+    const next = {
+      ...settings,
+      ...{ nameRu: "Кнопа", speed: 110, instructions: "Говори проще." },
+      voiceModel: "flash" as const,
+      ...{ voiceIdRo: "RomanianVoice1", voiceIdRu: "RussianVoice1" },
+    };
     await saveSecretarySettings(db, admin, next);
     await expect(saveSecretarySettings(db, admin, next)).rejects.toBeInstanceOf(Conflict);
     const format = {
@@ -420,29 +427,91 @@ describeWithDb("secretary", () => {
       tone: "formal" as const,
       answerLength: null,
       jokes: false,
+      instructions: "Начинай с цифр.",
       version: 0,
     };
     const usual = {
       ...format,
-      ...{ language: null, addressRo: null, tone: null, jokes: undefined },
+      ...{ language: null, addressRo: null, tone: null, jokes: undefined, instructions: "" },
     };
     await savePersonFormat(db, admin, format);
     await savePersonFormat(db, admin, { ...usual, version: 1 });
-    expect((await getSecretaryOverview(db, admin)).people[0]!.format).toBeNull();
+    expect(
+      (await getSecretaryOverview(db, admin)).people.find((p) => p.id === admin.userId)!.format,
+    ).toBeNull();
     await savePersonFormat(db, admin, format);
     await expect(savePersonFormat(db, admin, format)).rejects.toBeInstanceOf(Conflict);
 
     const { id, talk } = await live();
     expect(voice.saved.at(-1)).toMatchObject({
       engineId: null,
-      config: { locale: "ro", speed: 1.1 },
+      config: { locale: "ro", speed: 1.1, voiceId: "RomanianVoice1", voiceModel: "flash" },
     });
     expect(talk.locale).toBe("ro");
     expect(await greetingOf(id)).toContain("Ion Vasilievici");
     await ask(talk, "Ce mai faci?");
     expect(model.requests[0]!.system).toContain("Говори проще.");
     expect(model.requests[0]!.system).toContain("Do not joke.");
+    expect(model.requests[0]!.system).toContain("Начинай с цифр.");
     await saveSecretarySettings(db, admin, { ...settings, version: settings.version + 1 });
+  });
+
+  it("sets a format for staff who may not call yet, but not for people who left", async () => {
+    const later = await signedIn(db, "accounting", []);
+    const format = {
+      ...{ userId: later.userId, language: null, addressRo: null, addressRu: "Иван Петрович" },
+      ...{ addressEn: null, tone: null, answerLength: null, jokes: null, version: 0 },
+    };
+    await savePersonFormat(db, admin, format);
+    const { people } = await getSecretaryOverview(db, admin);
+    expect(people.find((p) => p.id === later.userId)?.format).toMatchObject({
+      addressRu: "Иван Петрович",
+    });
+    await expect(requestCall(db, later, { locale })).rejects.toBeInstanceOf(Forbidden);
+
+    await db.execute(
+      sql`UPDATE identity."user" SET deactivated_at = now() WHERE id = ${later.userId}`,
+    );
+    const left = await getSecretaryOverview(db, admin);
+    expect(left.people.some((p) => p.id === later.userId)).toBe(false);
+    await expect(savePersonFormat(db, admin, { ...format, version: 1 })).rejects.toBeInstanceOf(
+      NotFound,
+    );
+  });
+
+  it("lets a person set their own format, which the Global Admin also sees and changes", async () => {
+    const clerk = await signedIn(db, "accounting", ["secretary.call"]);
+    const nobody = await signedIn(db, "accounting", []);
+    const mine = {
+      ...{ language: null, addressRo: null, addressRu: "Анна Петровна", addressEn: null },
+      ...{ tone: null, answerLength: null, jokes: null, instructions: "Говори медленнее." },
+      version: 0,
+    };
+    expect(await getMyFormat(db, clerk)).toBeNull();
+    // Someone else's id in the input changes nothing: the person comes from the session.
+    await saveMyFormat(db, clerk, { ...mine, userId: admin.userId } as typeof mine);
+    expect(await getMyFormat(db, clerk)).toMatchObject({
+      userId: clerk.userId,
+      instructions: "Говори медленнее.",
+    });
+    await expect(saveMyFormat(db, clerk, mine)).rejects.toBeInstanceOf(Conflict);
+
+    const seen = (await getSecretaryOverview(db, admin)).people.find((p) => p.id === clerk.userId);
+    expect(seen?.format?.instructions).toBe("Говори медленнее.");
+    await savePersonFormat(db, admin, { ...seen!.format!, instructions: "Говори быстрее." });
+    expect((await getMyFormat(db, clerk))?.instructions).toBe("Говори быстрее.");
+    // The audit log has more readers than her settings: it keeps no words.
+    const audit = await one<{ text: string }>(
+      sql`SELECT string_agg(a::text, ' ') AS text FROM audit.audit_log a WHERE entity_type = 'secretary_person'`,
+    );
+    expect(audit.text).toContain("17 characters");
+    expect(audit.text).not.toContain("Говори");
+
+    await expect(saveMyFormat(db, nobody, mine)).rejects.toBeInstanceOf(Forbidden);
+    await expect(getMyFormat(db, nobody)).rejects.toBeInstanceOf(Forbidden);
+    await expect(
+      savePersonFormat(db, clerk, { ...mine, userId: admin.userId }),
+    ).rejects.toBeInstanceOf(Forbidden);
   });
 
   it("lets only the right people call and only managers set her up", async () => {

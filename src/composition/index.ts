@@ -494,7 +494,6 @@ export function voiceProviderFromEnv(env: ServerEnv): VoiceProvider | undefined 
   return createElevenLabsVoice({
     apiKey: env.ELEVENLABS_API_KEY,
     voiceId: env.ELEVENLABS_VOICE_ID,
-    model: env.ELEVENLABS_TTS_MODEL,
     baseUrl: env.ELEVENLABS_BASE_URL,
   });
 }

@@ -10,6 +10,7 @@ import {
   SPEED,
   STABILITY,
   TONES,
+  VOICE_MODELS,
 } from "./engine/limits";
 
 const version = z.coerce.number().int().min(0);
@@ -22,6 +23,18 @@ const line = (max: number) =>
     .regex(/^[^\p{Cc}]*$/u, { error: "errors.plainText" });
 const orNull = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === "" || v === undefined ? null : v), schema.nullable());
+/** Several lines of plain text. */
+const instructions = z
+  .string()
+  .trim()
+  .max(MAX_INSTRUCTIONS)
+  .regex(/^(?:[^\p{Cc}]|[\n\r\t])*$/u, { error: "errors.plainText" });
+const voiceId = orNull(
+  z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{8,64}$/, { error: "errors.voiceId" }),
+);
 
 export const requestCallSchema = z.object({});
 export const callIdSchema = z.object({ callId: z.uuid() });
@@ -35,13 +48,11 @@ export const saveSettingsSchema = z.object({
   tone: z.enum(TONES),
   answerLength: z.enum(LENGTHS),
   jokes: z.boolean(),
-  instructions: z.string().trim().max(MAX_INSTRUCTIONS),
-  voiceId: orNull(
-    z
-      .string()
-      .trim()
-      .regex(/^[A-Za-z0-9]{8,64}$/, { error: "errors.voiceId" }),
-  ),
+  instructions,
+  voiceModel: z.enum(VOICE_MODELS),
+  voiceIdRo: voiceId,
+  voiceIdRu: voiceId,
+  voiceIdEn: voiceId,
   speed: z.coerce.number().int().min(SPEED.min).max(SPEED.max),
   stability: z.coerce.number().int().min(STABILITY.min).max(STABILITY.max),
   model: z.enum(MODELS),
@@ -61,6 +72,9 @@ export const savePersonSchema = z.object({
     (v) => (v === "yes" ? true : v === "no" ? false : v === "" || v === undefined ? null : v),
     z.boolean().nullable(),
   ),
+  instructions: instructions.nullish().transform((v) => v || null),
   /** 0 for a person without a format yet. */
   version,
 });
+/** A person's own format: whose it is comes from the session. */
+export const saveMyFormatSchema = savePersonSchema.omit({ userId: true });
