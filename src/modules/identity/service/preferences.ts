@@ -3,6 +3,8 @@ import { z } from "zod";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import {
+  type HomeLayout,
+  homeLayoutSchema,
   MAX_STORED_PREFERENCES,
   MAX_VIEWS_PER_TABLE,
   type SavedView,
@@ -24,6 +26,7 @@ import {
   countStoredRows,
   deletePreference,
   lockUserPreferences,
+  selectPreference,
   selectPreferences,
   updateUserLocale,
   upsertPreference,
@@ -48,6 +51,7 @@ interface Deps {
 
 const SHELL_KEY = "shell";
 const THEME_KEY = "theme";
+const HOME_KEY = "home";
 
 export const themeInputSchema = z.object({ theme: themeSchema });
 export const tablePrefsInputSchema = z.object({ tableId: tableIdSchema, prefs: tablePrefsSchema });
@@ -56,6 +60,8 @@ export const deleteViewSchema = z.object({
   tableId: tableIdSchema,
   name: z.string().trim().min(1).max(50),
 });
+/** Null goes back to the arrangement the person's work starts with. */
+export const homeLayoutInputSchema = z.object({ layout: homeLayoutSchema.nullable() });
 export const localeInputSchema = z.object({ locale: z.enum(LOCALES) });
 
 function selfId(ctx: ActorContext): string {
@@ -114,6 +120,25 @@ export async function setThemePreference(
   const userId = selfId(ctx);
   const { theme } = themeInputSchema.parse(input);
   await upsertPreference(db, userId, "ui", THEME_KEY, theme, now(deps));
+}
+
+/** The person's own start page (ADR-117), or null while they keep the default one. */
+export async function getHomeLayout(db: DbExecutor, ctx: ActorContext): Promise<HomeLayout | null> {
+  const userId = selfId(ctx);
+  const parsed = homeLayoutSchema.safeParse(await selectPreference(db, userId, "ui", HOME_KEY));
+  return parsed.success ? parsed.data : null;
+}
+
+export async function setHomeLayout(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof homeLayoutInputSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  const userId = selfId(ctx);
+  const { layout } = homeLayoutInputSchema.parse(input);
+  if (layout) await upsertPreference(db, userId, "ui", HOME_KEY, layout, now(deps));
+  else await deletePreference(db, userId, "ui", HOME_KEY);
 }
 
 export async function setTablePreferences(

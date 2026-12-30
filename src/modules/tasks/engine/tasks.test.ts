@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { compareTasks, isOverdue, MAX_TITLE, nextReminderAt, titleFrom } from "./tasks";
+import {
+  comparePressing,
+  compareTasks,
+  isOverdue,
+  MAX_TITLE,
+  nextReminderAt,
+  titleFrom,
+} from "./tasks";
 
 describe("titleFrom", () => {
   it("folds spaces and keeps a short text as it is", () => {
@@ -51,6 +58,21 @@ describe("compareTasks", () => {
       "2026-12-12",
       "2026-12-01",
     ]);
+  });
+});
+
+describe("comparePressing", () => {
+  const base = { open: true, priority: "standard" as const, dueOn: null, createdAt: "2026-12-10" };
+  it("puts what is due by today before Urgent work, the oldest first", () => {
+    const rows = [
+      { ...base, priority: "urgent" as const },
+      { ...base, dueOn: "2026-12-30" },
+      { ...base, dueOn: "2026-12-29" },
+      { ...base, dueOn: "2026-12-20" },
+    ];
+    expect([...rows].sort(comparePressing("2026-12-29")).map((r) => r.dueOn ?? r.priority)).toEqual(
+      ["2026-12-20", "2026-12-29", "urgent", "2026-12-30"],
+    );
   });
 });
 

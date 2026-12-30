@@ -172,6 +172,17 @@
       "count": "{count, plural, one {# card} few {# carduri} other {# de carduri}}",
       "moveFailed": "Mutarea {item} nu a reușit; cardul a revenit la locul său."
     },
+    "arrange": {
+      "instructions": "Pentru a muta un bloc, apăsați Spațiu sau Enter pe mânerul lui, alegeți locul cu săgețile, apoi Spațiu sau Enter pentru a-l lăsa ori Escape pentru anulare. Fiecare bloc are și butoane de mutare și ascundere.",
+      "pickedUp": "Blocul „{item}” a fost luat.",
+      "over": "Blocul „{item}” este deasupra locului {position}.",
+      "dropped": "Blocul „{item}” a fost pus pe locul {position}.",
+      "cancelled": "Mutarea blocului „{item}” a fost anulată.",
+      "drag": "Trage: {item}",
+      "earlier": "Mută mai devreme: {item}",
+      "later": "Mută mai târziu: {item}",
+      "hide": "Ascunde: {item}"
+    },
     "lookup": {
       "placeholder": "Căutați…",
       "clear": "Ștergeți {label}"
@@ -4793,7 +4804,6 @@
     }
   },
   "overview": {
-    "title": "Prezentare Generală",
     "asOf": "Cifre la",
     "neverRefreshed": "Cifrele nu au fost calculate încă.",
     "refresh": "Actualizează Acum",
@@ -4802,8 +4812,6 @@
     "staleTitle": "Cifrele pot fi depășite",
     "staleBody": "Au fost calculate ultima dată acum mai mult de o zi.",
     "staleFailed": "Ultima actualizare a eșuat, așa că cifrele sunt mai vechi. Administratorii au fost anunțați.",
-    "nothing": "Nimic de afișat încă",
-    "nothingHint": "Rolul tău nu include niciuna dintre listele rezumate aici.",
     "problems": {
       "title": "Necesită Atenție",
       "hint": "Numărate în timp real. Fiecare rând deschide lista din spate.",
@@ -4816,15 +4824,15 @@
       "partsToApprove": "Piese de schimb în așteptarea aprobării",
       "ordersLate": "Comenzi la furnizori depășite",
       "tasksOverdue": "Sarcini de proiect depășite",
-      "offersAwaitingApproval": "Oferte în așteptarea aprobării"
+      "offersAwaitingApproval": "Oferte în așteptarea aprobării",
+      "stopsLong": "Ascensoare oprite de peste 7 zile",
+      "actEditsReturned": "Corectări de acte returnate cu motiv",
+      "actEditsWaiting": "Corectări de acte în așteptarea acordului dvs."
     },
     "kpi": {
       "overdue": "Creanțe Restante",
       "overdueHint": "{n, plural, one {# client} few {# clienți} other {# de clienți}}",
-      "credits": "Datorate Clienților",
-      "creditsHint": "Supraplăți și plăți nealocate",
       "stopped": "Lifturi Oprite Acum",
-      "stoppedHint": "{fee} afectează abonamentul · {days} zile în total",
       "leads": "Lead-uri Noi",
       "leadsHint": "Create în ultimele 30 de zile"
     },
@@ -4910,6 +4918,151 @@
       "installation": "Montaj",
       "other": "Altele"
     }
+  },
+  "start": {
+    "greeting": {
+      "morning": "Bună Dimineața!",
+      "day": "Bună Ziua!",
+      "evening": "Bună Seara!"
+    },
+    "customize": "Personalizează",
+    "customizeTitle": "Personalizarea Paginii de Start",
+    "customizeHint": "Trageți un bloc de mâner, mutați-l cu săgețile sau ascundeți-l. Doar dvs. veți vedea pagina astfel.",
+    "blocksLabel": "Blocurile paginii de start",
+    "hiddenTitle": "Blocuri Ascunse",
+    "hiddenHint": "Apăsați pe un bloc pentru a-l pune înapoi pe pagină.",
+    "hiddenNone": "Toate blocurile sunt pe pagină.",
+    "show": "{block}: arată",
+    "reset": "Ca la Început",
+    "done": "Gata",
+    "cancel": "Anulează",
+    "saved": "Pagina de start a fost salvată",
+    "all": "Toate",
+    "blocks": {
+      "news": "Ce E Nou",
+      "figures": "Cifre Principale",
+      "attention": "Necesită Atenție",
+      "tasks": "Sarcinile Mele",
+      "today": "Astăzi",
+      "money": "Facturat și Încasat",
+      "closing": "Închiderea Lunii",
+      "stopped": "Ascensoare Oprite",
+      "technicians": "Tehnicienii Astăzi",
+      "crew": "Montajul Astăzi",
+      "projects": "Proiecte pe Etape",
+      "sales": "Pâlnia de Vânzări",
+      "topDebtors": "Debitorii Principali",
+      "debtors": "Debitori în Detaliu",
+      "accounting": "Contabilitate",
+      "forecast": "Prognoza Numerarului",
+      "idleDays": "Zile de Oprire",
+      "creditors": "Ce Datorăm"
+    },
+    "figures": {
+      "paid": "Achitat pentru {month}",
+      "paidHint": "{percent} % din suma facturată",
+      "stoppedMore": "cu {n} mai multe decât acum o săptămână",
+      "stoppedLess": "cu {n} mai puține decât acum o săptămână",
+      "stoppedSame": "La fel ca acum o săptămână",
+      "actsToApprove": "Acte de Verificat",
+      "actsToApproveHint": "Aprobate {done} din {of}",
+      "paymentsToReview": "Plăți de Verificat",
+      "paymentsToReviewHint": "Încasat:",
+      "owed": "De Achitat de Clienți",
+      "owedHint": "Toate actele și creanțele neachitate",
+      "opportunities": "Oportunități Deschise",
+      "projectsActive": "Proiecte Active",
+      "stopsToConfirm": "Opriri de Confirmat",
+      "stopsToConfirmHint": "Influențează actele lunii",
+      "partsToApprove": "Piese de Aprobat",
+      "actEdits": "Corectări de Acte",
+      "actEditsHint": "Așteaptă acordul dvs.",
+      "tasksOverdue": "Sarcini de Proiect Depășite",
+      "milestonesDue": "Etape de Plată Nefacturate",
+      "ordersLate": "Comenzi Întârziate la Furnizori"
+    },
+    "money": {
+      "hint": "Ultimele 6 luni",
+      "none": "Încă nu s-a facturat nimic."
+    },
+    "topDebtors": {
+      "hint": "Restanțe, după sumă",
+      "days": "{n, plural, one {# zi} few {# zile} other {# de zile}} întârziere"
+    },
+    "tasks": {
+      "title": "Sarcinile Mele",
+      "open": "Deschise: {n}",
+      "all": "Toate",
+      "none": "Nu aveți sarcini deschise.",
+      "closed": "Sarcină îndeplinită",
+      "markDone": "Marchează ca îndeplinită: {task}",
+      "today": "Astăzi",
+      "overdue": "întârziată",
+      "from": "De la: {name}"
+    },
+    "today": {
+      "title": "Astăzi",
+      "hint": "Întâlniri și sarcini cu oră",
+      "calendar": "Calendar",
+      "none": "Nimic planificat pentru astăzi.",
+      "allDay": "Toată ziua",
+      "answer": "așteaptă răspunsul dvs.",
+      "kinds": {
+        "meeting": "Întâlnire",
+        "task": "Sarcină"
+      }
+    },
+    "stopped": {
+      "title": "Ascensoare Oprite",
+      "hint": "Cele oprite de cel mai mult timp sus",
+      "hintMore": "Cele oprite de cel mai mult timp sus, {shown} din {total}",
+      "board": "Panoul Ascensoarelor",
+      "none": "Niciun ascensor nu este oprit acum.",
+      "days": "{n, plural, one {# zi} few {# zile} other {# de zile}}"
+    },
+    "roster": {
+      "open": "Grafic",
+      "next": "Urmează: {lift}",
+      "allVisited": "Toate vizitate",
+      "visited": "{done} din {of} vizitate",
+      "maintenance": {
+        "title": "Tehnicienii Astăzi",
+        "hint": "Din graficul de deservire",
+        "none": "Nimeni nu are ascensoare planificate astăzi."
+      },
+      "installation": {
+        "title": "Montajul Astăzi",
+        "hint": "Din graficul de montaj",
+        "none": "Nimeni nu este planificat pe proiecte astăzi."
+      }
+    },
+    "closing": {
+      "title": "Închiderea Lunii",
+      "titleMonth": "Închidere: {month}",
+      "hint": "Ce a rămas până la închiderea lunii",
+      "ready": "Totul e gata: luna poate fi închisă.",
+      "noMonth": "Nicio lună generată nu așteaptă închiderea.",
+      "open": "Deschide Luna",
+      "approved": "Acte aprobate",
+      "sent": "Acte încărcate în e-Factura sau exportate",
+      "of": "{done} din {of}",
+      "left": "Ce a rămas",
+      "steps": {
+        "stopsToConfirm": "Opriri în așteptarea confirmării",
+        "partsToApprove": "Piese în așteptarea aprobării",
+        "partsToPrice": "Piese fără preț",
+        "drafts": "Acte neaprobate",
+        "notBilled": "Contracte fără act",
+        "undecided": "Contracte trimestriale de decis",
+        "flagged": "Acte de regenerat sau verificat",
+        "openEdits": "Corectări de acte fără decizie",
+        "notSent": "Acte aprobate, dar netrimise",
+        "draftInvoices": "Facturi neemise",
+        "invoicesNotSent": "Facturi neîncărcate în e-Factura",
+        "bankToReview": "Plăți bancare de verificat"
+      }
+    },
+    "failed": "Blocul nu s-a încărcat. Reîncărcați pagina."
   },
   "payroll": {
     "months": {

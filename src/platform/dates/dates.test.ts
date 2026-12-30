@@ -18,6 +18,7 @@ import {
   previousMonth,
   chisinauHour,
   todayInChisinau,
+  formatLongDay,
 } from "./dates";
 
 describe("formatDate (dd.MM.yyyy in every locale, ADR-026)", () => {
@@ -233,5 +234,13 @@ describe("monthsBetween", () => {
   });
   it("is empty when from is after to", () => {
     expect(monthsBetween("2026-12", "2026-11")).toEqual([]);
+  });
+});
+
+describe("formatLongDay", () => {
+  it("writes the weekday and the date in the reader's language, with a capital", () => {
+    expect(formatLongDay("2026-12-29", "en")).toMatch(/^Tuesday,? 29 December 2026$/);
+    expect(formatLongDay("2026-12-29", "ro")).toMatch(/^Marți, 29 decembrie 2026$/);
+    expect(formatLongDay("2026-12-29", "ru")).toMatch(/^Вторник, 29 декабря 2026/);
   });
 });

@@ -39,11 +39,17 @@ export async function countDueMilestones(db: DbExecutor, today: Day): Promise<nu
   return res.rows[0]!.n;
 }
 
-export async function countBankToReview(db: DbExecutor): Promise<number> {
-  const res = await db.execute<{ n: number }>(sql`
-    SELECT count(*)::int AS n FROM bank.v_public_transaction
+/** Bank payments nobody has placed yet, and the money that came in with them. */
+export async function selectBankToReview(
+  db: DbExecutor,
+): Promise<{ n: number; incomingBani: bigint }> {
+  const res = await db.execute<{ n: number; incoming: string }>(sql`
+    SELECT count(*)::int AS n,
+           coalesce(sum(amount_bani) FILTER (WHERE direction = 'credit'), 0)::text AS incoming
+      FROM bank.v_public_transaction
      WHERE status IN ('unmatched', 'suggested')`);
-  return res.rows[0]!.n;
+  const r = res.rows[0]!;
+  return { n: r.n, incomingBani: big(r.incoming) };
 }
 
 export async function countServicingOpenItems(
@@ -159,20 +165,39 @@ export async function selectDebits(
   }));
 }
 
-/** Confirmed stops that have begun and not ended: count, fee-affecting, days so far. */
+/** Confirmed stops that began by `day` and had not ended on it. */
+export async function countIdleOn(db: DbExecutor, day: Day): Promise<number> {
+  const res = await db.execute<{ n: number }>(sql`
+    SELECT count(*)::int AS n FROM servicing.v_public_idle_period
+     WHERE status = 'confirmed' AND from_day <= ${day}::date
+       AND (until_day IS NULL OR until_day > ${day}::date)`);
+  return res.rows[0]!.n;
+}
+
+/**
+ * Confirmed stops that have begun and not ended: count, fee-affecting, days so
+ * far, and how many have lasted longer than `longDays`.
+ */
 export async function selectOpenIdle(
   db: DbExecutor,
   today: Day,
-): Promise<{ open: number; affectingFee: number; daysStopped: number }> {
-  const res = await db.execute<{ open: number; affecting: number; days: number }>(sql`
+  longDays: number,
+): Promise<{ open: number; affectingFee: number; daysStopped: number; long: number }> {
+  const res = await db.execute<{
+    open: number;
+    affecting: number;
+    days: number;
+    long: number;
+  }>(sql`
     SELECT count(*)::int AS open,
            count(*) FILTER (WHERE affects_fee)::int AS affecting,
-           coalesce(sum(${today}::date + 1 - from_day), 0)::int AS days
+           coalesce(sum(${today}::date + 1 - from_day), 0)::int AS days,
+           count(*) FILTER (WHERE ${today}::date + 1 - from_day > ${longDays}::int)::int AS long
       FROM servicing.v_public_idle_period
      WHERE status = 'confirmed' AND from_day <= ${today}::date
        AND (until_day IS NULL OR until_day > ${today}::date)`);
   const r = res.rows[0]!;
-  return { open: r.open, affectingFee: r.affecting, daysStopped: r.days };
+  return { open: r.open, affectingFee: r.affecting, daysStopped: r.days, long: r.long };
 }
 
 export async function selectIdleByMonth(

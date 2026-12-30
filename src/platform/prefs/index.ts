@@ -6,6 +6,8 @@ export {
   type Density,
   densitySchema,
   encodeShellPrefs,
+  type HomeLayout,
+  homeLayoutSchema,
   type PrefsStore,
   SHELL_PREFS_COOKIE,
   MAX_STORED_PREFERENCES,

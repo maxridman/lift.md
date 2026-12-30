@@ -7,11 +7,11 @@ import { emit } from "@/platform/outbox";
 
 import * as q from "../db/overview";
 import { selectLatestRuns } from "../db/runs";
-import { REFRESH_REQUESTED } from "./refresh";
+import { REFRESH_REQUESTED, type RefreshStatus, refreshStatusOf } from "./refresh";
 import { type Aging, ageReceivables } from "../engine/aging";
 import { addMonths, monthOf } from "../engine/calendar";
 import { type Forecast, forecast } from "../engine/forecast";
-import { type Problem, type ProblemKey, rankProblems } from "../engine/problems";
+import { type Problem, type ProblemKey, problemsOf, rankProblems } from "../engine/problems";
 
 export type Deps = { now?: () => Date };
 const clock = (deps: Deps) => (deps.now ?? (() => new Date()))();
@@ -22,17 +22,23 @@ const REFRESH = "reporting.refresh";
 export const TOP_CLIENTS = 5;
 /** "New" leads: created in the last 30 days (plan question 8 default). */
 export const NEW_LEAD_DAYS = 30;
+/** A stop longer than this many days needs attention on its own (ADR-117). */
+export const LONG_STOP_DAYS = 7;
 /** Bank categories that are not spending (moving money between own accounts). */
 export const NOT_SPENDING = ["own_transfer"] as const;
 /** A manual refresh within this long of the last run is not repeated. */
 export const REFRESH_COOL_DOWN_MS = 60_000;
 
+/** Counted by the billing module itself (`countActEdits`); the page adds them. */
+type ActEditKey = "actEditsReturned" | "actEditsWaiting";
+
 /**
  * The source permission each problem needs: the same one as the list it
  * links to, so a count is never shown to someone who can't open its list.
  */
-const PROBLEM_PERMISSION: Record<ProblemKey, PermissionCode> = {
+const PROBLEM_PERMISSION: Record<Exclude<ProblemKey, ActEditKey>, PermissionCode> = {
   efacturaFailed: "billing.read",
+  stopsLong: "servicing.read",
   statementsStale: "billing.read",
   milestonesDue: "sales.contract.read",
   bankToReview: "bank.read",
@@ -45,10 +51,16 @@ const PROBLEM_PERMISSION: Record<ProblemKey, PermissionCode> = {
 
 type Named<T> = T & { clientName: string | null };
 
-export interface Overview {
+export interface StartFigures {
   today: string;
-  /** Only the problems the reader may open, non-zero, most urgent first. */
+  /** When money and trends were computed, and a failed run after that. */
+  refresh: RefreshStatus;
+  /** Every open item the reader may open, zeros too (the main figures show them). */
+  counts: Partial<Record<ProblemKey, number>>;
+  /** The same items, non-zero only, most urgent first. */
   problems: Problem[];
+  /** Incoming money on the bank payments still to review; null without `bank.read`. */
+  bankToReviewBani: bigint | null;
   debtors: (Omit<Aging, "clients"> & { clients: Named<Aging["clients"][number]>[] }) | null;
   creditors: {
     credits: {
@@ -64,6 +76,8 @@ export interface Overview {
   };
   idle:
     | (Awaited<ReturnType<typeof q.selectOpenIdle>> & {
+        /** Stopped on the same weekday a week ago, for the change. */
+        weekAgo: number;
         byMonth: Awaited<ReturnType<typeof q.selectIdleByMonth>>;
       })
     | null;
@@ -83,42 +97,49 @@ export interface Overview {
   forecast: Forecast | null;
 }
 
+const once = <T>(load: () => Promise<T>) => {
+  let loaded: Promise<T> | undefined;
+  return () => (loaded ??= load());
+};
+
 /**
- * The management overview (`/overview`, ADR-060). Needs
- * `reporting.overview.read`; each card also needs its source module's read
- * permission and is `null` without it. Money and trends are as of the last
- * refresh (`getRefreshStatus`); problems are live; overdue is judged on
- * today's date in Chisinau.
+ * What the start page shows (ADR-060, ADR-117). Every signed-in person may
+ * ask (`identity.self.manage`); each card needs its source module's read
+ * permission and is `null` without it, so nobody sees a figure whose list they
+ * can't open. The forecast and what the company owes stay with management
+ * (`reporting.overview.read`). Money and trends are as of the last refresh;
+ * open items are live; overdue is judged on today's date in Chisinau.
  */
-export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): Promise<Overview> {
-  authorize(ctx, READ);
+export async function getStartFigures(
+  db: Db,
+  ctx: ActorContext,
+  deps: Deps = {},
+): Promise<StartFigures> {
+  authorize(ctx, "identity.self.manage");
   const today = todayInChisinau(clock(deps));
   const month = monthOf(today);
   const has = (p: PermissionCode) => can(ctx, p);
+  const management = has(READ);
 
-  const problemCounts = async (): Promise<Problem[]> => {
-    const items: { key: ProblemKey; n: () => Promise<number> }[] = [
+  const openCounts = async (): Promise<StartFigures["counts"]> => {
+    const items: { key: keyof typeof PROBLEM_PERMISSION; n: () => Promise<number> }[] = [
       { key: "efacturaFailed", n: () => q.countEfacturaProblems(db) },
       { key: "statementsStale", n: () => q.countStaleStatements(db) },
       { key: "milestonesDue", n: () => q.countDueMilestones(db, today) },
-      { key: "bankToReview", n: () => q.countBankToReview(db) },
       { key: "ordersLate", n: () => q.countLateOrders(db, today) },
       { key: "tasksOverdue", n: () => q.countOverdueTasks(db, today) },
       { key: "offersAwaitingApproval", n: () => q.countPendingOffers(db) },
     ];
     const allowed = items.filter((i) => has(PROBLEM_PERMISSION[i.key]));
-    const counts = await Promise.all(allowed.map(async (i) => ({ key: i.key, n: await i.n() })));
-    const servicing: Problem[] = [];
-    if (has(PROBLEM_PERMISSION.idleToConfirm) || has(PROBLEM_PERMISSION.partsToApprove)) {
-      const open = await q.countServicingOpenItems(db);
-      if (has(PROBLEM_PERMISSION.idleToConfirm)) {
-        servicing.push({ key: "idleToConfirm", n: open.idleReported });
-      }
-      if (has(PROBLEM_PERMISSION.partsToApprove)) {
-        servicing.push({ key: "partsToApprove", n: open.partsRequested });
-      }
-    }
-    return rankProblems([...counts, ...servicing]);
+    const counted = await Promise.all(allowed.map(async (i) => [i.key, await i.n()] as const));
+    const confirms = has(PROBLEM_PERMISSION.idleToConfirm);
+    const approves = has(PROBLEM_PERMISSION.partsToApprove);
+    const open = confirms || approves ? await q.countServicingOpenItems(db) : null;
+    return {
+      ...Object.fromEntries(counted),
+      ...(open && confirms ? { idleToConfirm: open.idleReported } : {}),
+      ...(open && approves ? { partsToApprove: open.partsRequested } : {}),
+    };
   };
 
   const named = async <T extends { clientId: string }>(rows: T[]): Promise<Named<T>[]> => {
@@ -130,8 +151,12 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
     return rows.map((r) => ({ ...r, clientName: names.get(r.clientId) ?? null }));
   };
 
-  const debtors = async (): Promise<Overview["debtors"]> => {
-    const aging = ageReceivables(await q.selectReceivables(db), today);
+  // Two cards read each of these: one query serves both.
+  const receivables = once(() => q.selectReceivables(db));
+  const debits = once(() => q.selectDebits(db, addMonths(month, -3)));
+
+  const debtors = async (): Promise<StartFigures["debtors"]> => {
+    const aging = ageReceivables(await receivables(), today);
     return { ...aging, clients: await named(aging.clients.slice(0, TOP_CLIENTS)) };
   };
 
@@ -145,7 +170,7 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
 
   const lastMonthSpending = async () => {
     const last = addMonths(month, -1);
-    const rows = (await q.selectDebits(db, last)).filter(
+    const rows = (await debits()).filter(
       (r) => r.month === last && !(NOT_SPENDING as readonly string[]).includes(r.categoryKey),
     );
     return {
@@ -162,15 +187,16 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
     };
   };
 
-  const idle = async (): Promise<Overview["idle"]> => {
-    const [open, byMonth] = await Promise.all([
-      q.selectOpenIdle(db, today),
+  const idle = async (): Promise<StartFigures["idle"]> => {
+    const [open, weekAgo, byMonth] = await Promise.all([
+      q.selectOpenIdle(db, today, LONG_STOP_DAYS),
+      q.countIdleOn(db, addDays(today, -7)),
       q.selectIdleByMonth(db),
     ]);
-    return { ...open, byMonth };
+    return { ...open, weekAgo, byMonth };
   };
 
-  const accounting = async (): Promise<Overview["accounting"]> => {
+  const accounting = async (): Promise<StartFigures["accounting"]> => {
     const [periods, months, nextVatChange] = await Promise.all([
       q.selectPeriods(db, month),
       q.selectBillingMonths(db),
@@ -185,7 +211,7 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
     };
   };
 
-  const sales = async (): Promise<Overview["sales"]> => {
+  const sales = async (): Promise<StartFigures["sales"]> => {
     const since = addDays(today, -(NEW_LEAD_DAYS - 1));
     const [leadsBySource, pipeline] = await Promise.all([
       q.selectLeadsBySource(db, since),
@@ -195,20 +221,20 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
   };
 
   const budget = async (): Promise<Forecast> => {
-    const [fees, quarterly, receivables, milestones, debits] = await Promise.all([
+    const [fees, quarterly, owed, milestones, spent] = await Promise.all([
       q.selectFees(db),
       q.selectQuarterly(db),
-      q.selectReceivables(db),
+      receivables(),
       q.selectOpenMilestones(db),
-      q.selectDebits(db, addMonths(month, -3)),
+      debits(),
     ]);
     return forecast({
       today,
       fees,
       quarterly,
-      receivables,
+      receivables: owed,
       milestones,
-      debits,
+      debits: spent,
       excludedCategories: NOT_SPENDING,
     });
   };
@@ -216,7 +242,9 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
   const when = <T>(allowed: boolean, load: () => Promise<T>) =>
     allowed ? load() : Promise.resolve(null);
   const [
-    problems,
+    runs,
+    openItems,
+    bank,
     debtorsCard,
     creditsPart,
     ordersPart,
@@ -227,22 +255,35 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
     salesCard,
     budgetCard,
   ] = await Promise.all([
-    problemCounts(),
+    selectLatestRuns(db),
+    openCounts(),
+    when(has(PROBLEM_PERMISSION.bankToReview), () => q.selectBankToReview(db)),
     when(has("billing.read"), debtors),
-    when(has("billing.read"), credits),
-    when(has("procurement.read"), () => q.selectOpenSupplierOrders(db, today)),
-    when(has("bank.read"), lastMonthSpending),
+    when(management && has("billing.read"), credits),
+    when(management && has("procurement.read"), () => q.selectOpenSupplierOrders(db, today)),
+    when(management && has("bank.read"), lastMonthSpending),
     when(has("servicing.read"), idle),
     when(has("projects.read"), () => q.selectProjectStages(db)),
     when(has("billing.read"), accounting),
     when(has("sales.read"), sales),
     // Every part of the forecast is money from billing, bank and sales contracts.
-    when(has("billing.read") && has("bank.read") && has("sales.contract.read"), budget),
+    when(
+      management && has("billing.read") && has("bank.read") && has("sales.contract.read"),
+      budget,
+    ),
   ]);
+  const counts: StartFigures["counts"] = {
+    ...openItems,
+    ...(bank ? { bankToReview: bank.n } : {}),
+    ...(idleCard ? { stopsLong: idleCard.long } : {}),
+  };
 
   return {
     today,
-    problems,
+    refresh: refreshStatusOf(runs),
+    counts,
+    problems: rankProblems(problemsOf(counts)),
+    bankToReviewBani: bank?.incomingBani ?? null,
     debtors: debtorsCard,
     creditors: {
       credits: creditsPart,

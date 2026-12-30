@@ -172,6 +172,17 @@
       "count": "{count, plural, one {# card} other {# cards}}",
       "moveFailed": "Moving {item} failed; it is back in its place."
     },
+    "arrange": {
+      "instructions": "To move a block, press Space or Enter on its handle, use the arrow keys to choose a place, then press Space or Enter to drop it, or Escape to cancel. Each block also has Move and Hide buttons.",
+      "pickedUp": "Picked up {item}.",
+      "over": "{item} is over place {position}.",
+      "dropped": "{item} dropped in place {position}.",
+      "cancelled": "Moving {item} was cancelled.",
+      "drag": "Drag: {item}",
+      "earlier": "Move earlier: {item}",
+      "later": "Move later: {item}",
+      "hide": "Hide: {item}"
+    },
     "lookup": {
       "placeholder": "Search…",
       "clear": "Clear {label}"
@@ -4793,7 +4804,6 @@
     }
   },
   "overview": {
-    "title": "Overview",
     "asOf": "Figures as of",
     "neverRefreshed": "The figures have not been computed yet.",
     "refresh": "Refresh Now",
@@ -4802,8 +4812,6 @@
     "staleTitle": "The figures may be out of date",
     "staleBody": "They were last computed more than a day ago.",
     "staleFailed": "The last refresh failed, so the figures are older. Administrators have been told.",
-    "nothing": "Nothing to show yet",
-    "nothingHint": "Your role does not include any of the lists this overview summarizes.",
     "problems": {
       "title": "Needs Attention",
       "hint": "Counted live. Each line opens the list behind it.",
@@ -4816,15 +4824,15 @@
       "partsToApprove": "Spare parts waiting for approval",
       "ordersLate": "Supplier orders past their expected date",
       "tasksOverdue": "Project tasks past their due date",
-      "offersAwaitingApproval": "Offers waiting for approval"
+      "offersAwaitingApproval": "Offers waiting for approval",
+      "stopsLong": "Elevators stopped for more than 7 days",
+      "actEditsReturned": "Statement edits sent back with a reason",
+      "actEditsWaiting": "Statement edits waiting for your approval"
     },
     "kpi": {
       "overdue": "Overdue Receivables",
       "overdueHint": "{n, plural, one {# client} other {# clients}}",
-      "credits": "Owed to Clients",
-      "creditsHint": "Overpayments and unallocated payments",
       "stopped": "Elevators Stopped Now",
-      "stoppedHint": "{fee} affect the fee · {days} days in total",
       "leads": "New Leads",
       "leadsHint": "Created in the last 30 days"
     },
@@ -4910,6 +4918,151 @@
       "installation": "Installation",
       "other": "Other"
     }
+  },
+  "start": {
+    "greeting": {
+      "morning": "Good Morning!",
+      "day": "Good Afternoon!",
+      "evening": "Good Evening!"
+    },
+    "customize": "Customize",
+    "customizeTitle": "Customize the Start Page",
+    "customizeHint": "Drag a block by its handle, move it with the arrows or hide it. Only you will see the page this way.",
+    "blocksLabel": "Blocks of the start page",
+    "hiddenTitle": "Hidden Blocks",
+    "hiddenHint": "Press a block to put it back on the page.",
+    "hiddenNone": "Every block is on the page.",
+    "show": "{block}: show",
+    "reset": "As It Was",
+    "done": "Done",
+    "cancel": "Cancel",
+    "saved": "Start page saved",
+    "all": "All",
+    "blocks": {
+      "news": "What's New",
+      "figures": "Main Figures",
+      "attention": "Needs Attention",
+      "tasks": "My Tasks",
+      "today": "Today",
+      "money": "Billed and Collected",
+      "closing": "Month Closing",
+      "stopped": "Stopped Elevators",
+      "technicians": "Technicians Today",
+      "crew": "Installation Today",
+      "projects": "Projects by Stage",
+      "sales": "Sales Pipeline",
+      "topDebtors": "Main Debtors",
+      "debtors": "Debtors in Detail",
+      "accounting": "Accounting",
+      "forecast": "Cash Forecast",
+      "idleDays": "Idle Days",
+      "creditors": "What We Owe"
+    },
+    "figures": {
+      "paid": "Paid for {month}",
+      "paidHint": "{percent} % of what was billed",
+      "stoppedMore": "{n} more than a week ago",
+      "stoppedLess": "{n} fewer than a week ago",
+      "stoppedSame": "As many as a week ago",
+      "actsToApprove": "Statements to Check",
+      "actsToApproveHint": "Approved: {done} of {of}",
+      "paymentsToReview": "Payments to Review",
+      "paymentsToReviewHint": "Received:",
+      "owed": "To Be Paid by Clients",
+      "owedHint": "All unpaid statements and receivables",
+      "opportunities": "Open Opportunities",
+      "projectsActive": "Active Projects",
+      "stopsToConfirm": "Stops to Confirm",
+      "stopsToConfirmHint": "They change this month's statements",
+      "partsToApprove": "Spare Parts to Approve",
+      "actEdits": "Statement Edits",
+      "actEditsHint": "Waiting for your approval",
+      "tasksOverdue": "Overdue Project Tasks",
+      "milestonesDue": "Payment Milestones Not Billed",
+      "ordersLate": "Late Supplier Orders"
+    },
+    "money": {
+      "hint": "The last 6 months",
+      "none": "Nothing has been billed yet."
+    },
+    "topDebtors": {
+      "hint": "Overdue, largest first",
+      "days": "{n, plural, one {# day} other {# days}} late"
+    },
+    "tasks": {
+      "title": "My Tasks",
+      "open": "Open: {n}",
+      "all": "All",
+      "none": "You have no open tasks.",
+      "closed": "Task done",
+      "markDone": "Mark as done: {task}",
+      "today": "Today",
+      "overdue": "overdue",
+      "from": "From: {name}"
+    },
+    "today": {
+      "title": "Today",
+      "hint": "Meetings and tasks with a time",
+      "calendar": "Calendar",
+      "none": "Nothing is planned for today.",
+      "allDay": "All day",
+      "answer": "waiting for your answer",
+      "kinds": {
+        "meeting": "Meeting",
+        "task": "Task"
+      }
+    },
+    "stopped": {
+      "title": "Stopped Elevators",
+      "hint": "Longest first",
+      "hintMore": "Longest first, {shown} of {total}",
+      "board": "Elevator Board",
+      "none": "No elevator is stopped now.",
+      "days": "{n, plural, one {# day} other {# days}}"
+    },
+    "roster": {
+      "open": "Roster",
+      "next": "Next: {lift}",
+      "allVisited": "All visited",
+      "visited": "{done} of {of} visited",
+      "maintenance": {
+        "title": "Technicians Today",
+        "hint": "From the maintenance roster",
+        "none": "Nobody has an elevator planned for today."
+      },
+      "installation": {
+        "title": "Installation Today",
+        "hint": "From the installation roster",
+        "none": "Nobody is planned on a project today."
+      }
+    },
+    "closing": {
+      "title": "Month Closing",
+      "titleMonth": "Closing {month}",
+      "hint": "What is left before the month can close",
+      "ready": "Nothing is left: the month can be closed.",
+      "noMonth": "No generated month is waiting to be closed.",
+      "open": "Open Month",
+      "approved": "Statements approved",
+      "sent": "Statements sent to e-Factura or exported",
+      "of": "{done} of {of}",
+      "left": "What is left",
+      "steps": {
+        "stopsToConfirm": "Stops waiting for confirmation",
+        "partsToApprove": "Spare parts waiting for approval",
+        "partsToPrice": "Spare parts without a price",
+        "drafts": "Statements not approved yet",
+        "notBilled": "Contracts without a statement",
+        "undecided": "Quarterly contracts to decide",
+        "flagged": "Statements to regenerate or check",
+        "openEdits": "Statement edits not decided",
+        "notSent": "Approved statements not sent yet",
+        "draftInvoices": "Invoices not issued",
+        "invoicesNotSent": "Invoices not uploaded to e-Factura",
+        "bankToReview": "Bank payments to review"
+      }
+    },
+    "failed": "This block could not be loaded. Reload the page."
   },
   "payroll": {
     "months": {

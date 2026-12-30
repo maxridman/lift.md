@@ -357,6 +357,7 @@ export async function selectPeriodSummaries(db: DbExecutor, limit: number) {
     statements: number;
     drafts: number;
     live: number;
+    sent: number;
     flagged: number;
     total_bani: string;
   }>(sql`
@@ -365,6 +366,7 @@ export async function selectPeriodSummaries(db: DbExecutor, limit: number) {
            count(DISTINCT s.id) FILTER (WHERE v.id IS NOT NULL)::int AS statements,
            count(v.id) FILTER (WHERE v.status = 'draft')::int AS drafts,
            count(v.id) FILTER (WHERE v.status IN ('approved','uploaded','exported','signed','delivered'))::int AS live,
+           count(v.id) FILTER (WHERE v.status IN ('uploaded','exported','signed','delivered'))::int AS sent,
            count(DISTINCT s.id) FILTER (WHERE v.id IS NOT NULL AND (s.needs_regeneration OR s.inputs_stale))::int AS flagged,
            coalesce(sum(v.total_bani) FILTER (WHERE v.status = 'draft'
              OR (v.status <> 'draft' AND NOT EXISTS (SELECT 1 FROM billing.statement_version d
@@ -382,6 +384,7 @@ export async function selectPeriodSummaries(db: DbExecutor, limit: number) {
     statements: Number(r.statements),
     drafts: Number(r.drafts),
     live: Number(r.live),
+    sent: Number(r.sent),
     flagged: Number(r.flagged),
     totalBani: BigInt(r.total_bani),
   }));

@@ -75,6 +75,7 @@ export {
 export {
   approveActEdits,
   type ApproveActEditsResult,
+  countActEdits,
   listSentActEdits,
   previewSentActEdits,
   returnActEdits,

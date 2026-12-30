@@ -64,6 +64,7 @@ export async function listPeriods(
         statements: 0,
         drafts: 0,
         live: 0,
+        sent: 0,
         flagged: 0,
         totalBani: 0n,
       };

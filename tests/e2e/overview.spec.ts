@@ -7,13 +7,17 @@ import { freshFirstAdmin, setPasswordFromLink, signIn } from "./support/auth-db"
  * M7 phase 7 exit check (Romanian screens): home opens the overview for
  * management; a new lead shows on the overview only after "Refresh now"
  * (the worker refreshes), and its figure opens the sales list filtered to
- * the same leads. Axe in light and dark, and on a phone-sized viewport.
+ * the same leads. Then the start page itself (ADR-117): a task is added and
+ * closed on it, and Customize hides, moves and brings back blocks for good. Axe in light and dark, and on a phone-sized viewport.
  * Needs the auth environment (E2E_AUTH=1) and the worker.
  */
 test.skip(!process.env.E2E_AUTH, "needs a migrated database and the auth environment");
 
+// The heading greets by the time of day (ADR-117).
+const greeting = (page: Page) => page.getByRole("heading", { level: 1, name: /^Bun[ăa]/ });
 const stamp = Date.now();
 const email = `overview-${stamp}@lift.local`;
+const todo = `Sarcină de pe start ${stamp}`;
 const title = `Lead prezentare ${stamp}`;
 
 async function axe(page: Page) {
@@ -43,12 +47,12 @@ test("the overview refreshes on request and its figures open the lists behind th
   page,
 }) => {
   await setPasswordFromLink(page, await freshFirstAdmin(email, `Prezentare ${stamp}`));
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   await signIn(page, email);
   // Home opens the overview for those who hold its permission.
   await expect(page).toHaveURL(/\/en\/overview$/);
   await page.goto("/ro/overview");
-  await expect(page.getByRole("heading", { level: 1, name: "Prezentare Generală" })).toBeVisible();
+  await expect(greeting(page)).toBeVisible();
   await page.waitForLoadState("networkidle");
   await axe(page);
   await page.emulateMedia({ colorScheme: "light" });
@@ -106,9 +110,67 @@ test("the overview refreshes on request and its figures open the lists behind th
   await expect(page.getByRole("cell", { name: title })).toBeVisible();
   await expect(page.getByRole("tab", { name: /Listă/, selected: true })).toBeVisible();
 
+  // A task added and closed without leaving the page.
+  await page.goto("/ro/overview");
+  const myTasks = page.locator('[data-block="tasks"]');
+  await myTasks.getByRole("button", { name: "Sarcină nouă" }).click();
+  const form = page.getByRole("dialog", { name: "Sarcină nouă" });
+  await form.getByRole("textbox", { name: /^Sarcină/ }).fill(todo);
+  await form.getByRole("button", { name: "Salvează" }).click();
+  await expect(form).toBeHidden();
+  await myTasks.getByRole("checkbox", { name: `Marchează ca îndeplinită: ${todo}` }).click();
+  await expect(page.getByText("Sarcină îndeplinită")).toBeVisible();
+  await page.reload();
+  await expect(greeting(page)).toBeVisible();
+  await expect(myTasks.getByText(todo)).toHaveCount(0);
+
+  // Customize: hide the news, bring Accounting back and move it up, keep it after a reload.
+  const blocks = page.locator("[data-block]");
+  const order = () => blocks.evaluateAll((all) => all.map((b) => b.getAttribute("data-block")));
+  const usual = await order();
+  expect(usual.slice(0, 2)).toEqual(["news", "figures"]);
+  await page.getByRole("button", { name: "Personalizează" }).click();
+  await axe(page);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: "Ascunde: Ce E Nou" }).click();
+  await page.getByRole("button", { name: "Contabilitate: arată" }).click();
+  const up = page.getByRole("button", { name: "Mută mai devreme: Contabilitate" });
+  await up.click();
+  const down = page.getByRole("button", { name: "Mută mai târziu: Cifre Principale" });
+  await down.click();
+  await expect(down).toBeFocused();
+  // Dragged by its handle, a block takes the place of the one under the pointer.
+  const handle = page.getByRole("button", { name: "Trage: Astăzi" });
+  await handle.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const grip = (await handle.boundingBox())!;
+  const target = (await page.locator('[data-block="tasks"]').boundingBox())!;
+  await page.mouse.move(grip.x + 8, grip.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(grip.x - 40, grip.y + 20, { steps: 5 });
+  await page.mouse.move(target.x + target.width / 2, grip.y + 40, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(async () => (await order())[2]).toBe("today");
+  const arranged = await order();
+  expect(arranged).not.toContain("news");
+  expect(arranged.at(-2)).toBe("accounting");
+  expect(arranged.slice(0, 4)).toEqual(["attention", "figures", "today", "tasks"]);
+  // dnd-kit swallows every click for 50 ms after a drop; no person is that fast.
+  await page.waitForTimeout(150);
+  await page.getByRole("button", { name: "Gata" }).click();
+  await expect(page.getByRole("button", { name: "Personalizează" })).toBeVisible();
+  await page.reload();
+  await expect(greeting(page)).toBeVisible();
+  expect(await order()).toEqual(arranged);
+  // Back to the role's usual page.
+  await page.getByRole("button", { name: "Personalizează" }).click();
+  await page.getByRole("button", { name: "Ca la Început" }).click();
+  await page.getByRole("button", { name: "Gata" }).click();
+  await expect(page.getByRole("button", { name: "Personalizează" })).toBeVisible();
+  expect(await order()).toEqual(usual);
+
   // Phone-sized.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/ro/overview");
-  await expect(page.getByRole("heading", { level: 1, name: "Prezentare Generală" })).toBeVisible();
+  await expect(greeting(page)).toBeVisible();
   await axe(page);
 });

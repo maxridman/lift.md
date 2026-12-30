@@ -7,6 +7,7 @@ export {
   formatMonth,
   formatMonthRange,
   formatListDate,
+  formatLongDay,
   formatRelative,
   lastDayOfMonth,
   type IsoDate,
