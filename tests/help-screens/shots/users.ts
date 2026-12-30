@@ -79,12 +79,27 @@ export const usersShots: readonly ShotDefinition[] = [
         n: 9,
         find: (c) => c.page.locator(`main [aria-label="${c.label("users.changeRole")}"]`).first(),
       },
-      { n: 10, find: (c) => foldCard(c, c.label("users.permissionsTitle")) },
       { n: 11, find: (c) => card(c, c.label("users.sessions.title")) },
       {
         n: 12,
         find: (c) => c.page.getByText(c.label("userPhoto.hint"), { exact: true }).locator("../.."),
       },
     ],
+  },
+  {
+    article: "users",
+    id: "permissions",
+    path: () => LIST,
+    prepare: async (c) => {
+      // The last user is not a Global Admin, whose permissions can't be changed.
+      await c.page.locator("main a[data-row-link]:visible").last().click();
+      await card(c, c.label("users.profile")).waitFor();
+      const permissions = foldCard(c, c.label("users.permissionsTitle"));
+      await permissions.locator("summary").click();
+      await permissions
+        .locator('input[type="search"]')
+        .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    },
+    markers: [{ n: 10, find: (c) => foldCard(c, c.label("users.permissionsTitle")) }],
   },
 ];

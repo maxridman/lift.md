@@ -6,7 +6,7 @@ import {
   roleDefaults,
   SENSITIVE_PERMISSIONS,
 } from "./catalog";
-import { GROUP_ORDER, permissionsByGroup } from "./ui/permission-groups";
+import { permissionsBySection, rolePermissionsBySection } from "./ui/permission-groups";
 
 describe("identity catalog", () => {
   it("describes every permission the application defines, once", () => {
@@ -152,13 +152,16 @@ describe("identity catalog", () => {
     });
   });
 
-  it("shows every module's permissions on the user and role screens", () => {
-    // Regression: sales and reporting permissions were missing from both screens.
-    const modules = new Set(PERMISSION_CODES.map((c) => c.split(".")[0]));
-    for (const m of modules) expect(GROUP_ORDER).toContain(m);
-    const inRoles = permissionsByGroup().flatMap((g) => g.codes);
-    expect(inRoles).toContain("sales.offer.approve");
-    expect(inRoles).toContain("reporting.refresh");
-    for (const code of EXPLICIT_ONLY_PERMISSIONS) expect(inRoles).not.toContain(code);
+  it("puts every permission in exactly one section of the user and role pages", () => {
+    const codes = (sections: ReturnType<typeof permissionsBySection>) =>
+      sections.flatMap((s) => s.subsections.flatMap((sub) => sub.codes));
+    expect(codes(permissionsBySection()).sort()).toEqual([...PERMISSION_CODES].sort());
+    const explicitOnly = new Set<string>(EXPLICIT_ONLY_PERMISSIONS);
+    expect(codes(rolePermissionsBySection()).sort()).toEqual(
+      PERMISSION_CODES.filter((c) => !explicitOnly.has(c)).sort(),
+    );
+    for (const section of rolePermissionsBySection()) {
+      for (const sub of section.subsections) expect(sub.codes).not.toHaveLength(0);
+    }
   });
 });

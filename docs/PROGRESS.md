@@ -50,6 +50,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Permissions by section (2026-12-30)
+
+Max, 2026-12-30: the permission list was chaotic; from three layouts Max chose sections with differences, search and filters. Built: 27 module groups became 8 sections close to the left menu with subsections (one typed map for the user and role pages), "Differs from the role" on top, search, chips and a switch per permission on the user page; the same sections and search on the role page; CRM update 2026.12.30.8. No permission, rule or table changed.
+
 ### VAT on spare parts (2026-12-30, ADR-122)
 
 Max, 2026-12-30: all parts carry VAT, only residential servicing is exempt. Built: migration `0132_billing_spare_part_vat` (20 % for both building types), parts rules only in statements with parts, the taxed amount and the exemption wording in the PDF of a mixed act, the Parts To Approve subtitle now names the right month; CRM update 2026.12.30.7. After the release: check Finance > VAT Rules for an older parts rule. Open: whether installation work in residential buildings stays exempt.

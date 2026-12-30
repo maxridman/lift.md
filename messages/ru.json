@@ -1174,23 +1174,22 @@
     "telegramLinked": "Привязан",
     "telegramNotLinked": "Не привязан",
     "permissionCount": "{has} из {all}",
-    "individualCount": "индивидуально: {count}",
+    "individualCount": "лично: {count}",
     "permissionsTitle": "Права",
-    "permissionsIntro": "Права по умолчанию задаёт роль. Отдельные права выдаются или отзываются с указанием причины; отзыв всегда сильнее.",
     "permission": "Право",
     "fromRole": "Из роли",
-    "override": "Индивидуально",
+    "override": "Лично",
     "effective": "Есть право",
     "yes": "Да",
     "no": "Нет",
     "sensitive": "Важное",
-    "granted": "Выдано",
-    "revoked": "Отозвано",
+    "granted": "Выдано лично",
+    "revoked": "Отозвано лично",
     "until": "до {date}",
     "expired": "истекло",
     "grant": "Выдать",
     "revoke": "Отозвать",
-    "removeOverride": "Вернуть как в роли",
+    "removeOverride": "Как в роли",
     "grantTitle": "Выдать «{permission}»",
     "revokeTitle": "Отозвать «{permission}»",
     "removeTitle": "Убрать индивидуальную настройку «{permission}»?",
@@ -1223,7 +1222,9 @@
       "endTitle": "Завершить этот сеанс?",
       "endBody": "{device} выйдет из системы при следующем клике. Доверенные компьютеры остаются доверенными.",
       "ended": "Сеанс завершён"
-    }
+    },
+    "differences": "Отличается от роли",
+    "roleIs": "роль {role}"
   },
   "userPhoto": {
     "title": "Фото",
@@ -1370,34 +1371,75 @@
     "billing_act_edit_approve": "Согласование правок актов",
     "register_billed_direct": "Изменение договоров и актов без согласования"
   },
-  "permissionGroups": {
-    "currency": "Курсы Валют",
-    "identity": "Пользователи",
-    "audit": "История",
-    "register": "Реестр",
-    "companydir": "Государственный Реестр",
-    "servicing": "Обслуживание",
-    "billing": "Счета",
-    "bank": "Банк",
-    "admin": "Администрирование",
-    "projects": "Проекты",
-    "procurement": "Закупки",
-    "tenders": "Тендеры",
-    "sales": "Продажи",
-    "reporting": "Обзор",
-    "payroll": "Зарплата",
-    "telegram": "Telegram",
+  "permissionSections": {
+    "general": {
+      "name": "Общее",
+      "hint": "Задачи, почта, файлы, новости, справка"
+    },
+    "register": {
+      "name": "Реестр",
+      "hint": "Клиенты, здания, лифты, договоры"
+    },
+    "servicing": {
+      "name": "Обслуживание",
+      "hint": "Простои, запчасти, график"
+    },
+    "installation": {
+      "name": "Монтаж",
+      "hint": "График, запросы монтажа"
+    },
+    "finance": {
+      "name": "Финансы",
+      "hint": "Акты, оплаты, банк, зарплата"
+    },
+    "sales": {
+      "name": "Продажи",
+      "hint": "Предложения, договоры, тендеры"
+    },
+    "projects": {
+      "name": "Проекты",
+      "hint": "Проекты, закупки"
+    },
+    "administration": {
+      "name": "Администрирование",
+      "hint": "Пользователи, Telegram, настройки"
+    }
+  },
+  "permissionSubsections": {
+    "overview": "Обзор",
+    "tasks": "Задачи",
     "mail": "Почта",
     "files": "Файлы",
-    "printing": "Принтеры",
-    "tasks": "Задачи",
-    "roster": "Графики",
-    "notifications": "Сообщения клиентам",
-    "backups": "Резервные копии",
-    "help": "Справка",
-    "suggestions": "Предложения по улучшению",
-    "news": "Новости",
-    "assistant": "ИИ-помощник"
+    "news": "Новости, справка и профиль",
+    "clients": "Клиенты и здания",
+    "elevators": "Лифты",
+    "contracts": "Договоры и плата",
+    "imports": "Госреестр и импорт",
+    "servicing": "Простои, запчасти, журнал",
+    "maintenance": "График и запросы",
+    "installation": "График и запросы",
+    "acts": "Акты",
+    "payments": "Счета и оплаты",
+    "month": "Месяц и НДС",
+    "bank": "Банк и курсы",
+    "payroll": "Зарплата",
+    "sales": "Продажи",
+    "tenders": "Тендеры",
+    "projects": "Проекты",
+    "procurement": "Закупки",
+    "users": "Пользователи и аудит",
+    "messages": "Telegram и сообщения",
+    "staff_data": "Почта и файлы сотрудников",
+    "system": "Система"
+  },
+  "permissionFilter": {
+    "search": "Найти право",
+    "filterLabel": "Какие права показать",
+    "all": "Все",
+    "has": "Есть",
+    "hasNot": "Нет",
+    "sensitive": "Важные",
+    "none": "Ничего не найдено"
   },
   "register": {
     "form": {

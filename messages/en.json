@@ -1176,7 +1176,6 @@
     "permissionCount": "{has} of {all}",
     "individualCount": "{count} individual",
     "permissionsTitle": "Permissions",
-    "permissionsIntro": "Defaults come from the role. Grant or revoke single permissions with a reason; a revoke always wins.",
     "permission": "Permission",
     "fromRole": "From role",
     "override": "Individual",
@@ -1184,8 +1183,8 @@
     "yes": "Yes",
     "no": "No",
     "sensitive": "Sensitive",
-    "granted": "Granted",
-    "revoked": "Revoked",
+    "granted": "Granted individually",
+    "revoked": "Revoked individually",
     "until": "until {date}",
     "expired": "expired",
     "grant": "Grant",
@@ -1223,7 +1222,9 @@
       "endTitle": "End this session?",
       "endBody": "{device} will be signed out on its next click. Trusted computers stay trusted.",
       "ended": "Session ended"
-    }
+    },
+    "differences": "Differs from the role",
+    "roleIs": "{role} role"
   },
   "userPhoto": {
     "title": "Photo",
@@ -1370,34 +1371,75 @@
     "billing_act_edit_approve": "Approve statement edits",
     "register_billed_direct": "Change billed contracts and statements without approval"
   },
-  "permissionGroups": {
-    "currency": "Exchange Rates",
-    "identity": "Users",
-    "audit": "History",
-    "register": "Register",
-    "companydir": "State Register",
-    "servicing": "Servicing",
-    "billing": "Billing",
-    "bank": "Bank",
-    "admin": "Administration",
-    "projects": "Projects",
-    "procurement": "Procurement",
-    "tenders": "Tenders",
-    "sales": "Sales",
-    "reporting": "Overview",
-    "payroll": "Payroll",
-    "telegram": "Telegram",
+  "permissionSections": {
+    "general": {
+      "name": "General",
+      "hint": "Tasks, mail, files, news, help"
+    },
+    "register": {
+      "name": "Register",
+      "hint": "Clients, buildings, elevators, contracts"
+    },
+    "servicing": {
+      "name": "Servicing",
+      "hint": "Stops, parts, roster"
+    },
+    "installation": {
+      "name": "Installation",
+      "hint": "Installation roster and queries"
+    },
+    "finance": {
+      "name": "Finance",
+      "hint": "Statements, payments, bank, payroll"
+    },
+    "sales": {
+      "name": "Sales",
+      "hint": "Offers, contracts, tenders"
+    },
+    "projects": {
+      "name": "Projects",
+      "hint": "Projects, procurement"
+    },
+    "administration": {
+      "name": "Administration",
+      "hint": "Users, Telegram, settings"
+    }
+  },
+  "permissionSubsections": {
+    "overview": "Overview",
+    "tasks": "Tasks",
     "mail": "Mail",
     "files": "Files",
-    "printing": "Printers",
-    "tasks": "Tasks",
-    "roster": "Rosters",
-    "notifications": "Client Messages",
-    "backups": "Backups",
-    "help": "Help",
-    "suggestions": "Improvement requests",
-    "news": "News",
-    "assistant": "AI Assistant"
+    "news": "News, help and profile",
+    "clients": "Clients and buildings",
+    "elevators": "Elevators",
+    "contracts": "Contracts and fees",
+    "imports": "State register and import",
+    "servicing": "Stops, parts, log",
+    "maintenance": "Roster and queries",
+    "installation": "Roster and queries",
+    "acts": "Statements",
+    "payments": "Invoices and payments",
+    "month": "Month and VAT",
+    "bank": "Bank and rates",
+    "payroll": "Payroll",
+    "sales": "Sales",
+    "tenders": "Tenders",
+    "projects": "Projects",
+    "procurement": "Procurement",
+    "users": "Users and audit",
+    "messages": "Telegram and messages",
+    "staff_data": "Staff mail and files",
+    "system": "System"
+  },
+  "permissionFilter": {
+    "search": "Find a permission",
+    "filterLabel": "Permissions to show",
+    "all": "All",
+    "has": "Has",
+    "hasNot": "Doesn't have",
+    "sensitive": "Sensitive",
+    "none": "Nothing found"
   },
   "register": {
     "form": {
