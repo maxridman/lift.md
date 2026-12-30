@@ -83,6 +83,18 @@ export const MAX_VIEWS_PER_TABLE = 20;
 /** Table and view rows together, per user. */
 export const MAX_STORED_PREFERENCES = 200;
 
+/** A start page block's id; which ones exist is the reporting module's (ADR-117). */
+const homeBlockIdSchema = z.string().regex(/^[a-zA-Z][a-zA-Z0-9]{0,31}$/);
+const MAX_HOME_BLOCKS = 40;
+
+/** A person's own start page: the shown blocks in order, and the ones they hid. */
+export const homeLayoutSchema = z.object({
+  v: z.literal(1),
+  order: z.array(homeBlockIdSchema).max(MAX_HOME_BLOCKS),
+  hidden: z.array(homeBlockIdSchema).max(MAX_HOME_BLOCKS),
+});
+export type HomeLayout = z.infer<typeof homeLayoutSchema>;
+
 /** Everything stored for one user, as the server hands it to the shell. */
 export interface UserPreferences {
   shell: ShellPrefs | null;

@@ -85,6 +85,9 @@ export {
   setShellPreferences,
   setTablePreferences,
   setThemePreference,
+  getHomeLayout,
+  homeLayoutInputSchema,
+  setHomeLayout,
   tablePrefsInputSchema,
   themeInputSchema,
 } from "./service/preferences";

@@ -5,12 +5,14 @@ import { notifyUsers } from "@/modules/notifications";
 import { actingUser, type ActorContext, authorize, can, systemActor } from "@/platform/actor";
 import { type Db, type DbExecutor, postgresError, type Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
-import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
+import { Conflict, Forbidden, NotFound, ValidationFailed } from "@/platform/problem";
 
 import { approveActEditsSchema, previewActEditsSchema, returnActEditsSchema } from "../act-edits";
 import { type StoredEdit, storedEditsSchema } from "../act-view";
 import {
   type ActEditSetRow,
+  countReturnedActEditSets,
+  countSentActEditSets,
   insertActEditSet,
   selectActEditSet,
   selectActRows,
@@ -33,6 +35,25 @@ import { applyEdits, previewEdits } from "./act-edits-apply";
 const APPROVE = "billing.act_edit.approve" as const;
 const WRITE = "billing.act_edit.write" as const;
 const LIST_LIMIT = 500;
+
+/**
+ * The act edits that wait for this reader (the start page, ADR-117): sent
+ * ones for who approves, returned ones for who writes them; null for the side
+ * the reader is not on.
+ */
+export async function countActEdits(
+  db: DbExecutor,
+  ctx: ActorContext,
+): Promise<{ waiting: number | null; returned: { n: number; month: string | null } | null }> {
+  const approves = can(ctx, APPROVE);
+  const writes = can(ctx, WRITE);
+  if (!approves && !writes) throw new Forbidden(APPROVE);
+  const [waiting, returned] = await Promise.all([
+    approves ? countSentActEditSets(db) : null,
+    writes ? countReturnedActEditSets(db) : null,
+  ]);
+  return { waiting, returned };
+}
 
 /** A sent set with the act it changes and who sent it. */
 export interface SentActEdits extends ActView {

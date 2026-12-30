@@ -48,6 +48,16 @@ export function compareTasks(
   return a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
 }
 
+/** For the start page: what is due by `today` first, oldest first, then as `compareTasks`. */
+export function comparePressing(today: string) {
+  const pressing = (t: { dueOn: string | null }) => t.dueOn !== null && t.dueOn <= today;
+  return (a: Parameters<typeof compareTasks>[0], b: Parameters<typeof compareTasks>[0]): number => {
+    if (pressing(a) !== pressing(b)) return pressing(a) ? -1 : 1;
+    if (pressing(a) && a.dueOn !== b.dueOn) return a.dueOn! < b.dueOn! ? -1 : 1;
+    return compareTasks(a, b);
+  };
+}
+
 /** An open task past its due day (Chisinau `today`). */
 export function isOverdue(t: { status: string; dueOn: string | null }, today: string): boolean {
   return t.status === "open" && t.dueOn !== null && t.dueOn < today;

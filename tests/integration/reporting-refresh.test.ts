@@ -4,7 +4,7 @@ import { Client, Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { syncCatalog } from "../../src/modules/identity";
-import { getRefreshStatus, refreshReports } from "../../src/modules/reporting";
+import { getStartFigures, refreshReports } from "../../src/modules/reporting";
 import { createLead } from "../../src/modules/sales";
 import { PERMISSION_CODES, systemActor, type UserActor } from "../../src/platform/actor";
 import { Forbidden } from "../../src/platform/problem";
@@ -51,13 +51,13 @@ describeWithDb("reporting refresh", () => {
 
   it("is filled by the migration, and shows new data only after a refresh", async () => {
     expect(await pipeline()).toEqual([]);
-    expect(await getRefreshStatus(db, admin)).toEqual({ asOf: null, lastFailedAt: null });
+    expect((await getStartFigures(db, admin)).refresh).toEqual({ asOf: null, lastFailedAt: null });
 
     const at = new Date("2026-12-13T08:00:00Z");
     const first = await refreshReports(db, worker, { trigger: "nightly" }, { now: () => at });
     expect(first.status).toBe("ok");
     expect(await pipeline()).toEqual([]);
-    expect(await getRefreshStatus(db, admin)).toEqual({ asOf: at, lastFailedAt: null });
+    expect((await getStartFigures(db, admin)).refresh).toEqual({ asOf: at, lastFailedAt: null });
 
     await createLead(db, admin, {
       title: "Refresh test",
@@ -97,7 +97,7 @@ describeWithDb("reporting refresh", () => {
       Forbidden,
     );
     await expect(
-      getRefreshStatus(db, systemActor("worker:none", [], { requestId: newId() })),
+      getStartFigures(db, systemActor("worker:none", [], { requestId: newId() })),
     ).rejects.toBeInstanceOf(Forbidden);
   });
 
@@ -173,7 +173,9 @@ describeWithDb("reporting refresh", () => {
         SELECT data FROM notifications.notification
          WHERE template = 'reporting.refresh.failed' AND user_id = ${admin.userId}`);
       expect(alerts.rows.map((r) => r.data)).toEqual([{ errorCode: "55P03" }]);
-      expect(await getRefreshStatus(db, admin)).toMatchObject({ lastFailedAt: expect.any(Date) });
+      expect((await getStartFigures(db, admin)).refresh).toMatchObject({
+        lastFailedAt: expect.any(Date),
+      });
     }, 20_000);
   });
 });

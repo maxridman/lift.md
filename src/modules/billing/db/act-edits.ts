@@ -171,6 +171,37 @@ export async function selectCurrentActEditSets(
   return rows.filter((r) => r.status !== "applied" && r.status !== "withdrawn");
 }
 
+/** Edits waiting for the Head of Servicing. */
+export async function countSentActEditSets(db: DbExecutor): Promise<number> {
+  return db.$count(actEditSet, eq(actEditSet.status, "sent"));
+}
+
+/**
+ * Acts of months still open whose latest edits came back with a reason, and
+ * the oldest of those months. As on the acts page: only acts still in draft,
+ * and not those checked again since (they stay as they are).
+ */
+export async function countReturnedActEditSets(
+  db: DbExecutor,
+): Promise<{ n: number; month: string | null }> {
+  const { rows } = await db.execute<{ n: number; month: string | null }>(sql`
+    SELECT count(*)::int AS n, to_char(min(latest.month), 'YYYY-MM') AS month
+      FROM (SELECT DISTINCT ON (e.statement_id)
+                   e.statement_id, e.status, e.decided_at, p.month
+              FROM billing.act_edit_set e
+              JOIN billing.statement s ON s.id = e.statement_id
+              JOIN billing.billing_period p ON p.month = s.period_month AND p.status <> 'closed'
+             ORDER BY e.statement_id, e.id DESC) latest
+      JOIN billing.statement_version d
+        ON d.statement_id = latest.statement_id AND d.status = 'draft'
+     WHERE latest.status = 'returned'
+       AND NOT EXISTS (SELECT 1 FROM billing.act_check c
+                        WHERE c.statement_id = latest.statement_id
+                          AND c.inputs_hash = d.inputs_hash
+                          AND c.checked_at > latest.decided_at)`);
+  return rows[0]!;
+}
+
 /** What waits for the Head of Servicing, oldest month first. */
 export async function selectSentActEditSets(db: DbExecutor, limit: number) {
   return db

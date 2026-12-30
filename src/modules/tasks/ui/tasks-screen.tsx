@@ -20,7 +20,6 @@ import {
   PageHeader,
   type FilterSpec,
   filterRows,
-  SchemaFormDrawer,
   StatusBadge,
   type StatusOf,
   Tabs,
@@ -29,15 +28,8 @@ import {
 } from "@/ui";
 
 import { TASK_PRIORITIES, type TaskPriority, TASK_STATUSES } from "../engine/tasks";
-import { createTaskSchema } from "../schemas";
-import {
-  dueTimeFields,
-  priorityField,
-  PRIORITY_TONE,
-  TaskDrawer,
-  type TaskDrawerActions,
-  targetField,
-} from "./task-drawer";
+import { CreateTaskDrawer } from "./create-task-drawer";
+import { PRIORITY_TONE, TaskDrawer, type TaskDrawerActions } from "./task-drawer";
 
 /*
  * Tasks (ADR-076, ADR-083): what colleagues gave me, and what I gave them,
@@ -379,43 +371,11 @@ export function TasksScreen({
         />
       ) : null}
       {creating ? (
-        <SchemaFormDrawer
-          open
-          onOpenChange={() => setCreating(false)}
-          formId="task-create"
-          title={t("new")}
-          intro={t("newIntro")}
-          schema={createTaskSchema}
-          defaults={{
-            title: "",
-            assigneeId: "",
-            dueOn: null,
-            dueTime: null,
-            remindBefore: [],
-            description: "",
-            priority: "standard",
-            about: null,
-            elevatorId: null,
-            projectId: null,
-          }}
-          fields={[
-            { name: "title", label: t("title"), required: true },
-            priorityField(t),
-            {
-              name: "assigneeId",
-              label: t("assignee"),
-              kind: "search",
-              required: true,
-              options: assignees,
-            },
-            ...(actions.searchTargets ? [targetField(t, actions.searchTargets)] : []),
-            { name: "dueOn", label: t("dueOn"), kind: "date" },
-            ...dueTimeFields(t),
-            { name: "description", label: t("descriptionField"), kind: "textarea" },
-          ]}
-          action={actions.create}
-          idempotent
-          success={t("created")}
+        <CreateTaskDrawer
+          assignees={assignees}
+          create={actions.create}
+          searchTargets={actions.searchTargets}
+          onClose={() => setCreating(false)}
         />
       ) : null}
     </>

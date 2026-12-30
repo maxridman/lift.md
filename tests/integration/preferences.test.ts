@@ -5,8 +5,10 @@ import { Pool } from "pg";
 import {
   actorForSession,
   deleteSavedView,
+  getHomeLayout,
   getPreferences,
   saveView,
+  setHomeLayout,
   setOwnLocale,
   setShellPreferences,
   setTablePreferences,
@@ -90,6 +92,27 @@ describeWithDb("user preferences", () => {
       sql`SELECT count(*)::int AS n FROM audit.audit_log WHERE actor_id = ${ana.userId}`,
     );
     expect(rows[0]?.n).toBe(0);
+  });
+
+  it("keeps each person's own start page and goes back to the default", async () => {
+    const layout = { v: 1 as const, order: ["tasks", "news"], hidden: ["today"] };
+    expect(await getHomeLayout(db, ana)).toBeNull();
+    await setHomeLayout(db, ana, { layout });
+    expect(await getHomeLayout(db, await actorFor(ana.userId))).toEqual(layout);
+    expect(await getHomeLayout(db, ion)).toBeNull();
+
+    await expect(
+      setHomeLayout(db, ana, { layout: { ...layout, order: ["<script>"] } }),
+    ).rejects.toThrow();
+    await expect(
+      setHomeLayout(db, ana, { layout: { ...layout, order: Array(41).fill("news") } }),
+    ).rejects.toThrow();
+    expect(await getHomeLayout(db, ana)).toEqual(layout);
+
+    await setHomeLayout(db, ana, { layout: null });
+    expect(await getHomeLayout(db, ana)).toBeNull();
+    // Nothing stored: going back again is not an error.
+    await setHomeLayout(db, ana, { layout: null });
   });
 
   it("keeps saved views per user and per table, and a same-name save replaces the view", async () => {

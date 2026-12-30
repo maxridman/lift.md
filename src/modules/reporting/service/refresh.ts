@@ -79,10 +79,11 @@ export interface RefreshStatus {
   lastFailedAt: Date | null;
 }
 
-/** For the overview's "as of" line and stale warning. */
-export async function getRefreshStatus(db: Db, ctx: ActorContext): Promise<RefreshStatus> {
-  authorize(ctx, "reporting.overview.read");
-  const { last, lastOk } = await selectLatestRuns(db);
+/** For the start page's "as of" line and stale warning; `getStartFigures` returns it. */
+export function refreshStatusOf({
+  last,
+  lastOk,
+}: Awaited<ReturnType<typeof selectLatestRuns>>): RefreshStatus {
   return {
     asOf: lastOk?.startedAt ?? null,
     lastFailedAt: last && last.status === "failed" ? last.startedAt : null,
