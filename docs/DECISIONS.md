@@ -662,6 +662,11 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 **Amended 2026-12-25 ([ADR-105](#adr-105)).** A new job "On-screen guides" plays every guide of the help articles on the demo data. On a pull request it runs only when a changed file matches `.github/guides-e2e-paths.txt` (help, module and shared UI, office pages, texts, demo data, the job itself) and in Romanian; on `main` it always runs, in all three languages. "CI result" checks it like the others. No existing job runs less often.
 
+**Amended 2026-12-30 (Max, asked why the guides check runs every time, answered "да" to: run it only when a pull request changes screens or guides, skip it for changes like the voice secretary's, and play everything at night).** The 2026-12-25 list matched 37 of the last 39 merged pull requests, mostly through `messages/`, the worker and the assistant's and secretary's code.
+- **Pull requests:** `.github/guides-e2e-paths.txt` now holds only the guides, the windows, the demo data and the check itself, and a line starting with `!` takes files out again. A change to the assistant or the voice secretary runs only their own browser check (`.github/assistant-e2e-paths.txt`, `pnpm test:guides:assistant`), without playing every guide. Their settings windows, which guides point at, still play every guide; their help articles alone don't, because every change to them edits the article.
+- **Nights:** the job moved to its own workflow, `.github/workflows/guides.yml`, which plays every guide in all three languages on `main` every night at 01:17 UTC and can be started by hand. Pushes to `main` no longer run it; they still run everything else.
+- **Trade-off:** a guide broken by something the lists leave out (a text, the worker, the server side), or only in Russian or English, is found the next morning instead of minutes after the merge. A guide's control names and steps are still checked on every CRM pull request by `src/modules/help/guides.test.ts`. If the night often finds breaks, widen the list.
+
 ### ADR-074
 
 **CRM revision 1 (Max's ten remarks in `revise_1.docx`, 2026-12-14). Max approved the five rules in [crm-revision-1.plan.md](../.claude/plans/crm-revision-1.plan.md) on 2026-12-14 ("Approve all five" on the card "Approve the five business rules in the revision plan as proposed?").**
