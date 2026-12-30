@@ -10,6 +10,7 @@ import {
   getMyTelegramLink,
   handleWebhook,
   listTelegramGroups,
+  listLinkedTelegram,
   listTelegramUsers,
   processUpdate,
   sendOutbound,
@@ -299,11 +300,17 @@ describeWithDb("telegram intake: webhook, groups, links", () => {
       });
       expect(users.find((u) => u.userId === installer.userId)!.teams).toEqual(["installation"]);
       await expect(listTelegramUsers(db, tech)).rejects.toBeInstanceOf(Forbidden);
+      const linked = await listLinkedTelegram(db, admin);
+      expect(linked.find((l) => l.userId === installer.userId)).toMatchObject({
+        tgName: "Person302",
+      });
+      await expect(listLinkedTelegram(db, tech)).rejects.toBeInstanceOf(Forbidden);
     });
 
     it("treats the next message as a stranger's once unlinked", async () => {
       expect(await unlinkMyTelegram(db, tech, { now: () => now })).toBe(true);
       expect(await getMyTelegramLink(db, tech)).toBeNull();
+      expect((await listLinkedTelegram(db, admin)).map((l) => l.userId)).not.toContain(tech.userId);
       expect((await queued(101)).at(-1)!.text).toContain("lift.md");
       expect((await deliver(say(techTg, privateChat(101), "hi"))).outcome).toBe("unlinked_sender");
     });

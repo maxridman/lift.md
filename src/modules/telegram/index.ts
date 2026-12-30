@@ -38,6 +38,8 @@ export {
   createLinkCode,
   getMyTelegramLink,
   type LinkCode,
+  type LinkedTelegram,
+  listLinkedTelegram,
   listTelegramUsers,
   type MyTelegramLink,
   type Team,
