@@ -15,14 +15,18 @@
 # The check itself: its spec, records, demo data and workflow
 ^tests/e2e/guides\.spec\.ts$
 ^tests/e2e/support/(auth|guides|register)-db\.ts$
-^scripts/seed
+^tests/(factories|fixtures/(bank|mtender))/
+^scripts/(seed|bank/)
 ^\.github/workflows/guides\.yml$
 ^\.github/guides-e2e-paths\.txt$
 
 # Unit and component tests don't change a window
 !\.test\.tsx?$
 
-# The assistant and the voice secretary have their own short check (assistant-e2e-paths.txt)
-!^src/modules/(assistant|secretary)/
+# The assistant's panel and the voice secretary's call have their own short check
+# (assistant-e2e-paths.txt). Their settings windows stay in: guides point at them.
+!^src/modules/assistant/ui/(assistant-(answer|dock|panel)\.tsx|use-conversation\.ts)$
+!^src/modules/secretary/ui/call-
+!^src/app/\[locale\]/\(app\)/(assistant|secretary)/
+# Edited with every change to them; guides.test.ts checks the steps, the night plays them
 !^src/modules/help/articles/(assistant|secretary)\.ts$
-!^src/app/\[locale\]/\(app\)/(admin/)?(assistant|secretary)/

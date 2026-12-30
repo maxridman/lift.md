@@ -54,6 +54,10 @@ describe("detect-changes", () => {
     "src/app/[locale]/(app)/billing/page.tsx",
     "src/modules/help/articles/parts.ts",
     "src/modules/help/ui/guide-player.tsx",
+    "src/modules/secretary/ui/secretary-settings-screen.tsx",
+    "src/app/[locale]/(app)/admin/secretary/page.tsx",
+    "tests/fixtures/bank/fincombank-week.xml",
+    "tests/factories/sales.ts",
     "tests/e2e/guides.spec.ts",
     ".github/workflows/guides.yml",
   ])("plays every guide when %s changes", (file) => {
@@ -65,7 +69,6 @@ describe("detect-changes", () => {
     "src/modules/secretary/engine/persona.ts",
     "src/modules/assistant/service/answer.ts",
     "src/app/[locale]/(app)/secretary/actions.ts",
-    "src/app/[locale]/(app)/admin/secretary/page.tsx",
     "src/integrations/elevenlabs/voice-engine.ts",
     "src/worker/handlers/secretary.ts",
     "tests/e2e/support/ai-stand-in.ts",
@@ -74,6 +77,10 @@ describe("detect-changes", () => {
     expect(
       pullRequest(file, "src/modules/help/articles/secretary.ts", "messages/ro.json"),
     ).toMatchObject({ crm: "true", guides: "assistant" });
+  });
+
+  it("runs the assistant's part when only its help article changes", () => {
+    expect(pullRequest("src/modules/help/articles/secretary.ts").guides).toBe("assistant");
   });
 
   it("plays every guide when the secretary and another window change together", () => {

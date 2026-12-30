@@ -7,6 +7,7 @@
 ^src/integrations/(anthropic|elevenlabs)/
 ^src/app/api/v1/(assistant|secretary)/
 ^src/app/\[locale\]/\(app\)/(admin/)?(assistant|secretary)/
+^src/modules/help/articles/(assistant|secretary)\.ts$
 
 # The worker that makes the answers
 ^src/worker/(main|queues|subscriptions)\.ts$
