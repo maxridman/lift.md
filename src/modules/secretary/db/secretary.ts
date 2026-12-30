@@ -31,7 +31,7 @@ export async function selectSettings(
   return row;
 }
 
-type SettingsChange = Omit<SettingsRow, "id" | "version">;
+type SettingsChange = Omit<SettingsRow, "id" | "version" | "voiceId">;
 export async function updateSettings(db: DbExecutor, change: SettingsChange): Promise<void> {
   await db
     .update(settings)

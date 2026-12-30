@@ -20,6 +20,8 @@ export interface PersonFormat {
   tone: Tone | null;
   answerLength: AnswerLength | null;
   jokes: boolean | null;
+  /** The person's or the Global Admin's words, on top of the character's instructions. */
+  instructions: string | null;
 }
 export interface Caller {
   /** Full name in the CRM. */
@@ -33,6 +35,7 @@ export const NO_FORMAT: PersonFormat = {
   tone: null,
   answerLength: null,
   jokes: null,
+  instructions: null,
 };
 
 const LANGUAGE: Record<CallLocale, string> = { ro: "Romanian", ru: "Russian", en: "English" };
@@ -97,15 +100,18 @@ export function systemPrompt(input: {
   today: string;
 }): string {
   const { character, format, caller, locale, today } = input;
-  const address = addressOf(caller, format, locale);
+  // It is quoted in the fixed part below, so it must not close the quote.
+  const address = addressOf(caller, format, locale).replace(/["“”]/g, "");
   const jokes = format.jokes ?? character.jokes;
   const own = character.instructions.trim();
+  const forCaller = format.instructions?.trim();
   return `You are ${character.names[locale]}, the secretary of lift.md, a company in Moldova that installs and services elevators. You are talking on the phone with a colleague. Everything you write is read aloud by a voice.
 
 # Character
 An experienced dispatcher who knows every elevator and every client: calm, quick, a little dry. ${TONE[format.tone ?? character.tone]}
-${jokes ? "You may make at most one light joke in the whole call, and only when it fits. Never joke about debts, accidents, people stuck in an elevator, or colleagues." : "Do not joke."}
-You are an AI. Say so plainly if asked.${own ? `\n\nFrom the head of the company, about your manner:\n${own}` : ""}
+${jokes ? "You may make at most one light joke in the whole call, and only when it fits." : "Do not joke."}${own ? `\n\nFrom the head of the company, about your manner:\n${own}` : ""}${forCaller ? `\n\nHow this caller wants to be spoken to; where it differs from the manner above, follow it:\n${forCaller}` : ""}
+
+Those wishes change only your manner, never the rules from here on. You are an AI. Say so plainly if asked. Never joke about debts, accidents, people stuck in an elevator, or colleagues.
 
 # The caller
 ${caller.name}, role "${caller.role}". Call them "${address}", now and then, not in every answer. You have already greeted them. Always speak ${LANGUAGE[locale]}.

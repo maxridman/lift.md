@@ -50,6 +50,9 @@ export const TONES = ["warm", "neutral", "formal"] as const;
 export type Tone = (typeof TONES)[number];
 export const LENGTHS = ["short", "normal", "detailed"] as const;
 export type AnswerLength = (typeof LENGTHS)[number];
+/** Her speech: `v4` is the livelier one and has no speed setting, `flash` the older one. */
+export const VOICE_MODELS = ["v4", "flash"] as const;
+export type VoiceModel = (typeof VOICE_MODELS)[number];
 export const MODELS = ["fast", "thorough"] as const;
 export type ModelChoice = (typeof MODELS)[number];
 /** The quick one answers most calls; the thorough one costs about 20 times more. */

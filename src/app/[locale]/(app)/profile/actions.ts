@@ -11,6 +11,7 @@ import {
   switchToEmailCodes,
 } from "@/modules/identity";
 import { saveMyNoticeSettings, saveNoticeSettingsSchema } from "@/modules/notifications";
+import { saveMyFormat, saveMyFormatSchema } from "@/modules/secretary";
 import { createCalendarLink, stopCalendarLink } from "@/modules/tasks";
 import { getDb } from "@/platform/db";
 
@@ -65,4 +66,14 @@ export async function stopCalendarLinkAction(raw: unknown) {
     ...PROFILE,
     name: "tasks.stopCalendarLink",
   });
+}
+
+/** How the voice secretary speaks with the signed-in user (ADR-123). */
+export async function saveMyFormatAction(raw: unknown) {
+  return runAction(
+    raw,
+    saveMyFormatSchema,
+    (ctx, input) => saveMyFormat(getDb(), ctx, input).then(() => null),
+    { ...PROFILE, name: "secretary.saveMyFormat" },
+  );
 }

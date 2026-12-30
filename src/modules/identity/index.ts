@@ -55,6 +55,7 @@ export {
 } from "./service/phone-check";
 export {
   getOwnContact,
+  listActiveStaff,
   listMailContacts,
   listPermissionHolders,
   listStaff,

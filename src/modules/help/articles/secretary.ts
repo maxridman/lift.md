@@ -7,7 +7,7 @@ export const secretary: HelpArticle = {
   routes: ["/admin/secretary"],
   permissions: ["secretary.call", "secretary.manage"],
   related: ["assistant", "admin-settings", "users"],
-  screenshots: ["settings", "call"],
+  screenshots: ["settings", "questions", "call"],
   guides: [
     {
       id: "secretary-character",
@@ -35,12 +35,13 @@ export const secretary: HelpArticle = {
       title: "Голосовой секретарь",
       captions: [
         "Настройки секретаря: расходы, характер и формат для каждого сотрудника.",
+        "Ниже на той же странице: вопросы, на которые не нашлось ответа.",
         "Окно звонка рядом с окном CRM.",
       ],
       purpose:
         "Секретарю можно позвонить прямо из CRM и спросить своими словами: заплатил ли клиент, сколько он должен, что с лифтом, как идёт проект, какие у вас задачи на сегодня. Она отвечает голосом по данным CRM. На этой странице Главный Администратор задаёт её характер, голос и то, как она говорит с каждым сотрудником.",
       access: [
-        "Во время пробного периода секретарю звонит только Главный Администратор. Он же меняет настройки.",
+        "Во время пробного периода секретарю звонит только Главный Администратор. Он же меняет характер, голоса и формат любого сотрудника. Свой формат каждый, кому можно звонить, меняет сам в «Профиле».",
         "Секретарь видит только то, что видит в CRM сам звонящий, и из почты только его собственную.",
         "О зарплатах она не говорит никому. Телефоны, IDNO, счета и пароли она не называет.",
         "Она ничего не меняет в CRM и никому не пишет.",
@@ -64,7 +65,7 @@ export const secretary: HelpArticle = {
         },
         {
           label: "Изменить Характер",
-          text: "Имя на трёх языках, тон, длина ответа, шутки, свои инструкции, голос из ElevenLabs, его скорость и стабильность.",
+          text: "Имя на трёх языках, тон, длина ответа, шутки, инструкции для всех, голосовая модель, голос из ElevenLabs для каждого языка, его скорость (только для Flash v2.5) и стабильность.",
         },
         {
           label: "Карточки месяца",
@@ -72,7 +73,7 @@ export const secretary: HelpArticle = {
         },
         {
           label: "Формат для каждого сотрудника",
-          text: "Язык звонка, обращение, тон, длина ответа и шутки. Пустое поле значит «как для всех».",
+          text: "Все активные сотрудники: язык звонка, обращение, тон, длина ответа, шутки и свои инструкции. Пустое поле значит «как для всех». Права звонить формат не даёт.",
         },
         {
           label: "Вопросы без ответа",
@@ -93,7 +94,7 @@ export const secretary: HelpArticle = {
           title: "Как изменить имя, характер и голос",
           steps: [
             "Откройте «Настройки», «Голосовой секретарь» и нажмите «Изменить Характер».",
-            "Измените имя, тон, инструкции или голос. ID голоса копируется со страницы голоса в ElevenLabs.",
+            "Измените имя, тон, инструкции или голос. У каждого языка свой голос: его ID копируется со страницы голоса в ElevenLabs.",
             "Сохраните. Изменения действуют со следующего звонка.",
           ],
         },
@@ -102,7 +103,7 @@ export const secretary: HelpArticle = {
           steps: [
             "На странице «Голосовой секретарь» найдите сотрудника и нажмите карандаш.",
             "Впишите обращение на нужном языке, например «Иван Петрович».",
-            "Если нужно, выберите язык звонка, тон и длину ответа, и сохраните.",
+            "Если нужно, выберите язык звонка, тон и длину ответа, впишите инструкции для этого сотрудника и сохраните.",
           ],
         },
         {
@@ -132,12 +133,13 @@ export const secretary: HelpArticle = {
       title: "Secretara vocală",
       captions: [
         "Setările secretarei: costurile, caracterul și formatul pentru fiecare angajat.",
+        "Mai jos pe aceeași pagină: întrebările fără răspuns.",
         "Fereastra apelului lângă fereastra CRM.",
       ],
       purpose:
         "Secretara poate fi sunată direct din CRM și întrebată cu cuvintele dvs.: a plătit clientul, cât datorează, ce se întâmplă cu un ascensor, cum merge un proiect, ce sarcini aveți astăzi. Ea răspunde cu voce, din datele CRM. Pe această pagină Administratorul Global stabilește caracterul, vocea și felul în care vorbește cu fiecare angajat.",
       access: [
-        "În perioada de probă, doar Administratorul Global sună secretara. Tot el schimbă setările.",
+        "În perioada de probă, doar Administratorul Global sună secretara. Tot el schimbă caracterul, vocile și formatul oricărui angajat. Formatul propriu îl schimbă fiecare, dacă poate suna, în „Profil”.",
         "Secretara vede doar ce vede în CRM cel care sună, iar din poștă doar pe a lui.",
         "Despre salarii nu vorbește cu nimeni. Nu spune telefoane, IDNO, conturi sau parole.",
         "Nu schimbă nimic în CRM și nu scrie nimănui.",
@@ -161,7 +163,7 @@ export const secretary: HelpArticle = {
         },
         {
           label: "Schimbă Caracterul",
-          text: "Numele în trei limbi, tonul, lungimea răspunsului, glumele, instrucțiunile proprii, vocea din ElevenLabs, viteza și stabilitatea ei.",
+          text: "Numele în trei limbi, tonul, lungimea răspunsului, glumele, instrucțiunile pentru toți, modelul vocii, vocea din ElevenLabs pentru fiecare limbă, viteza (doar pentru Flash v2.5) și stabilitatea ei.",
         },
         {
           label: "Cardurile lunii",
@@ -169,7 +171,7 @@ export const secretary: HelpArticle = {
         },
         {
           label: "Formatul pentru fiecare angajat",
-          text: "Limba apelului, adresarea, tonul, lungimea răspunsului și glumele. Un câmp gol înseamnă „ca pentru toți”.",
+          text: "Toți angajații activi: limba apelului, adresarea, tonul, lungimea răspunsului, glumele și instrucțiunile proprii. Un câmp gol înseamnă „ca pentru toți”. Formatul nu dă dreptul de a suna.",
         },
         {
           label: "Întrebări fără răspuns",
@@ -190,7 +192,7 @@ export const secretary: HelpArticle = {
           title: "Cum schimbați numele, caracterul și vocea",
           steps: [
             "Deschideți „Setări”, „Secretara vocală” și apăsați „Schimbă Caracterul”.",
-            "Schimbați numele, tonul, instrucțiunile sau vocea. ID-ul vocii se copiază din pagina vocii în ElevenLabs.",
+            "Schimbați numele, tonul, instrucțiunile sau vocea. Fiecare limbă are vocea ei: ID-ul se copiază din pagina vocii în ElevenLabs.",
             "Salvați. Schimbările se aplică de la următorul apel.",
           ],
         },
@@ -199,7 +201,7 @@ export const secretary: HelpArticle = {
           steps: [
             "Pe pagina „Secretara vocală” găsiți angajatul și apăsați creionul.",
             "Scrieți adresarea în limba dorită, de exemplu „domnule Ion”.",
-            "Dacă e nevoie, alegeți limba apelului, tonul și lungimea răspunsului, apoi salvați.",
+            "Dacă e nevoie, alegeți limba apelului, tonul și lungimea răspunsului, scrieți instrucțiuni pentru acest angajat, apoi salvați.",
           ],
         },
         {
@@ -229,12 +231,13 @@ export const secretary: HelpArticle = {
       title: "Voice Secretary",
       captions: [
         "The secretary's settings: the cost, the character and each person's format.",
+        "Further down the same page: the questions she could not answer.",
         "The call window beside a CRM window.",
       ],
       purpose:
         "You can call the secretary right from the CRM and ask in your own words: has a client paid, how much do they owe, what is going on with an elevator, how is a project doing, what are your tasks today. She answers aloud from the CRM's data. On this page the Global Admin sets her character, her voice and how she speaks with each person.",
       access: [
-        "During the pilot only the Global Admin calls the secretary and changes her settings.",
+        "During the pilot only the Global Admin calls the secretary. They also change her character, her voices and anyone's format. Whoever may call changes their own format in Profile.",
         "She sees only what the caller sees in the CRM, and only the caller's own mail.",
         "She speaks about pay with nobody, and never says phone numbers, IDNOs, bank accounts or passwords.",
         "She changes nothing in the CRM and writes to nobody.",
@@ -258,7 +261,7 @@ export const secretary: HelpArticle = {
         },
         {
           label: "Change Character",
-          text: "Her name in three languages, tone, answer length, jokes, your own instructions, the ElevenLabs voice, its speed and stability.",
+          text: "Her name in three languages, tone, answer length, jokes, the instructions for everyone, the voice model, the ElevenLabs voice for each language, its speed (Flash v2.5 only) and stability.",
         },
         {
           label: "The month's cards",
@@ -266,7 +269,7 @@ export const secretary: HelpArticle = {
         },
         {
           label: "How to Speak with Each Person",
-          text: "The call's language, how to address them, tone, answer length and jokes. An empty field means “as for everyone”.",
+          text: "All active staff: the call's language, how to address them, tone, answer length, jokes and their own instructions. An empty field means “as for everyone”. A format doesn't give the right to call.",
         },
         {
           label: "Questions Without an Answer",
@@ -287,7 +290,7 @@ export const secretary: HelpArticle = {
           title: "How to change her name, character and voice",
           steps: [
             "Open Settings, Voice Secretary and press “Change Character”.",
-            "Change the name, tone, instructions or voice. The voice ID is copied from the voice's page in ElevenLabs.",
+            "Change the name, tone, instructions or voice. Each language has its own voice: its ID is copied from the voice's page in ElevenLabs.",
             "Save. The change applies from the next call.",
           ],
         },
@@ -296,7 +299,7 @@ export const secretary: HelpArticle = {
           steps: [
             "On the Voice Secretary page find the person and press the pencil.",
             "Write how to address them in the language you need, for example “Mr Petrov”.",
-            "If needed, choose the call's language, tone and answer length, then save.",
+            "If needed, choose the call's language, tone and answer length, write instructions for this person, then save.",
           ],
         },
         {

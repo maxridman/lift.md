@@ -7329,6 +7329,12 @@
     }
   },
   "secretary": {
+    "mine": {
+      "title": "Cum vorbește secretara cu mine",
+      "description": "Limba, adresarea, tonul și dorințele dvs. Administratorul Global vede și poate schimba și el acest lucru.",
+      "change": "Schimbă",
+      "intro": "Doar pentru apelurile dvs., de la următorul. Un câmp gol înseamnă „ca pentru toți”."
+    },
     "call": {
       "open": "Sună Secretara",
       "title": "Secretara vocală",
@@ -7399,12 +7405,20 @@
       "no": "Nu",
       "instructions": "Instrucțiuni",
       "instructionsHint": "Cum să vorbească și să se poarte, în orice limbă, până la {max} de caractere. Nu dau nimănui acces în plus.",
-      "voiceId": "ID-ul vocii ElevenLabs",
+      "voiceModel": "Modelul vocii",
+      "voiceModels": {
+        "v4": "ElevenLabs v4 Turbo",
+        "flash": "ElevenLabs Flash v2.5"
+      },
+      "voiceModelHint": "v4 sună mai viu și vorbește alte limbi cu mai puțin accent, dar nu ține cont de „Viteză”.",
+      "voiceIdRo": "ID-ul vocii ElevenLabs pentru română",
+      "voiceIdRu": "ID-ul vocii ElevenLabs pentru rusă",
+      "voiceIdEn": "ID-ul vocii ElevenLabs pentru engleză",
       "voiceIdHint": "Copiați-l din pagina vocii în ElevenLabs. Gol înseamnă vocea standard.",
       "standardVoice": "Standard",
       "speed": "Viteză",
       "speedField": "Viteză, %",
-      "speedHint": "De la 70 la 120. Viteza obișnuită este 100.",
+      "speedHint": "De la 70 la 120. Viteza obișnuită: 100. Se aplică doar la Flash v2.5.",
       "stability": "Stabilitate",
       "stabilityField": "Stabilitate, %",
       "stabilityHint": "De la 0 la 100. Mai mic sună mai viu, mai mare sună mai uniform.",
@@ -7415,12 +7429,12 @@
       },
       "modelHint": "Cea temeinică se descurcă mai bine cu întrebările grele, dar răspunde mai încet și costă mai mult.",
       "people": "Formatul pentru fiecare angajat",
-      "peopleHint": "Toți cei care pot suna. Fără format propriu se aplică cel obișnuit.",
-      "noPeople": "Nimeni nu poate suna încă",
-      "noPeopleHint": "Acordați dreptul de a suna secretara în „Utilizatori și roluri”.",
+      "peopleHint": "Toți angajații activi. Fără format propriu se aplică cel obișnuit. Dreptul de a suna nu se dă aici, ci în „Utilizatori și roluri”.",
       "asEveryone": "Ca pentru toți",
       "editPerson": "Schimbă formatul: {name}",
-      "personIntro": "Doar ce diferă de formatul obișnuit. Se aplică de la următorul apel.",
+      "personIntro": "Doar ce diferă de formatul obișnuit. Se aplică de la următorul apel. Angajatul le vede în „Profil” și le poate schimba.",
+      "personInstructionsHint": "Doar pentru apelurile acestui angajat, în orice limbă, până la {max} de caractere. Se adaugă la instrucțiunile comune și au prioritate dacă diferă.",
+      "ownInstructions": "Instrucțiuni proprii",
       "personSaved": "Format salvat",
       "language": "Limba apelului",
       "crmLanguage": "Limba din CRM",

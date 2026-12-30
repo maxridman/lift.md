@@ -946,6 +946,20 @@
       "when": 1798632220244,
       "tag": "0134_billing_installation_vat",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1798635039764,
+      "tag": "0135_secretary_voices",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1798635734367,
+      "tag": "0136_secretary_voice_model",
+      "breakpoints": true
     }
   ]
 }

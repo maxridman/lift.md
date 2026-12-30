@@ -27,7 +27,10 @@ const overview: SecretarySettingsProps["overview"] = {
     answerLength: "short",
     jokes: true,
     instructions: "",
-    voiceId: null,
+    voiceModel: "v4",
+    voiceIdRo: null,
+    voiceIdRu: "gelrownZgbRhxH6LI78J",
+    voiceIdEn: null,
     speed: 100,
     stability: 50,
     model: "fast",
@@ -47,6 +50,7 @@ const overview: SecretarySettingsProps["overview"] = {
         tone: "formal",
         answerLength: null,
         jokes: false,
+        instructions: "Говори громче.",
         version: 2,
       },
     },
@@ -85,7 +89,9 @@ describe("SecretarySettingsScreen", () => {
     expect(screen.getByText(/\$1\.25/)).toBeInTheDocument();
     expect(screen.queryByText(/budget is spent/)).toBeNull();
     const ion = screen.getByText("Ion Munteanu").closest("li")!;
-    expect(ion).toHaveTextContent("Russian · “Иван Петрович” · Formal · No jokes");
+    expect(ion).toHaveTextContent(
+      "Russian · “Иван Петрович” · Formal · No jokes · Own instructions",
+    );
     expect(screen.getByText("Ana Rusu").closest("li")!).toHaveTextContent("As for everyone");
     expect(screen.getByText("When is the office party?")).toBeInTheDocument();
   });
@@ -101,11 +107,15 @@ describe("SecretarySettingsScreen", () => {
     const name = await screen.findByLabelText(/Name in Russian/);
     await user.clear(name);
     await user.type(name, "Майя");
+    await user.type(screen.getByLabelText(/voice ID for Romanian/), "gbLy9ep70G3JW53cTzFC");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(actions.settings).toHaveBeenCalled());
     expect(actions.settings.mock.calls[0]![0]).toMatchObject({
       nameRu: "Майя",
       jokes: true,
+      voiceIdRo: "gbLy9ep70G3JW53cTzFC",
+      voiceIdRu: "gelrownZgbRhxH6LI78J",
+      voiceIdEn: null,
       version: 3,
     });
   });
@@ -114,11 +124,13 @@ describe("SecretarySettingsScreen", () => {
     const { actions, user } = show();
     await user.click(screen.getByRole("button", { name: "Change the format for Ana Rusu" }));
     await user.type(await screen.findByLabelText(/in Russian/), "Анна Ивановна");
+    await user.type(screen.getByLabelText(/Instructions/), "Speak slowly.");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(actions.person).toHaveBeenCalled());
     expect(actions.person.mock.calls[0]![0]).toMatchObject({
       userId: ANA,
       addressRu: "Анна Ивановна",
+      instructions: "Speak slowly.",
       version: 0,
     });
   });

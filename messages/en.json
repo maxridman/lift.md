@@ -7329,6 +7329,12 @@
     }
   },
   "secretary": {
+    "mine": {
+      "title": "How the Secretary Speaks with Me",
+      "description": "The language, how to address you, tone and your own wishes. The Global Admin sees and can change this too.",
+      "change": "Change",
+      "intro": "Only for your calls, from the next one. An empty field means “as for everyone”."
+    },
     "call": {
       "open": "Call the Secretary",
       "title": "Voice Secretary",
@@ -7399,12 +7405,20 @@
       "no": "No",
       "instructions": "Instructions",
       "instructionsHint": "How she should speak and behave, in any language, up to {max} characters. They can't give anyone more access.",
-      "voiceId": "ElevenLabs Voice ID",
+      "voiceModel": "Voice model",
+      "voiceModels": {
+        "v4": "ElevenLabs v4 Turbo",
+        "flash": "ElevenLabs Flash v2.5"
+      },
+      "voiceModelHint": "v4 sounds livelier and speaks other languages with less of an accent, but ignores Speed.",
+      "voiceIdRo": "ElevenLabs voice ID for Romanian",
+      "voiceIdRu": "ElevenLabs voice ID for Russian",
+      "voiceIdEn": "ElevenLabs voice ID for English",
       "voiceIdHint": "Copy it from the voice's page in ElevenLabs. Empty means the standard voice.",
       "standardVoice": "Standard",
       "speed": "Speed",
       "speedField": "Speed, %",
-      "speedHint": "From 70 to 120. 100 is the usual speed.",
+      "speedHint": "From 70 to 120. The usual speed is 100. Works with Flash v2.5 only.",
       "stability": "Stability",
       "stabilityField": "Stability, %",
       "stabilityHint": "From 0 to 100. Lower sounds livelier, higher sounds more even.",
@@ -7415,12 +7429,12 @@
       },
       "modelHint": "Thorough copes better with hard questions, answers more slowly and costs more.",
       "people": "How to Speak with Each Person",
-      "peopleHint": "Everyone who may call. Without their own format they get the usual one.",
-      "noPeople": "Nobody may call yet",
-      "noPeopleHint": "Give the right to call the secretary under Users and Roles.",
+      "peopleHint": "All active staff. Without their own format they get the usual one. This doesn't give the right to call: that is set under Users and Roles.",
       "asEveryone": "As for everyone",
       "editPerson": "Change the format for {name}",
-      "personIntro": "Only what differs from the usual way. It applies from the next call.",
+      "personIntro": "Only what differs from the usual way. It applies from the next call. The person sees and can change them in Profile.",
+      "personInstructionsHint": "Only for this person's calls, in any language, up to {max} characters. They add to the instructions for everyone and win where they differ.",
+      "ownInstructions": "Own instructions",
       "personSaved": "Format saved",
       "language": "Call Language",
       "crmLanguage": "The CRM's language",

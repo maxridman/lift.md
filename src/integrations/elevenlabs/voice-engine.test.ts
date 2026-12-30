@@ -10,6 +10,7 @@ const config = {
   name: "secretary",
   url: "wss://voice.test/call",
   voiceId: "voice1234567",
+  voiceModel: "v4" as const,
   speed: 1.05,
   stability: 0.5,
   maxSeconds: 600,
@@ -42,12 +43,19 @@ describe("createElevenLabsVoice", () => {
     expect(JSON.parse(init!.body as string)).toMatchObject({
       speech_engine: { ws_url: "wss://voice.test/call" },
       language: "ru",
-      tts: { voice_id: "voice1234567", speed: 1.05, stability: 0.5 },
+      tts: { model_id: "eleven_v4_turbo", voice_id: "voice1234567", speed: 1.05, stability: 0.5 },
       auth: { enable_auth: true },
       privacy: { record_voice: false, retention_days: 0, delete_audio: true },
       conversation: { max_duration_seconds: 600 },
       overrides: { first_message: true },
     });
+  });
+
+  it("speaks with Flash when the settings say so", async () => {
+    const fetch = reply(engine);
+    await make(fetch).saveEngine({ ...config, voiceModel: "flash" }, "seng_1");
+    const [, init] = fetch.mock.calls[0]!;
+    expect(JSON.parse(init!.body as string).tts.model_id).toBe("eleven_flash_v2_5");
   });
 
   it("sets the greeting's right again when a new engine comes back without it", async () => {
