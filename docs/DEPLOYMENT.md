@@ -180,6 +180,7 @@ Max's dev/demo environment ([ADR-051](DECISIONS.md#adr-051)): Railway workspace 
 |---|---|---|
 | `app` | GitHub `maxridman/lift.md`, `docker/Dockerfile` (`FINAL_STAGE=runtime`) | public at `crm.lift.md` (and its `*.up.railway.app` domain); health check `/api/v1/health`; 1 vCPU, 1 GB |
 | `worker` | same repo and Dockerfile, `FINAL_STAGE=tools`, start `tsx src/worker/main.ts` | pre-deploy `tsx scripts/migrate.ts` (migrations, permission catalog, pg-boss queues); no public domain; 1 vCPU, 1 GB |
+| `voice` (2026-12-30) | same repo and Dockerfile, `FINAL_STAGE=tools`, start `tsx src/voice/main.ts` | public at `voice-dev-7594e023.up.railway.app`, port 8090, health check `/health`; `DATABASE_URL` and `ANTHROPIC_API_KEY` reference `worker`; `VOICE_PUBLIC_URL` is the same on `voice` and `worker`, empty on `voice` switches calls off; 1 vCPU, 1 GB |
 | `Postgres` | image `ghcr.io/railwayapp-templates/postgres-ssl:17`, volume at `/var/lib/postgresql/data` | private network only (no TCP proxy); database `lift` |
 | `lift-files` | Railway Storage Bucket, region `ams` | private; the app streams downloads after its own permission check |
 | `gotenberg` | image `gotenberg/gotenberg:8.40.0` | private, `http://gotenberg.railway.internal:3000`; 1 vCPU, 1 GB |

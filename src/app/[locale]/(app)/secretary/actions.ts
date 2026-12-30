@@ -7,11 +7,13 @@ import { runAction } from "@/modules/identity";
 import {
   callIdSchema,
   hangUp,
+  hangUpSchema,
   joinCall,
   requestCall,
   requestCallSchema,
 } from "@/modules/secretary";
 import { getDb } from "@/platform/db";
+import { logger } from "@/platform/logger";
 
 /* The call window (ADR-123); each service checks secretary.call and serves the caller only. */
 
@@ -33,8 +35,13 @@ export async function joinCallAction(raw: unknown) {
 export async function hangUpAction(raw: unknown) {
   return runAction(
     raw,
-    callIdSchema,
-    (ctx, input) => hangUp(getDb(), ctx, input).then(() => null),
+    hangUpSchema,
+    async (ctx, { callId, problem }) => {
+      await hangUp(getDb(), ctx, { callId });
+      // The voice runs between the browser and the provider: only the browser knows why it broke.
+      if (problem) logger().warn({ module: "secretary", callId, problem }, "secretary call lost");
+      return null;
+    },
     { name: "secretary.hangUp" },
   );
 }

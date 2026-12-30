@@ -1,4 +1,7 @@
+import type { AddressInfo } from "node:net";
+
 import { describe, expect, it, vi } from "vitest";
+import { WebSocketServer } from "ws";
 
 import { createElevenLabsVoice, VoiceEngineError } from "./voice-engine";
 
@@ -52,6 +55,74 @@ describe("createElevenLabsVoice", () => {
     const line = reply({ token: "t", conversation_id: "conv_1" });
     expect(await make(line).openLine("seng_1")).toEqual({ token: "t", conversationId: "conv_1" });
     expect(line.mock.calls[0]![0]).toContain("/conversation/token?agent_id=seng_1");
+  });
+
+  it("reads why a conversation ended, without what was said", async () => {
+    const fetch = reply({
+      status: "failed",
+      transcript: [{ role: "user", message: "secret words" }],
+      metadata: {
+        error: { code: 1002, reason: "Quota exceeded" },
+        termination_reason: "",
+        charging: { tier: "free" },
+      },
+    });
+    expect(await make(fetch).readLine("conv_1")).toEqual({
+      over: true,
+      status: "failed",
+      error: "1002 Quota exceeded",
+      ending: null,
+      plan: "free",
+    });
+    expect(fetch.mock.calls[0]![0]).toBe(
+      "https://api.elevenlabs.io/v1/convai/conversations/conv_1",
+    );
+    expect(await make(reply({ status: "processing" })).readLine("conv_1")).toMatchObject({
+      over: false,
+      error: null,
+      plan: null,
+    });
+  });
+
+  it("says a conversation the provider no longer keeps is gone", async () => {
+    expect(await make(reply({}, 404)).readLine("conv_1")).toMatchObject({
+      over: true,
+      status: "gone",
+    });
+    await expect(make(reply({}, 500)).readLine("conv_1")).rejects.toBeInstanceOf(VoiceEngineError);
+  });
+
+  it("tries the line itself and gives the provider's reason, not the words", async () => {
+    const server = new WebSocketServer({ port: 0 });
+    const got: unknown[] = [];
+    let refuse = true;
+    server.on("connection", (ws) => {
+      ws.on("message", (raw) => {
+        const message = JSON.parse(String(raw)) as { type: string };
+        got.push(message.type);
+        if (message.type === "pong") return;
+        ws.send("not json");
+        ws.send(JSON.stringify({ type: "ping", ping_event: { event_id: 7 } }));
+        ws.send(JSON.stringify({ type: "agent_response", text: "private words" }));
+        if (refuse) ws.close(1008, "Override is not allowed");
+      });
+    });
+    const url = `ws://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const line = createElevenLabsVoice({
+      apiKey: "test-key",
+      voiceId: "default12345",
+      probeMs: 300,
+      fetch: reply({ signed_url: url }),
+    });
+    expect(await line.tryLine("seng_1")).toBe(
+      "closed 1008 Override is not allowed; heard: ping, agent_response",
+    );
+    refuse = false;
+    got.length = 0;
+    expect(await line.tryLine("seng_1")).toBe("still open; heard: ping, agent_response");
+    expect(got).toEqual(["conversation_initiation_client_data", "pong"]);
+    server.close();
+    expect(await line.tryLine("seng_1")).toMatch(/^closed 1006 .*heard: nothing$/);
   });
 
   it("says the status of a refusal without the key, and refuses an engine without keys", async () => {

@@ -13,6 +13,8 @@ import { createClient } from "../../src/modules/register";
 import {
   answerCall,
   answerTurn,
+  CALL_UNANSWERED,
+  checkLine,
   connectCall,
   finishCall,
   getMyCall,
@@ -327,6 +329,49 @@ describeWithDb("secretary", () => {
     expect(await getMyCall(db, admin, { callId: first.id })).toMatchObject({ status: "ended" });
     for (let i = 2; i < CALLS_PER_DAY; i++) await requestCall(db, admin, { locale });
     await expect(requestCall(db, admin, { locale })).rejects.toBeInstanceOf(Conflict);
+  });
+
+  it("asks the provider about a call that never reached the voice service", async () => {
+    const events = async (id: string) =>
+      Number(
+        (
+          await one<{ n: string }>(
+            sql`SELECT count(*) AS n FROM platform.outbox WHERE event_type = ${CALL_UNANSWERED} AND aggregate_id = ${id}`,
+          )
+        ).n,
+      );
+    const cut = await requestCall(db, admin, { locale });
+    await connect(cut.id);
+    await joinCall(db, admin, { callId: cut.id });
+    await hangUp(db, admin, { callId: cut.id });
+    await hangUp(db, admin, { callId: cut.id });
+    expect(await events(cut.id)).toBe(1);
+
+    voice.reports.push({ status: "in-progress", error: null });
+    const waits: number[] = [];
+    const wait = async (ms: number) => waits.push(ms);
+    const check = (callId: string, over = {}) =>
+      checkLine(db, worker, { payload: { callId } }, { provider: voice, wait, ...over });
+    expect(await check(cut.id)).toMatchObject({
+      callId: cut.id,
+      status: "failed",
+      error: "1002 quota",
+      plan: "free",
+      test: "closed 1008 seng_ru",
+    });
+    expect([voice.asked.length, waits.length]).toEqual([2, 1]);
+    expect(await check(cut.id, { provider: undefined })).toBeNull();
+    // A key that may not read conversations still gets the test line, and the other way round.
+    voice.fail(new VoiceEngineError(401));
+    expect(await check(cut.id)).toMatchObject({ status: "unread", test: "closed 1008 seng_ru" });
+
+    // Answered, or never picked up by the browser: nothing to ask about.
+    const good = await live();
+    await hangUp(db, admin, { callId: good.id });
+    const early = await requestCall(db, admin, { locale });
+    await connect(early.id);
+    await hangUp(db, admin, { callId: early.id });
+    expect([await events(good.id), await events(early.id)]).toEqual([0, 0]);
   });
 
   it("sweeps lost calls and forgets old ones", async () => {

@@ -3,15 +3,24 @@ export { MAX_CALL_SECONDS, MODEL_IDS } from "./engine/limits";
 export type {
   EngineConfig,
   EngineIdentity,
+  LineReport,
   TalkEvent,
   TalkMessage,
   TalkModel,
   VoiceProvider,
 } from "./ports";
-export { callIdSchema, requestCallSchema, savePersonSchema, saveSettingsSchema } from "./schemas";
+export {
+  callIdSchema,
+  hangUpSchema,
+  requestCallSchema,
+  savePersonSchema,
+  saveSettingsSchema,
+} from "./schemas";
 export {
   CALL_REQUESTED,
+  CALL_UNANSWERED,
   type CallView,
+  CHECK_LINE_SUBSCRIBER,
   CONNECT_SUBSCRIBER,
   getMyCall,
   hangUp,
@@ -19,6 +28,7 @@ export {
   requestCall,
   secretaryWorker,
 } from "./service/calls";
+export { checkLine, type LineCheck } from "./service/check-line";
 export { connectCall, type ConnectOutcome, sweepSecretary } from "./service/connect";
 export {
   getSecretaryOverview,

@@ -41,6 +41,8 @@ export const NEW_CALL: CallState = {
 /** How often the window looks for the line, and then for the records she opened. */
 const LINE_LOOK_MS = 400;
 const RECORDS_LOOK_MS = 3_000;
+/** As much of the provider's own words about a lost call as the server logs. */
+const PROBLEM_CHARS = 300;
 /** A little longer than the server waits, so its own reason is shown. */
 const GIVE_UP_MS = CONNECT_MS + 5_000;
 
@@ -72,6 +74,8 @@ export class CallLine {
   private state = NEW_CALL;
   private line: Line | null = null;
   private over = false;
+  /** What the provider said went wrong, for our log. */
+  private problems: string[] = [];
 
   constructor(
     private readonly actions: CallActions,
@@ -94,7 +98,8 @@ export class CallLine {
     // Held until the line has its own, so a phone doesn't ask twice.
     try {
       if (!this.over) await this.dial();
-    } catch {
+    } catch (error) {
+      this.note(error instanceof Error ? error.message : String(error));
       this.end("lost");
     } finally {
       releaseStream(microphone);
@@ -146,10 +151,25 @@ export class CallLine {
       onConnect: () => !this.over && this.set({ phase: "talking" }),
       onModeChange: ({ mode }) => this.set({ speaking: mode === "speaking" }),
       onMessage: ({ message, role, event_id }) => this.hear(role, message, event_id),
-      onDisconnect: ({ reason }) => this.end(reason === "error" ? "lost" : null),
+      onError: (message) => this.note(message),
+      onDisconnect: (details) => this.dropped(details),
     });
     if (this.over) await line.endSession();
     else this.line = line;
+  }
+
+  private note(problem: string) {
+    // One line of plain text, as the server asks.
+    this.problems.push(problem.replace(/[\s\p{Cc}]+/gu, " ").trim());
+  }
+
+  /** She hangs up only when asked to; a line she closes before the caller has spoken is a lost one. */
+  private dropped(details: { reason: string; message?: string }) {
+    const { reason, message } = details;
+    const spoke = this.state.said.some((s) => s.by === "me");
+    const lost = reason === "error" || (reason === "agent" && !spoke);
+    if (lost) this.note(message ?? "ended by the provider");
+    this.end(lost ? "lost" : null);
   }
 
   /** What was said, for the screen. The same event again replaces its line. */
@@ -203,6 +223,8 @@ export class CallLine {
 
   private tellServer() {
     const id = this.state.call?.id;
-    if (id) void callAction(() => this.actions.hangUp({ callId: id }));
+    if (!id) return;
+    const problem = this.problems.join("; ").slice(0, PROBLEM_CHARS);
+    void callAction(() => this.actions.hangUp({ callId: id, ...(problem ? { problem } : {}) }));
   }
 }
