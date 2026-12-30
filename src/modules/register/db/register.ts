@@ -343,7 +343,6 @@ export interface ElevatorListRow {
   draftContract: boolean;
 }
 
-/** Elevators with their building, client and the contract and fee in force on `day` (the maintenance contract first). */
 /** Elevators by their link to the dispatcher (ADR-118): any link, one type, none, or not known. */
 export type DispatcherFilter = "gsm" | "phone_cable" | "yes" | "no" | "unknown";
 
@@ -364,6 +363,7 @@ export async function selectUpsElevators(db: DbExecutor, elevatorId?: string) {
   return rows.map((r) => ({ id: r.id, upsSince: r.ups_since }));
 }
 
+/** Elevators with their building, client and the contract and fee in force on `day` (the maintenance contract first). */
 export async function selectElevatorPage(
   db: DbExecutor,
   options: {

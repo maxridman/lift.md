@@ -8,7 +8,7 @@ import { type ActorContext, authorize, type PermissionCode, systemActor } from "
 import { chisinauTimeOn, todayInChisinau } from "@/platform/dates";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
-import { Conflict, ValidationFailed } from "@/platform/problem";
+import { ValidationFailed } from "@/platform/problem";
 
 import { selectLiveAssignments } from "../db/assignments";
 import { selectLastUpsDischarges, selectUpsReminders, upsertUpsReminders } from "../db/ups";
@@ -45,7 +45,8 @@ async function dischargesOf(
   );
   return lifts.map((lift) => {
     const lastOn = last.get(lift.id) ?? null;
-    const dueOn = upsDueOn(lastOn ?? lift.upsSince);
+    // A UPS marked after the last discharge is another one: it counts from its own day.
+    const dueOn = upsDueOn(lastOn && lastOn > lift.upsSince ? lastOn : lift.upsSince);
     return { elevatorId: lift.id, lastOn, dueOn, due: dueOn <= today };
   });
 }
@@ -86,15 +87,18 @@ export async function recordUpsDischarge(
   const now = nowOf(deps);
   const today = todayInChisinau(now);
   if (data.doneOn > today) throw new ValidationFailed([{ path: "doneOn", code: "in_future" }]);
-  const [lift] = await listUpsElevators(db, ctx, { elevatorId: data.elevatorId });
-  if (!lift) throw new Conflict("no_ups");
-  return addServiceLogEntry(db, ctx, {
-    elevatorId: data.elevatorId,
-    kind: "ups_discharge",
-    // A past day is known without its hour: noon keeps it on that day.
-    occurredAt: (data.doneOn === today ? now : chisinauTimeOn(data.doneOn, 12)).toISOString(),
-    body: data.note?.trim() || null,
-  });
+  return addServiceLogEntry(
+    db,
+    ctx,
+    {
+      elevatorId: data.elevatorId,
+      kind: "ups_discharge",
+      // A past day is known without its hour: noon keeps it on that day.
+      occurredAt: (data.doneOn === today ? now : chisinauTimeOn(data.doneOn, 12)).toISOString(),
+      body: data.note?.trim() || null,
+    },
+    { now: deps.now },
+  );
 }
 
 /**

@@ -49,6 +49,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Dispatcher link and UPS on the elevator (2026-12-30, ADR-118)
+
+Asked by Max 2026-12-30. Built: card "Dispatcher Link and UPS" on the desktop and phone lift pages, permission `register.elevator.link_ups`, two filters and two hidden columns on Register > Elevators, "Record full discharge" into the service history, a warning on due lifts and on the phone home, and the worker job `servicing.ups-reminder` (migration `0129`). Plan: [dispatcher-link-ups.plan.md](../.claude/plans/dispatcher-link-ups.plan.md). TypeScript, security and database reviews: no critical, findings fixed. The 6 months, 09:05 and the weekly repeat are our defaults, open to Max's change.
+
+Known limits: a wrongly dated discharge can't be taken back in the CRM (web log entries have no removal); the Excel import does not carry the new fields; nobody records a discharge from the Telegram bot.
+
 ### Serial number on the Elevators list (2026-12-29, improvement request #2)
 
 Eugen Zavtur asked for a "Serial number" column and search by it. The list has the column (after the address, sortable, a dash when empty), and `GET /api/v1/elevators` returns `serialNo`. The search above the list and the global search already looked in the serial number; an integration test now covers it (part of the number, any case). No migration. The imported acts held no serial numbers, so the column fills as staff enter them.

@@ -1522,7 +1522,7 @@
       },
       "linkUps": {
         "title": "Legătura cu Dispecerul și UPS",
-        "edit": "Modifică legătura cu dispecerul și UPS-ul",
+        "edit": "Editează legătura cu dispecerul și UPS-ul",
         "dispatcherLink": "Legătura cu dispecerul",
         "linkType": "Tipul legăturii",
         "ups": "UPS",
@@ -2105,7 +2105,7 @@
     "liftNotFound": "Nimic găsit pentru „{code}”.",
     "moreLifts": "Încă {count}",
     "stopped": "Oprit",
-    "upsDue": "UPS",
+    "upsDue": "UPS de descărcat",
     "myTasks": "Sarcinile mele",
     "myTasksEmpty": "Nicio sarcină deschisă.",
     "due": "termen {date}",

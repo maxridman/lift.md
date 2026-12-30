@@ -12,6 +12,7 @@ import {
   updateElevator,
 } from "../../src/modules/register";
 import {
+  addServiceLogEntry,
   assignElevators,
   getElevatorHistory,
   getUpsDischarge,
@@ -206,10 +207,31 @@ describeWithDb("elevator dispatcher link and UPS", () => {
     });
     const { items } = await getElevatorHistory(db, technician, { elevatorId: id });
     expect(items).toMatchObject([{ kind: "log", title: "ups_discharge" }]);
+    await expect(record("2026-07-12", newId())).rejects.toMatchObject({ status: 404 });
+    // The general log keeps the same rules.
+    const ahead = {
+      elevatorId: id,
+      kind: "ups_discharge",
+      occurredAt: "2030-01-01T10:00:00Z",
+    } as const;
+    await expect(addServiceLogEntry(db, technician, ahead)).rejects.toMatchObject({
+      code: "validation",
+    });
     const reader = actor(technician.userId, "technician", ["servicing.read", "register.read"]);
     await expect(
       recordUpsDischarge(db, reader, { elevatorId: id, doneOn: "2026-07-11" }),
     ).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("a UPS fitted after the last discharge counts from its own day", async () => {
+    const id = await lift();
+    const done = { elevatorId: id, doneOn: "2026-02-01" };
+    await recordUpsDischarge(db, technician, done, at("2026-02-01"));
+    const set = { elevatorId: id, dispatcherLink: "unknown" } as const;
+    await setElevatorLinkUps(db, head, { ...set, ups: "no" }, at("2026-09-01"));
+    await setElevatorLinkUps(db, head, { ...set, ups: "yes" }, at("2026-10-01"));
+    const now = await getUpsDischarge(db, technician, { elevatorId: id }, at("2026-10-02"));
+    expect(now).toMatchObject({ dueOn: "2027-04-01", due: false });
   });
 
   it("reminds the assigned technicians, one notice each, then weekly until recorded", async () => {

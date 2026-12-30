@@ -2105,7 +2105,7 @@
     "liftNotFound": "Ничего не найдено по «{code}».",
     "moreLifts": "Ещё {count}",
     "stopped": "Остановлен",
-    "upsDue": "UPS",
+    "upsDue": "Разрядить UPS",
     "myTasks": "Мои задачи",
     "myTasksEmpty": "Нет открытых задач.",
     "due": "срок {date}",

@@ -2105,7 +2105,7 @@
     "liftNotFound": "Nothing found for “{code}”.",
     "moreLifts": "{count} more",
     "stopped": "Stopped",
-    "upsDue": "UPS",
+    "upsDue": "UPS discharge due",
     "myTasks": "My tasks",
     "myTasksEmpty": "No open tasks.",
     "due": "due {date}",

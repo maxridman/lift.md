@@ -7,7 +7,7 @@ Asked by Max on 2026-12-30: "add to the elevator's specifications the dispatcher
 1. **Facts on the elevator** (`register.elevator`): dispatcher link yes/no/not known, its type GSM/phone cable, UPS yes/no/not known. A card "Dispatcher Link and UPS" on the desktop and phone lift pages. Technicians fill it in on site, so it has its own permission `register.elevator.link_ups` (the same roles as the serial number) and stays out of the big equipment form.
 2. **List:** two filters and two hidden-by-default columns on Register > Elevators.
 3. **Full UPS discharge:** recorded as a service log entry of the new kind `ups_discharge` (today or a past day), so it is in the lift's history with its author.
-4. **Reminder:** due 6 months after the last recorded discharge, or after the day the UPS was marked when none is recorded. Every morning the worker tells the lift's assigned technicians (nobody assigned: the Head of Servicing), one notice per person with all their lifts, in the bell and in Telegram; again every 7 days until it is recorded. Due lifts show a warning on their page, a badge on the phone home and the filter "UPS discharge due".
+4. **Reminder:** due 6 months after the last recorded discharge or the day the UPS was marked, whichever is later. Every morning the worker tells the lift's assigned technicians (nobody assigned: the Head of Servicing), one notice per person with all their lifts, in the bell and in Telegram; again every 7 days until it is recorded. Due lifts show a warning on their page, a badge on the phone home and the filter "UPS discharge due".
 
 Out of scope: the Excel import template, recording a discharge from the Telegram bot, changing the interval in settings.
 
