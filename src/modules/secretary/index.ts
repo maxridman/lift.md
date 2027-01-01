@@ -42,6 +42,7 @@ export {
 } from "./service/settings";
 export {
   answerCall,
+  type AnswerFacts,
   answerTurn,
   type Conversation,
   finishCall,

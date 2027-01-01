@@ -160,6 +160,24 @@ describeWithDb("Voice gateway", () => {
     await expect.poll(async () => (await callRow(id)).status).toBe("ended");
   });
 
+  it("answers the longer question when the first came in a pause", async () => {
+    const { conversation } = await ring();
+    const line = await dial();
+    line.send({ type: "init", conversation_id: conversation });
+    await line.until((m) => m.type === "init_ack");
+    const asked = model.requests.length;
+    model.next({ hang: true }, { text: ["Оплатил."] });
+    line.say(1, "Вила Верде");
+    await expect.poll(() => model.requests.length).toBe(asked + 1);
+    // The same words again change nothing; more words under the same number start over.
+    line.say(1, "Вила Верде...");
+    line.say(1, "Вила Верде оплатил?");
+    await line.until((m) => m.event_id === 1 && m.is_final);
+    expect(model.requests.length).toBe(asked + 2);
+    expect(JSON.stringify(model.requests.at(-1)!.messages)).toContain("оплатил?");
+    line.ws.close();
+  });
+
   it("goes on when the provider connects again", async () => {
     const { id, conversation } = await ring();
     const first = await dial();

@@ -12,6 +12,7 @@ import { syncCatalog } from "../../src/modules/identity";
 import { createClient } from "../../src/modules/register";
 import {
   answerCall,
+  type AnswerFacts,
   answerTurn,
   CALL_UNANSWERED,
   checkLine,
@@ -31,6 +32,7 @@ import {
   sweepSecretary,
 } from "../../src/modules/secretary";
 import { CALLS_PER_DAY } from "../../src/modules/secretary/engine/limits";
+import { REMINDER } from "../../src/modules/secretary/engine/persona";
 import { fillersFor } from "../../src/modules/secretary/engine/waiting";
 import { Conflict, Forbidden, NotFound } from "../../src/platform/problem";
 import { addOverride } from "../factories/identity";
@@ -86,6 +88,7 @@ describeWithDb("secretary", () => {
   ) => {
     const said: string[] = [];
     const errors: unknown[] = [];
+    const facts: AnswerFacts[] = [];
     const outcome = await answerTurn(
       db,
       worker,
@@ -96,10 +99,11 @@ describeWithDb("secretary", () => {
         signal: over.signal ?? new AbortController().signal,
         say: (t) => said.push(t),
         onError: (e) => errors.push(e),
+        onAnswer: (f) => facts.push(f),
         fillerMs: over.fillerMs,
       },
     );
-    return { outcome, said: said.join(""), errors };
+    return { outcome, said: said.join(""), errors, facts };
   };
 
   beforeAll(async () => {
@@ -160,6 +164,13 @@ describeWithDb("secretary", () => {
     // The provider's greeting is dropped: the model's conversation starts with the caller.
     expect(model.requests[0]!.messages).toEqual([
       { role: "user", content: "Есть у нас такая тестовая-фраза?" },
+      { role: "system", content: REMINDER.ru },
+    ]);
+    // The language is the last thing she reads, also after the tools' English; earlier copies stay.
+    const roles = (model.requests[2]!.messages as { role: string }[]).map((m) => m.role);
+    expect(roles.join(" ")).toBe("user system assistant user system assistant user system");
+    expect(turn.facts).toEqual([
+      { firstWordMs: expect.any(Number), steps: 3, otherLanguage: false },
     ]);
     expect(JSON.stringify(model.requests[2]!.messages)).toContain("Vila Verde");
     expect(JSON.stringify(model.requests)).not.toContain("1003600012346");

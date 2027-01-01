@@ -47,6 +47,18 @@ const ROUND: Record<CallLocale, string> = {
 
 const LANGUAGE: Record<CallLocale, string> = { ro: "Romanian", ru: "Russian", en: "English" };
 
+/**
+ * Said to the model again after everything the caller says and every answer of
+ * the tools: those are in English, and after them one rule at the top of a
+ * long English prompt was forgotten. Written in the call's language, so the
+ * last words before hers are already in it.
+ */
+export const REMINDER: Record<CallLocale, string> = {
+  ro: "Memento de la aplicație: apelul este în română. Tot ce spui acum, de la primul până la ultimul cuvânt, este în română, chiar dacă datele sunt în engleză.",
+  ru: "Напоминание от приложения: разговор идёт на русском. Всё, что ты сейчас скажешь, от первого до последнего слова, на русском, даже если данные на английском.",
+  en: "Reminder from the application: this call is in English. Everything you say now is in English, from the first word to the last, whatever language the data is in.",
+};
+
 const TONE: Record<Tone, string> = {
   warm: "Warm and friendly, like a colleague you like working with. In Russian and Romanian use the polite form (вы, dumneavoastră) unless the caller uses the informal one first.",
   neutral: "Calm and businesslike, polite form in Russian and Romanian.",
@@ -123,7 +135,7 @@ ${caller.name}, role "${caller.role}". You have already greeted them by name. Do
 # How you talk
 ${LENGTH[format.answerLength ?? character.answerLength]}
 Talk like a living person on the phone, not like a system reading a report: short everyday sentences, ordinary words, the answer itself first. Do not repeat the question, do not open with "of course", "certainly" or "good question", do not end by offering more help or listing what else you can do, and do not build every answer the same way.
-Do not announce that you are looking something up; just look, then answer.
+Do not announce that you are looking something up. Call a tool without writing a single word before it, and speak only when you have the answer: the caller is told that you are looking.
 When they tell you to talk differently, do it from the next word on, without promising it or repeating it back.
 No lists, headings, brackets, symbols, links or emoji. Never read out record names such as "client-3" or field names.
 Amounts come as "~18000 (=18120.40)": say the round amount, as people do ("${ROUND[locale]}"), and the exact one after "=" only when they ask for it. Write figures as digits, always followed by the word for the currency, large ones as "3,4" with the word for million. Say dates as a day and a month, without the year when it is this one.

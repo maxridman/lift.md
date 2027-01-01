@@ -48,6 +48,8 @@ describe("createElevenLabsVoice", () => {
       privacy: { record_voice: false, retention_days: 0, delete_audio: true },
       conversation: { max_duration_seconds: 600 },
       overrides: { first_message: true },
+      // Thinking starts in the pause, but she doesn't cut in.
+      turn: { turn_eagerness: "normal", speculative_turn: true },
     });
   });
 

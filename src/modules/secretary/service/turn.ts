@@ -31,7 +31,8 @@ import {
   MODEL_IDS,
   TURN_MS,
 } from "../engine/limits";
-import { PHRASES, systemPrompt } from "../engine/persona";
+import { PHRASES, REMINDER, systemPrompt } from "../engine/persona";
+import { otherLanguage } from "../engine/language";
 import { speechCleaner } from "../engine/speech";
 import { fillersFor, withoutFillers } from "../engine/waiting";
 import {
@@ -80,8 +81,18 @@ export interface TurnDeps extends ClockDeps {
   /** Sends words to the voice. */
   say: (text: string) => void;
   onError?: (error: unknown) => void;
+  /** How the answer went, for the log: no words. Not called when the call was over. */
+  onAnswer?: (facts: AnswerFacts) => void;
   /** Silence before "one moment" (tests). */
   fillerMs?: readonly number[];
+}
+export interface AnswerFacts {
+  /** From the question to her own first word, "one moment" not counted; null when she said none. */
+  firstWordMs: number | null;
+  /** Requests to the model. */
+  steps: number;
+  /** She didn't speak the language of the call. */
+  otherLanguage: boolean;
 }
 /** "over": the call has ended or its caller has lost access; close the connection. */
 export type TurnOutcome = "answered" | "stopped" | "over" | "budget" | "failed";
@@ -187,6 +198,8 @@ interface Turn {
   asked: string;
   /** Text on its way to the voice. */
   speak: (chunk: string) => void;
+  /** Requests to the model so far. */
+  steps: number;
 }
 interface Step {
   content: TalkMessage["content"];
@@ -274,13 +287,16 @@ async function look(turn: Turn, calls: readonly ToolCall[]): Promise<TalkMessage
 
 /** Up to MAX_STEPS requests, with the tools' answers in between. */
 async function converse(turn: Turn, said: readonly Said[]): Promise<void> {
-  const messages = historyOf(said, turn.talk);
+  // Kept in place once sent: the provider checks that nothing before her thinking has changed.
+  const reminder: TalkMessage = { role: "system", content: REMINDER[turn.talk.locale] };
+  const messages = [...historyOf(said, turn.talk), reminder];
   for (let step = 1; step <= MAX_STEPS; step++) {
+    turn.steps = step;
     const answer = await ask(turn, messages, step < MAX_STEPS);
     if (answer.calls.length === 0) return;
     turn.signal.throwIfAborted();
     messages.push({ role: "assistant", content: answer.content });
-    messages.push(await look(turn, answer.calls));
+    messages.push(await look(turn, answer.calls), reminder);
     turn.signal.throwIfAborted();
   }
 }
@@ -331,7 +347,9 @@ async function handleTurn(
   const phrases = PHRASES[talk.locale];
   const cleaner = speechCleaner(MAX_SAID);
   const now = clock(deps);
-  let spoken = false;
+  const started = Date.now();
+  let firstWordMs: number | null = null;
+  let answer = "";
   const out = (text: string) => {
     if (!text || deps.signal.aborted) return;
     deps.say(text);
@@ -342,17 +360,14 @@ async function handleTurn(
     out(phrases.noAccess);
     return "over";
   }
-  const [settings, person] = await Promise.all([
-    selectSettings(db),
-    selectPerson(db, talk.userId),
-    countQuestion(db, talk.callId),
-  ]);
+  const [settings, person] = await Promise.all([selectSettings(db), selectPerson(db, talk.userId)]);
   const question = said.filter((t) => t.role === "user").length;
   const quiet = filler(out, fillersFor(talk.locale, question), deps.fillerMs ?? FILLER_MS);
   const speak = (text: string) => {
-    if (!text.trim() && !spoken) return;
+    if (!text.trim() && !answer) return;
     quiet();
-    spoken = true;
+    firstWordMs ??= Date.now() - started;
+    answer += text;
     out(text);
   };
   const turn: Turn = {
@@ -372,11 +387,12 @@ async function handleTurn(
     model: MODEL_IDS[settings.model],
     asked: said.at(-1)!.content,
     speak: (chunk) => speak(cleaner.push(chunk)),
+    steps: 0,
   };
   try {
     await converse(turn, said);
     speak(cleaner.end());
-    if (!spoken) throw new Error("the model said nothing");
+    if (!answer) throw new Error("the model said nothing");
     return "answered";
   } catch (error) {
     if (deps.signal.aborted) return "stopped";
@@ -393,5 +409,12 @@ async function handleTurn(
     return "failed";
   } finally {
     quiet();
+    // A question stopped in a pause comes again, whole: it counts once.
+    if (!deps.signal.aborted) await countQuestion(db, talk.callId).catch(deps.onError);
+    deps.onAnswer?.({
+      firstWordMs,
+      steps: turn.steps,
+      otherLanguage: otherLanguage(answer, talk.locale),
+    });
   }
 }

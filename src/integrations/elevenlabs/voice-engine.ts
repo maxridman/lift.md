@@ -91,8 +91,14 @@ const bodyOf = (config: Config) => ({
     // The model writes digits; the voice reads them.
     text_normalisation_type: "elevenlabs",
   },
-  // A question may start being answered in a pause; it is stopped if the person goes on.
-  turn: { turn_eagerness: "normal", silence_end_call_timeout: SILENCE_S },
+  // We get the question in the first pause and think while the provider makes sure
+  // the person has finished; if they go on, that answer is stopped. An eager turn
+  // would save a little more, but it talks over people who pause to think.
+  turn: {
+    turn_eagerness: "normal",
+    speculative_turn: true,
+    silence_end_call_timeout: SILENCE_S,
+  },
   conversation: { max_duration_seconds: config.maxSeconds },
   privacy: {
     record_voice: false,
