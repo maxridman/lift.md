@@ -39,13 +39,12 @@ export async function selectAuthFacts(db: NodePgDatabase, userId: string) {
     locale: string;
     deactivatedAt: string | null;
     isServiceAccount: boolean;
-    smsPhone: string | null;
+    phone: string | null;
     twoFactorEnabled: boolean;
   }>(sql`SELECT u.role_code AS role, r.session_class AS "sessionClass", u.locale,
                 u.deactivated_at AS "deactivatedAt", u.is_service_account AS "isServiceAccount",
                 u.two_factor_enabled AS "twoFactorEnabled",
-                CASE WHEN u.two_factor_channel = 'sms' AND u.phone_number_verified
-                     THEN u.phone_number END AS "smsPhone"
+                u.phone_number AS phone
            FROM identity."user" u JOIN identity.role r ON r.code = u.role_code
           WHERE u.id = ${userId}`);
   return rows;

@@ -1,26 +1,17 @@
 import type { Release } from "../engine/news";
 
-/** CRM update 2027.01.02.2 on crm.lift.md: the secretary keeps to the call's language and answers sooner (ADR-123). */
+/** CRM update 2027.01.02.2 on crm.lift.md: sign-in codes by SMS for everyone with a phone (ADR-069). */
 export const v20270102_2: Release = {
   name: "2027.01.02.2",
   date: "2027-01-02",
   items: [
     {
-      id: "secretary-keeps-language",
+      id: "sign-in-code-by-sms",
       section: "overview",
       text: {
-        ro: "Secretara ține limba apelului până la capăt și nu mai trece la engleză.",
-        ru: "Секретарь держит язык звонка до конца ответа и не переходит на английский.",
-        en: "The secretary keeps to the language of the call until the end of the answer.",
-      },
-    },
-    {
-      id: "secretary-answers-sooner",
-      section: "overview",
-      text: {
-        ro: "Răspunde mai repede: începe să caute de la prima pauză din întrebare.",
-        ru: "Она отвечает быстрее: начинает искать уже в первой паузе вашего вопроса.",
-        en: "She answers sooner: she starts looking in the first pause of your question.",
+        ro: "Dacă telefonul dvs. este în CRM, codul de conectare poate veni și prin SMS: apăsați „Nu a venit codul pe e-mail? Trimite prin SMS” pe pagina de conectare. Nu mai trebuie pornit în profil.",
+        ru: "Если ваш телефон записан в CRM, код входа можно получить и по SMS: нажмите «Нет кода на почте? Отправить по SMS» на странице входа. Включать это в профиле больше не нужно.",
+        en: "If your phone is in the CRM, the sign-in code can also come by SMS: press “No email code? Send it by SMS” on the sign-in page. You no longer need to turn it on in your profile.",
       },
     },
   ],

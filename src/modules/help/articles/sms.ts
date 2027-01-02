@@ -40,7 +40,7 @@ export const sms: HelpArticle = {
         "Форма учётной записи: API-токен и имя отправителя.",
       ],
       purpose:
-        "Здесь хранится учётная запись sms.md, через которую CRM отправляет SMS. Коды входа приходят на рабочую почту, а SMS служит запасным путём для тех, кто включил его в своём профиле. Через эту же учётную запись уходят SMS клиентам по шаблонам уведомлений. Пока учётной записи нет, коды входа приходят только на почту, а SMS клиентам не отправляются.",
+        "Здесь хранится учётная запись sms.md, через которую CRM отправляет SMS. Коды входа приходят на рабочую почту, а SMS служит запасным путём для тех, чей телефон записан в CRM. Через эту же учётную запись уходят SMS клиентам по шаблонам уведомлений. Пока учётной записи нет, коды входа приходят только на почту, а SMS клиентам не отправляются.",
       access: [
         "Окно видят Главный Администратор и Администратор.",
         "Токен после сохранения не показывается никому, даже им: его можно только заменить.",
@@ -66,7 +66,7 @@ export const sms: HelpArticle = {
             "В кабинете sms.md откройте Настройки, API и скопируйте API-токен.",
             "Нажмите «Добавить учётную запись».",
             "Вставьте токен и укажите имя отправителя точно так, как оно зарегистрировано в sms.md.",
-            "Сохраните. Теперь сотрудники, которые подтвердили телефон и нажали «Разрешить SMS» в своём профиле, могут получить код входа по SMS.",
+            "Сохраните. Теперь сотрудники, чей телефон записан в CRM, могут получить код входа по SMS.",
           ],
         },
         {
@@ -85,7 +85,7 @@ export const sms: HelpArticle = {
         },
         {
           problem: "Код входа пришёл на почту, а не по SMS.",
-          fix: "Так и задумано: код всегда сначала идёт на почту. По SMS он приходит, только если на странице кода нажать «Нет кода на почте? Отправить по SMS», и только тем, кто подтвердил телефон и включил «Разрешить SMS» в профиле. Кроме того, по SMS уходит не больше 10 кодов в час на человека; дальше коды идут на почту.",
+          fix: "Так и задумано: код всегда сначала идёт на почту. По SMS он приходит, только если на странице кода нажать «Нет кода на почте? Отправить по SMS», и только тем, чей телефон записан в CRM. Кроме того, по SMS уходит не больше 10 кодов в час на человека; дальше коды идут на почту.",
         },
       ],
     },
@@ -96,7 +96,7 @@ export const sms: HelpArticle = {
         "Formularul contului: tokenul API și numele expeditorului.",
       ],
       purpose:
-        "Aici se păstrează contul sms.md prin care CRM-ul trimite SMS-uri. Codurile de conectare vin pe e-mailul de serviciu, iar SMS-ul este o cale de rezervă pentru cei care au permis-o în profilul lor. Prin același cont pleacă și SMS-urile către clienți după șabloanele de notificare. Până la adăugarea contului, codurile de conectare vin doar pe e-mail, iar SMS-urile către clienți nu se trimit.",
+        "Aici se păstrează contul sms.md prin care CRM-ul trimite SMS-uri. Codurile de conectare vin pe e-mailul de serviciu, iar SMS-ul este o cale de rezervă pentru cei al căror telefon este în CRM. Prin același cont pleacă și SMS-urile către clienți după șabloanele de notificare. Până la adăugarea contului, codurile de conectare vin doar pe e-mail, iar SMS-urile către clienți nu se trimit.",
       access: [
         "Fereastra o văd Administratorul Global și Administratorul.",
         "După salvare tokenul nu mai este arătat nimănui, nici lor: poate fi doar înlocuit.",
@@ -122,7 +122,7 @@ export const sms: HelpArticle = {
             "În contul sms.md deschideți Setări, API și copiați tokenul API.",
             "Apăsați „Adaugă cont”.",
             "Lipiți tokenul și scrieți numele expeditorului exact cum e înregistrat la sms.md.",
-            "Salvați. De acum angajații care și-au confirmat telefonul și au apăsat „Permite SMS de rezervă” în profil pot primi codul de conectare prin SMS.",
+            "Salvați. De acum angajații al căror telefon este în CRM pot primi codul de conectare prin SMS.",
           ],
         },
         {
@@ -141,7 +141,7 @@ export const sms: HelpArticle = {
         },
         {
           problem: "Codul de conectare a venit pe e-mail, nu prin SMS.",
-          fix: "Așa este gândit: codul pleacă întâi pe e-mail. Prin SMS vine doar dacă pe pagina codului apăsați „Nu a venit codul pe e-mail? Trimite prin SMS”, și doar celor care și-au confirmat telefonul și au pornit „Permite SMS de rezervă” în profil. În plus, prin SMS pleacă cel mult 10 coduri pe oră pentru o persoană; după aceea codurile merg pe e-mail.",
+          fix: "Așa este gândit: codul pleacă întâi pe e-mail. Prin SMS vine doar dacă pe pagina codului apăsați „Nu a venit codul pe e-mail? Trimite prin SMS”, și doar celor al căror telefon este în CRM. În plus, prin SMS pleacă cel mult 10 coduri pe oră pentru o persoană; după aceea codurile merg pe e-mail.",
         },
       ],
     },
@@ -152,7 +152,7 @@ export const sms: HelpArticle = {
         "The account form: the API token and the sender name.",
       ],
       purpose:
-        "This holds the sms.md account the CRM sends SMS through. Sign-in codes come to the work email, and SMS is a backup for those who allowed it on their profile. Client SMS sent from notification templates go through the same account. Until the account is added, sign-in codes go by email only and client SMS can't be sent.",
+        "This holds the sms.md account the CRM sends SMS through. Sign-in codes come to the work email, and SMS is a backup for those whose phone is in the CRM. Client SMS sent from notification templates go through the same account. Until the account is added, sign-in codes go by email only and client SMS can't be sent.",
       access: [
         "The Global Admin and the Administrator see this window.",
         "Once saved, the token is never shown to anyone, them included: it can only be replaced.",
@@ -178,7 +178,7 @@ export const sms: HelpArticle = {
             "In your sms.md account open Settings, API and copy the API token.",
             "Press “Add account”.",
             "Paste the token and enter the sender name exactly as registered with sms.md.",
-            "Save. Staff who confirmed their phone and pressed “Allow SMS backup” on their profile can now get a sign-in code by SMS.",
+            "Save. Staff whose phone is in the CRM can now get a sign-in code by SMS.",
           ],
         },
         {
@@ -197,7 +197,7 @@ export const sms: HelpArticle = {
         },
         {
           problem: "A sign-in code came by email, not by SMS.",
-          fix: "That is by design: a code always goes by email first. It comes by SMS only when “No email code? Send it by SMS” is pressed on the code page, and only for those who confirmed their phone and turned on “Allow SMS backup” on their profile. Also, at most 10 codes an hour go by SMS to one person; after that they go by email.",
+          fix: "That is by design: a code always goes by email first. It comes by SMS only when “No email code? Send it by SMS” is pressed on the code page, and only for those whose phone is in the CRM. Also, at most 10 codes an hour go by SMS to one person; after that they go by email.",
         },
       ],
     },

@@ -23,13 +23,10 @@ import { Card, PageHeader } from "@/ui";
 
 import { createLinkCodeAction, unlinkMyTelegramAction } from "../admin/telegram/actions";
 import {
-  confirmPhoneCheckAction,
   createCalendarLinkAction,
   saveMyFormatAction,
   saveNoticeSettingsAction,
-  sendPhoneCheckAction,
   stopCalendarLinkAction,
-  switchToEmailCodesAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -70,14 +67,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
             canChange
           />
         </Card>
-        {codes.required ? (
-          <CodeSettingsCard
-            settings={codes}
-            sendCheck={sendPhoneCheckAction}
-            confirmCheck={confirmPhoneCheckAction}
-            switchToEmail={switchToEmailCodesAction}
-          />
-        ) : null}
+        {codes.required ? <CodeSettingsCard settings={codes} /> : null}
         <NoticeSettingsCard
           settings={notices}
           telegramLinked={link !== null}

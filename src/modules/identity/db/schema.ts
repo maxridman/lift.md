@@ -104,7 +104,7 @@ export const user = identitySchema.table(
     isServiceAccount: boolean("is_service_account").notNull().default(false),
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
-    /** Where sign-in codes go (Phase 5): `sms` only with a verified phone; a new phone resets it (trigger). */
+    /** No longer read or written since 2027-01-02 (ADR-069: SMS for every phone); to be dropped. */
     twoFactorChannel: text("two_factor_channel").notNull().default("email"),
     ...timestamps,
   },
