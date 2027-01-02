@@ -1,6 +1,7 @@
 import { WebSocket } from "ws";
 
 import {
+  type AnswerFacts,
   answerCall,
   answerTurn,
   type Conversation,
@@ -46,6 +47,12 @@ interface SessionOptions {
 }
 type Transcript = Extract<Incoming, { type: "user_transcript" }>;
 
+const spokenWords = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
 /**
  * One call, from the provider's first message to the closed line. What is
  * said is never logged. A new transcript stops the answer in progress: the
@@ -56,7 +63,7 @@ export function holdConversation(ws: WebSocket, options: SessionOptions): Promis
   const times = { ...TIMES, ...options.times };
   let log = options.log;
   let talk: Conversation | null = null;
-  let current: { id: Transcript["event_id"]; stop: AbortController } | null = null;
+  let current: { id: Transcript["event_id"]; asked: string; stop: AbortController } | null = null;
   let alive = true;
   /** Messages are handled in order; an answer runs beside them, so it can be stopped. */
   let queue = Promise.resolve();
@@ -85,19 +92,28 @@ export function holdConversation(ws: WebSocket, options: SessionOptions): Promis
 
   const answer = async (now: Conversation, heard: Transcript) => {
     const id = heard.event_id;
-    if (current && id !== undefined && current.id === id) return;
+    const last = heard.user_transcript.at(-1);
+    const asked = spokenWords(last?.content ?? "");
+    // The same question again, maybe with our own words after it or other commas. With
+    // more words it is a new one: the first came in a pause.
+    const same = last?.role !== "user" || current?.asked === asked;
+    if (current && id !== undefined && current.id === id && same) return;
     current?.stop.abort();
-    const mine = { id, stop: new AbortController() };
+    const mine = { id, asked, stop: new AbortController() };
     current = mine;
     const { signal } = mine.stop;
     const started = Date.now();
+    const facts: { how?: AnswerFacts } = {};
     const outcome = await answerTurn(db, secretaryWorker(), now, heard.user_transcript, {
       model,
       signal,
       say: (content) => send(words(content, id, false)),
       onError,
+      onAnswer: (how) => {
+        facts.how = how;
+      },
     });
-    log.info({ outcome, ms: Date.now() - started }, "question handled");
+    log.info({ outcome, ms: Date.now() - started, ...facts.how }, "question handled");
     if (signal.aborted) return;
     send(words("", id, true));
     current = null;

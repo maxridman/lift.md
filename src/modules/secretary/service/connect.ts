@@ -44,7 +44,7 @@ import { formatOf } from "./format";
 const CALL = "secretary.call" as const;
 const DAY_MS = 86_400_000;
 /** Raise it when the adapter's fixed engine settings change, so every engine is set again. */
-const CONFIG_REVISION = 2;
+const CONFIG_REVISION = 3;
 /** Stored for an engine that may not greet: never equal to a hash, so the next call sets it again. */
 const NO_GREETING = "no-greeting";
 

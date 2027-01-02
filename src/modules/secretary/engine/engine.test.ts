@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { otherLanguage } from "./language";
 import { LOCALES } from "./limits";
 import {
   addressOf,
@@ -7,6 +8,7 @@ import {
   greetingFor,
   NO_FORMAT,
   PHRASES,
+  REMINDER,
   systemPrompt,
 } from "./persona";
 import { speechCleaner } from "./speech";
@@ -97,6 +99,37 @@ describe("a rounded amount", () => {
     const prompt = systemPrompt({ ...base, locale });
     expect(prompt).toContain(words);
     if (locale !== "en") expect(prompt).not.toMatch(/"about /);
+  });
+});
+
+describe("the language of the call", () => {
+  it.each(LOCALES)("is repeated to her in that language, %s", (locale) => {
+    expect(otherLanguage(REMINDER[locale], locale)).toBe(false);
+    for (const other of LOCALES.filter((l) => l !== locale)) {
+      expect(otherLanguage(REMINDER[locale], other)).toBe(true);
+    }
+  });
+
+  it.each([
+    ["ro", "Da, au plătit 18 mii de lei pe 5 decembrie.", false],
+    ["ro", "They have paid, the last payment was on 5 December.", true],
+    ["ro", "Stați să văd. Yes, they paid and the balance is zero, there is nothing to pay.", true],
+    ["ru", "Вила Верде, Lift Service Grup Plus International: оплатили.", false],
+    ["ru", "Lift Service Grup Plus International.", false],
+    ["ru", "Yes, they have paid, and the balance is zero.", true],
+    ["en", "Vila Verde paid on 5 December.", false],
+    ["en", "Да, оплатили пятого декабря.", true],
+    [
+      "ro",
+      "Au plătit toate facturile din luna decembrie, nu mai este nimic. The last payment was on 5 December and the balance is not zero.",
+      true,
+    ],
+    ["ro", "There is a debt of 5000 lei in a building on Dacia for a month.", true],
+    ["ru", "Оплатили полностью, долгов за декабрь не осталось. They have paid in full.", true],
+    ["ro", "18 mii.", false],
+    ["ro", "", false],
+  ] as const)("in %s, %j: another language %s", (locale, answer, other) => {
+    expect(otherLanguage(answer, locale)).toBe(other);
   });
 });
 

@@ -34,8 +34,8 @@ export const MAX_SAID = 1800;
 export const MAX_TURNS = 40;
 /** Longest single thing said that is passed on. */
 export const MAX_HEARD = 2000;
-/** Silence before "one moment", and before the second one. */
-export const FILLER_MS = [2_200, 9_000] as const;
+/** Silence before "one moment", and before the second one. The provider's own pause comes on top. */
+export const FILLER_MS = [1_200, 7_000] as const;
 /** One answer may take this long in all. */
 export const TURN_MS = 45_000;
 

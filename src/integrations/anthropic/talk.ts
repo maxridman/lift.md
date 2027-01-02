@@ -17,7 +17,7 @@ export interface ClaudeTalkerOptions {
 interface TalkRequest {
   model: string;
   system: string;
-  messages: readonly { role: "user" | "assistant"; content: unknown }[];
+  messages: readonly { role: "user" | "assistant" | "system"; content: unknown }[];
   tools: readonly { name: string; description: string; input_schema: unknown }[];
   allowTools: boolean;
   maxOutputTokens: number;

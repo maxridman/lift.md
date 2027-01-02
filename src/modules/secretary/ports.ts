@@ -11,9 +11,12 @@ export interface TalkUsage {
   output: number;
 }
 
-/** A message in the provider's own shape; blocks go back exactly as they came. */
+/**
+ * A message in the provider's own shape; blocks go back exactly as they came.
+ * "system" is a word from us in the middle of the talk, after the caller's.
+ */
 export interface TalkMessage {
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "system";
   content: string | readonly Readonly<Record<string, unknown>>[];
 }
 export interface ToolCall {
