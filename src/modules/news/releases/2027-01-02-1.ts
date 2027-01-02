@@ -1,9 +1,9 @@
 import type { Release } from "../engine/news";
 
-/** CRM update 2027.01.04.1 on crm.lift.md: an approved act over several addresses can be split (ADR-115). */
-export const v20270104_1: Release = {
-  name: "2027.01.04.1",
-  date: "2027-01-04",
+/** CRM update 2027.01.02.1 on crm.lift.md: an approved act over several addresses can be split (ADR-115). */
+export const v20270102_1: Release = {
+  name: "2027.01.02.1",
+  date: "2027-01-02",
   items: [
     {
       id: "split-approved-act",
