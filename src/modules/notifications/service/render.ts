@@ -54,13 +54,12 @@ export function renderAuthEmail(
 }
 
 /**
- * Sign-in and phone-check codes, and set-password links, by SMS (ADR-069).
+ * Sign-in codes, and set-password links, by SMS (ADR-069).
  * Each is plain Latin in every language (Max 2026-12-29), so it stays in the
  * GSM 7-bit set and fits one billed segment of 160 characters.
  */
 export const SMS_TEMPLATES = {
   "identity.two_factor_code": "twoFactorCode",
-  "identity.phone_check_code": "phoneCheckCode",
   "identity.set_password": "setPasswordLink",
   "identity.reset_password": "resetPasswordLink",
 } as const;

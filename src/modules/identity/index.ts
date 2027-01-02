@@ -44,15 +44,7 @@ export {
   holdSession,
   listUserSessions,
 } from "./service/sessions";
-export {
-  confirmPhoneCheck,
-  getMyCodeSettings,
-  type MyCodeSettings,
-  PHONE_CHECK_MINUTES,
-  phoneCheckCodeSchema,
-  sendPhoneCheck,
-  switchToEmailCodes,
-} from "./service/phone-check";
+export { getMyCodeSettings, type MyCodeSettings } from "./service/code-settings";
 export {
   getOwnContact,
   listActiveStaff,

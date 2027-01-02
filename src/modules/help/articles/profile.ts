@@ -62,7 +62,7 @@ export const profile: HelpArticle = {
       screen: [
         {
           label: "Коды входа",
-          text: "Код после пароля всегда приходит на рабочую почту. Если администратор ввёл ваш мобильный, можно нажать «Разрешить SMS»: придёт SMS с кодом, введите его и нажмите «Подтвердить». Тогда на странице входа код можно получить и по SMS. «Отключить SMS» возвращает только почту.",
+          text: "Код после пароля всегда приходит на рабочую почту. Если администратор ввёл ваш мобильный, на странице входа код можно получить и по SMS. Включать ничего не нужно: карточка показывает, на какой номер придёт SMS.",
         },
         {
           label: "Уведомления",
@@ -126,12 +126,13 @@ export const profile: HelpArticle = {
           ],
         },
         {
-          title: "Как включить запасной SMS для кода входа",
+          title: "Как получить код входа по SMS",
           steps: [
-            "В карточке «Коды входа» нажмите «Разрешить SMS».",
-            "Введите код из SMS и нажмите «Подтвердить».",
+            "На странице входа введите логин и пароль.",
+            "На странице кода нажмите «Нет кода на почте? Отправить по SMS».",
+            "Введите код из SMS.",
           ],
-          note: "Если пишет, что номера нет, попросите администратора добавить ваш мобильный номер.",
+          note: "Если такой кнопки нет, попросите администратора добавить ваш мобильный номер.",
         },
         {
           title: "Как видеть встречи CRM в Google Календаре или на телефоне",
@@ -209,7 +210,7 @@ export const profile: HelpArticle = {
       screen: [
         {
           label: "Coduri de conectare",
-          text: "Codul de după parolă vine mereu pe e-mailul de serviciu. Dacă un administrator a introdus mobilul dvs., puteți apăsa „Permite SMS de rezervă”: primiți un SMS cu un cod, îl introduceți și apăsați „Confirmă”. Atunci pe pagina de conectare codul poate veni și prin SMS. „Oprește SMS-ul” lasă doar e-mailul.",
+          text: "Codul de după parolă vine mereu pe e-mailul de serviciu. Dacă un administrator a introdus mobilul dvs., pe pagina de conectare codul poate veni și prin SMS. Nu trebuie pornit nimic: cardul arată la ce număr vine SMS-ul.",
         },
         {
           label: "Notificări",
@@ -273,12 +274,13 @@ export const profile: HelpArticle = {
           ],
         },
         {
-          title: "Cum porniți SMS-ul de rezervă pentru codul de conectare",
+          title: "Cum primiți codul de conectare prin SMS",
           steps: [
-            "În cardul „Coduri de conectare”, apăsați „Permite SMS de rezervă”.",
-            "Introduceți codul din SMS și apăsați „Confirmă”.",
+            "Pe pagina de conectare introduceți datele de autentificare și parola.",
+            "Pe pagina codului apăsați „Nu a venit codul pe e-mail? Trimite prin SMS”.",
+            "Introduceți codul din SMS.",
           ],
-          note: "Dacă scrie că nu există număr, rugați un administrator să adauge numărul dvs. de mobil.",
+          note: "Dacă butonul lipsește, rugați un administrator să adauge numărul dvs. de mobil.",
         },
         {
           title: "Cum vedeți întâlnirile din CRM în Google Calendar sau pe telefon",
@@ -356,7 +358,7 @@ export const profile: HelpArticle = {
       screen: [
         {
           label: "Sign-in codes",
-          text: "The code after the password always comes to your work email. If an administrator entered your mobile, you can press “Allow SMS backup”: an SMS with a code arrives, you type it and press “Confirm”. Then the sign-in page can also send the code by SMS. “Turn off SMS backup” goes back to email only.",
+          text: "The code after the password always comes to your work email. If an administrator entered your mobile, the sign-in page can also send the code by SMS. There is nothing to turn on: the card shows which number the SMS goes to.",
         },
         {
           label: "Notifications",
@@ -420,12 +422,13 @@ export const profile: HelpArticle = {
           ],
         },
         {
-          title: "How to turn on the SMS backup for sign-in codes",
+          title: "How to get the sign-in code by SMS",
           steps: [
-            "On the Sign-in codes card, press “Allow SMS backup”.",
-            "Type the code from the SMS and press “Confirm”.",
+            "On the sign-in page, type your login and password.",
+            "On the code page, press “No email code? Send it by SMS”.",
+            "Type the code from the SMS.",
           ],
-          note: "If it says there is no number, ask an administrator to add your mobile number.",
+          note: "If that button is missing, ask an administrator to add your mobile number.",
         },
         {
           title: "How to see CRM meetings in Google Calendar or on your phone",

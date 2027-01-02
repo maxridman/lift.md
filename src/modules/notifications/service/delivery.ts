@@ -124,7 +124,7 @@ const smsRecipientFields = {
 };
 const smsRequestSchema = z.discriminatedUnion("template", [
   z.object({
-    template: z.enum(["identity.two_factor_code", "identity.phone_check_code"]),
+    template: z.literal("identity.two_factor_code"),
     ...smsRecipientFields,
     ...codeSecret.shape,
   }),
@@ -137,7 +137,7 @@ export type AuthSmsRequest = z.input<typeof smsRequestSchema>;
  * Queues a code or a set-password link by SMS in the caller's transaction (Phase 5, ADR-069), sealed
  * like an emailed code; the worker sends it through the sms.md account saved
  * under Admin, SMS. Does not authorize: identity calls it from its own checked
- * flows (the sign-in code step, a user confirming their own phone).
+ * flows (the sign-in code step, set-password links).
  */
 export async function requestAuthSms(
   tx: DbExecutor,
