@@ -1,9 +1,9 @@
 import type { Release } from "../engine/news";
 
-/** CRM update 2027.01.01.1 on crm.lift.md: the secretary keeps to the call's language and answers sooner (ADR-123). */
-export const v20270101_1: Release = {
-  name: "2027.01.01.1",
-  date: "2027-01-01",
+/** CRM update 2027.01.02.2 on crm.lift.md: the secretary keeps to the call's language and answers sooner (ADR-123). */
+export const v20270102_2: Release = {
+  name: "2027.01.02.2",
+  date: "2027-01-02",
   items: [
     {
       id: "secretary-keeps-language",

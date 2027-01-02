@@ -17,6 +17,7 @@ import {
   removeManualChargeAction,
   resetLineAmountAction,
   sendStatementDocumentsAction,
+  splitStatementAction,
 } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,13 @@ export default async function StatementPage({
         correct={
           can(actor, "billing.statement.correct") && can(actor, "billing.statement.generate")
             ? createCorrectionAction
+            : undefined
+        }
+        split={
+          can(actor, "billing.statement.correct") &&
+          can(actor, "billing.statement.approve") &&
+          can(actor, "billing.statement.generate")
+            ? splitStatementAction
             : undefined
         }
         {...(can(actor, "billing.statement.manual_line") && can(actor, "billing.statement.generate")

@@ -124,13 +124,19 @@ export async function getStatement(
   const versions = await selectVersions(db, statement.id);
   const current =
     versions.find((v) => v.status === "draft") ??
+    // A split act shows what it billed, not a correction that was dropped.
+    (statement.splitAt ? versions.find((v) => v.status === "superseded") : undefined) ??
     versions.find((v) => !["superseded", "cancelled"].includes(v.status)) ??
     versions[0];
   if (!current) throw new NotFound();
   const snapshot = current.snapshot as {
     contract?: { number?: string };
     periodFrom?: string;
-    units?: { elevatorId: string; elevatorCode: string; building?: { address: string } }[];
+    units?: {
+      elevatorId: string;
+      elevatorCode: string;
+      building?: { id: string; address: string };
+    }[];
   };
   const codes = new Map((snapshot.units ?? []).map((u) => [u.elevatorId, u.elevatorCode]));
   const lines: StatementLineView[] = (await selectLines(db, current.id)).map((l) => {
@@ -179,6 +185,12 @@ export async function getStatement(
     clientId: statement.clientId,
     /** The address it bills (ADR-115); null for a whole contract's act or a milestone. */
     address: statement.buildingId ? (snapshot.units?.[0]?.building?.address ?? null) : null,
+    /** An act for several addresses, from before acts were made per address. */
+    severalAddresses:
+      statement.buildingId === null &&
+      new Set((snapshot.units ?? []).map((u) => u.building?.id)).size > 1,
+    /** It was split into one act per address: no debt any more, its number stays used. */
+    replacedByAddress: statement.splitAt !== null,
     /** The sales milestone it bills (source `milestone`, M8), else null. */
     milestoneId: statement.milestoneId,
     month: statement.periodMonth.slice(0, 7),

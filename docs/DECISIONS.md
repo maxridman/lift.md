@@ -1165,7 +1165,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Decision.** A period statement belongs to a contract, a building of the register and a month. Each has its own number, PDF, debt, edits and correction. 143/1 and 143/2 are two buildings.
 - **As built.**
   - **Key.** `billing.statement.building_id`; empty means an act for the whole contract, only from before this change. A contract with one address keeps its inputs and hash.
-  - **Issued acts never change.** A whole act that was approved stays whole for its month, also when corrected or rejected by e-Factura: its number and debt can't be split.
+  - **Issued acts never change.** A whole act that was approved stays whole for its month, also when corrected or rejected by e-Factura: its number and debt can't be split. *(Amended 2027-01-02, see "Splitting an approved act" below.)*
   - **Whole drafts** are split when the month is generated; until then they can't be approved. One with undecided edits (ADR-114) stays whole until they are decided, so nothing typed is lost.
   - **A change to one act** (an amount, a manual line, a correction, approved edits) refreshes the contract's other acts as far as they exist. It never brings back a deleted act, except when an elevator is added at that very address. "Generate for selected" takes acts, not contracts.
   - **Adding an elevator** at an address without an act makes that act on approval, and the previewed total includes it. If the address has its own act, the edit is refused: add it there.
@@ -1174,7 +1174,11 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
   - **Bank matching** (`bank-match-2`): the exact total of one invoice is suggested for that invoice's acts before the oldest debts. Only suggestions change, R1 (automatic) does not.
   - **Mail.** An email carries up to 50 acts; a client with more is skipped with a reason and doesn't hold up the others.
   - **Deferrals** stay per act: a client with three acts needs one for each.
-- **Rejected:** splitting issued acts (numbers, payments and e-Factura already refer to them); an invoice per address (Max chose one per client); a virtual split only in the PDF (one debt and one number for several documents).
+- **Splitting an approved act (amended 2027-01-02 by Max: "Сделать кнопку и разделить").** An act for several addresses that was approved before this change can be split by hand (`billing.splitStatement`, with a reason; needs `billing.statement.correct`, `.approve` and `.generate`).
+  - One approved act per address replaces it, with new numbers and the same issue date. The old one leaves the debts (`statement.split_at`, migration `0137`), its version becomes superseded and its number is never used again. The client's invoice is rebuilt over the new acts; one issued but not sent is withdrawn (superseded). The due date follows today's payment terms, as in a correction.
+  - All or nothing, and only while nobody relies on the act: refused when the month is closed, the act has a payment or a deferral, or the client's invoice of the month was ever sent, exported or queued for e-Factura, a replaced version included.
+  - What the client owes never changes: an act whose inputs changed since approval is corrected first.
+- **Rejected:** splitting issued acts automatically (numbers, payments and e-Factura may already refer to them); an invoice per address (Max chose one per client); a virtual split only in the PDF (one debt and one number for several documents).
 - **Not solved:** the attachments of one email may still be 10 MB in all; a client above that makes the sending fail as before.
 
 ### ADR-116

@@ -55,6 +55,11 @@ export async function selectItem(
     : null;
 }
 
+/** Holds the statement as it is until the request is saved. */
+export async function lockStatement(tx: Tx, id: string): Promise<void> {
+  await tx.execute(sql`SELECT 1 FROM billing.statement WHERE id = ${id}::uuid FOR NO KEY UPDATE`);
+}
+
 export async function insertDeferral(tx: Tx, row: typeof dueDeferral.$inferInsert): Promise<void> {
   await tx.insert(dueDeferral).values(row);
 }

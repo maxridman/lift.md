@@ -30,7 +30,7 @@ import { ApproveButton } from "./approve-button";
 import { DiscardDraftsButton } from "./discard-drafts";
 import { ChangeAmountButton, ResetAmountButton } from "./line-amount";
 import { AddManualLineButton, RemoveManualLineButton } from "./manual-line";
-import { CorrectButton } from "./period-actions";
+import { CorrectButton, SplitButton } from "./period-actions";
 import { plainTableDef } from "./table-defs";
 
 type Version = StatementDetail["versions"][number];
@@ -48,6 +48,7 @@ export function StatementScreen({
   milestone,
   approve,
   correct,
+  split,
   addManual,
   removeManual,
   changeAmount,
@@ -70,6 +71,8 @@ export function StatementScreen({
   approve?: (values: unknown) => Promise<ActionResult<unknown>>;
   /** Present only with correct and generate permissions (M2 phase 9). */
   correct?: (values: unknown) => Promise<ActionResult<unknown>>;
+  /** Present only with correct, approve and generate permissions (ADR-115). */
+  split?: (values: unknown) => Promise<ActionResult<unknown>>;
   /** Present only with manual-line and generate permissions (M2 phase 9). */
   addManual?: (values: unknown) => Promise<ActionResult<unknown>>;
   removeManual?: (values: unknown) => Promise<ActionResult<unknown>>;
@@ -342,6 +345,9 @@ export function StatementScreen({
                 discard={discard}
               />
             ) : null}
+            {split && c.status === "approved" && statement.severalAddresses ? (
+              <SplitButton statementId={statement.id} split={split} />
+            ) : null}
             {correct && !["draft", "cancelled", "superseded"].includes(c.status) ? (
               <CorrectButton statementId={statement.id} correct={correct} />
             ) : null}
@@ -349,6 +355,16 @@ export function StatementScreen({
         }
       />
       <div className="flex flex-col gap-section">
+        {statement.replacedByAddress ? (
+          <Alert tone="info" title={t("split.replaced")}>
+            <Link
+              href={`/billing/periods/${statement.month}`}
+              className="text-primary hover:underline"
+            >
+              {t("split.toMonth", { month })}
+            </Link>
+          </Alert>
+        ) : null}
         {statement.needsRegeneration ? (
           <Alert tone="warning" title={t("statement.needsRegeneration")} />
         ) : null}
