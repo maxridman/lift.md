@@ -23,7 +23,7 @@ export interface Mailer {
   send(message: MailMessage): Promise<void>;
 }
 
-/** One text message (Phase 5: sign-in and phone-check codes, ADR-069). */
+/** One text message (Phase 5: sign-in codes and password links, ADR-069). */
 export interface SmsMessage {
   /** E.164, e.g. +37369123456. */
   to: string;

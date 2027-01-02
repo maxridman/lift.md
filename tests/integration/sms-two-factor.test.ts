@@ -5,16 +5,15 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import { createFakeSms } from "../../src/integrations/smsmd/fake";
-import {
-  confirmPhoneCheck,
-  getMyCodeSettings,
-  sendPhoneCheck,
-  switchToEmailCodes,
-  updateUser,
-} from "../../src/modules/identity";
+import { getMyCodeSettings, updateUser } from "../../src/modules/identity";
 import { type Auth, createAuth } from "../../src/modules/identity/auth/config";
 import { issueSetPasswordLink } from "../../src/modules/identity/auth/set-password";
-import { deliver, saveSmsSettings, smsAvailable } from "../../src/modules/notifications";
+import {
+  deliver,
+  requestAuthSms,
+  saveSmsSettings,
+  smsAvailable,
+} from "../../src/modules/notifications";
 import type { PermissionCode, UserActor } from "../../src/platform/actor";
 import { createSecretBox } from "../../src/platform/crypto";
 import { newId } from "../../src/platform/ids";
@@ -23,10 +22,9 @@ import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
- * Phase 5 (ADR-069): sign-in codes by SMS through sms.md, chosen by the user
- * after confirming their phone with a code. Email stays the default and the
- * fallback; a new phone number drops back to email; the sms.md token is
- * sealed and never audited.
+ * Phase 5 (ADR-069): sign-in codes by SMS through sms.md, offered to everyone
+ * whose phone is in the CRM (Max 2027-01-02). Email stays the default and the
+ * fallback; the sms.md token is sealed and never audited.
  */
 const APP_URL = "http://localhost:3000";
 const box = createSecretBox(new Map([[1, randomBytes(32)]]));
@@ -112,42 +110,53 @@ describeWithDb("sign-in codes by SMS", () => {
     return { userId, phone };
   }
 
-  async function user(userId: string) {
-    const { rows } = await db.execute<{ channel: string; verified: boolean }>(
-      sql`SELECT two_factor_channel AS channel, phone_number_verified AS verified
-            FROM identity."user" WHERE id = ${userId}`,
+  async function confirmed(userId: string) {
+    const { rows } = await db.execute<{ verified: boolean }>(
+      sql`SELECT phone_number_verified AS verified FROM identity."user" WHERE id = ${userId}`,
     );
-    return rows[0]!;
+    return rows[0]!.verified;
   }
 
-  /** Lets the next phone check be sent at once (the 60-second rule); `expire` also ends it. */
-  async function ageChecks(userId: string, expire = false) {
-    await db.execute(
-      sql`UPDATE identity.verification SET created_at = now() - interval '2 minutes'
-           ${expire ? sql`, expires_at = now() - interval '1 second'` : sql``}
-           WHERE identifier = ${`phone-check:${userId}`}`,
+  /** Sets the user's password through the emailed link, then signs in up to the code step. */
+  async function signInToCode(userId: string, email: string): Promise<string> {
+    await issueSetPasswordLink(
+      auth,
+      db,
+      null,
+      { userId, email, locale: "ro" },
+      { box, appUrl: APP_URL },
     );
+    const token = new URL((await last(email))!.secret.link!).searchParams.get("token")!;
+    expect((await call("/reset-password", { token, newPassword: PASSWORD })).status).toBe(200);
+    const signIn = await call("/sign-in/email", { email, password: PASSWORD });
+    return signIn.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0]!)
+      .find((c) => c.startsWith("lift.two_factor="))!;
   }
 
-  it("allows SMS only with a verified phone, and a new phone number drops back to email", async () => {
+  it("forgets that a phone was confirmed when the number changes", async () => {
     const { userId } = await withPhone();
-    await expect(
-      db.execute(sql`UPDATE identity."user" SET two_factor_channel = 'sms' WHERE id = ${userId}`),
-    ).rejects.toMatchObject({ cause: { constraint: "user_two_factor_sms_phone_ck" } });
     await db.execute(
-      sql`UPDATE identity."user" SET phone_number_verified = true, two_factor_channel = 'sms' WHERE id = ${userId}`,
+      sql`UPDATE identity."user" SET phone_number_verified = true WHERE id = ${userId}`,
     );
-    expect(await user(userId)).toEqual({ channel: "sms", verified: true });
     await db.execute(
       sql`UPDATE identity."user" SET phone_number = '+37379000001' WHERE id = ${userId}`,
     );
-    expect(await user(userId)).toEqual({ channel: "email", verified: false });
+    expect(await confirmed(userId)).toBe(false);
   });
 
   it("needs an sms.md account first; the token is sealed and kept out of the audit", async () => {
-    const { userId } = await withPhone();
     expect(await smsAvailable(db)).toBe(false);
-    await expect(sendPhoneCheck(db, me(userId), { box })).rejects.toThrow(Conflict);
+    // A phone alone is not enough: without the account the code page offers no SMS.
+    const email = `${newId()}@lift.local`;
+    const userId = await createUser(db, { role: "accounting", email });
+    const phone = "+37369555122";
+    await db.execute(sql`UPDATE identity."user" SET phone_number = ${phone} WHERE id = ${userId}`);
+    const pending = await signInToCode(userId, email);
+    const sent = await call("/two-factor/send-otp?via=sms", {}, pending);
+    expect(await sent.json()).toMatchObject({ channel: "email", smsBackup: false });
+    expect(await last(phone)).toBeUndefined();
 
     const adminId = await createUser(db, { role: "admin" });
     await expect(
@@ -180,122 +189,37 @@ describeWithDb("sign-in codes by SMS", () => {
     expect(stored.rows[0]!.text).not.toContain(TOKEN);
   });
 
-  it("verifies the phone with a code: wrong tries count, five lock, the right one switches to SMS", async () => {
-    const { userId, phone } = await withPhone();
-    expect(await getMyCodeSettings(db, me(userId))).toMatchObject({
-      channel: "email",
-      phone,
-      phoneVerified: false,
+  it("tells the profile where codes go, and that a technician needs none", async () => {
+    const office = await withPhone();
+    expect(await getMyCodeSettings(db, me(office.userId))).toEqual({
+      required: true,
+      phone: office.phone,
       smsAvailable: true,
-      checkPending: false,
     });
-
-    await sendPhoneCheck(db, me(userId), { box });
-    const sent = (await last(phone))!;
-    expect(sent).toMatchObject({ template: "identity.phone_check_code", channel: "sms" });
-    // A second send within a minute is refused (no double SMS).
-    await expect(sendPhoneCheck(db, me(userId), { box })).rejects.toThrow(Conflict);
-
-    const wrong = sent.secret.code === "000000" ? "111111" : "000000";
-    for (let i = 0; i < 4; i += 1) {
-      await expect(confirmPhoneCheck(db, me(userId), { code: wrong })).rejects.toMatchObject({
-        code: "code_invalid",
-      });
-    }
-    await expect(confirmPhoneCheck(db, me(userId), { code: wrong })).rejects.toMatchObject({
-      code: "code_locked",
-    });
-    // Locked: even the right code no longer works, and a resend does not buy new tries.
-    await expect(
-      confirmPhoneCheck(db, me(userId), { code: sent.secret.code! }),
-    ).rejects.toMatchObject({ code: "code_locked" });
-    await ageChecks(userId);
-    await expect(sendPhoneCheck(db, me(userId), { box })).rejects.toMatchObject({
-      code: "code_locked",
-    });
-
-    // Once the check has run out, a new one starts afresh.
-    await ageChecks(userId, true);
-    await sendPhoneCheck(db, me(userId), { box });
-    const fresh = (await last(phone))!;
-    await confirmPhoneCheck(db, me(userId), { code: fresh.secret.code! });
-    expect(await user(userId)).toEqual({ channel: "sms", verified: true });
-
-    await switchToEmailCodes(db, me(userId));
-    expect(await user(userId)).toEqual({ channel: "email", verified: true });
+    const field = await withPhone("technician");
+    expect((await getMyCodeSettings(db, me(field.userId))).required).toBe(false);
   });
 
-  it("counts parallel wrong tries one after another, and a resend keeps the tries", async () => {
-    const { userId, phone } = await withPhone();
-    await sendPhoneCheck(db, me(userId), { box });
-    const sent = (await last(phone))!;
-    const wrong = sent.secret.code === "000000" ? "111111" : "000000";
-    await expect(confirmPhoneCheck(db, me(userId), { code: wrong })).rejects.toThrow(Conflict);
-    await ageChecks(userId);
-    await sendPhoneCheck(db, me(userId), { box });
-    const resent = (await last(phone))!;
-    const wrong2 = resent.secret.code === "000000" ? "111111" : "000000";
-    // 1 try carried over + 8 parallel guesses: only 4 may be checked, the rest are locked out.
-    const results = await Promise.allSettled(
-      Array.from({ length: 8 }, () => confirmPhoneCheck(db, me(userId), { code: wrong2 })),
-    );
-    const codes = results.map((r) =>
-      r.status === "rejected" ? (r.reason as Conflict).code : "ok",
-    );
-    expect(codes.filter((c) => c === "code_invalid")).toHaveLength(3);
-    expect(codes.filter((c) => c === "code_locked")).toHaveLength(5);
-    await expect(
-      confirmPhoneCheck(db, me(userId), { code: resent.secret.code! }),
-    ).rejects.toMatchObject({ code: "code_locked" });
-  });
-
-  it("refuses the choice to roles that sign in without a code", async () => {
-    const { userId } = await withPhone("technician");
-    expect((await getMyCodeSettings(db, me(userId))).required).toBe(false);
-    await expect(sendPhoneCheck(db, me(userId), { box })).rejects.toMatchObject({
-      code: "code_not_required",
+  it("offers no SMS to a user without a phone, even when asked with `?via=sms`", async () => {
+    const email = `${newId()}@lift.local`;
+    const userId = await createUser(db, { role: "accounting", email });
+    const pending = await signInToCode(userId, email);
+    const sent = await call("/two-factor/send-otp?via=sms", {}, pending);
+    expect(sent.status).toBe(200);
+    expect(await sent.json()).toMatchObject({ channel: "email", smsBackup: false });
+    expect(await last(email)).toMatchObject({
+      template: "identity.two_factor_code",
+      channel: "email",
     });
   });
 
-  it("refuses a code sent to the phone the user had before an admin changed it", async () => {
-    const { userId, phone } = await withPhone();
-    await sendPhoneCheck(db, me(userId), { box });
-    const sent = (await last(phone))!;
-    await db.execute(
-      sql`UPDATE identity."user" SET phone_number = '+37379000002' WHERE id = ${userId}`,
-    );
-    await expect(
-      confirmPhoneCheck(db, me(userId), { code: sent.secret.code! }),
-    ).rejects.toMatchObject({ code: "code_expired" });
-    expect(await user(userId)).toEqual({ channel: "email", verified: false });
-  });
-
-  it("sends the sign-in code by email, by SMS on `?via=sms` once allowed, through the worker", async () => {
+  it("sends the sign-in code by email, by SMS on `?via=sms` to an unconfirmed phone, through the worker", async () => {
     const email = `${newId()}@lift.local`;
     const userId = await createUser(db, { role: "accounting", email });
     const phone = "+37369555123";
-    // Two steps: a new number resets the channel (trigger), then the user confirms it.
+    // Entered by an admin, never confirmed by the user (Max 2027-01-02).
     await db.execute(sql`UPDATE identity."user" SET phone_number = ${phone} WHERE id = ${userId}`);
-    await db.execute(
-      sql`UPDATE identity."user" SET phone_number_verified = true, two_factor_channel = 'sms'
-           WHERE id = ${userId}`,
-    );
-    await issueSetPasswordLink(
-      auth,
-      db,
-      null,
-      { userId, email, locale: "ro" },
-      { box, appUrl: APP_URL },
-    );
-    const link = (await last(email))!.secret.link!;
-    const token = new URL(link).searchParams.get("token")!;
-    expect((await call("/reset-password", { token, newPassword: PASSWORD })).status).toBe(200);
-
-    const signIn = await call("/sign-in/email", { email, password: PASSWORD });
-    const pending = signIn.headers
-      .getSetCookie()
-      .map((c) => c.split(";")[0]!)
-      .find((c) => c.startsWith("lift.two_factor="))!;
+    const pending = await signInToCode(userId, email);
     // Email first (Max 2026-12-14); the page names the channel, masked.
     const emailSent = await call("/two-factor/send-otp", {}, pending);
     expect(emailSent.status).toBe(200);
@@ -381,12 +305,12 @@ describeWithDb("sign-in codes by SMS", () => {
     expect(sms.sent[0]!.text).toMatch(/^[ -~]+$/);
     expect(sms.sent[0]!.text.length).toBeLessThanOrEqual(160);
 
-    expect(await user(userId)).toEqual({ channel: "email", verified: false });
+    expect(await confirmed(userId)).toBe(false);
     expect((await call("/reset-password", { token: smsToken, newPassword: PASSWORD })).status).toBe(
       200,
     );
-    // The SMS reached that phone, so it is confirmed and the SMS backup is on.
-    expect(await user(userId)).toEqual({ channel: "sms", verified: true });
+    // The SMS reached that phone, so it is confirmed.
+    expect(await confirmed(userId)).toBe(true);
     // The email link ends with it: it can no longer reset the password.
     expect(
       (await call("/reset-password", { token: emailToken, newPassword: `${PASSWORD}x` })).status,
@@ -410,7 +334,7 @@ describeWithDb("sign-in codes by SMS", () => {
     expect(
       (await call("/reset-password", { token: emailToken, newPassword: PASSWORD })).status,
     ).toBe(200);
-    expect(await user(userId)).toEqual({ channel: "email", verified: false });
+    expect(await confirmed(userId)).toBe(false);
     expect(
       (await call("/reset-password", { token: smsToken, newPassword: `${PASSWORD}x` })).status,
     ).toBe(400);
@@ -448,7 +372,7 @@ describeWithDb("sign-in codes by SMS", () => {
     expect(
       (await call("/reset-password", { token: freshToken, newPassword: PASSWORD })).status,
     ).toBe(200);
-    expect(await user(userId)).toEqual({ channel: "sms", verified: true });
+    expect(await confirmed(userId)).toBe(true);
   });
 
   it("a plain user manager can't change the phone of someone with more access", async () => {
@@ -467,8 +391,21 @@ describeWithDb("sign-in codes by SMS", () => {
   });
 
   it("records a failed SMS for a retry, and never puts the code in the error", async () => {
-    const { userId, phone } = await withPhone();
-    await sendPhoneCheck(db, me(userId), { box });
+    const { phone } = await withPhone();
+    await db.transaction((tx) =>
+      requestAuthSms(
+        tx,
+        null,
+        {
+          template: "identity.two_factor_code",
+          recipient: phone,
+          locale: "ro",
+          code: "482913",
+          minutes: 5,
+        },
+        box,
+      ),
+    );
     const sent = (await last(phone))!;
     const sms = createFakeSms();
     sms.fail(true);

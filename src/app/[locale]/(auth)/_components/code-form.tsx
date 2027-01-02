@@ -23,8 +23,8 @@ type SendState = "sending" | "sent" | "rate_limited" | "failed";
 /**
  * Second sign-in step for roles with 2FA (ADR-068): a 6-digit code sent to
  * the work email, valid 5 minutes. It names where the code went (masked).
- * "No email code? Send it by SMS" shows for users who allowed SMS on their
- * profile (ADR-069; email first, Max 2026-12-14). "Trust this computer" skips
+ * "No email code? Send it by SMS" shows for users whose phone is in the CRM
+ * (ADR-069; Max 2027-01-02), email first. "Trust this computer" skips
  * the code here for 30 days. Sends the first code itself; the user can ask for
  * another. Past the request limit it says from what time the next try works.
  */

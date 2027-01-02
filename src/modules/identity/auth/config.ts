@@ -28,10 +28,10 @@ import {
   verification,
 } from "../db/schema";
 import {
+  confirmPhone,
   deleteUserVerifications,
   ensureTwoFactorRow,
   selectCodeSettings,
-  setCodeChannel,
 } from "../db/two-factor";
 import { checkPassword, PASSWORD_MAX, PASSWORD_MIN } from "../engine/password-policy";
 import {
@@ -152,8 +152,8 @@ async function userFacts(db: NodePgDatabase, userId: string) {
         role: row.role,
         sessionClass: row.sessionClass as SessionClass,
         locale: row.locale as "ro" | "ru" | "en",
-        /** The verified phone, when the user chose SMS for sign-in codes (ADR-069). */
-        smsPhone: row.smsPhone,
+        /** The phone in the CRM: sign-in codes may also go there (ADR-069). */
+        phone: row.phone,
       }
     : undefined;
 }
@@ -240,9 +240,7 @@ export function createAuth(deps: AuthDeps) {
           // with the trusted devices, so a link left in a mailbox can't reset again.
           await deleteUserVerifications(tx, target.id);
           await forgetPushDevices(tx, { userId: target.id });
-          const confirmed = smsPhone
-            ? await setCodeChannel(tx, target.id, { sms: smsPhone })
-            : false;
+          const confirmed = smsPhone ? await confirmPhone(tx, target.id, smsPhone) : false;
           await recordAudit(tx, actor, {
             action: "identity.password.set",
             entityType: "user",
@@ -251,10 +249,10 @@ export function createAuth(deps: AuthDeps) {
           });
           if (confirmed) {
             await recordAudit(tx, actor, {
-              action: "identity.two_factor.channel_set",
+              action: "identity.phone.confirmed",
               entityType: "user",
               entityId: target.id,
-              after: { channel: "sms", phoneVerified: true, by: "sms_link" },
+              after: { phoneVerified: true, by: "sms_link" },
             });
           }
         });
@@ -431,13 +429,13 @@ export function createAuth(deps: AuthDeps) {
           allowedAttempts: 5,
           // Sealed into a delivery and sent by the worker (ADR-039); never sent in the request.
           // By email (Max 2026-12-14: email is the default). By SMS only when the code
-          // page asks `?via=sms` ("No email code?"), the user allowed SMS on their
-          // profile (a confirmed phone) and an sms.md account is saved.
+          // page asks `?via=sms` ("No email code?"), an admin entered the user's phone
+          // (it need not be confirmed, Max 2027-01-02) and an sms.md account is saved.
           sendOTP: async ({ user: target, otp }, request) => {
             const facts = await userFacts(db, target.id);
             if (!facts) return;
             const wantSms = (request?.query as { via?: unknown } | undefined)?.via === "sms";
-            const smsBackup = Boolean(facts.smsPhone) && (await smsAvailable(db));
+            const smsBackup = Boolean(facts.phone) && (await smsAvailable(db));
             // At most SMS_CODES_PER_HOUR codes by SMS per user (each one is paid; a stolen
             // password must not become a stream of SMS); past that the code goes by email.
             const phone =
@@ -445,7 +443,7 @@ export function createAuth(deps: AuthDeps) {
               smsBackup &&
               (await countAccountAttempt(db, `sms:${target.id}`, 3600 * 1000, Date.now())) <=
                 SMS_CODES_PER_HOUR
-                ? facts.smsPhone
+                ? facts.phone
                 : null;
             const req = (request as { request?: Request } | undefined)?.request;
             if (req) {
