@@ -154,8 +154,9 @@ export const billingPeriods: HelpArticle = {
           text: "Какие документы ушли клиентам по e-mail и когда. «Отправить клиентам» отправляет счета месяца с актами в PDF. Клиент пропускается, если его счёта ещё нет в e-Factura, PDF ещё готовится, нет адреса e-mail или счёт уже отправлен. Поэтому повторное нажатие не отправляет письма второй раз: снова уходят только письма, которые не удалось отправить.",
         },
         {
-          label: "Скачать PDF, Утвердить, Добавить строку, Удалить черновик, Исправить",
-          text: "Кнопки акта. «Утвердить» утверждает этот черновик, «Добавить строку» добавляет работу, которую система не считает: черновик сразу пересчитывается, а утверждённый акт получает отметку «Данные Изменились» и требует исправления. В акте этапа оплаты и в закрытом месяце строку добавить нельзя. «Удалить черновик» удаляет только этот черновик. «Исправить» начинает исправление утверждённого акта.",
+          label:
+            "Скачать PDF, Утвердить, Добавить строку, Удалить черновик, Разделить по адресам, Исправить",
+          text: "Кнопки акта. «Утвердить» утверждает этот черновик, «Добавить строку» добавляет работу, которую система не считает: черновик сразу пересчитывается, а утверждённый акт получает отметку «Данные Изменились» и требует исправления. В акте этапа оплаты и в закрытом месяце строку добавить нельзя. «Удалить черновик» удаляет только этот черновик. «Исправить» начинает исправление утверждённого акта. «Разделить по адресам» есть только у утверждённого акта сразу на несколько адресов, какие делались раньше: вместо него появляется по одному утверждённому акту на адрес с новыми номерами, а сумма и счёт клиента не меняются. Кнопка не сработает, если счёт уже отправлен, по акту есть оплата или отсрочка либо месяц закрыт.",
         },
         {
           label: "Сводка",
@@ -317,8 +318,8 @@ export const billingPeriods: HelpArticle = {
           text: "Ce documente au plecat la clienți prin e-mail și când. „Trimite clienților” trimite facturile lunii cu actele PDF. Un client este sărit dacă factura lui nu e încă în e-Factura, PDF-ul e în pregătire, nu are adresă de e-mail sau factura a fost trimisă deja. De aceea o nouă apăsare nu trimite e-mailurile a doua oară: pleacă din nou doar cele care nu au putut fi trimise.",
         },
         {
-          label: "Descarcă PDF, Aprobă, Adaugă rând, Șterge ciorna, Corectează",
-          text: "Butoanele actului. „Aprobă” aprobă această ciornă, „Adaugă rând” adaugă o lucrare pe care sistemul nu o calculează: ciorna se recalculează imediat, iar un act aprobat primește eticheta „Date Schimbate” și are nevoie de o corecție. La un act de etapă de plată și într-o lună închisă nu se pot adăuga rânduri. „Șterge ciorna” șterge doar această ciornă. „Corectează” începe corecția unui act aprobat.",
+          label: "Descarcă PDF, Aprobă, Adaugă rând, Șterge ciorna, Împarte pe adrese, Corectează",
+          text: "Butoanele actului. „Aprobă” aprobă această ciornă, „Adaugă rând” adaugă o lucrare pe care sistemul nu o calculează: ciorna se recalculează imediat, iar un act aprobat primește eticheta „Date Schimbate” și are nevoie de o corecție. La un act de etapă de plată și într-o lună închisă nu se pot adăuga rânduri. „Șterge ciorna” șterge doar această ciornă. „Corectează” începe corecția unui act aprobat. „Împarte pe adrese” apare doar la un act aprobat pentru mai multe adrese, cum se făceau înainte: în locul lui apare câte un act aprobat pentru fiecare adresă, cu numere noi, iar suma și factura clientului nu se schimbă. Butonul nu funcționează dacă factura a fost deja trimisă, actul are o plată sau o amânare ori luna este închisă.",
         },
         {
           label: "Rezumat",
@@ -483,8 +484,8 @@ export const billingPeriods: HelpArticle = {
           text: "Which documents went to clients by email, and when. “Send to Clients” emails the month's invoices with the statement PDFs. A client is skipped when the invoice is not in e-Factura yet, the PDF is still being prepared, there is no email address, or it was already emailed. So clicking again does not email anyone twice: only emails that failed go again.",
         },
         {
-          label: "Download PDF, Approve, Add line, Delete draft, Correct",
-          text: "The statement's buttons. “Approve” approves this draft, “Add line” adds work the system does not compute: a draft is recomputed at once, and an approved statement shows “Inputs Changed” and needs a correction. Lines can't be added to a payment milestone statement or in a closed month. “Delete draft” deletes only this draft. “Correct” starts a correction of an approved statement.",
+          label: "Download PDF, Approve, Add line, Delete draft, Split by address, Correct",
+          text: "The statement's buttons. “Approve” approves this draft, “Add line” adds work the system does not compute: a draft is recomputed at once, and an approved statement shows “Inputs Changed” and needs a correction. Lines can't be added to a payment milestone statement or in a closed month. “Delete draft” deletes only this draft. “Correct” starts a correction of an approved statement. “Split by address” appears only on an approved statement that covers several addresses, as they were made before: one approved statement per address replaces it, with new numbers, and the amount and the client's invoice don't change. It is refused when the invoice was already sent, the statement has a payment or a deferral, or the month is closed.",
         },
         {
           label: "Summary",

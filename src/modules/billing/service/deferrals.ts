@@ -11,6 +11,7 @@ import {
   type DeferralRow,
   decideDeferralRow,
   insertDeferral,
+  lockStatement,
   selectDeferral,
   selectDeferrals,
   selectItem,
@@ -63,6 +64,8 @@ export async function requestDeferral(
   const now = clock(deps);
   try {
     return await db.transaction(async (tx) => {
+      // A split of the act (ADR-115) takes this lock too: the request sees it or blocks it.
+      if (data.kind === "statement") await lockStatement(tx, data.id);
       const item = await selectItem(tx, data.kind, data.id);
       if (!item) throw new NotFound();
       if (item.paidBani >= item.totalBani) throw new Conflict("item_paid");

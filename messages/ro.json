@@ -847,6 +847,14 @@
     "period_not_generated": "Generează luna înainte de a o închide",
     "not_closed": "Luna nu este închisă",
     "not_approved": "Doar un act aprobat poate fi corectat",
+    "act_split_already": "Acest act a fost deja împărțit pe adrese. Deschide actul adresei dorite",
+    "act_split_single": "Acest act este deja pentru o singură adresă",
+    "act_split_paid": "Actul are o plată. Mai întâi anulează alocarea ei",
+    "act_split_deferred": "Actul are o amânare și nu poate fi împărțit",
+    "act_split_sent": "Factura clientului pentru această lună a fost deja trimisă sau exportată, actul nu poate fi împărțit",
+    "act_split_changed": "Datele s-au schimbat după aprobare. Mai întâi apasă „Corectează” și aprobă actul, apoi împarte-l",
+    "act_split_edits": "Corectările acestui act au fost returnate și nu sunt încheiate. Încheie-le mai întâi în corectarea actelor",
+    "act_split_refused": "Unul dintre actele noi nu poate fi aprobat, de aceea nu s-a schimbat nimic. Verifică prețurile, TVA și opririle nerezolvate ale contractului",
     "draft_exists": "Actul are deja o ciornă. Aprob-o sau regenereaz-o mai întâi",
     "contract_not_billed": "Contractul nu mai facturează această lună, deci corecția nu poate fi calculată",
     "statement_not_computed": "Actul nu a putut fi recalculat, suma nu a fost schimbată. Verificați contractul și ascensoarele lui",
@@ -2865,6 +2873,15 @@
       "description": "Redeschiderea permite corecții și modificări târzii ale deservirii. Motivul rămâne în istoric.",
       "confirm": "Redeschide",
       "done": "Luna a fost redeschisă"
+    },
+    "split": {
+      "action": "Împarte pe adrese",
+      "title": "Împarți actul pe adrese?",
+      "description": "În locul acestui act va fi câte un act aprobat pentru fiecare adresă, cu numere noi. Suma și factura clientului nu se schimbă. Acest act se anulează, iar numărul lui nu mai este folosit. Nu se poate reveni. Dacă clientul a primit deja actul vechi, înlocuiește-l.",
+      "confirm": "Împarte",
+      "done": "Actul a fost împărțit pe adrese",
+      "replaced": "Acest act este anulat: a fost împărțit în acte separate pe adrese",
+      "toMonth": "Toate actele lunii: {month}"
     },
     "correct": {
       "action": "Corectează",

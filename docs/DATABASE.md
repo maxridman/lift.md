@@ -499,6 +499,10 @@ CREATE TABLE billing.statement (                           -- the receivable: on
   created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now(), updated_by uuid NOT NULL,
   building_id        uuid REFERENCES register.building(id),  -- ADR-115, 0126: the address; NULL = whole contract (older acts), milestone; frozen
+  split_at           timestamptz,                            -- ADR-115, 0137: a whole-contract act replaced by one per address; set once, final
+  -- CHECK (split_at IS NULL OR (source = 'period' AND building_id IS NULL AND number IS NOT NULL AND live_version_id IS NULL AND paid_bani = 0));
+  -- live_version_id goes back to NULL only together with split_at (trigger statement_live_kept).
+  -- v_public_statement_state leaves split acts out: the acts that replaced them are counted.
   -- UNIQUE (contract_id, period_month, coalesce(building_id, zero uuid)) WHERE source = 'period' (0126):
   -- a milestone statement (ADR-061) sits beside the contract's monthly statement.
   UNIQUE (id, client_id),

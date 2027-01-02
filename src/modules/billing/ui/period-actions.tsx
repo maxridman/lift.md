@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePen, Lock, LockOpen } from "lucide-react";
+import { FilePen, Lock, LockOpen, Split } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -108,6 +108,32 @@ export function CorrectButton({ statementId, correct }: { statementId: string; c
         requireReason
         onConfirm={async (reason) => {
           await run(() => correct({ statementId, reason }), t("done"));
+        }}
+      />
+    </>
+  );
+}
+
+/** Splits an approved act over several addresses into one per address (ADR-115). */
+export function SplitButton({ statementId, split }: { statementId: string; split: Action }) {
+  const t = useTranslations("billing.split");
+  const run = useActionRunner();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" iconLeft={<Split />} onClick={() => setOpen(true)}>
+        {t("action")}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        tone="danger"
+        title={t("title")}
+        description={t("description")}
+        confirmLabel={t("confirm")}
+        requireReason
+        onConfirm={async (reason) => {
+          await run(() => split({ statementId, reason }), t("done"));
         }}
       />
     </>

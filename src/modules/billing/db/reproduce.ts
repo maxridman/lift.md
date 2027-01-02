@@ -96,7 +96,8 @@ export async function selectComparisonRows(
         SELECT e AS unit FROM jsonb_array_elements(v.snapshot->'units') e
          WHERE e->>'elevatorId' = li.elevator_id::text LIMIT 1
       ) u ON true
-     WHERE s.period_month = ${`${month}-01`}::date AND s.source = 'period'
+     -- A split act's lines are on the acts that replaced it (ADR-115).
+     WHERE s.period_month = ${`${month}-01`}::date AND s.source = 'period' AND s.split_at IS NULL
      ORDER BY s.client_id, contract_number, s.id, li.line_no`);
   const big = (v: unknown) => (v === null || v === undefined ? null : BigInt(String(v)));
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));

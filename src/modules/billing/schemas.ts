@@ -108,6 +108,12 @@ export const createCorrectionSchema = z.object({
   reason: reasonSchema,
 });
 
+/** Splits an approved act over several addresses into one per address (ADR-115). */
+export const splitStatementSchema = z.object({
+  statementId: z.uuid(),
+  reason: reasonSchema,
+});
+
 /** A manual line on a statement's month (M2 phase 9), with a reason. */
 export const addManualChargeSchema = z
   .object({

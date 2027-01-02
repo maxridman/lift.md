@@ -847,6 +847,14 @@
     "period_not_generated": "Generate the month before closing it",
     "not_closed": "This month is not closed",
     "not_approved": "Only an approved statement can be corrected",
+    "act_split_already": "This statement was already split by address. Open the statement of the address you need",
+    "act_split_single": "This statement already covers a single address",
+    "act_split_paid": "The statement has a payment. Remove its allocation first",
+    "act_split_deferred": "The statement has a deferral and can't be split",
+    "act_split_sent": "The client's invoice for this month was already sent or exported, so the statement can't be split",
+    "act_split_changed": "The inputs changed after approval. Correct and approve the statement first, then split it",
+    "act_split_edits": "Edits of this statement were returned and are not settled. Settle them in Edit Statements first",
+    "act_split_refused": "One of the new statements can't be approved, so nothing was changed. Check the contract's prices, VAT and undecided stops",
     "draft_exists": "This statement already has a draft. Approve or regenerate it first",
     "contract_not_billed": "The contract no longer bills this month, so a correction can't be computed",
     "statement_not_computed": "The statement could not be recomputed, so the amount was not changed. Check the contract and its elevators",
@@ -2865,6 +2873,15 @@
       "description": "Reopening lets corrections and late servicing changes in. The reason is kept in the history.",
       "confirm": "Reopen",
       "done": "Month reopened"
+    },
+    "split": {
+      "action": "Split by address",
+      "title": "Split this statement by address?",
+      "description": "One approved statement per address, with new numbers, will replace this one. The amount and the client's invoice don't change. This statement is cancelled and its number is never used again. This can't be undone. If the client already has the old statement, replace it.",
+      "confirm": "Split",
+      "done": "Statement split by address",
+      "replaced": "This statement is cancelled: it was split into one statement per address",
+      "toMonth": "All statements of {month}"
     },
     "correct": {
       "action": "Correct",

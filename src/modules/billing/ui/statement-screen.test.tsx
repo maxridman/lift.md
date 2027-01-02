@@ -48,6 +48,8 @@ const statement = (status: string, lines: StatementLineView[]): StatementDetail 
   contractId: id(4),
   clientId: id(5),
   address: "str. Test 5, Chișinău",
+  severalAddresses: false,
+  replacedByAddress: false,
   milestoneId: null,
   month: "2026-12",
   quarterly: false,
@@ -204,5 +206,49 @@ describe("StatementScreen amounts and drafts (ADR-104)", () => {
     renderStatement(statement("draft", [line()]));
     expect(screen.queryByRole("button", { name: /Change amount/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete draft" })).toBeNull();
+  });
+});
+
+describe("StatementScreen split by address (ADR-115)", () => {
+  const whole = (status: string): StatementDetail => ({
+    ...statement(status, [line()]),
+    address: null,
+    severalAddresses: true,
+  });
+
+  it("splits an approved act over several addresses, with a reason", async () => {
+    const split = action();
+    renderStatement(whole("approved"), { split });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Split by address" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox"), "one act per address");
+    await user.click(within(dialog).getByRole("button", { name: "Split" }));
+    expect(split).toHaveBeenCalledWith({
+      statementId: id(1),
+      reason: "one act per address",
+    });
+  });
+
+  it("is not offered for a draft, a single address, a sent act or without the rights", () => {
+    const offered = (detail: StatementDetail, split?: ReturnType<typeof action>) => {
+      const { unmount } = renderStatement(detail, { split });
+      const button = screen.queryByRole("button", { name: "Split by address" });
+      unmount();
+      return button !== null;
+    };
+    expect(offered(whole("draft"), action())).toBe(false);
+    expect(offered(whole("uploaded"), action())).toBe(false);
+    expect(offered({ ...whole("approved"), severalAddresses: false }, action())).toBe(false);
+    expect(offered(whole("approved"))).toBe(false);
+  });
+
+  it("says on the old act that it was split, and where the new ones are", () => {
+    renderStatement({ ...whole("superseded"), replacedByAddress: true }, { split: action() });
+    expect(screen.getByText(/it was split into one statement per address/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All statements of December 2026" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/billing/periods/2026-12"),
+    );
   });
 });
