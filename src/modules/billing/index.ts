@@ -58,6 +58,7 @@ export {
   reopenPeriod,
 } from "./service/period";
 export { createCorrection } from "./service/correct";
+export { splitStatement, type SplitResult } from "./service/split";
 export { addManualCharge, removeManualCharge } from "./service/manual";
 export { changeLineAmount, resetLineAmount } from "./service/line-amount";
 export {

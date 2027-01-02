@@ -62,6 +62,8 @@ import {
   resetLineAmount,
   resetLineAmountSchema,
   saveCompanyProfile,
+  splitStatement,
+  splitStatementSchema,
 } from "@/modules/billing";
 import { appSecretBox, efacturaMode } from "@/composition";
 import { runAction } from "@/modules/identity";
@@ -136,6 +138,14 @@ export async function createCorrectionAction(raw: unknown) {
     (ctx, i, tx) => createCorrection(tx ?? getDb(), ctx, i),
     { ...BILLING, name: "billing.createCorrection" },
   );
+}
+
+/** Numbers are given out, but a second click finds the act withdrawn and answers `not_approved`. */
+export async function splitStatementAction(raw: unknown) {
+  return runAction(raw, splitStatementSchema, (ctx, i) => splitStatement(getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.splitStatement",
+  });
 }
 
 /** Only the acts the line is on: no other draft changes and no deleted act comes back (ADR-115). */

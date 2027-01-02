@@ -130,6 +130,9 @@ export async function reopenPeriodRow(db: DbExecutor, month: string) {
 export interface CorrectionTarget {
   statementId: string;
   contractId: string;
+  clientId: string;
+  /** It was split by address (ADR-115): nothing can be changed on it any more. */
+  split: boolean;
   /** Null: a milestone, or an act for the whole contract (ADR-115). */
   buildingId: string | null;
   periodMonth: string;
@@ -149,6 +152,8 @@ export async function selectCorrectionTarget(
   const { rows } = await tx.execute<{
     id: string;
     contract_id: string;
+    client_id: string;
+    split: boolean;
     building_id: string | null;
     period_month: string;
     number: string | null;
@@ -157,7 +162,7 @@ export async function selectCorrectionTarget(
     max_version_no: number | null;
     source: "period" | "milestone";
   }>(sql`
-    SELECT s.id, s.contract_id, s.building_id, s.source, to_char(s.period_month, 'YYYY-MM-DD') AS period_month, s.number,
+    SELECT s.id, s.contract_id, s.client_id, s.split_at IS NOT NULL AS split, s.building_id, s.source, to_char(s.period_month, 'YYYY-MM-DD') AS period_month, s.number,
            s.live_version_id,
            EXISTS (SELECT 1 FROM billing.statement_version v
                     WHERE v.statement_id = s.id AND v.status = 'draft') AS has_draft,
@@ -171,6 +176,8 @@ export async function selectCorrectionTarget(
   return {
     statementId: r.id,
     contractId: r.contract_id,
+    clientId: r.client_id,
+    split: r.split,
     buildingId: r.building_id,
     periodMonth: r.period_month,
     number: r.number,

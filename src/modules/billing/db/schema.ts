@@ -192,6 +192,8 @@ export const statement = billingSchema.table(
       .generatedAlwaysAs(
         sql`CASE WHEN live_version_id IS NULL THEN 'unpaid' WHEN paid_bani >= total_bani THEN 'paid' WHEN paid_bani > 0 THEN 'partial' ELSE 'unpaid' END`,
       ),
+    /** An approved act over several addresses, replaced by one per address: no debt any more (0137). */
+    splitAt: timestamp("split_at", { withTimezone: true }),
     /** Inputs changed after approval: accounting decides on a correction. */
     inputsStale: boolean("inputs_stale").notNull().default(false),
     /** Inputs changed while a draft: the next generation recomputes it. */
@@ -228,6 +230,10 @@ export const statement = billingSchema.table(
     check("statement_due_ck", sql`${t.dueDate} IS NULL OR ${t.dueDate} >= ${t.issueDate}`),
     check("statement_money_ck", sql`${t.totalBani} >= 0 AND ${t.paidBani} >= 0`),
     check("statement_building_source_ck", sql`${t.source} = 'period' OR ${t.buildingId} IS NULL`),
+    check(
+      "statement_split_ck",
+      sql`${t.splitAt} IS NULL OR (${t.source} = 'period' AND ${t.buildingId} IS NULL AND ${t.number} IS NOT NULL AND ${t.liveVersionId} IS NULL AND ${t.paidBani} = 0)`,
+    ),
     index("statement_building_idx")
       .on(t.buildingId)
       .where(sql`${t.buildingId} IS NOT NULL`),

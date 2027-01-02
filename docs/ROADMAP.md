@@ -660,6 +660,7 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 4. Changing one act leaves a deleted one and the other's amounts alone. *(`billing-act-per-address.test.ts`)*
 - [x] 5. A month with an address that has no act can't close, and the message names it. *(`billing-act-per-address.test.ts`)*
 - [ ] 6. Accounting generates and approves a real month with acts per address. *(sign-off)*
+- [x] 7. An approved whole act is split by hand into one approved act per address with the same total and one invoice, and is refused once it is paid, deferred, sent or its month closed. *(`billing-act-per-address.test.ts`, added 2027-01-02)*
 
 ## Quarterly statements of works (ADR-113)
 
