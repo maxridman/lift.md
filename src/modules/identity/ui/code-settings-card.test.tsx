@@ -1,8 +1,12 @@
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
 import { CodeSettingsCard } from "./code-settings-card";
+
+vi.mock("@/i18n/navigation", async () =>
+  (await import("../../../../tests/utils/navigation-mock")).navigationMockFactory(),
+);
 
 describe("CodeSettingsCard (SMS for everyone with a phone; Max 2027-01-02)", () => {
   afterEach(cleanup);

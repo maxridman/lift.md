@@ -435,7 +435,12 @@ export function createAuth(deps: AuthDeps) {
             const facts = await userFacts(db, target.id);
             if (!facts) return;
             const wantSms = (request?.query as { via?: unknown } | undefined)?.via === "sms";
-            const smsBackup = Boolean(facts.phone) && (await smsAvailable(db));
+            // Better Auth answers a signed-in user here too; each SMS is paid, so only a
+            // sign-in waiting for its code may ask for one.
+            const signedIn = Boolean(
+              (request as { context?: { session?: unknown } } | undefined)?.context?.session,
+            );
+            const smsBackup = !signedIn && Boolean(facts.phone) && (await smsAvailable(db));
             // At most SMS_CODES_PER_HOUR codes by SMS per user (each one is paid; a stolen
             // password must not become a stream of SMS); past that the code goes by email.
             const phone =

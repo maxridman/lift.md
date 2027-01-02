@@ -6,7 +6,7 @@ import { Pool } from "pg";
 
 import { createFakeSms } from "../../src/integrations/smsmd/fake";
 import { getMyCodeSettings, updateUser } from "../../src/modules/identity";
-import { type Auth, createAuth } from "../../src/modules/identity/auth/config";
+import { type Auth, createAuth, SMS_CODES_PER_HOUR } from "../../src/modules/identity/auth/config";
 import { issueSetPasswordLink } from "../../src/modules/identity/auth/set-password";
 import {
   deliver,
@@ -269,6 +269,43 @@ describeWithDb("sign-in codes by SMS", () => {
       pending,
     );
     expect(verify.status).toBe(200);
+  });
+
+  it("sends at most the hourly number of codes by SMS, then by email again", async () => {
+    const email = `${newId()}@lift.local`;
+    const userId = await createUser(db, { role: "accounting", email });
+    await db.execute(
+      sql`UPDATE identity."user" SET phone_number = '+37369555124' WHERE id = ${userId}`,
+    );
+    const pending = await signInToCode(userId, email);
+    const channels: string[] = [];
+    for (let i = 0; i <= SMS_CODES_PER_HOUR; i += 1) {
+      const sent = await call("/two-factor/send-otp?via=sms", {}, pending);
+      channels.push(((await sent.json()) as { channel: string }).channel);
+    }
+    expect(channels).toEqual([...Array(SMS_CODES_PER_HOUR).fill("sms"), "email"]);
+  });
+
+  it("sends no SMS code to someone already signed in", async () => {
+    const email = `${newId()}@lift.local`;
+    const userId = await createUser(db, { role: "accounting", email });
+    const phone = "+37369555125";
+    await db.execute(sql`UPDATE identity."user" SET phone_number = ${phone} WHERE id = ${userId}`);
+    const pending = await signInToCode(userId, email);
+    await call("/two-factor/send-otp", {}, pending);
+    const verify = await call(
+      "/two-factor/verify-otp",
+      { code: (await last(email))!.secret.code, trustDevice: false },
+      pending,
+    );
+    const session = verify.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0]!)
+      .find((c) => c.includes("session_token="))!;
+    const sent = await call("/two-factor/send-otp?via=sms", {}, session);
+    expect(sent.status).toBe(200);
+    expect(await sent.json()).toMatchObject({ channel: "email", smsBackup: false });
+    expect(await last(phone)).toBeUndefined();
   });
 
   it("sends the invite link by SMS beside the email; the SMS link sets the password and confirms the phone", async () => {
