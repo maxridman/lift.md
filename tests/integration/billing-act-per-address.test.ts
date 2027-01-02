@@ -11,6 +11,7 @@ import {
   approveStatements,
   changeLineAmount,
   createCorrection,
+  decideDeferral,
   discardDrafts,
   generatePeriod,
   getCloseBlockers,
@@ -21,11 +22,18 @@ import {
   listActs,
   listMonthStatements,
   listSentActEdits,
+  recordPayment,
   removeManualCharge,
+  requestDeferral,
   saveActEdits,
   saveCompanyProfile,
   sendActEdits,
+  splitStatement,
+  voidPayment,
 } from "../../src/modules/billing";
+import { recordAudit } from "../../src/modules/audit";
+import { insertSubmission } from "../../src/modules/billing/db/efactura";
+import { selectComparisonRows } from "../../src/modules/billing/db/reproduce";
 import {
   attachElevatorToContract,
   createBuilding,
@@ -129,6 +137,31 @@ describeWithDb("one act per address", () => {
     expect(await actsOf(c)).toMatchObject([{ id: act!.id, netBani: 140_000n, address: null }]);
     return { c, statementId: act!.id };
   }
+  /** Approves the whole act as it was before the change, with its number and invoice. */
+  async function issueWhole(statementId: string) {
+    await generateFlagsOff(statementId);
+    await db.execute(sql`
+      UPDATE billing.statement_version SET status = 'approved', issue_date = '2026-12-31',
+             due_date = '2026-12-31', approved_by = ${admin.userId}, approved_at = now()
+       WHERE statement_id = ${statementId} AND status = 'draft'`);
+    wholeNumber += 1;
+    await db.execute(sql`
+      UPDATE billing.statement s SET live_version_id = v.id, number = ${`SW-2026-${wholeNumber}`},
+             issue_date = '2026-12-31', due_date = '2026-12-31', total_bani = v.total_bani
+        FROM billing.statement_version v
+       WHERE s.id = ${statementId} AND v.statement_id = s.id AND v.status = 'approved'`);
+  }
+  let wholeNumber = 90_000;
+  /** Changes what the month bills behind an approved act's back. */
+  const amountOutside = (contractUnitId: string, contractId: string) =>
+    db.execute(sql`
+      UPDATE billing.fee_override SET removed_at = now(), removed_by = ${admin.userId},
+             remove_reason = ${reason}
+       WHERE contract_unit_id = ${contractUnitId} AND contract_id = ${contractId}`);
+  const generateFlagsOff = (statementId: string) =>
+    db.execute(
+      sql`UPDATE billing.statement SET needs_regeneration = false WHERE id = ${statementId}`,
+    );
   const amount = (statementId: string, contractUnitId: string, amountBani: number) =>
     changeLineAmount(
       db,
@@ -431,17 +464,7 @@ describeWithDb("one act per address", () => {
 
     it("stays whole once issued, also when corrected", async () => {
       const { c, statementId } = await wholeAct();
-      // As it was approved before the change.
-      const version = (await read(statementId)).current.id;
-      await db.execute(sql`
-        UPDATE billing.statement_version SET status = 'approved', issue_date = '2026-12-31',
-               due_date = '2026-12-31', approved_by = ${admin.userId}, approved_at = now()
-         WHERE id = ${version}`);
-      await db.execute(sql`
-        UPDATE billing.statement SET live_version_id = ${version}, number = 'SW-2026-90001',
-               issue_date = '2026-12-31', due_date = '2026-12-31', total_bani = 168000,
-               needs_regeneration = false
-         WHERE id = ${statementId}`);
+      await issueWhole(statementId);
       expect(await generate(c)).toMatchObject({ created: 0, unchanged: 1 });
       await createCorrection(db, admin, { statementId, reason }, clock);
       expect(await actsOf(c)).toMatchObject([{ id: statementId, netBani: 140_000n }]);
@@ -452,6 +475,240 @@ describeWithDb("one act per address", () => {
         108_000n,
         60_000n,
       ]);
+    });
+
+    describe("split by address once issued", () => {
+      const split = (statementId: string, ctx = admin) =>
+        splitStatement(db, ctx, { statementId, reason }, clock);
+      const issued = async () => {
+        const w = await wholeAct();
+        await issueWhole(w.statementId);
+        return w;
+      };
+      const invoices = async (clientId: string) =>
+        (
+          await db.execute<{ id: string; status: string; total: string; acts: number }>(sql`
+            SELECT i.id, i.status, i.total_bani::text AS total,
+                   (SELECT count(*)::int FROM billing.invoice_statement x WHERE x.invoice_id = i.id) AS acts
+              FROM billing.invoice i WHERE i.client_id = ${clientId} ORDER BY i.version_no`)
+        ).rows;
+      const debts = async (clientId: string) =>
+        (
+          await db.execute<{ total: string }>(sql`
+            SELECT total_bani::text AS total FROM billing.v_item WHERE client_id = ${clientId}
+             ORDER BY total_bani DESC`)
+        ).rows.map((r) => r.total);
+
+      it("replaces it with an approved act per address, same total, one invoice", async () => {
+        const { c, statementId } = await issued();
+        // Corrected and approved again, as it happened: still whole, with an invoice.
+        await createCorrection(db, admin, { statementId, reason }, clock);
+        await approve([statementId]);
+        const old = await read(statementId);
+        expect(old).toMatchObject({ severalAddresses: true, replacedByAddress: false });
+        expect(await debts(c.clientId)).toEqual(["168000"]);
+
+        const result = await split(statementId);
+        const acts = await actsOf(c);
+        expect(acts.map((a) => [a.address, a.netBani, a.status])).toEqual([
+          ["str. A 1, Chișinău", 90_000n, "approved"],
+          ["str. A 2, Chișinău", 50_000n, "approved"],
+        ]);
+        expect(result.acts).toEqual(acts.map((a) => ({ statementId: a.id, number: a.number })));
+        expect(acts.map((a) => a.number)).not.toContain(old.number);
+        expect((await read(acts[0]!.id)).current.issueDate).toBe("2026-12-31");
+        expect(await debts(c.clientId)).toEqual(["108000", "60000"]);
+        expect(await invoices(c.clientId)).toMatchObject([
+          { status: "draft", total: "168000", acts: 2 },
+        ]);
+
+        expect(await read(statementId)).toMatchObject({
+          number: old.number,
+          replacedByAddress: true,
+          current: { status: "superseded" },
+        });
+        expect(await generate(c)).toMatchObject({ created: 0, unchanged: 2, cancelled: 0 });
+        const compared = (await selectComparisonRows(db, MONTH)).filter(
+          (r) => r.clientId === c.clientId,
+        );
+        expect(compared.map((r) => r.netBani)).toEqual([90_000n, 50_000n]);
+        const counted = await db.execute(
+          sql`SELECT 1 FROM billing.v_public_statement_state WHERE statement_id = ${statementId}`,
+        );
+        expect(counted.rows).toEqual([]);
+        const charge = {
+          statementId,
+          elevatorId: c.places[0]!.elevatorId,
+          description: "Extra work",
+          quantity: "1",
+          unit: "buc",
+          unitPriceBani: 10_000,
+          reason,
+        };
+        await expect(addManualCharge(db, admin, charge, deps)).rejects.toMatchObject({
+          code: "act_split_already",
+        });
+        await expect(split(statementId)).rejects.toMatchObject({ code: "not_approved" });
+        await expect(split(acts[0]!.id)).rejects.toMatchObject({ code: "act_split_single" });
+      });
+
+      it("withdraws an invoice issued but not sent, and drafts a new one", async () => {
+        const { c, statementId } = await issued();
+        await createCorrection(db, admin, { statementId, reason }, clock);
+        await approve([statementId]);
+        await db.execute(
+          sql`UPDATE billing.invoice SET status = 'approved' WHERE client_id = ${c.clientId}`,
+        );
+        await split(statementId);
+        expect(await invoices(c.clientId)).toMatchObject([
+          { status: "superseded", acts: 1 },
+          { status: "draft", total: "168000", acts: 2 },
+        ]);
+      });
+
+      it("is refused, changing nothing, once somebody relies on it", async () => {
+        const { c, statementId } = await issued();
+        const refused = async (code: string) => {
+          await expect(split(statementId)).rejects.toMatchObject({ code });
+          expect((await actsOf(c)).map((a) => a.id)).toEqual([statementId]);
+        };
+        const payment = {
+          clientId: c.clientId,
+          receivedOn: "2026-12-29",
+          amountBani: 100,
+          method: "cash" as const,
+        };
+        const { paymentId } = await recordPayment(db, admin, payment, deps);
+        await refused("act_split_paid");
+        await voidPayment(db, admin, { paymentId, reason }, deps);
+
+        const { id: deferralId } = await requestDeferral(
+          db,
+          admin,
+          { kind: "statement", id: statementId, toDue: "2027-02-15", reason, fileIds: [] },
+          deps,
+        );
+        await refused("act_split_deferred");
+        await decideDeferral(
+          db,
+          other,
+          { id: deferralId, version: 1, decision: "rejected", note: "Not agreed" },
+          deps,
+        );
+
+        await amountOutside(c.places[0]!.unitId, c.contractId);
+        await refused("act_split_changed");
+        await createCorrection(db, admin, { statementId, reason }, clock);
+        await refused("draft_exists");
+        await approve([statementId]);
+
+        await db.execute(
+          sql`UPDATE billing.invoice SET status = 'approved' WHERE client_id = ${c.clientId}`,
+        );
+        await db.execute(
+          sql`UPDATE billing.invoice SET status = 'exported' WHERE client_id = ${c.clientId}`,
+        );
+        await refused("act_split_sent");
+      });
+
+      it("is refused when an earlier invoice was already sent by hand", async () => {
+        const { c, statementId } = await issued();
+        await createCorrection(db, admin, { statementId, reason }, clock);
+        await approve([statementId]);
+        const [invoice] = await invoices(c.clientId);
+        // Exported, corrected and issued again: only the audit row still says it was sent.
+        await db.transaction((tx) =>
+          recordAudit(tx, admin, {
+            action: "billing.invoice.mark_exported",
+            entityType: "invoice",
+            entityId: invoice!.id,
+          }),
+        );
+        for (const status of ["approved", "superseded"]) {
+          await db.execute(
+            sql`UPDATE billing.invoice SET status = ${status} WHERE id = ${invoice!.id}`,
+          );
+        }
+        await expect(split(statementId)).rejects.toMatchObject({ code: "act_split_sent" });
+      });
+
+      it("is refused when it bills one address only", async () => {
+        const c = await contractWith(70_000);
+        await generate(c);
+        const statementId = (await actsOf(c))[0]!.id;
+        await db.transaction(async (tx) => {
+          await tx.execute(sql`SET LOCAL session_replication_role = replica`);
+          await tx.execute(
+            sql`UPDATE billing.statement SET building_id = NULL WHERE id = ${statementId}`,
+          );
+        });
+        await issueWhole(statementId);
+        expect(await read(statementId)).toMatchObject({ severalAddresses: false });
+        await expect(split(statementId)).rejects.toMatchObject({ code: "act_split_single" });
+        expect((await actsOf(c)).map((a) => a.id)).toEqual([statementId]);
+      });
+
+      it("waits for an upload being queued, then sees it", async () => {
+        const { c, statementId } = await issued();
+        await createCorrection(db, admin, { statementId, reason }, clock);
+        await approve([statementId]);
+        await db.execute(
+          sql`UPDATE billing.invoice SET status = 'approved' WHERE client_id = ${c.clientId}`,
+        );
+        const [invoice] = await invoices(c.clientId);
+        let attempt: Promise<unknown> | undefined;
+        await db.transaction(async (tx) => {
+          await tx.execute(
+            sql`SELECT 1 FROM billing.invoice WHERE id = ${invoice!.id} FOR NO KEY UPDATE`,
+          );
+          attempt = split(statementId).catch((e: unknown) => e);
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          await insertSubmission(tx, {
+            id: newId(),
+            invoiceId: invoice!.id,
+            gateway: "fake",
+            by: admin.userId,
+            at: now(),
+          });
+        });
+        expect(await attempt).toMatchObject({ code: "act_split_sent" });
+      });
+
+      it("needs the rights to correct, approve and generate", async () => {
+        const { statementId } = await issued();
+        for (const missing of [
+          "billing.statement.correct",
+          "billing.statement.approve",
+          "billing.statement.generate",
+        ] as const) {
+          const permissions = new Set(admin.permissions);
+          permissions.delete(missing);
+          await expect(split(statementId, { ...admin, permissions })).rejects.toMatchObject({
+            status: 403,
+          });
+        }
+      });
+
+      it("is refused in a closed month", async () => {
+        const { statementId } = await issued();
+        const closed = db.transaction(async (tx) => {
+          await tx.execute(sql`
+            UPDATE billing.billing_period SET status = 'closed', closed_at = now(),
+                   closed_by = ${admin.userId} WHERE month = '2026-12-01'`);
+          await splitStatement(tx, admin, { statementId, reason }, clock);
+        });
+        await expect(closed).rejects.toMatchObject({ code: "period_locked" });
+      });
+
+      it("leaves the database no other way to take an approved act out of force", async () => {
+        const { statementId } = await issued();
+        const update = (set: ReturnType<typeof sql>) =>
+          db.execute(sql`UPDATE billing.statement SET ${set} WHERE id = ${statementId}`);
+        await expect(update(sql`live_version_id = NULL`)).rejects.toThrow();
+        await expect(update(sql`split_at = now()`)).rejects.toThrow();
+        await split(statementId);
+        await expect(update(sql`split_at = NULL`)).rejects.toThrow();
+      });
     });
   });
 });

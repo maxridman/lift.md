@@ -61,6 +61,7 @@ export async function addManualCharge(
     // A milestone statement bills a fixed contract amount (M8, ADR-061): it is
     // not recomputed and takes no extra charges.
     if (target.source === "milestone") throw new Conflict("milestone_statement");
+    if (target.split) throw new Conflict("act_split_already");
     if ((await selectPeriodStatus(tx, target.periodMonth)) === "closed") throw new PeriodLocked();
     const month = target.periodMonth.slice(0, 7);
     const contract = await dueContract(tx, ctx, month, target.contractId);
